@@ -1,0 +1,12 @@
+# Local developer overrides (DO NOT COMMIT)
+# Copy this file to: application-local.properties
+# Then edit the values below for your machine.
+
+# SQL Server example:
+spring.datasource.url=jdbc:sqlserver://localhost:1433;databaseName=Semester4;encrypt=true;trustServerCertificate=true
+spring.datasource.username=sa
+spring.datasource.password=YOUR_PASSWORD
+
+# Optional JPA overrides for local dev:
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=false
