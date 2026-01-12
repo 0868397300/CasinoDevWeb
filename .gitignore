@@ -1,37 +1,67 @@
+# Spring Boot default docs (optional)
 HELP.md
-target/
-.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
 
-### STS ###
+########################################
+# Maven
+########################################
+target/
+.mvn/timing.properties
+
+# Maven Wrapper:
+# Recommended to COMMIT maven-wrapper.jar so everyone can run ./mvnw consistently.
+# If you still want to ignore it, keep the next line uncommented.
+.mvn/wrapper/maven-wrapper.jar
+
+########################################
+# STS / Eclipse
+########################################
 .apt_generated
 .classpath
 .factorypath
 .project
-.settings
+.settings/
 .springBeans
-.sts4-cache
+.sts4-cache/
 
-### IntelliJ IDEA ###
-.idea
+########################################
+# IntelliJ IDEA
+########################################
+.idea/
 *.iws
 *.iml
 *.ipr
+out/
 
-### NetBeans ###
+########################################
+# NetBeans
+########################################
 /nbproject/private/
 /nbbuild/
 /dist/
 /nbdist/
 /.nb-gradle/
 build/
-!**/src/main/**/build/
-!**/src/test/**/build/
 
-### VS Code ###
+########################################
+# VS Code
+########################################
 .vscode/
 
+########################################
+# OS / logs
+########################################
+.DS_Store
+Thumbs.db
+*.log
+
+########################################
 # Spring Tools / others
-.springBeans
+########################################
 .recommenders/
+
+########################################
+# Local config / secrets (each member sets their own)
+########################################
+src/main/resources/application-local.properties
+.env
+.env.*
