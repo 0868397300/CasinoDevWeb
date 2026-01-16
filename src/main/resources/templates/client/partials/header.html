@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header th:fragment="header" class="app-header">
+  <div class="container-xxl">
+    <div class="d-flex align-items-center justify-content-between gap-3 py-3">
+
+      <div class="d-flex align-items-center gap-3">
+        <a class="brand d-flex align-items-center gap-2 text-decoration-none" th:href="@{/}">
+          <span class="brand-mark">CS</span>
+          <span class="brand-name">CasinoSim</span>
+        </a>
+
+        <nav class="d-none d-lg-flex nav-pill gap-2">
+          <a class="nav-pill__item" th:href="@{/}">Trang chủ</a>
+          <a class="nav-pill__item" href="#hot">Hot</a>
+          <a class="nav-pill__item" href="#jackpot">Jackpot</a>
+          <a class="nav-pill__item" href="#categories">Danh mục</a>
+          <a class="nav-pill__item" href="#new">Mới</a>
+        </nav>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <div class="balance-box d-none d-md-flex">
+          <div class="balance-label">Chip</div>
+          <div class="balance-value">0</div>
+        </div>
+        <a class="btn btn-outline-light btn-sm" href="#">Đăng nhập</a>
+        <a class="btn btn-success btn-sm" href="#">Đăng ký</a>
+      </div>
+
+    </div>
+  </div>
+</header>
+</body>
+</html>

@@ -1,0 +1,71 @@
+:root{
+  --bg:#07120f;
+  --panel:rgba(255,255,255,.06);
+  --panel2:rgba(255,255,255,.08);
+  --stroke:rgba(255,255,255,.10);
+  --text:#eaf7f2;
+  --muted:rgba(234,247,242,.78);
+  --brand:#22c55e;
+}
+
+*{ font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+
+.app-body{ background: radial-gradient(1200px 500px at 20% 0%, rgba(34,197,94,.18), rgba(0,0,0,0) 60%), var(--bg); color: var(--text); }
+
+.app-header{ background: linear-gradient(180deg, rgba(10,30,20,.95), rgba(7,18,15,.92)); border-bottom: 1px solid var(--stroke); position: sticky; top: 0; z-index: 50; backdrop-filter: blur(10px); }
+.brand-mark{ width: 34px; height: 34px; display:inline-flex; align-items:center; justify-content:center; border-radius: 10px; background: var(--brand); color:#06110e; font-weight: 900; }
+.brand-name{ color: var(--text); font-weight: 900; letter-spacing:.2px; }
+
+.nav-pill__item{ padding: 8px 12px; border-radius: 999px; text-decoration:none; color: var(--muted); background: var(--panel); border: 1px solid var(--stroke); }
+.nav-pill__item:hover{ color: var(--text); background: var(--panel2); }
+
+.balance-box{ padding: 8px 12px; border-radius: 12px; background: var(--panel); border:1px solid var(--stroke); min-width: 140px; }
+.balance-label{ font-size: 12px; opacity: .8; }
+.balance-value{ font-weight: 900; }
+
+.hero-card{ border-radius: 18px;
+  background:
+    radial-gradient(900px 420px at 20% 10%, rgba(34,197,94,.24) 0%, rgba(255,255,255,0) 60%),
+    rgba(255,255,255,.05);
+  border: 1px solid var(--stroke);
+  overflow: hidden;
+}
+.hero-badge{ display:inline-block; padding: 6px 10px; border-radius: 999px; background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.35); color: #b9f6cf; font-weight: 800; font-size: 12px; }
+.hero-title{ font-size: 44px; font-weight: 900; margin: 10px 0 8px; }
+.hero-subtitle{ opacity:.85; max-width: 52ch; }
+
+.mini-stats{ display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mini-stat{ padding: 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--stroke); }
+.mini-stat__label{ font-size: 12px; opacity: .8; }
+.mini-stat__value{ font-size: 20px; font-weight: 900; }
+
+.section-title h2{ font-size: 22px; font-weight: 900; margin: 0; }
+.section-sub{ opacity: .75; }
+
+.jackpot-card{ border-radius: 18px; background: rgba(34,197,94,.08); border: 1px solid rgba(34,197,94,.25); padding: 16px; }
+.jackpot-label{ font-size: 12px; letter-spacing: .12em; opacity: .85; font-weight: 800; }
+.jackpot-value{ font-size: 40px; font-weight: 1000; line-height: 1.0; }
+.jackpot-chip{ display:flex; align-items:center; justify-content:space-between; gap: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(0,0,0,.25); border:1px solid rgba(255,255,255,.10); color: var(--text); text-decoration:none; min-width: 220px; }
+.jackpot-chip:hover{ background: rgba(0,0,0,.35); }
+.jc-name{ font-weight: 800; }
+.jc-val{ font-weight: 900; color:#b9f6cf; }
+
+.game-card{ border-radius: 16px; overflow:hidden; background: var(--panel); border: 1px solid var(--stroke); height: 100%; }
+.game-thumb{ height: 120px; background: linear-gradient(135deg, rgba(34,197,94,.25), rgba(0,0,0,.25)); background-size: cover; background-position: center; position: relative; }
+.game-thumb--sm{ height: 92px; }
+.thumb-fallback{ position:absolute; inset: 0; display:flex; align-items:center; justify-content:center; font-size: 42px; font-weight: 1000; opacity: .4; }
+.game-body{ padding: 12px; }
+.game-title{ font-weight: 900; line-height: 1.2; }
+.game-meta{ font-size: 12px; display:flex; gap: 8px; align-items:center; flex-wrap: wrap; opacity: .9; }
+.game-card--compact .game-title{ font-size: 14px; }
+
+.cat-card{ display:block; padding: 16px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid var(--stroke); text-decoration:none; color: var(--text); }
+.cat-card:hover{ background: rgba(255,255,255,.08); }
+.cat-card__title{ font-weight: 1000; font-size: 18px; }
+.cat-card__desc{ opacity: .75; }
+
+.app-footer{ margin-top: 30px; background: rgba(255,255,255,.04); border-top: 1px solid var(--stroke); }
+.footer-title{ font-weight: 900; }
+.footer-text{ opacity: .8; }
+.footer-link{ color: rgba(234,247,242,.82); text-decoration:none; }
+.footer-link:hover{ color: var(--text); text-decoration: underline; }

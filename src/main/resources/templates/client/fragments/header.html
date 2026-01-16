@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<header th:fragment="header" class="app-header">
+  <div class="container-xxl">
+    <div class="header-row">
+      <a class="brand" th:href="@{/}">
+        <span class="brand-mark">CS</span>
+        <span class="brand-text">
+          <span class="brand-name">CasinoSim</span>
+          <span class="brand-tag">Simulation • Virtual Chips</span>
+        </span>
+      </a>
+
+      <nav class="main-nav">
+        <a class="main-nav__item" th:href="@{/}">Trang chủ</a>
+        <a class="main-nav__item" href="#hot">Hot</a>
+        <a class="main-nav__item" href="#jackpot">Jackpot</a>
+        <a class="main-nav__item" href="#featured">Danh mục</a>
+        <a class="main-nav__item" href="#new">Mới</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="kpi-chip">
+          <div class="kpi-chip__label">Users</div>
+          <div class="kpi-chip__value" th:text="${vm != null && vm.kpi != null ? vm.kpi.totalUsers : 0}">0</div>
+        </div>
+
+        <a class="btn btn-sm btn-outline-light" href="#">Đăng nhập</a>
+        <a class="btn btn-sm btn-success" href="#">Đăng ký</a>
+      </div>
+    </div>
+  </div>
+</header>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<footer th:fragment="footer" class="app-footer">
+  <div class="container-xxl py-4">
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <div class="footer-title">CasinoSimPlatform (Simulation)</div>
+        <div class="footer-text">Nền tảng mô phỏng chip ảo phục vụ đồ án. Không vận hành tiền thật.</div>
+      </div>
+      <div class="col-lg-3">
+        <div class="footer-title">Menu</div>
+        <a class="footer-link" href="#hot">Hot games</a><br/>
+        <a class="footer-link" href="#jackpot">Jackpot</a><br/>
+        <a class="footer-link" href="#featured">Danh mục</a>
+      </div>
+      <div class="col-lg-3">
+        <div class="footer-title">Hỗ trợ</div>
+        <div class="footer-text">Hotline: 0000 000 000</div>
+        <div class="footer-text">Email: support@casinosim.local</div>
+      </div>
+    </div>
+    <hr class="border-light opacity-25 my-3"/>
+    <div class="d-flex justify-content-between flex-wrap gap-2">
+      <div class="footer-text small">© <span th:text="${#dates.format(#dates.createNow(),'yyyy')}">2026</span> CasinoSim.</div>
+      <div class="footer-text small opacity-75">Spring Boot • Thymeleaf • SQL Server</div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
