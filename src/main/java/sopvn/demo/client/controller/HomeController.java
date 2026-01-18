@@ -16,8 +16,13 @@ public class HomeController {
 
     @GetMapping("/")
     public String home(Model model) {
-        model.addAttribute("pageTitle", "CasinoSim - Sảnh game");
+        model.addAttribute("pageTitle", "GamingHub - Trang chủ");
         model.addAttribute("vm", homeService.buildHomeVm());
-        return "client/home";
+
+        // IMPORTANT: dynamic fragment insertion must pass template and fragment separately
+        model.addAttribute("contentTemplate", "client/pages/home");
+        model.addAttribute("contentFragment", "content");
+
+        return "client/layout";
     }
 }

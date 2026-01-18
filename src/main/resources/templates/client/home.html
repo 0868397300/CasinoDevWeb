@@ -45,21 +45,6 @@
             </div>
           </div>
         </div>
-
-        <div class="hero-card hero-card--secondary">
-          <div class="hero-card__title">Danh mục nhanh</div>
-          <div class="category-pills">
-            <a class="pill" th:each="c : ${vm.categories}" th:text="${c.name}" th:href="@{'/#featured'}">Casino</a>
-          </div>
-
-          <div class="hero-card__title mt-3">Thông báo</div>
-          <ul class="hero-news">
-            <li>Hệ thống đang chạy chế độ mô phỏng chip ảo.</li>
-            <li>Có thể mở rộng thêm game mà không cần đổi DB schema.</li>
-            <li>Trang Home lấy dữ liệu từ: game.games, game.game_categories, game.jackpot_pools...</li>
-          </ul>
-        </div>
-      </div>
     </div>
   </section>
 
