@@ -12,9 +12,19 @@ public class HomeKpiDto {
     public Long getRoundsToday() { return roundsToday; }
     public void setRoundsToday(Long roundsToday) { this.roundsToday = roundsToday; }
 
+    // Backward-compatible aliases for older templates / view-models
+    public Long getTodayRounds() { return roundsToday; }
+    public void setTodayRounds(Long todayRounds) { this.roundsToday = todayRounds; }
+
     public Long getBetCountToday() { return betCountToday; }
     public void setBetCountToday(Long betCountToday) { this.betCountToday = betCountToday; }
 
+    public Long getTodayBetCount() { return betCountToday; }
+    public void setTodayBetCount(Long todayBetCount) { this.betCountToday = todayBetCount; }
+
     public Long getStakeSumToday() { return stakeSumToday; }
     public void setStakeSumToday(Long stakeSumToday) { this.stakeSumToday = stakeSumToday; }
+
+    public Long getTodayStakeSum() { return stakeSumToday; }
+    public void setTodayStakeSum(Long todayStakeSum) { this.stakeSumToday = todayStakeSum; }
 }

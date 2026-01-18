@@ -4,13 +4,31 @@ import java.util.List;
 
 public class HomePageVm {
     private HomeKpiDto kpi;
+
+    // Sum of jackpot pools (display purpose)
+    private Long totalJackpot;
+    // Used for header mega-menu (category -> lobbies)
+    private List<NavCategoryDto> navCategories;
+
+    // Main home sections (category -> lobbies + featured games)
+    private List<CategorySectionDto> sections;
     private List<CategoryDto> categories;
     private List<GameCardDto> hotGames;
     private List<GameCardDto> newGames;
     private List<JackpotDto> jackpots;
+    private List<PromotionDto> promotions;
 
     public HomeKpiDto getKpi() { return kpi; }
     public void setKpi(HomeKpiDto kpi) { this.kpi = kpi; }
+
+    public Long getTotalJackpot() { return totalJackpot; }
+    public void setTotalJackpot(Long totalJackpot) { this.totalJackpot = totalJackpot; }
+
+    public List<NavCategoryDto> getNavCategories() { return navCategories; }
+    public void setNavCategories(List<NavCategoryDto> navCategories) { this.navCategories = navCategories; }
+
+    public List<CategorySectionDto> getSections() { return sections; }
+    public void setSections(List<CategorySectionDto> sections) { this.sections = sections; }
 
     public List<CategoryDto> getCategories() { return categories; }
     public void setCategories(List<CategoryDto> categories) { this.categories = categories; }
@@ -23,4 +41,7 @@ public class HomePageVm {
 
     public List<JackpotDto> getJackpots() { return jackpots; }
     public void setJackpots(List<JackpotDto> jackpots) { this.jackpots = jackpots; }
+
+    public List<PromotionDto> getPromotions() { return promotions; }
+    public void setPromotions(List<PromotionDto> promotions) { this.promotions = promotions; }
 }
