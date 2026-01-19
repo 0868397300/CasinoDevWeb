@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="content">
+  <div class="container-xxl">
+    <div class="row justify-content-center">
+      <div class="col-12 col-md-8 col-lg-6">
+        <div class="card shadow-sm border-0">
+          <div class="card-body p-4 p-md-5">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <h1 class="h4 mb-0">Đăng nhập</h1>
+              <a class="btn btn-sm btn-success" th:href="@{/auth/register}">Đăng ký</a>
+            </div>
+
+            <div class="alert alert-success" th:if="${registerSuccess != null}" th:text="${registerSuccess}">
+              Đăng ký thành công.
+            </div>
+
+            <div class="alert alert-info">
+              Trang đăng nhập hiện là giao diện mẫu. Nếu bạn muốn, mình có thể tiếp tục triển khai đăng nhập + session.
+            </div>
+
+            <form action="#" method="post" onsubmit="return false;">
+              <div class="mb-3">
+                <label class="form-label" for="u">Username hoặc Email</label>
+                <input id="u" type="text" class="form-control" placeholder="username" autocomplete="username" />
+              </div>
+              <div class="mb-3">
+                <label class="form-label" for="p">Mật khẩu</label>
+                <input id="p" type="password" class="form-control" placeholder="••••••" autocomplete="current-password" />
+              </div>
+              <button class="btn btn-outline-secondary w-100" type="submit" disabled>Đăng nhập</button>
+            </form>
+
+            <div class="text-center mt-3">
+              <a th:href="@{/}">Quay về trang chủ</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
