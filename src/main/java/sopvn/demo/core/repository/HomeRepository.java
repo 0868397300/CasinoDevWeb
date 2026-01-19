@@ -1,15 +1,15 @@
-package sopvn.demo.client.repository;
+package sopvn.demo.core.repository;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Repository;
-import sopvn.demo.client.dto.CategoryDto;
-import sopvn.demo.client.dto.GameCardDto;
-import sopvn.demo.client.dto.HomeKpiDto;
-import sopvn.demo.client.dto.JackpotDto;
-import sopvn.demo.client.dto.ProviderLobbyDto;
-import sopvn.demo.client.dto.PromotionDto;
+import sopvn.demo.core.dto.CategoryDto;
+import sopvn.demo.core.dto.GameCardDto;
+import sopvn.demo.core.dto.HomeKpiDto;
+import sopvn.demo.core.dto.JackpotDto;
+import sopvn.demo.core.dto.ProviderLobbyDto;
+import sopvn.demo.core.dto.PromotionDto;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;

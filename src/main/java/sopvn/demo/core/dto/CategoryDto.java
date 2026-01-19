@@ -1,4 +1,4 @@
-package sopvn.demo.client.dto;
+package sopvn.demo.core.dto;
 
 public class CategoryDto {
     private Long id;
