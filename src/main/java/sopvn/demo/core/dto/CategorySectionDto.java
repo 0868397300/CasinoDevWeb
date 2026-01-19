@@ -1,4 +1,4 @@
-package sopvn.demo.client.dto;
+package sopvn.demo.core.dto;
 
 import java.util.List;
 

@@ -1,10 +1,10 @@
-package sopvn.demo.client.service;
+package sopvn.demo.core.service;
 
 import org.springframework.stereotype.Service;
-import sopvn.demo.client.dto.CategorySectionDto;
-import sopvn.demo.client.dto.NavCategoryDto;
-import sopvn.demo.client.dto.HomePageVm;
-import sopvn.demo.client.repository.HomeRepository;
+import sopvn.demo.core.dto.CategorySectionDto;
+import sopvn.demo.core.dto.NavCategoryDto;
+import sopvn.demo.core.dto.HomePageVm;
+import sopvn.demo.core.repository.HomeRepository;
 
 import java.util.ArrayList;
 import java.util.Collections;

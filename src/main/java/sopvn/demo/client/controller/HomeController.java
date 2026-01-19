@@ -3,7 +3,7 @@ package sopvn.demo.client.controller;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import sopvn.demo.client.service.HomeService;
+import sopvn.demo.core.service.HomeService;
 
 @Controller
 public class HomeController {
