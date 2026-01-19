@@ -1,5 +1,6 @@
 <div xmlns:th="http://www.thymeleaf.org" th:fragment="content">
 
+  <!-- HERO -->
   <section class="hero">
     <div class="container-xxl">
       <div class="hero-wrap">
@@ -22,21 +23,24 @@
               <div class="mini-stat__label">Bet hôm nay</div>
               <div class="mini-stat__value" th:text="${vm.kpi.betCountToday}">0</div>
             </div>
+            <div class="mini-stat">
+              <div class="mini-stat__label">Tổng stake</div>
+              <div class="mini-stat__value">
+                <span th:text="${vm.kpi.stakeSumToday != null ? #numbers.formatInteger(vm.kpi.stakeSumToday,0,'COMMA') : '0'}">0</span>
+                <span class="mini-stat__unit">chip</span>
+              </div>
+            </div>
           </div>
         </div>
 
         <div class="hero-right">
           <div class="promo-slider" id="promoSlider">
             <div class="promo-track">
-
               <a class="promo-slide"
                  th:each="p : ${vm.promotions}"
                  href="#promotions"
-                 th:with="
-                   raw=${p.bannerUrl},
-                   img=${raw != null ? ((#strings.startsWith(raw,'http') or #strings.startsWith(raw,'/')) ? raw : '/client/img/' + raw) : null}
-                 "
-                 th:style="${img != null ? 'background-image:url(' + img + ')' : ''}">
+                 th:with="b=${p.bannerUrl},bp=${b != null ? ((#strings.startsWith(b,'http') or #strings.startsWith(b,'/')) ? b : '/client/img/' + b) : null}"
+                 th:style="${bp != null ? 'background-image:url(' + bp + ')' : ''}">
                 <div class="promo-overlay"></div>
                 <div class="promo-content">
                   <div class="promo-title" th:text="${p.name}">Khuyến mãi</div>
@@ -44,14 +48,14 @@
                 </div>
               </a>
 
-              <div class="promo-slide promo-slide--empty" th:if="${vm.promotions == null || #lists.isEmpty(vm.promotions)}">
+              <div class="promo-slide promo-slide--empty"
+                   th:if="${vm.promotions == null || #lists.isEmpty(vm.promotions)}">
                 <div class="promo-overlay"></div>
                 <div class="promo-content">
                   <div class="promo-title">Ưu đãi mỗi ngày</div>
                   <div class="promo-desc">Thêm dữ liệu vào bảng promo.promotions để hiển thị tại đây.</div>
                 </div>
               </div>
-
             </div>
             <div class="promo-dots" id="promoDots" aria-hidden="true"></div>
           </div>
@@ -60,7 +64,7 @@
     </div>
   </section>
 
-
+  <!-- JACKPOT (QQ8886-style: big panel + ticker + list) -->
   <section id="jackpot" class="section" th:if="${vm != null}">
     <div class="container-xxl">
       <div class="section-title">
@@ -68,21 +72,76 @@
         <div class="section-sub">Hiển thị từ <code>game.jackpot_pools</code> (nếu có dữ liệu)</div>
       </div>
 
-      <div class="row g-3 align-items-stretch">
-        <div class="col-lg-4">
-          <div class="jackpot-card h-100">
-            <div class="jackpot-label">TỔNG GIẢI THƯỞNG</div>
-            <div class="jackpot-value" id="jackpotValue"
-                 th:text="${vm.totalJackpot != null ? #numbers.formatInteger(vm.totalJackpot, 0, 'COMMA') : '0'}">0</div>
-            <div class="section-sub">Cập nhật realtime (hiệu ứng đếm).</div>
+      <div class="jackpot-wrap">
+        <!-- Big total panel -->
+        <div class="jackpot-total">
+          <div class="jt-label">TỔNG GIẢI THƯỞNG</div>
+
+          <div class="jt-value"
+               id="jackpotTotalValue"
+               th:attr="data-value=${vm.totalJackpot != null ? vm.totalJackpot : 0}">
+            <span class="jt-number"
+                  th:text="${vm.totalJackpot != null ? #numbers.formatInteger(vm.totalJackpot,0,'COMMA') : '0'}">0</span>
+          </div>
+
+          <div class="jt-sub">chip</div>
+
+          <div class="jt-actions">
+            <a class="btn btn-success" href="#hot">Game hot</a>
+            <a class="btn btn-outline-light" href="#new">Game mới</a>
           </div>
         </div>
 
-        <div class="col-lg-8">
-          <div class="d-flex flex-wrap gap-2">
-            <a class="jackpot-chip" href="#" th:each="j : ${vm.jackpots}">
-              <span class="jc-name" th:text="${j.gameName}">Game</span>
-              <span class="jc-val" th:text="${#numbers.formatInteger(j.poolBalance,0,'COMMA')}">0</span>
+        <!-- Ticker (marquee-like) -->
+        <div class="jackpot-ticker" th:if="${vm.jackpots != null && !#lists.isEmpty(vm.jackpots)}">
+          <div class="jt-track">
+            <div class="jt-item"
+                 th:each="j,iter : ${vm.jackpots}"
+                 th:with="t=${j.thumbnailUrl},tp=${t != null ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : '/client/img/' + t) : null}">
+              <div class="jt-badge">
+                <span class="jt-dot"></span>
+                <span class="jt-name" th:text="${j.gameName}">Game</span>
+              </div>
+              <div class="jt-amt" th:text="${#numbers.formatInteger(j.poolBalance,0,'COMMA')}">0</div>
+              <div class="jt-sep" th:if="${!iter.last}">•</div>
+            </div>
+
+            <!-- duplicate for smooth loop -->
+            <div class="jt-item"
+                 th:each="j,iter : ${vm.jackpots}"
+                 th:with="t=${j.thumbnailUrl},tp=${t != null ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : '/client/img/' + t) : null}">
+              <div class="jt-badge">
+                <span class="jt-dot"></span>
+                <span class="jt-name" th:text="${j.gameName}">Game</span>
+              </div>
+              <div class="jt-amt" th:text="${#numbers.formatInteger(j.poolBalance,0,'COMMA')}">0</div>
+              <div class="jt-sep" th:if="${!iter.last}">•</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grid list (square thumbnails) -->
+        <div class="jackpot-list">
+          <div class="jackpot-grid">
+            <a class="jgame"
+               th:href="@{'/games/' + ${j.gameCode} + '/play'}"
+               th:each="j : ${vm.jackpots}"
+               th:with="t=${j.thumbnailUrl},tp=${t != null ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : '/client/img/' + t) : null}"
+               th:attr="data-fallback=${j.gameName}">
+              <div class="jgame-thumb"
+                   th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
+                <div class="thumb-fallback" th:if="${tp == null}"
+                     th:text="${j.gameName != null ? #strings.substring(j.gameName,0,1) : 'J'}">J</div>
+              </div>
+              <div class="jgame-body">
+                <div class="jgame-name" th:text="${j.gameName}">Game</div>
+                <div class="jgame-amt">
+                  <span class="jgame-amt__num jackpot-item__value"
+                        th:attr="data-game-id=${j.gameId},data-value=${j.poolBalance}"
+                        th:text="${#numbers.formatInteger(j.poolBalance,0,'COMMA')}">0</span>
+                  <span class="jgame-amt__unit">chip</span>
+                </div>
+              </div>
             </a>
 
             <div class="empty-state" th:if="${vm.jackpots == null || #lists.isEmpty(vm.jackpots)}">
@@ -95,15 +154,19 @@
     </div>
   </section>
 
-
+  <!-- LOBBIES + FEATURED GAMES -->
   <section id="lobbies" class="section">
     <div class="container-xxl">
       <div class="section-title">
         <h2>Sảnh & trò chơi theo danh mục</h2>
-        <div class="section-sub">Bố cục kiểu lobby: mỗi danh mục gồm các sảnh (provider) + game nổi bật</div>
+        <div class="section-sub">Mỗi danh mục gồm các sảnh (provider) + game nổi bật</div>
       </div>
 
-      <div class="lobby-section" th:each="s : ${vm.sections}" th:attr="id=${'cat-' + s.category.id}">
+      <div class="lobby-section"
+           th:each="s : ${vm.sections}"
+           th:if="${s != null && s.category != null}"
+           th:attr="id=${'cat-' + s.category.id}">
+
         <div class="lobby-section__head">
           <div>
             <div class="lobby-section__title" th:text="${s.category.name}">Danh mục</div>
@@ -114,16 +177,17 @@
           <a class="lobby-section__more" href="#promotions">Khuyến mãi</a>
         </div>
 
-        <!-- Lobbies (provider) -->
+        <!-- Providers (square logo) -->
         <div class="lobby-grid">
-          <a class="lobby-card" href="#" th:each="l : ${s.lobbies}"
-             th:with="
-               raw=${l.logoUrl},
-               img=${raw != null ? ((#strings.startsWith(raw,'http') or #strings.startsWith(raw,'/')) ? raw : '/client/img/' + raw) : '/client/img/placeholder-provider.svg'}
-             ">
+          <a class="lobby-card"
+             href="#"
+             th:each="l : ${s.lobbies}"
+             th:with="lg=${l.logoUrl},lgp=${lg != null ? ((#strings.startsWith(lg,'http') or #strings.startsWith(lg,'/')) ? lg : '/client/img/' + lg) : '/client/img/placeholder-provider.svg'}">
+
             <div class="lobby-card__logo">
-              <img th:src="${img}" alt="" loading="lazy"/>
+              <img th:src="${lgp}" alt="" loading="lazy"/>
             </div>
+
             <div class="lobby-card__name" th:text="${l.name}">Lobby</div>
             <div class="lobby-card__meta" th:text="${l.gameCount + ' game'}">0 game</div>
           </a>
@@ -133,22 +197,22 @@
           </div>
         </div>
 
-        <!-- Featured games -->
+        <!-- Featured games (square image) -->
         <div class="row g-3 mt-1">
-          <div class="col-6 col-lg-3" th:each="g : ${s.featuredGames}"
-               th:with="
-                 raw=${g.thumbnailUrl},
-                 img=${raw != null ? ((#strings.startsWith(raw,'http') or #strings.startsWith(raw,'/')) ? raw : '/client/img/' + raw) : null}
-               ">
-            <a class="game-card d-block text-decoration-none" href="#">
-              <div class="game-thumb" th:style="${img != null ? 'background-image:url(' + img + ')' : ''}">
-                <div class="thumb-fallback" th:if="${img == null}" th:text="${#strings.substring(g.name,0,1)}">G</div>
+          <div class="col-6 col-lg-3" th:each="g : ${s.featuredGames}">
+            <a class="game-card d-block text-decoration-none" th:href="@{'/games/' + ${g.code} + '/play'}"
+               th:with="t=${g.thumbnailUrl},tp=${t != null ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : '/client/img/' + t) : null}"
+               th:attr="data-fallback=${g.name}">
+              <div class="game-thumb game-thumb--square"
+                   th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
+                <div class="thumb-fallback" th:if="${tp == null}"
+                     th:text="${g.name != null ? #strings.substring(g.name,0,1) : 'G'}">G</div>
               </div>
               <div class="game-body">
-                <div class="game-title" th:text="${g.name}">Game</div>
+                <div class="game-name" th:text="${g.name}">Game</div>
                 <div class="game-meta">
-                  <span class="badge text-bg-success" th:text="${g.providerName}">Provider</span>
-                  <span th:text="${g.categoryName}">Category</span>
+                  <span class="meta-chip" th:text="${g.providerName}">Provider</span>
+                  <span class="meta-text" th:text="${g.categoryName}">Category</span>
                 </div>
               </div>
             </a>
@@ -169,7 +233,7 @@
     </div>
   </section>
 
-
+  <!-- PROMOTIONS -->
   <section id="promotions" class="section section--alt">
     <div class="container-xxl">
       <div class="section-title">
@@ -178,13 +242,14 @@
       </div>
 
       <div class="promo-grid">
-        <a class="promo-card" href="#" th:each="p : ${vm.promotions}"
-           th:with="
-             raw=${p.thumbnailUrl},
-             img=${raw != null ? ((#strings.startsWith(raw,'http') or #strings.startsWith(raw,'/')) ? raw : '/client/img/' + raw) : null}
-           ">
-          <div class="promo-card__thumb" th:style="${img != null ? 'background-image:url(' + img + ')' : ''}">
-            <div class="thumb-fallback" th:if="${img == null}" th:text="${#strings.substring(p.name,0,1)}">P</div>
+        <a class="promo-card"
+           href="#"
+           th:each="p : ${vm.promotions}"
+           th:with="t=${p.thumbnailUrl},tp=${t != null ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : '/client/img/' + t) : null}">
+          <div class="promo-card__thumb"
+               th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
+            <div class="thumb-fallback" th:if="${tp == null}"
+                 th:text="${p.name != null ? #strings.substring(p.name,0,1) : 'P'}">P</div>
           </div>
           <div class="promo-card__body">
             <div class="promo-card__title" th:text="${p.name}">Promo</div>
@@ -199,7 +264,7 @@
     </div>
   </section>
 
-
+  <!-- HOT GAMES -->
   <section id="hot" class="section">
     <div class="container-xxl">
       <div class="section-title">
@@ -208,20 +273,20 @@
       </div>
 
       <div class="row g-3">
-        <div class="col-6 col-lg-3" th:each="g : ${vm.hotGames}"
-             th:with="
-               raw=${g.thumbnailUrl},
-               img=${raw != null ? ((#strings.startsWith(raw,'http') or #strings.startsWith(raw,'/')) ? raw : '/client/img/' + raw) : null}
-             ">
-          <a class="game-card d-block text-decoration-none" href="#">
-            <div class="game-thumb" th:style="${img != null ? 'background-image:url(' + img + ')' : ''}">
-              <div class="thumb-fallback" th:if="${img == null}" th:text="${#strings.substring(g.name,0,1)}">G</div>
+        <div class="col-6 col-lg-3" th:each="g : ${vm.hotGames}">
+          <a class="game-card d-block text-decoration-none" href="#"
+             th:with="t=${g.thumbnailUrl},tp=${t != null ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : '/client/img/' + t) : null}"
+             th:attr="data-fallback=${g.name}">
+            <div class="game-thumb game-thumb--square"
+                 th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
+              <div class="thumb-fallback" th:if="${tp == null}"
+                   th:text="${g.name != null ? #strings.substring(g.name,0,1) : 'G'}">G</div>
             </div>
             <div class="game-body">
-              <div class="game-title" th:text="${g.name}">Game</div>
+              <div class="game-name" th:text="${g.name}">Game</div>
               <div class="game-meta">
-                <span class="badge text-bg-success" th:text="${g.categoryName}">Category</span>
-                <span th:text="${g.providerName}">Provider</span>
+                <span class="meta-chip" th:text="${g.categoryName}">Category</span>
+                <span class="meta-text" th:text="${g.providerName}">Provider</span>
               </div>
             </div>
           </a>
@@ -234,7 +299,7 @@
     </div>
   </section>
 
-
+  <!-- CATEGORIES -->
   <section id="categories" class="section section--alt">
     <div class="container-xxl">
       <div class="section-title">
@@ -243,22 +308,16 @@
       </div>
 
       <div class="row g-3">
-        <div class="col-6 col-lg-3" th:each="c : ${vm.categories}"
-             th:with="
-               bannerRaw=${c.bannerUrl},
-               bannerPath=${bannerRaw != null ? ((#strings.startsWith(bannerRaw,'http') or #strings.startsWith(bannerRaw,'/')) ? bannerRaw : '/client/img/' + bannerRaw) : null},
-               iconRaw=${c.iconUrl},
-               iconPath=${iconRaw != null ? ((#strings.startsWith(iconRaw,'http') or #strings.startsWith(iconRaw,'/')) ? iconRaw : '/client/img/' + iconRaw) : null}
-             ">
-          <a class="cat-card" th:href="${'#cat-' + c.id}">
-            <div class="cat-card__bg" th:style="${bannerPath != null ? 'background-image:url(' + bannerPath + ')' : ''}"></div>
-
+        <div class="col-6 col-lg-3" th:each="c : ${vm.categories}">
+          <a class="cat-card" th:href="${'#cat-' + c.id}"
+             th:with="b=${c.bannerUrl},bp=${b != null ? ((#strings.startsWith(b,'http') or #strings.startsWith(b,'/')) ? b : '/client/img/' + b) : null},
+                      i=${c.iconUrl},ip=${i != null ? ((#strings.startsWith(i,'http') or #strings.startsWith(i,'/')) ? i : '/client/img/' + i) : null}">
+            <div class="cat-card__bg" th:style="${bp != null ? 'background-image:url(' + bp + ')' : ''}"></div>
             <div class="cat-card__inner">
               <div class="cat-card__icon">
-                <img th:if="${iconPath != null}" th:src="${iconPath}" alt="" loading="lazy" />
-                <span th:if="${iconPath == null}" th:text="${#strings.substring(c.name,0,1)}">C</span>
+                <img th:if="${ip != null}" th:src="${ip}" alt="" loading="lazy" />
+                <span th:if="${ip == null}" th:text="${#strings.substring(c.name,0,1)}">C</span>
               </div>
-
               <div class="cat-card__title" th:text="${c.name}">Danh mục</div>
               <div class="cat-card__desc">Xem sảnh & trò chơi</div>
             </div>
@@ -272,7 +331,7 @@
     </div>
   </section>
 
-
+  <!-- NEW GAMES -->
   <section id="new" class="section">
     <div class="container-xxl">
       <div class="section-title">
@@ -281,20 +340,20 @@
       </div>
 
       <div class="row g-3">
-        <div class="col-6 col-lg-3" th:each="g : ${vm.newGames}"
-             th:with="
-               raw=${g.thumbnailUrl},
-               img=${raw != null ? ((#strings.startsWith(raw,'http') or #strings.startsWith(raw,'/')) ? raw : '/client/img/' + raw) : null}
-             ">
-          <a class="game-card d-block text-decoration-none" href="#">
-            <div class="game-thumb" th:style="${img != null ? 'background-image:url(' + img + ')' : ''}">
-              <div class="thumb-fallback" th:if="${img == null}" th:text="${#strings.substring(g.name,0,1)}">G</div>
+        <div class="col-6 col-lg-3" th:each="g : ${vm.newGames}">
+          <a class="game-card d-block text-decoration-none" href="#"
+             th:with="t=${g.thumbnailUrl},tp=${t != null ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : '/client/img/' + t) : null}"
+             th:attr="data-fallback=${g.name}">
+            <div class="game-thumb game-thumb--square"
+                 th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
+              <div class="thumb-fallback" th:if="${tp == null}"
+                   th:text="${g.name != null ? #strings.substring(g.name,0,1) : 'G'}">G</div>
             </div>
             <div class="game-body">
-              <div class="game-title" th:text="${g.name}">Game</div>
+              <div class="game-name" th:text="${g.name}">Game</div>
               <div class="game-meta">
-                <span class="badge text-bg-secondary" th:text="${g.status}">ACTIVE</span>
-                <span th:text="${g.categoryName}">Category</span>
+                <span class="meta-chip" th:text="${g.status}">ACTIVE</span>
+                <span class="meta-text" th:text="${g.categoryName}">Category</span>
               </div>
             </div>
           </a>

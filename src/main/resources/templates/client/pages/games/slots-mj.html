@@ -1,0 +1,181 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="content">
+
+  <link rel="stylesheet" th:href="@{/client/css/slots-mj.css}" />
+
+  <section class="slotsmj">
+    <div class="container-xxl">
+      <div class="slotsmj__top">
+        <div>
+          <div class="slotsmj__title" th:text="${game != null ? game.name : 'Đường mạt chược'}">Đường mạt chược</div>
+          <div class="slotsmj__sub">5 guồng x 4 hàng • 2,000 đường (Ways) • Nổ hũ (Jackpot) mô phỏng</div>
+        </div>
+
+        <div class="slotsmj__status">
+          <div class="stat">
+            <div class="stat__label">Jackpot</div>
+            <div class="stat__value" id="sjJackpot">0</div>
+          </div>
+          <div class="stat">
+            <div class="stat__label">Chip</div>
+            <div class="stat__value" id="sjBalance" th:text="${demo != null ? #numbers.formatInteger(demo.chipBalance,0,'COMMA') : '0'}">0</div>
+          </div>
+          <div class="stat stat--fs" id="sjFsBox" style="display:none">
+            <div class="stat__label">Free Spins</div>
+            <div class="stat__value" id="sjFs">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slotsmj__board">
+        <div class="slotsmj__reels" id="sjReels" aria-label="Mahjong ways grid"></div>
+
+        <div class="slotsmj__hud">
+          <div class="hud__left">
+            <button class="btn btn-outline-light btn-sm" id="sjBtnRules">Luật chơi</button>
+            <button class="btn btn-outline-light btn-sm" id="sjBtnPaytable">Bảng trả thưởng</button>
+          </div>
+
+          <div class="hud__center">
+            <div class="betbox">
+              <div class="betbox__label">Tiền cược</div>
+              <div class="betbox__row">
+                <button class="betbox__btn" id="sjBetMinus">-</button>
+                <input class="betbox__input" id="sjBet" type="number" min="10" step="10" value="100" />
+                <button class="betbox__btn" id="sjBetPlus">+</button>
+              </div>
+              <div class="betbox__hint">Cố định 2,000 ways. Thắng = (ways) x (bảng thưởng) x (bet/2000) x (số nhân).</div>
+            </div>
+          </div>
+
+          <div class="hud__right">
+            <button class="spin" id="sjSpin">
+              <span class="spin__txt">QUAY</span>
+              <span class="spin__sub">(SPACE)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAYTABLE MODAL -->
+  <div class="sjmodal" id="sjPaytable" aria-hidden="true">
+    <div class="sjmodal__card">
+      <div class="sjmodal__head">
+        <div class="sjmodal__title">Bảng Trả Thưởng</div>
+        <button class="sjmodal__close" data-close="sjPaytable">×</button>
+      </div>
+
+      <div class="sjmodal__body">
+        <div class="ptgrid">
+          <div class="ptitem" data-sym="SCATTER">
+            <div class="ptitem__icon"></div>
+            <div class="ptitem__name">Scatter</div>
+            <div class="ptitem__pay">3+: Kích hoạt Free Spins</div>
+          </div>
+
+          <div class="ptitem" data-sym="WILD">
+            <div class="ptitem__icon"></div>
+            <div class="ptitem__name">Wild</div>
+            <div class="ptitem__pay">5: 100 • 4: 50 • 3: 20</div>
+          </div>
+
+          <div class="ptitem" data-sym="FA">
+            <div class="ptitem__icon"></div>
+            <div class="ptitem__name">Phát</div>
+            <div class="ptitem__pay">5: 50 • 4: 25 • 3: 10</div>
+          </div>
+
+          <div class="ptitem" data-sym="FRAME">
+            <div class="ptitem__icon"></div>
+            <div class="ptitem__name">Khung</div>
+            <div class="ptitem__pay">5: 30 • 4: 15 • 3: 6</div>
+          </div>
+
+          <div class="ptitem" data-sym="ZH">
+            <div class="ptitem__icon"></div>
+            <div class="ptitem__name">Trung</div>
+            <div class="ptitem__pay">5: 40 • 4: 20 • 3: 8</div>
+          </div>
+
+          <div class="ptitem" data-sym="DOT5">
+            <div class="ptitem__icon"></div>
+            <div class="ptitem__name">Ngũ</div>
+            <div class="ptitem__pay">5: 12 • 4: 5 • 3: 3</div>
+          </div>
+
+          <div class="ptitem" data-sym="WAN">
+            <div class="ptitem__icon"></div>
+            <div class="ptitem__name">Vạn</div>
+            <div class="ptitem__pay">5: 15 • 4: 10 • 3: 5</div>
+          </div>
+
+          <div class="ptitem" data-sym="DOT3">
+            <div class="ptitem__icon"></div>
+            <div class="ptitem__name">Tam</div>
+            <div class="ptitem__pay">5: 10 • 4: 4 • 3: 2</div>
+          </div>
+
+          <div class="ptitem" data-sym="BAM3">
+            <div class="ptitem__icon"></div>
+            <div class="ptitem__name">Trúc</div>
+            <div class="ptitem__pay">5: 12 • 4: 5 • 3: 3</div>
+          </div>
+
+          <div class="ptitem" data-sym="DOT2">
+            <div class="ptitem__icon"></div>
+            <div class="ptitem__name">Nhị</div>
+            <div class="ptitem__pay">5: 6 • 4: 3 • 3: 1</div>
+          </div>
+
+          <div class="ptitem" data-sym="BAM1">
+            <div class="ptitem__icon"></div>
+            <div class="ptitem__name">Nhất</div>
+            <div class="ptitem__pay">5: 6 • 4: 3 • 3: 1</div>
+          </div>
+        </div>
+
+        <div class="ptnotes">
+          <ul>
+            <li>Wild thay thế cho tất cả biểu tượng trừ Scatter.</li>
+            <li>Biểu tượng vàng (gold) xuất hiện ở guồng 2–4; nếu tham gia chiến thắng, lần rơi tiếp theo tại ô đó sẽ biến thành Wild.</li>
+            <li>Trong Free Spins, guồng 3 luôn là vàng và số nhân tăng mạnh hơn.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RULES MODAL -->
+  <div class="sjmodal" id="sjRules" aria-hidden="true">
+    <div class="sjmodal__card">
+      <div class="sjmodal__head">
+        <div class="sjmodal__title">Luật Chơi</div>
+        <button class="sjmodal__close" data-close="sjRules">×</button>
+      </div>
+
+      <div class="sjmodal__body">
+        <div class="rules">
+          <h4>Đường Mạt Chược (mô phỏng)</h4>
+          <ul>
+            <li>Trò chơi slot 5 guồng x 4 hàng với 2,000 ways cố định.</li>
+            <li>Thắng khi biểu tượng giống nhau (hoặc Wild) xuất hiện liên tiếp từ guồng 1 sang phải. Tính từ 3 biểu tượng trở lên.</li>
+            <li>Tổng tiền thắng của mỗi biểu tượng = (bảng trả thưởng theo 3/4/5) × (số ways) × (bet/2000) × (số nhân).</li>
+            <li>Sau mỗi lần trả thưởng, các biểu tượng thắng sẽ nổ và biểu tượng mới rơi xuống để tạo chuỗi thắng (cascading).</li>
+            <li>Số nhân: nếu có chuỗi thắng liên tục trong 1 lượt, sẽ tăng theo bậc x1 → x2 → x3 → x5. Trong Free Spins: x2 → x4 → x6 → x10.</li>
+            <li>Scatter: 3+ kích hoạt Free Spins (10 vòng). Mỗi Scatter bổ sung sẽ +2 vòng. Free Spins có thể tái kích hoạt.</li>
+            <li>Jackpot: mỗi cược đóng góp vào <code>jackpot_pools.pool_balance</code> theo contribution_rate. Jackpot nổ hiếm và trả thưởng từ pool.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script th:src="@{/client/js/slots-mj.js}"></script>
+  <script>
+    window.SLOTS_MJ = {
+      apiSpin: /*[[@{/api/games/SLOTS_MJ_01/spin}]]*/ '/api/games/SLOTS_MJ_01/spin'
+    };
+  </script>
+
+</div>

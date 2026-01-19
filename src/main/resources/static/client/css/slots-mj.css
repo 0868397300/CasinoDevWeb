@@ -1,0 +1,295 @@
+.slotsmj{
+  padding: 18px 0 26px;
+}
+
+.slotsmj__top{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:16px;
+  margin-bottom:14px;
+}
+
+.slotsmj__title{
+  color:#fff;
+  font-weight:900;
+  letter-spacing:0.3px;
+  font-size:28px;
+}
+
+.slotsmj__sub{
+  color:rgba(255,255,255,.65);
+  margin-top:4px;
+}
+
+.slotsmj__status{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+}
+
+.stat{
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.12);
+  padding:10px 12px;
+  border-radius:14px;
+  min-width:140px;
+}
+
+.stat__label{
+  color:rgba(255,255,255,.6);
+  font-size:12px;
+  text-transform:uppercase;
+  letter-spacing:.6px;
+}
+
+.stat__value{
+  color:#fff;
+  font-size:18px;
+  font-weight:800;
+  margin-top:2px;
+}
+
+.stat--fs{
+  border-color:rgba(255,205,75,.35);
+  background:rgba(255,205,75,.08);
+}
+
+.slotsmj__board{
+  background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:18px;
+  padding:14px;
+  box-shadow:0 14px 40px rgba(0,0,0,.35);
+}
+
+.slotsmj__reels{
+  display:grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap:10px;
+  padding:10px;
+  border-radius:14px;
+  background:rgba(0,0,0,.28);
+  border:1px solid rgba(255,255,255,.09);
+  min-height: 360px;
+}
+
+.cell{
+  position:relative;
+  width:100%;
+  aspect-ratio: 1 / 1;
+  border-radius:12px;
+  overflow:hidden;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.10);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  transform:translateZ(0);
+}
+
+.cell__tile{
+  width:86%;
+  height:86%;
+  border-radius:12px;
+  background:linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.82));
+  border:1px solid rgba(0,0,0,.08);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:900;
+  color:#213547;
+  font-size:20px;
+  box-shadow:0 10px 18px rgba(0,0,0,.20);
+}
+
+.cell.is-gold .cell__tile{
+  box-shadow:0 10px 18px rgba(0,0,0,.20), 0 0 0 2px rgba(255,205,75,.6) inset;
+  background:linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,245,206,.88));
+}
+
+.cell.is-win{
+  animation: winPulse 0.65s ease-in-out infinite alternate;
+}
+
+@keyframes winPulse {
+  from { transform: translateZ(0) scale(1); box-shadow:0 0 0 rgba(0,0,0,0); }
+  to { transform: translateZ(0) scale(1.04); box-shadow:0 0 28px rgba(255,205,75,.32); }
+}
+
+.cell.is-explode{
+  animation: explode 0.28s ease-in forwards;
+}
+
+@keyframes explode {
+  to { opacity:0; transform:scale(.85); }
+}
+
+.slotsmj__hud{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:12px;
+  margin-top:12px;
+}
+
+.hud__left{ display:flex; gap:8px; }
+
+.betbox{
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:16px;
+  padding:10px 12px;
+  max-width:520px;
+}
+
+.betbox__label{
+  color:rgba(255,255,255,.6);
+  font-size:12px;
+  text-transform:uppercase;
+  letter-spacing:.6px;
+}
+
+.betbox__row{ display:flex; gap:8px; align-items:center; margin-top:6px; }
+
+.betbox__btn{
+  width:36px; height:36px;
+  border-radius:12px;
+  background:rgba(255,255,255,.09);
+  color:#fff;
+  border:1px solid rgba(255,255,255,.14);
+}
+
+.betbox__input{
+  width:160px;
+  background:rgba(0,0,0,.25);
+  border:1px solid rgba(255,255,255,.14);
+  color:#fff;
+  border-radius:12px;
+  padding:8px 10px;
+  font-weight:800;
+}
+
+.betbox__hint{
+  margin-top:6px;
+  color:rgba(255,255,255,.55);
+  font-size:12px;
+}
+
+.spin{
+  width:160px;
+  height:74px;
+  border-radius:18px;
+  border:0;
+  background:linear-gradient(180deg, #1abc71, #0f7f4b);
+  color:#fff;
+  font-weight:900;
+  box-shadow:0 18px 42px rgba(0,0,0,.35);
+}
+
+.spin:disabled{ opacity:.55; filter:grayscale(.2); }
+
+.spin__txt{ font-size:18px; display:block; letter-spacing:.5px; }
+.spin__sub{ font-size:11px; opacity:.8; display:block; margin-top:2px; }
+
+/* Modals */
+.sjmodal{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.62);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:18px;
+  z-index: 9999;
+}
+
+.sjmodal.is-open{ display:flex; }
+
+.sjmodal__card{
+  width:min(920px, 96vw);
+  max-height: 86vh;
+  overflow:hidden;
+  background:#1b1f2a;
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:18px;
+  box-shadow:0 22px 60px rgba(0,0,0,.55);
+}
+
+.sjmodal__head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:12px 14px;
+  border-bottom:1px solid rgba(255,255,255,.10);
+}
+
+.sjmodal__title{
+  color:#ffb34d;
+  font-weight:900;
+  letter-spacing:.4px;
+}
+
+.sjmodal__close{
+  width:34px; height:34px;
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.06);
+  color:#fff;
+  font-size:20px;
+  line-height:30px;
+}
+
+.sjmodal__body{
+  padding:14px;
+  max-height: calc(86vh - 60px);
+  overflow:auto;
+  color:rgba(255,255,255,.84);
+}
+
+.ptgrid{
+  display:grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap:10px;
+}
+
+.ptitem{
+  display:grid;
+  grid-template-columns: 56px 1fr;
+  gap:10px;
+  align-items:center;
+  padding:10px;
+  border-radius:16px;
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.10);
+}
+
+.ptitem__icon{
+  width:56px; height:56px;
+  border-radius:14px;
+  background:linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.78));
+  border:1px solid rgba(0,0,0,.08);
+  box-shadow:0 10px 18px rgba(0,0,0,.18);
+}
+
+.ptitem__name{ font-weight:900; color:#fff; }
+.ptitem__pay{ color:rgba(255,255,255,.75); font-size:13px; }
+
+.ptnotes{
+  margin-top:10px;
+  padding:10px;
+  border-radius:16px;
+  border:1px solid rgba(255,255,255,.10);
+  background:rgba(0,0,0,.18);
+}
+
+.rules h4{ color:#fff; font-weight:900; }
+.rules ul{ margin:8px 0 0 18px; }
+.rules li{ margin:6px 0; }
+
+@media (max-width: 992px){
+  .slotsmj__hud{ flex-direction:column; align-items:stretch; }
+  .spin{ width:100%; }
+  .ptgrid{ grid-template-columns: 1fr; }
+}
