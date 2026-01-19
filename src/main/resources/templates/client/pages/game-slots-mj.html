@@ -1,0 +1,97 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="content">
+
+  <section class="section section--alt">
+    <div class="container-xxl">
+      <div class="section-title">
+        <h2 th:text="${game.name}">Nổ hũ - Đường mạt chược</h2>
+        <div class="section-sub">
+          Demo gameplay: cược chip → quay → trả thưởng. Jackpot pool cập nhật theo <code>contribution_rate</code>.
+        </div>
+      </div>
+
+      <div class="slots-wrap" th:attr="data-game-code=${game.code}">
+        <div class="slots-panel">
+          <div class="slots-meta">
+            <div class="slots-balance">
+              <div class="label">Số dư</div>
+              <div class="value">
+                <span id="balanceValue" th:text="${#numbers.formatInteger(balance,0,'COMMA')}">0</span>
+                <span class="unit">chip</span>
+              </div>
+            </div>
+
+            <div class="slots-balance">
+              <div class="label">Jackpot pool</div>
+              <div class="value">
+                <span id="jackpotPoolValue">0</span>
+                <span class="unit">chip</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="slots-controls">
+            <div class="control">
+              <label class="form-label">Cược (chip)</label>
+              <input id="betInput" type="number" class="form-control"
+                     th:attr="min=${game.minBet},max=${game.maxBet}"
+                     th:value="${game.minBet}" />
+              <div class="hint">
+                Min <span th:text="${game.minBet}">10</span> • Max <span th:text="${game.maxBet}">20000</span>
+              </div>
+            </div>
+
+            <div class="control">
+              <label class="form-label">Lines</label>
+              <select id="linesSelect" class="form-select" th:with="d=${defaultLines}">
+                <option th:value="${d}" th:text="${d}" selected>9</option>
+              </select>
+              <div class="hint">Paylines cố định của demo</div>
+            </div>
+
+            <div class="control control--actions">
+              <button id="spinBtn" class="btn btn-success btn-lg w-100">QUAY</button>
+              <button id="autoBtn" class="btn btn-outline-light w-100 mt-2">Auto 10 lượt</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="slots-machine">
+          <div class="slots-grid" id="slotsGrid">
+            <div class="slot-row" th:each="r : ${#numbers.sequence(1,3)}">
+              <div class="slot-cell" th:each="c : ${#numbers.sequence(1,5)}">
+                <div class="slot-symbol">?</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slots-result" id="resultBox" aria-live="polite">
+            <div class="result-line">
+              <span class="k">Kết quả:</span>
+              <span class="v" id="resultText">Sẵn sàng</span>
+            </div>
+            <div class="result-line">
+              <span class="k">Thắng:</span>
+              <span class="v"><span id="winValue">0</span> chip</span>
+            </div>
+            <div class="result-line" id="jackpotLine" style="display:none;">
+              <span class="k">Jackpot:</span>
+              <span class="v"><span id="jackpotWinValue">0</span> chip</span>
+            </div>
+          </div>
+
+          <div class="slots-help">
+            <div class="help-title">Thể lệ (demo)</div>
+            <ul>
+              <li>Mỗi lượt quay trừ <b>cược</b> khỏi số dư.</li>
+              <li>Trả thưởng theo paylines và paytable demo. Có <b>WILD</b> thay thế symbol.</li>
+              <li>Jackpot trigger khi <b>hàng giữa</b> ra 5 symbol <b>JACKPOT</b>.</li>
+              <li>Pool tăng theo: <code>pool_balance += bet * contribution_rate</code> mỗi lượt.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</div>
