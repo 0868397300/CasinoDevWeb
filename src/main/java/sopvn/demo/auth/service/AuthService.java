@@ -1,21 +1,26 @@
 package sopvn.demo.auth.service;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import sopvn.demo.auth.dto.RegisterForm;
 import sopvn.demo.auth.exception.DuplicateUserException;
 import sopvn.demo.auth.repository.AccountRepository;
+import sopvn.demo.core.service.WalletService;
 
 @Service
 public class AuthService {
 
+    public static final long NEW_USER_BONUS_CHIPS = 10_000L;
+
     private final AccountRepository accountRepository;
+    private final WalletService walletService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
-    public AuthService(AccountRepository accountRepository) {
+    public AuthService(AccountRepository accountRepository, WalletService walletService) {
         this.accountRepository = accountRepository;
+        this.walletService = walletService;
     }
 
     @Transactional
@@ -45,12 +50,37 @@ public class AuthService {
         long roleId = accountRepository.ensureRolePlayerAndGetId();
         accountRepository.assignRole(userId, roleId);
 
+        // Ensure wallet exists
         accountRepository.createDefaultWallet(userId);
+        long walletId = walletService.ensureWallet(userId);
+
+        // Welcome bonus
+        walletService.credit(walletId, "BONUS", NEW_USER_BONUS_CHIPS, "AUTH", userId, "WELCOME_BONUS_" + userId);
 
         String ip = request != null ? request.getRemoteAddr() : null;
         String ua = request != null ? request.getHeader("User-Agent") : null;
         accountRepository.writeSecurityEvent(userId, "REGISTER", ip, ua);
 
         return userId;
+    }
+
+    @Transactional(readOnly = true)
+    public long login(String loginKey, String rawPassword) {
+        Long userId = accountRepository.findUserIdByLoginKey(loginKey);
+        if (userId == null) {
+            throw new IllegalArgumentException("Sai tài khoản hoặc mật khẩu");
+        }
+        String hash = accountRepository.getPasswordHash(userId);
+        if (hash == null || !passwordEncoder.matches(rawPassword, hash)) {
+            throw new IllegalArgumentException("Sai tài khoản hoặc mật khẩu");
+        }
+        return userId;
+    }
+
+    public void markLoginSuccess(long userId, HttpServletRequest request) {
+        accountRepository.updateLastLogin(userId);
+        String ip = request != null ? request.getRemoteAddr() : null;
+        String ua = request != null ? request.getHeader("User-Agent") : null;
+        accountRepository.writeSecurityEvent(userId, "LOGIN", ip, ua);
     }
 }
