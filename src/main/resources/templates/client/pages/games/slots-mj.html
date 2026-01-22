@@ -7,7 +7,7 @@
       <div class="slotsmj__top">
         <div>
           <div class="slotsmj__title" th:text="${game != null ? game.name : 'Đường mạt chược'}">Đường mạt chược</div>
-          <div class="slotsmj__sub">5 guồng x 4 hàng • 2,000 đường (Ways) • Nổ hũ (Jackpot) mô phỏng</div>
+          <div class="slotsmj__sub">5 guồng x 5 hàng • 3,125 đường (Ways) • Nổ hũ (Jackpot) mô phỏng</div>
         </div>
 
         <div class="slotsmj__status">
@@ -17,7 +17,7 @@
           </div>
           <div class="stat">
             <div class="stat__label">Chip</div>
-            <div class="stat__value" id="sjBalance" th:text="${demo != null ? #numbers.formatInteger(demo.chipBalance,0,'COMMA') : '0'}">0</div>
+            <div class="stat__value" id="sjBalance" th:text="${chipBalance != null ? #numbers.formatInteger(chipBalance,0,'COMMA') : '0'}">0</div>
           </div>
           <div class="stat stat--fs" id="sjFsBox" style="display:none">
             <div class="stat__label">Free Spins</div>
@@ -28,6 +28,31 @@
 
       <div class="slotsmj__board">
         <div class="slotsmj__reels" id="sjReels" aria-label="Mahjong ways grid"></div>
+
+        <div class="sjmult" id="sjMultBar" aria-label="Bậc nhân thưởng">
+          <span class="sjmult__item is-on" data-m="1">x1</span>
+          <span class="sjmult__item" data-m="2">x2</span>
+          <span class="sjmult__item" data-m="3">x3</span>
+          <span class="sjmult__item" data-m="5">x5</span>
+        </div>
+
+        <div class="sjresult" aria-live="polite">
+          <div class="sjresult__row">
+            <div class="sjresult__k">Tổng thắng lượt:</div>
+            <div class="sjresult__v"><span id="sjRoundWin">0</span> chip</div>
+          </div>
+          <div class="sjresult__row">
+            <div class="sjresult__k">Thắng theo nổ:</div>
+            <div class="sjresult__v"><span id="sjCascadeWin">0</span> chip</div>
+          </div>
+
+          <div class="sjcascades" id="sjCascadeList" aria-label="Chi tiết thắng theo từng nổ"></div>
+          <div class="sjresult__row" id="sjJpRow" style="display:none">
+            <div class="sjresult__k">Jackpot:</div>
+            <div class="sjresult__v"><span id="sjJpWin">0</span> chip</div>
+          </div>
+          <div class="sjresult__msg" id="sjMsg">Sẵn sàng</div>
+        </div>
 
         <div class="slotsmj__hud">
           <div class="hud__left">
@@ -40,14 +65,24 @@
               <div class="betbox__label">Tiền cược</div>
               <div class="betbox__row">
                 <button class="betbox__btn" id="sjBetMinus">-</button>
-                <input class="betbox__input" id="sjBet" type="number" min="10" step="10" value="100" />
+                <input class="betbox__input" id="sjBet" type="number" min="400" max="40000000" step="400" value="2000" />
                 <button class="betbox__btn" id="sjBetPlus">+</button>
               </div>
-              <div class="betbox__hint">Cố định 2,000 ways. Thắng = (ways) x (bảng thưởng) x (bet/2000) x (số nhân).</div>
+              <div class="betbox__hint">Thắng = bet × (hệ số mốc) × (số nhân) ÷ 200. Mua Scatter: bet × 75 để vào vòng Scatter (Free Spins).</div>
             </div>
           </div>
 
           <div class="hud__right">
+            <div class="sjbuy">
+              <button class="btn btn-warning btn-sm" id="sjBuyScatter" type="button">Mua Scatter</button>
+              <div class="sjbuy__cost">Giá: <span id="sjBuyScatterCost">0</span> chip</div>
+            </div>
+            <div class="sjauto">
+              <input class="sjauto__input" id="sjAutoCount" type="number" min="1" max="5000" value="10" placeholder="Auto"/>
+              <button class="sjauto__btn" id="sjAutoStart">Auto</button>
+              <button class="sjauto__stop" id="sjAutoStop" disabled>Dừng</button>
+            </div>
+
             <button class="spin" id="sjSpin">
               <span class="spin__txt">QUAY</span>
               <span class="spin__sub">(SPACE)</span>
@@ -158,14 +193,33 @@
         <div class="rules">
           <h4>Đường Mạt Chược (mô phỏng)</h4>
           <ul>
-            <li>Trò chơi slot 5 guồng x 4 hàng với 2,000 ways cố định.</li>
+            <li>Trò chơi slot 5 guồng x 4 hàng (cascading). Bet hợp lệ: 400 → 40,000,000 chip. Auto tối đa 5,000 lượt.</li>
             <li>Thắng khi biểu tượng giống nhau (hoặc Wild) xuất hiện liên tiếp từ guồng 1 sang phải. Tính từ 3 biểu tượng trở lên.</li>
-            <li>Tổng tiền thắng của mỗi biểu tượng = (bảng trả thưởng theo 3/4/5) × (số ways) × (bet/2000) × (số nhân).</li>
+            <li>Công thức thắng (mô phỏng): <b>Thắng = bet × hệ số mốc (3/4/5) × số nhân ÷ 200</b>. (Hệ số mốc hiển thị trong bảng trả thưởng.)</li>
             <li>Sau mỗi lần trả thưởng, các biểu tượng thắng sẽ nổ và biểu tượng mới rơi xuống để tạo chuỗi thắng (cascading).</li>
             <li>Số nhân: nếu có chuỗi thắng liên tục trong 1 lượt, sẽ tăng theo bậc x1 → x2 → x3 → x5. Trong Free Spins: x2 → x4 → x6 → x10.</li>
-            <li>Scatter: 3+ kích hoạt Free Spins (10 vòng). Mỗi Scatter bổ sung sẽ +2 vòng. Free Spins có thể tái kích hoạt.</li>
+            <li>Scatter: 3+ kích hoạt Free Spins (10 vòng). Mỗi Scatter bổ sung sẽ +2 vòng. Free Spins có thể tái kích hoạt. Bạn cũng có thể <b>Mua Scatter</b> để vào Free Spins ngay: giá = bet × 75.</li>
             <li>Jackpot: mỗi cược đóng góp vào <code>jackpot_pools.pool_balance</code> theo contribution_rate. Jackpot nổ hiếm và trả thưởng từ pool.</li>
           </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- FREE SPINS SUMMARY MODAL -->
+  <div class="sjmodal" id="sjFsSummary" aria-hidden="true">
+    <div class="sjmodal__card">
+      <div class="sjmodal__head">
+        <div class="sjmodal__title">Kết quả vòng Scatter</div>
+        <button class="sjmodal__close" data-close="sjFsSummary">×</button>
+      </div>
+
+      <div class="sjmodal__body">
+        <div class="fssum">
+          <div class="fssum__label">Tổng thắng trong vòng Scatter</div>
+          <div class="fssum__value" id="sjFsTotalWin">0</div>
+          <div class="fssum__hint">Kết thúc Free Spins. Bạn có thể tiếp tục quay bình thường hoặc mua Scatter mới.</div>
         </div>
       </div>
     </div>

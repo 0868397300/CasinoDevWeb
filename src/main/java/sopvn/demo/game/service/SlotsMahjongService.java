@@ -3,94 +3,152 @@ package sopvn.demo.game.service;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import sopvn.demo.game.dto.DemoContext;
+import sopvn.demo.auth.session.AuthSession;
+import sopvn.demo.core.service.WalletService;
+import sopvn.demo.wallet.exception.InsufficientChipsException;
+import tools.jackson.databind.ObjectMapper;
 import sopvn.demo.game.dto.GameInfo;
 import sopvn.demo.game.dto.SlotsSpinResponse;
 import sopvn.demo.game.repository.GameJdbcRepository;
-import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 @Service
 public class SlotsMahjongService {
 
     private static final String FS_REMAIN = "SLOTS_MJ_FS_REMAIN";
+    private static final int BUY_SCATTER_FS = 10;
 
-    private final DemoIdentityService demoIdentityService;
+    // Requested bet limits for this capstone simulation
+    private static final long MIN_BET = 400L;
+    private static final long MAX_BET = 40_000_000L;
+
     private final GameCatalogService gameCatalogService;
     private final GameJdbcRepository repo;
+    private final WalletService walletService;
+
     private final SlotsMahjongEngine engine = new SlotsMahjongEngine();
     private final ObjectMapper mapper = new ObjectMapper();
 
-    public SlotsMahjongService(DemoIdentityService demoIdentityService, GameCatalogService gameCatalogService, GameJdbcRepository repo) {
-        this.demoIdentityService = demoIdentityService;
+    public SlotsMahjongService(GameCatalogService gameCatalogService, GameJdbcRepository repo, WalletService walletService) {
         this.gameCatalogService = gameCatalogService;
         this.repo = repo;
+        this.walletService = walletService;
     }
 
+
     @Transactional
-    public SlotsSpinResponse spin(String gameCode, long bet, HttpSession session) {
+    public SlotsSpinResponse spin(String gameCode, long bet, boolean buyScatter, HttpSession session) {
         if (bet <= 0) throw new IllegalArgumentException("Bet must be > 0");
 
-        DemoContext demo = demoIdentityService.ensureDemoContext(session);
+        Long userId = AuthSession.getUserId(session);
+        if (userId == null) {
+            throw new IllegalStateException("UNAUTHENTICATED");
+        }
+
         GameInfo game = gameCatalogService.findByCode(gameCode);
         if (game == null) throw new IllegalArgumentException("Game not found: " + gameCode);
 
-        if (bet < game.minBet() || bet > game.maxBet()) {
-            throw new IllegalArgumentException("Bet must be in [" + game.minBet() + ", " + game.maxBet() + "]");
+        // Enforce per-request bounds (requested by user)
+        long minBet = MIN_BET;
+        long maxBet = MAX_BET;
+        if (bet < minBet || bet > maxBet) {
+            throw new IllegalArgumentException("Bet must be in [" + minBet + ", " + maxBet + "]");
         }
 
+        long walletId = walletService.ensureWallet(userId);
+
         int fsRemain = session.getAttribute(FS_REMAIN) instanceof Integer v ? v : 0;
+
+        // Buying Scatter is only allowed when NOT already in Free Spins
+        if (buyScatter && fsRemain > 0) {
+            throw new IllegalStateException("IN_FREE_SPIN");
+        }
+
         boolean inFreeSpin = fsRemain > 0;
+        boolean isPurchaseSpin = buyScatter && !inFreeSpin; // "entry spin" after paying buy cost
+
+        long available = walletService.getAvailableBalance(walletId);
+
+        // Balance checks
+        if (isPurchaseSpin) {
+            long cost = safeMul(bet, 75);
+            if (available < cost) {
+                throw new InsufficientChipsException(cost, available);
+            }
+        } else if (!inFreeSpin) {
+            if (available < bet) {
+                throw new InsufficientChipsException(bet, available);
+            }
+        }
 
         // Create round + bet
         long roundId = repo.createRound(game.id());
-        long betId = repo.createBet(roundId, demo.userId(), bet);
+        long betId = repo.createBet(roundId, userId, bet);
 
-        // Debit stake
-        repo.applyLedger(demo.walletId(), "BET", "DEBIT", bet, "BET", betId, "BET_" + betId);
+        // 1) Buy Scatter cost (only for purchase spin)
+        if (isPurchaseSpin) {
+            long cost = safeMul(bet, 75);
+            if (cost > 0) {
+                walletService.debit(walletId, "BUY_SCATTER", cost, "BET", betId, "BS_" + betId);
+            }
+        }
 
-        // Jackpot contribution
-        double rate = repo.getJackpotRate(game.id());
-        long contrib = BigDecimal.valueOf(bet)
-                .multiply(BigDecimal.valueOf(rate))
-                .setScale(0, RoundingMode.HALF_UP)
-                .longValue();
-        if (contrib > 0) repo.addJackpotContribution(game.id(), contrib);
+        // 2) Stake debit:
+        // - Free spins: no stake
+        // - Purchase spin: no stake (the player already paid buy cost)
+        // - Base spin: debit bet
+        long stakeForLedger = (inFreeSpin || isPurchaseSpin) ? 0 : bet;
+        if (stakeForLedger > 0) {
+            walletService.debit(walletId, "BET", stakeForLedger, "BET", betId, "BET_" + betId);
+        }
+
+        // 3) Jackpot contribution: only from base spins with stake
+        if (stakeForLedger > 0) {
+            double rate = repo.getJackpotRate(game.id());
+            long contrib = BigDecimal.valueOf(stakeForLedger)
+                    .multiply(BigDecimal.valueOf(rate))
+                    .setScale(0, RoundingMode.HALF_UP)
+                    .longValue();
+            if (contrib > 0) repo.addJackpotContribution(game.id(), contrib);
+        }
 
         // Run engine
-        SlotsMahjongEngine.SpinResult r = engine.spin(bet, inFreeSpin);
+        SlotsMahjongEngine.SpinResult r = engine.spin(bet, inFreeSpin, isPurchaseSpin);
 
-        // Handle free spin awards (only from base spin)
-        int freeAwarded = (!inFreeSpin) ? r.freeSpinsAwarded() : 0;
-        if (!inFreeSpin && freeAwarded > 0) {
+        // Handle Free Spins
+        int freeAwarded = 0;
+
+        if (isPurchaseSpin) {
+            // The purchase spin is a normal-looking spin (x1 ladder) but the player has already paid.
+            // After that spin, enter Scatter/FreeSpins regardless, and add any awarded/retriggered FS.
+            freeAwarded = BUY_SCATTER_FS + Math.max(0, r.freeSpinsAwarded());
             fsRemain = freeAwarded;
-        }
-        if (inFreeSpin) {
+        } else if (!inFreeSpin) {
+            // Base spin can trigger Free Spins via Scatter
+            freeAwarded = r.freeSpinsAwarded();
+            if (freeAwarded > 0) fsRemain = freeAwarded;
+        } else {
+            // In Free Spins: consume 1 spin, then add any retriggered free spins
             fsRemain = Math.max(0, fsRemain - 1);
-            // If you won extra spins during free spins, add them
-            fsRemain += r.freeSpinsAwarded();
+            fsRemain += Math.max(0, r.freeSpinsAwarded());
         }
+
         session.setAttribute(FS_REMAIN, fsRemain);
 
         long jackpotPool = repo.getJackpotPool(game.id());
         boolean jackpotHit = false;
         long jackpotWin = 0;
 
-        // Jackpot win rule: very rare probability from the engine
-        if (r.jackpotHit()) {
+        // Jackpot win rule: very rare probability from the engine (base spins only)
+        if (!inFreeSpin && !isPurchaseSpin && r.jackpotHit()) {
             long carry = Math.max(0, (long) Math.floor(jackpotPool * 0.10));
             jackpotWin = Math.max(0, jackpotPool - carry);
             if (jackpotWin > 0) {
                 jackpotHit = true;
-                repo.jackpotWinAndCarryOver(game.id(), roundId, demo.userId(), jackpotWin, carry);
-                // Credit jackpot
-                repo.applyLedger(demo.walletId(), "JACKPOT", "CREDIT", jackpotWin, "ROUND", roundId, "JP_" + roundId);
+                repo.jackpotWinAndCarryOver(game.id(), roundId, userId, jackpotWin, carry);
                 jackpotPool = carry;
             }
         }
@@ -99,7 +157,10 @@ public class SlotsMahjongService {
 
         // Credit win
         if (r.totalWin() > 0) {
-            repo.applyLedger(demo.walletId(), "WIN", "CREDIT", r.totalWin(), "ROUND", roundId, "WIN_" + roundId);
+            walletService.credit(walletId, "WIN", r.totalWin(), "ROUND", roundId, "WIN_" + roundId);
+        }
+        if (jackpotWin > 0) {
+            walletService.credit(walletId, "JACKPOT", jackpotWin, "ROUND", roundId, "JP_" + roundId);
         }
 
         // Bet item + settle
@@ -107,7 +168,7 @@ public class SlotsMahjongService {
         String outcomeJson = safeJson(r.publicOutcome());
         repo.settleBetAndRound(betId, roundId, outcomeJson);
 
-        long balance = repo.getChipBalance(demo.walletId());
+        long balance = walletService.getAvailableBalance(walletId);
         return new SlotsSpinResponse(
                 gameCode,
                 bet,
@@ -122,11 +183,19 @@ public class SlotsMahjongService {
         );
     }
 
+
     private String safeJson(Map<String, Object> data) {
         try {
             return mapper.writeValueAsString(data);
         } catch (Exception e) {
             return "{}";
         }
+    }
+
+    private long safeMul(long a, long b) {
+        // Prevent overflow for very large bets
+        if (a == 0 || b == 0) return 0L;
+        if (a > Long.MAX_VALUE / b) return Long.MAX_VALUE;
+        return a * b;
     }
 }

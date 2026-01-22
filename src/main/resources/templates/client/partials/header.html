@@ -18,8 +18,22 @@
             <div class="kpi-chip__label">Users</div>
             <div class="kpi-chip__value" th:text="${vm.kpi.totalUsers}">0</div>
           </div>
-          <a class="btn btn-sm btn-outline-light" th:href="@{/auth/login}">Đăng nhập</a>
-          <a class="btn btn-sm btn-success" th:href="@{/auth/register}">Đăng ký</a>
+          <div th:if="${authUserId != null}" class="d-flex align-items-center gap-2">
+            <div class="badge text-bg-dark">
+              <span th:text="${authUsername}">user</span>
+            </div>
+            <div class="badge text-bg-success">
+              CHIP: <span th:text="${#numbers.formatInteger(authChipBalance, 0, 'COMMA')}">0</span>
+            </div>
+            <form th:action="@{/auth/logout}" method="post" class="m-0">
+              <button class="btn btn-sm btn-outline-light" type="submit">Đăng xuất</button>
+            </form>
+          </div>
+
+          <div th:unless="${authUserId != null}" class="d-flex align-items-center gap-2">
+            <a class="btn btn-sm btn-outline-light" th:href="@{/auth/login}">Đăng nhập</a>
+            <a class="btn btn-sm btn-success" th:href="@{/auth/register}">Đăng ký</a>
+          </div>
         </div>
       </div>
     </div>

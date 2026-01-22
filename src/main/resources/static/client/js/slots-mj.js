@@ -9,198 +9,101 @@
   const fsBox = document.getElementById('sjFsBox');
   const fsEl = document.getElementById('sjFs');
 
+  const multBar = document.getElementById('sjMultBar');
+  const roundWinEl = document.getElementById('sjRoundWin');
+  const cascadeWinEl = document.getElementById('sjCascadeWin');
+  const cascadeListEl = document.getElementById('sjCascadeList');
+  const jpRow = document.getElementById('sjJpRow');
+  const jpWinEl = document.getElementById('sjJpWin');
+  const msgEl = document.getElementById('sjMsg');
+
+  const autoCountEl = document.getElementById('sjAutoCount');
+  const autoStartBtn = document.getElementById('sjAutoStart');
+  const autoStopBtn = document.getElementById('sjAutoStop');
+
+  const buyScatterBtn = document.getElementById('sjBuyScatter');
+  const buyScatterCostEl = document.getElementById('sjBuyScatterCost');
+
   const btnRules = document.getElementById('sjBtnRules');
   const btnPay = document.getElementById('sjBtnPaytable');
   const modalRules = document.getElementById('sjRules');
   const modalPay = document.getElementById('sjPaytable');
+  const modalFsSummary = document.getElementById('sjFsSummary');
+  const fsTotalEl = document.getElementById('sjFsTotalWin');
+  const rootEl = document.querySelector('.slotsmj');
 
   const betMinus = document.getElementById('sjBetMinus');
   const betPlus = document.getElementById('sjBetPlus');
 
-  let isBusy = false;
+  const REELS = 5;
+  const ROWS = 5;
 
-  const SYM_LABEL = {
-    'FA': '發',
-    'ZH': '中',
-    'WAN': '萬',
-    'BAM3': '|||',
-    'DOT2': '••',
-    'FRAME': '▢',
-    'DOT5': '⦿',
-    'DOT3': '●●●',
-    'BAM1': '|',
-    'WILD': 'WILD',
-    'SCATTER': 'S'
+  let isBusy = false;
+  let scatterSessionActive = false;
+  let scatterSessionTotal = 0;
+  let currentAbort = null;
+  let rollingCtl = null;
+  let lastGrid = null;
+  let autoRunning = false;
+  let autoStopRequested = false;
+  let autoRemain = 0;
+  let autoInitial = 0;
+
+  const SPRITE_BASE = '/client/img/slots-mj/sprites/';
+  const SPRITE = {
+    FA: 'FA.png',
+    ZH: 'ZH.png',
+    WAN: 'WAN.png',
+    BAM3: 'BAM3.png',
+    DOT2: 'DOT2.png',
+    FRAME: 'FRAME.png',
+    DOT5: 'DOT5.png',
+    DOT3: 'DOT3.png',
+    BAM1: 'BAM1.png',
+    WILD: 'WILD.png',
+    SCATTER: 'SCATTER.png'
   };
+  // Paytable coefficients (mốc) used by the backend formula:
+  // Win ≈ bet × coefficient × multiplier ÷ 200
+  const PAYTABLE = {
+    FA:    {3:10, 4:25, 5:50},
+    ZH:    {3:8,  4:20, 5:40},
+    WAN:   {3:5,  4:10, 5:15},
+    BAM3:  {3:3,  4:5,  5:12},
+    DOT2:  {3:1,  4:3,  5:6},
+    FRAME: {3:6,  4:15, 5:30},
+    DOT5:  {3:3,  4:5,  5:12},
+    DOT3:  {3:2,  4:4,  5:10},
+    BAM1:  {3:1,  4:3,  5:6},
+    WILD:  {3:20, 4:50, 5:100}
+  };
+  const SCATTER_PAY = {3:2, 4:10, 5:50};
+  const PAY_DIV = 200;
+
 
   function fmt(n){
     try{ return new Intl.NumberFormat('en-US').format(n); }catch(e){ return String(n); }
   }
 
-  function openModal(el){
-    el.classList.add('is-open');
-    el.setAttribute('aria-hidden','false');
-  }
-  function closeModal(el){
-    el.classList.remove('is-open');
-    el.setAttribute('aria-hidden','true');
-  }
-  document.addEventListener('click',(e)=>{
-    const btn = e.target.closest('[data-close]');
-    if(!btn) return;
-    const id = btn.getAttribute('data-close');
-    const el = document.getElementById(id);
-    if(el) closeModal(el);
-  });
-  if(btnRules) btnRules.addEventListener('click', ()=>openModal(modalRules));
-  if(btnPay) btnPay.addEventListener('click', ()=>openModal(modalPay));
-  [modalRules, modalPay].forEach(m=>{
-    if(!m) return;
-    m.addEventListener('click',(e)=>{
-      if(e.target === m) closeModal(m);
-    });
-  });
-
-  function clampBet(v){
-    v = Number(v||0);
-    if(isNaN(v) || v < 10) v = 10;
-    v = Math.round(v/10)*10;
-    return v;
-  }
-  function bumpBet(delta){
-    betInput.value = clampBet(Number(betInput.value)+delta);
-  }
-  if(betMinus) betMinus.addEventListener('click', ()=>bumpBet(-10));
-  if(betPlus) betPlus.addEventListener('click', ()=>bumpBet(10));
-  if(betInput) betInput.addEventListener('change', ()=>{ betInput.value = clampBet(betInput.value); });
-
-  // --- Grid rendering ---
-  function ensureGrid(){
-    if(!reelsEl) return;
-    reelsEl.innerHTML = '';
-    for(let r=0;r<5;r++){
-      const col = document.createElement('div');
-      col.className='reel';
-      col.dataset.reel = String(r);
-      for(let y=0;y<4;y++){
-        const cell = document.createElement('div');
-        cell.className='cell';
-        cell.dataset.pos = `${r},${y}`;
-        const tile = document.createElement('div');
-        tile.className='tile';
-        const t1 = document.createElement('div');
-        t1.className='tile__top';
-        const mid = document.createElement('div');
-        mid.className='tile__mid';
-        const bot = document.createElement('div');
-        bot.className='tile__bot';
-        tile.appendChild(t1); tile.appendChild(mid); tile.appendChild(bot);
-        cell.appendChild(tile);
-        col.appendChild(cell);
-      }
-      reelsEl.appendChild(col);
-    }
+  function parseNum(text){
+    if(text == null) return 0;
+    const s = String(text).replace(/,/g,'').trim();
+    const v = Number(s);
+    return Number.isFinite(v) ? v : 0;
   }
 
-  function paintCell(cell, sym, gold){
-    const tile = cell.querySelector('.tile');
-    tile.classList.remove('is-wild','is-scatter','is-gold');
-    tile.dataset.sym = sym;
-    if(gold) tile.classList.add('is-gold');
-    if(sym === 'WILD') tile.classList.add('is-wild');
-    if(sym === 'SCATTER') tile.classList.add('is-scatter');
-    tile.querySelector('.tile__mid').textContent = SYM_LABEL[sym] || sym;
+  function setMsg(s){
+    if(msgEl) msgEl.textContent = s || '';
   }
 
-  function renderGrid(grid, goldMask){
-    for(let r=0;r<5;r++){
-      for(let y=0;y<4;y++){
-        const cell = reelsEl.querySelector(`.cell[data-pos="${r},${y}"]`);
-        if(!cell) continue;
-        const sym = grid[r][y];
-        const gold = goldMask && goldMask[r] ? !!goldMask[r][y] : false;
-        paintCell(cell, sym, gold);
-      }
-    }
-  }
-
-  function highlight(posList){
-    posList.forEach(([r,y])=>{
-      const cell = reelsEl.querySelector(`.cell[data-pos="${r},${y}"] .tile`);
-      if(cell) cell.classList.add('is-win');
-    });
-  }
-  function clearHighlight(){
-    reelsEl.querySelectorAll('.tile.is-win').forEach(el=>el.classList.remove('is-win'));
-  }
-
-  function pop(posList){
-    posList.forEach(([r,y])=>{
-      const tile = reelsEl.querySelector(`.cell[data-pos="${r},${y}"] .tile`);
-      if(tile) tile.classList.add('is-pop');
-    });
-  }
-
-  function resetPop(){
-    reelsEl.querySelectorAll('.tile.is-pop').forEach(el=>el.classList.remove('is-pop'));
-  }
-
-  function setMultiplier(mult){
-    reelsEl.querySelectorAll('.reel').forEach(el=>el.classList.toggle('mult', false));
-    // show current multiplier on each reel header via CSS var
-    reelsEl.style.setProperty('--sj-mult', String(mult||1));
-  }
-
-  // Initial placeholder
-  ensureGrid();
-  const emptyGrid = Array.from({length:5},()=>Array.from({length:4},()=>['FA','ZH','WAN','DOT2'][Math.floor(Math.random()*4)]));
-  renderGrid(emptyGrid, null);
-
-  async function doSpin(){
-    if(isBusy) return;
-    isBusy = true;
-    btnSpin && btnSpin.classList.add('is-busy');
-    clearHighlight(); resetPop();
-
-    const bet = clampBet(betInput.value);
-    betInput.value = bet;
-
-    // quick local spin animation
-    reelsEl.classList.add('is-spinning');
-    await new Promise(r=>setTimeout(r, 420));
-
-    try{
-      const res = await fetch(api, {
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({bet})
-      });
-      const data = await res.json();
-      reelsEl.classList.remove('is-spinning');
-
-      if(data && typeof data.jackpotPool !== 'undefined') jpEl.textContent = fmt(data.jackpotPool);
-      if(data && typeof data.balance !== 'undefined') balEl.textContent = fmt(data.balance);
-      if(data && typeof data.freeSpinsRemaining !== 'undefined'){
-        const fs = Number(data.freeSpinsRemaining||0);
-        if(fs > 0){ fsBox.style.display='flex'; fsEl.textContent = String(fs); }
-        else { fsBox.style.display='none'; fsEl.textContent='0'; }
-      }
-
-      const steps = (data && data.steps) ? data.steps : [];
-      await playSteps(steps);
-
-      if(data && data.jackpotHit){
-        toast(`JACKPOT +${fmt(data.jackpotWin)} chip`);
-      } else if(data && data.win > 0){
-        toast(`Thắng +${fmt(data.win)} chip`);
-      }
-    }catch(err){
-      reelsEl.classList.remove('is-spinning');
-      toast('Lỗi khi quay: ' + (err && err.message ? err.message : err));
-    }finally{
-      isBusy = false;
-      btnSpin && btnSpin.classList.remove('is-busy');
-    }
+  function updateBuyScatterState(){
+    if(!buyScatterBtn) return;
+    const fsRemain = parseNum(fsEl ? fsEl.textContent : 0);
+    // Disable Buy Scatter only when:
+    // - currently inside Free Spins (Scatter mode)
+    // - or an active spin is running
+    // - or auto is running
+    buyScatterBtn.disabled = (fsRemain > 0) || isBusy || autoRunning;
   }
 
   function toast(msg){
@@ -209,50 +112,661 @@
     t.textContent=msg;
     document.body.appendChild(t);
     setTimeout(()=>t.classList.add('show'), 30);
-    setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(), 240); }, 2100);
+    setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(), 240); }, 2300);
+  }
+
+  function openModal(el){
+    if(!el) return;
+    el.classList.add('is-open');
+    el.setAttribute('aria-hidden','false');
+  }
+  function closeModal(el){
+    if(!el) return;
+    el.classList.remove('is-open');
+    el.setAttribute('aria-hidden','true');
+  }
+
+  document.addEventListener('click',(e)=>{
+    const btn = e.target.closest('[data-close]');
+    if(!btn) return;
+    const id = btn.getAttribute('data-close');
+    const el = document.getElementById(id);
+    if(el) closeModal(el);
+  });
+  if(btnRules) btnRules.addEventListener('click', ()=>openModal(modalRules));
+  if(btnPay) btnPay.addEventListener('click', ()=>{ updatePaytable(); openModal(modalPay); });
+  [modalRules, modalPay, modalFsSummary].forEach(m=>{
+    if(!m) return;
+    m.addEventListener('click',(e)=>{ if(e.target === m) closeModal(m); });
+  });
+
+  function clampBet(v){
+    v = Number(v||0);
+    if(!Number.isFinite(v)) v = 2000;
+    if(v < 400) v = 400;
+    if(v > 40000000) v = 40000000;
+    // round to the nearest 400 (min step)
+    v = Math.round(v/400) * 400;
+    return v;
+  }
+  function bumpBet(delta){
+    if(!betInput) return;
+    betInput.value = clampBet(Number(betInput.value)+delta);
+    updatePaytable();
+  }
+  if(betMinus) betMinus.addEventListener('click', ()=>bumpBet(-400));
+  if(betPlus) betPlus.addEventListener('click', ()=>bumpBet(400));
+  if(betInput) betInput.addEventListener('change', ()=>{ betInput.value = clampBet(betInput.value); updatePaytable(); });
+
+  // --- Grid rendering ---
+  function ensureGrid(){
+    if(!reelsEl) return;
+    reelsEl.innerHTML = '';
+    for(let r=0;r<REELS;r++){
+      const col = document.createElement('div');
+      col.className='reel';
+      col.dataset.reel = String(r);
+      for(let y=0;y<ROWS;y++){
+        const cell = document.createElement('div');
+        cell.className='cell';
+        cell.dataset.pos = `${r},${y}`;
+
+        const tile = document.createElement('div');
+        tile.className='cell__tile';
+
+        const img = document.createElement('img');
+        img.className='cell__img';
+        img.alt='';
+
+        tile.appendChild(img);
+        cell.appendChild(tile);
+        col.appendChild(cell);
+      }
+      reelsEl.appendChild(col);
+    }
+  }
+
+  function setSprite(img, sym){
+    const fn = SPRITE[sym] || SPRITE.FA;
+    img.src = SPRITE_BASE + fn;
+  }
+
+  function paintCell(cell, sym, gold, isDrop){
+    cell.classList.toggle('is-gold', !!gold);
+    cell.classList.toggle('is-drop', !!isDrop);
+    cell.classList.remove('is-win','is-explode');
+
+    const img = cell.querySelector('img');
+    if(img){
+      setSprite(img, sym);
+    }
+  }
+
+  function renderGrid(grid2d, gold2d, prevGrid){
+    if(!grid2d || !reelsEl) return;
+
+    for(let r=0;r<REELS;r++){
+      for(let y=0;y<ROWS;y++){
+        const cell = reelsEl.querySelector(`.cell[data-pos="${r},${y}"]`);
+        if(!cell) continue;
+
+        const sym = (grid2d[r] && grid2d[r][y]) ? grid2d[r][y] : 'FA';
+        const gold = (gold2d && gold2d[r] && gold2d[r][y]) ? true : false;
+
+        const prev = prevGrid && prevGrid[r] ? prevGrid[r][y] : null;
+        const isDrop = prev != null && prev !== sym;
+        paintCell(cell, sym, gold, isDrop);
+      }
+    }
+
+    // clear drop marker after animation
+    setTimeout(()=>{
+      reelsEl.querySelectorAll('.cell.is-drop').forEach(el=>el.classList.remove('is-drop'));
+    }, 320);
+  }
+
+  function highlight(posList){
+    if(!posList || !posList.length) return;
+    posList.forEach(p=>{
+      const r=p[0], y=p[1];
+      const cell = reelsEl.querySelector(`.cell[data-pos="${r},${y}"]`);
+      if(cell) cell.classList.add('is-win');
+    });
+  }
+  function clearHighlight(){
+    reelsEl.querySelectorAll('.cell.is-win').forEach(el=>el.classList.remove('is-win'));
+  }
+  function explode(posList){
+    if(!posList || !posList.length) return;
+    posList.forEach(p=>{
+      const r=p[0], y=p[1];
+      const cell = reelsEl.querySelector(`.cell[data-pos="${r},${y}"]`);
+      if(cell) cell.classList.add('is-explode');
+    });
+  }
+  function clearExplode(){
+    reelsEl.querySelectorAll('.cell.is-explode').forEach(el=>el.classList.remove('is-explode'));
+  }
+
+  // Multiplier ladder differs between base and Scatter (Free Spins) modes.
+  let ladder = [1,2,3,5];
+  let multMaxIdx = 0;
+
+  function setMultMode(isFreeSpin){
+    ladder = isFreeSpin ? [2,4,6,10] : [1,2,3,5];
+    multMaxIdx = 0;
+    if(multBar){
+      const items = Array.from(multBar.querySelectorAll('.sjmult__item'));
+      items.forEach((it, i)=>{
+        const v = ladder[i] != null ? ladder[i] : ladder[ladder.length-1];
+        it.setAttribute('data-m', String(v));
+        it.textContent = 'x' + v;
+      });
+    }
+    renderMult();
+  }
+
+  function multIndexFor(value){
+    const idx = ladder.indexOf(Number(value||0));
+    if(idx >= 0) return idx;
+    // if server returns something unexpected, approximate
+    if(Number(value||0) >= ladder[ladder.length-1]) return ladder.length-1;
+    return 0;
+  }
+
+  function pushMult(value){
+    const idx = multIndexFor(value);
+    if(idx > multMaxIdx) multMaxIdx = idx;
+    renderMult();
+  }
+
+  function renderMult(){
+    if(!multBar) return;
+    const items = Array.from(multBar.querySelectorAll('.sjmult__item'));
+    items.forEach((it, i)=> it.classList.toggle('is-on', i <= multMaxIdx));
+  }
+
+  function resetMult(){
+    multMaxIdx = 0;
+    renderMult();
+  }
+
+  
+  function updatePaytable(){
+    const bet = clampBet(betInput ? betInput.value : 2000);
+    if(betInput) betInput.value = bet;
+
+    // Update Buy Scatter cost (bet * 75)
+    if(buyScatterCostEl){
+      buyScatterCostEl.textContent = fmt(bet * 75);
+    }
+    const items = document.querySelectorAll('#sjPaytable .ptitem');
+    items.forEach(it=>{
+      const sym = it.getAttribute('data-sym');
+      const payEl = it.querySelector('.ptitem__pay');
+      if(!payEl) return;
+
+      if(sym === 'SCATTER'){
+        const s3 = Math.floor(bet * SCATTER_PAY[3] / PAY_DIV);
+        const s4 = Math.floor(bet * SCATTER_PAY[4] / PAY_DIV);
+        const s5 = Math.floor(bet * SCATTER_PAY[5] / PAY_DIV);
+        payEl.textContent = `5+: ${fmt(s5)}+ • 4: ${fmt(s4)} • 3: ${fmt(s3)} (kèm Free Spins, có áp dụng số nhân)`;
+        return;
+      }
+
+      const base = PAYTABLE[sym];
+      if(!base) return;
+      const v3 = Math.floor(bet * base[3] / PAY_DIV);
+      const v4 = Math.floor(bet * base[4] / PAY_DIV);
+      const v5 = Math.floor(bet * base[5] / PAY_DIV);
+      payEl.textContent = `5: ${fmt(v5)} • 4: ${fmt(v4)} • 3: ${fmt(v3)} (theo bet × mốc ÷ 200)`;
+    });
+  }
+
+function resetResult(){
+    if(roundWinEl) roundWinEl.textContent = '0';
+    if(cascadeWinEl) cascadeWinEl.textContent = '0';
+    if(cascadeListEl) cascadeListEl.innerHTML = '';
+    if(jpRow) jpRow.style.display = 'none';
+    if(jpWinEl) jpWinEl.textContent = '0';
+    setMsg('Đang chờ');
+  }
+
+  function startRolling(){
+    if(!reelsEl) return {
+      stopImmediate: ()=>{},
+      stopWithFinal: async ()=>{}
+    };
+
+    const reelEls = Array.from(reelsEl.querySelectorAll('.reel'));
+    const syms = Object.keys(SPRITE);
+
+    reelsEl.classList.add('is-spinning');
+
+    const intervals = [];
+    reelEls.forEach((reel, rIdx)=>{
+      reel.classList.add('is-reel-spinning');
+      const cells = Array.from(reel.querySelectorAll('.cell'));
+      const t = setInterval(()=>{
+        for(const cell of cells){
+          const img = cell.querySelector('img');
+          if(!img) continue;
+          const sym = syms[Math.floor(Math.random()*syms.length)];
+          setSprite(img, sym);
+        }
+      }, 45 + (rIdx*3)); // slight per-reel skew
+      intervals.push(t);
+    });
+
+    const stopImmediate = ()=>{
+      intervals.forEach(t=>clearInterval(t));
+      reelEls.forEach(reel=>reel.classList.remove('is-reel-spinning','is-reel-stopping'));
+      reelsEl.classList.remove('is-spinning');
+    };
+
+    const stopWithFinal = async (grid2d)=>{
+      // Stop reels one by one for a more natural slot feel
+      for(let r=0;r<reelEls.length;r++){
+        const reel = reelEls[r];
+        clearInterval(intervals[r]);
+        reel.classList.remove('is-reel-spinning');
+        reel.classList.add('is-reel-stopping');
+
+        const cells = Array.from(reel.querySelectorAll('.cell'));
+        for(let y=0;y<cells.length;y++){
+          const sym = (grid2d && grid2d[r] && grid2d[r][y]) ? grid2d[r][y] : syms[Math.floor(Math.random()*syms.length)];
+          const img = cells[y].querySelector('img');
+          if(img) setSprite(img, sym);
+          await new Promise(rr=>setTimeout(rr, 35));
+        }
+
+        await new Promise(rr=>setTimeout(rr, 85));
+        reel.classList.remove('is-reel-stopping');
+      }
+      reelsEl.classList.remove('is-spinning');
+    };
+
+    return { stopImmediate, stopWithFinal };
   }
 
   async function playSteps(steps){
     if(!steps || !steps.length) return;
+
+    let prev = lastGrid;
+
     for(let i=0;i<steps.length;i++){
-      const st = steps[i];
+      const st = steps[i] || {};
       const grid = st.grid;
       const gold = st.goldMask;
-      const mult = st.multiplier;
+      const mult = Number(st.multiplier || 1);
       const wins = st.wins || [];
-      setMultiplier(mult||1);
-      renderGrid(grid, gold);
+      const stepWin = Number(st.stepWin || 0);
 
-      await new Promise(r=>setTimeout(r, 120));
+      pushMult(mult);
+      if(cascadeWinEl) cascadeWinEl.textContent = fmt(stepWin);
+      if(cascadeListEl){
+        const item = document.createElement('div');
+        item.className = 'sjcascades__item';
+        const cNo = Number(st.cascade || (i+1));
+        item.innerHTML = `<div>Nổ ${cNo} <span>(x${mult})</span></div><div>+${fmt(stepWin)}</div>`;
+        cascadeListEl.prepend(item);
+        // keep last 8 items
+        const kids = cascadeListEl.querySelectorAll('.sjcascades__item');
+        if(kids.length > 8){ for(let k=8;k<kids.length;k++) kids[k].remove(); }
+      }
+
+      renderGrid(grid, gold, prev);
+      prev = grid;
+
+      await new Promise(r=>setTimeout(r, 140));
+
       if(wins.length){
-        // highlight all win positions
         const allPos = [];
         wins.forEach(w=>{
           (w.positions||[]).forEach(p=>allPos.push(p));
         });
+
         highlight(allPos);
         await new Promise(r=>setTimeout(r, 520));
-        pop(allPos);
-        await new Promise(r=>setTimeout(r, 320));
+
+        explode(allPos);
+        await new Promise(r=>setTimeout(r, 260));
+
         clearHighlight();
-        resetPop();
+        clearExplode();
       } else {
-        await new Promise(r=>setTimeout(r, 220));
+        await new Promise(r=>setTimeout(r, 240));
       }
+    }
+
+    lastGrid = prev;
+  }
+
+  async function spinOnce(opts){
+    if(isBusy) return { ok:false, reason:'busy' };
+    if(!reelsEl) return { ok:false, reason:'no_ui' };
+
+    opts = opts || {};
+    const buyScatter = !!opts.buyScatter;
+
+    const bet = clampBet(betInput ? betInput.value : 0);
+    if(betInput) betInput.value = bet;
+    updatePaytable();
+
+    // Fast client-side check (server will re-check)
+    const fsRemain = parseNum(fsEl ? fsEl.textContent : 0);
+    const balance = parseNum(balEl ? balEl.textContent : 0);
+    if(buyScatter && fsRemain > 0){
+      toast('Bạn đang trong vòng Scatter (Free Spins), không thể mua thêm lúc này.');
+      setMsg('Đang trong Scatter');
+      return { ok:false, reason:'in_fs' };
+    }
+    if(fsRemain <= 0){
+      const need = buyScatter ? (bet * 75) : bet;
+      if(balance < need){
+        toast(buyScatter ? 'Không đủ chip để mua Scatter.' : 'Không đủ chip để quay. Vui lòng nạp thêm chip hoặc giảm cược.');
+        setMsg('Không đủ chip');
+        return { ok:false, reason:'insufficient' };
+      }
+    }
+
+
+    const fsBefore = fsEl ? parseNum(fsEl.textContent) : 0;
+    const spinStartedInFs = fsBefore > 0;
+    isBusy = true;
+    btnSpin && btnSpin.classList.add('is-busy');
+    btnSpin && (btnSpin.disabled = true);
+    updateBuyScatterState();
+
+    setMultMode(fsRemain > 0);
+    resetMult();
+    resetResult();
+    setMsg('Đang quay...');
+
+    rollingCtl = startRolling();
+    const minRollMs = 900;
+    const t0 = Date.now();
+
+    try{
+      currentAbort = new AbortController();
+      const res = await fetch(api, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({bet, buyScatter}),
+        signal: currentAbort.signal
+      });
+
+      const waitLeft = Math.max(0, minRollMs - (Date.now() - t0));
+      if(waitLeft) await new Promise(r=>setTimeout(r, waitLeft));
+
+      // Handle non-OK early (stop rolling immediately)
+      if(!res.ok){
+        try{
+          rollingCtl && rollingCtl.stopImmediate();
+        }catch(e){}
+        rollingCtl = null;
+
+        if(res.status === 401){
+          toast('Bạn cần đăng nhập để chơi.');
+          setMsg('Chưa đăng nhập');
+          const next = encodeURIComponent(window.location.pathname);
+          window.location.href = `/auth/login?next=${next}`;
+          return { ok:false, reason:'unauth' };
+        }
+        let dataErr = null;
+        try{ dataErr = await res.json(); }catch(e){}
+
+        const code = dataErr && dataErr.code ? dataErr.code : 'ERROR';
+        const msg = dataErr && dataErr.message ? dataErr.message : 'Lỗi khi quay';
+        if(code === 'INSUFFICIENT_CHIPS'){
+          toast('Không đủ chip để quay.');
+          setMsg('Không đủ chip');
+        } else {
+          toast(msg);
+          setMsg(msg);
+        }
+        return { ok:false, reason: code };
+      }
+
+      const data = await res.json();
+
+      // Stop rolling with the first grid snapshot for a smoother "reel stop"
+      const firstGrid = (data && data.steps && data.steps.length) ? data.steps[0].grid : null;
+      try{
+        if(firstGrid) await (rollingCtl && rollingCtl.stopWithFinal(firstGrid));
+        else rollingCtl && rollingCtl.stopImmediate();
+      }catch(e){
+        rollingCtl && rollingCtl.stopImmediate();
+      }
+      rollingCtl = null;
+
+      // Update HUD
+      if(data && typeof data.jackpotPool !== 'undefined' && jpEl) jpEl.textContent = fmt(data.jackpotPool);
+      if(data && typeof data.balance !== 'undefined' && balEl) balEl.textContent = fmt(data.balance);
+      let newFs = 0;
+      if(data && typeof data.freeSpinsRemaining !== 'undefined' && fsEl && fsBox){
+        const fs = Number(data.freeSpinsRemaining||0);
+        if(fs > 0){ fsBox.style.display='block'; fsEl.textContent = String(fs); }
+        else { fsBox.style.display='none'; fsEl.textContent='0'; }
+        newFs = fs;
+      }
+
+      if(rootEl){
+        if(newFs > 0) rootEl.classList.add('is-scatter');
+        else rootEl.classList.remove('is-scatter');
+      }
+
+      const steps = (data && data.steps) ? data.steps : [];
+      // Determine whether THIS spin was a Scatter/Free-Spin spin:
+      // base spins always start at x1, free spins start at x2.
+      const spinIsFS = steps.length > 0 && Number(steps[0].multiplier || 1) > 1;
+      // Keep the multiplier bar consistent with the mode the spin started in.
+      setMultMode(spinStartedInFs);
+
+      // Enable/disable Buy Scatter button (note: it will be re-evaluated again in finally after isBusy=false)
+      updateBuyScatterState();
+
+      if(roundWinEl) roundWinEl.textContent = fmt(data.win || 0);
+
+      if(data && data.jackpotHit){
+        if(jpRow) jpRow.style.display='flex';
+        if(jpWinEl) jpWinEl.textContent = fmt(data.jackpotWin || 0);
+      } else {
+        if(jpRow) jpRow.style.display='none';
+        if(jpWinEl) jpWinEl.textContent = '0';
+      }
+
+      let prev = null;
+
+      for(let i=0;i<steps.length;i++){
+        const st = steps[i] || {};
+        const grid = st.grid;
+        const gold = st.goldMask;
+        const mult = Number(st.multiplier || 1);
+        const wins = st.wins || [];
+        const stepWin = Number(st.stepWin || 0);
+
+        pushMult(mult);
+
+        if(cascadeWinEl) cascadeWinEl.textContent = fmt(stepWin);
+        if(cascadeListEl){
+          const item = document.createElement('div');
+          item.className = 'sjcascades__item';
+          const cNo = Number(st.cascade || (i+1));
+          item.innerHTML = `<div>Nổ ${cNo} <span>(x${mult})</span></div><div>+${fmt(stepWin)}</div>`;
+          cascadeListEl.prepend(item);
+          const kids = cascadeListEl.querySelectorAll('.sjcascades__item');
+          if(kids.length > 8) kids[kids.length-1].remove();
+        }
+
+        renderGrid(grid, gold, prev);
+        prev = grid;
+
+        await new Promise(r=>setTimeout(r, 140));
+
+        if(wins.length){
+          const allPos = [];
+          wins.forEach(w=>{
+            (w.positions||[]).forEach(p=>allPos.push(p));
+          });
+
+          highlight(allPos);
+          await new Promise(r=>setTimeout(r, 520));
+
+          explode(allPos);
+          await new Promise(r=>setTimeout(r, 260));
+
+          clearHighlight();
+          clearExplode();
+        }
+      }
+
+      // Final message
+      if((data && data.win) > 0 || (data && data.jackpotWin) > 0){
+        setMsg('Thắng rồi!');
+      }else{
+        setMsg('Chúc may mắn lần sau');
+      }
+
+
+      // Scatter session accounting:
+      // - Count wins only for spins that were actually played in Free Spins.
+      if(spinStartedInFs){
+        scatterSessionTotal += Number(data.win || 0);
+      }
+
+      // Entering Scatter mode (from base/purchase spin)
+      if(!spinStartedInFs && newFs > 0){
+        scatterSessionActive = true;
+        scatterSessionTotal = 0;
+        toast('Vào vòng Scatter!');
+        // Prepare multiplier bar for the next Free-Spin (starts at x2)
+        setMultMode(true);
+        resetMult();
+      }
+
+      // Leaving Scatter mode (this was the last Free-Spin)
+      if(spinStartedInFs && newFs <= 0){
+        if(fsTotalEl) fsTotalEl.textContent = fmt(scatterSessionTotal);
+        openModal(modalFsSummary);
+        scatterSessionActive = false;
+        scatterSessionTotal = 0;
+        // Back to base ladder for next spin
+        setMultMode(false);
+        resetMult();
+      }
+      return { ok:true };
+    }catch(err){
+      const aborted = err && err.name === 'AbortError';
+      try{
+        rollingCtl && rollingCtl.stopImmediate();
+      }catch(e){}
+      rollingCtl = null;
+
+      if(aborted){
+        setMsg('Đã dừng');
+        return { ok:false, reason:'aborted' };
+      }
+
+      toast('Lỗi khi quay: ' + (err && err.message ? err.message : err));
+      setMsg('Lỗi khi quay');
+      return { ok:false, reason:'error' };
+    }finally{
+      currentAbort = null;
+      isBusy = false;
+      btnSpin && btnSpin.classList.remove('is-busy');
+      btnSpin && (btnSpin.disabled = false);
+      // Fix: previously the button could remain disabled after leaving Scatter because it was disabled while isBusy=true
+      updateBuyScatterState();
     }
   }
 
-  if(btnSpin) btnSpin.addEventListener('click', doSpin);
+  async function startAuto(){
+    if(autoRunning) return;
+    const n = Math.max(1, Math.min(5000, parseInt(autoCountEl ? autoCountEl.value : '10', 10) || 10));
+    autoRemain = n;
+    autoInitial = n;
+    autoStopRequested = false;
+    autoRunning = true;
+    autoStartBtn && (autoStartBtn.disabled = true);
+    autoStopBtn && (autoStopBtn.disabled = false);
+
+    // Show remaining spins directly in the input so the player can see how many are left.
+    if(autoCountEl) autoCountEl.value = String(autoRemain);
+    updateBuyScatterState();
+
+    setMsg(`Auto: còn ${autoRemain} lượt`);
+
+    while(autoRunning && !autoStopRequested && autoRemain > 0){
+      const r = await spinOnce();
+      if(!r.ok){
+        // Stop auto on critical error
+        if(r.reason === 'unauth' || r.reason === 'INSUFFICIENT_CHIPS' || r.reason === 'insufficient'){
+          break;
+        }
+      } else {
+        autoRemain -= 1;
+        if(autoCountEl) autoCountEl.value = String(autoRemain);
+      }
+
+      if(autoRemain > 0 && !autoStopRequested){
+        setMsg(`Auto: còn ${autoRemain} lượt`);
+        await new Promise(r=>setTimeout(r, 240));
+      }
+    }
+
+    stopAuto(true);
+  }
+
+  function stopAuto(fromLoop){
+    autoStopRequested = true;
+    autoRunning = false;
+    autoStartBtn && (autoStartBtn.disabled = false);
+    autoStopBtn && (autoStopBtn.disabled = true);
+
+    updateBuyScatterState();
+
+    // Best-effort: abort in-flight request / rolling so user can stop quickly
+    try{ if(currentAbort) currentAbort.abort(); }catch(e){}
+    try{ if(rollingCtl) rollingCtl.stopImmediate(); }catch(e){}
+    rollingCtl = null;
+
+    if(!fromLoop) setMsg('Đã dừng auto');
+  }
+
+  // init
+  ensureGrid();
+  updatePaytable();
+  setMultMode(false);
+  updateBuyScatterState();
+  renderGrid([
+    ['FA','ZH','WAN','BAM3'],
+    ['DOT2','FRAME','DOT5','DOT3'],
+    ['BAM1','WILD','FA','ZH'],
+    ['WAN','DOT2','FRAME','DOT5'],
+    ['DOT3','BAM3','BAM1','SCATTER']
+  ], null, null);
+
+  if(btnSpin) btnSpin.addEventListener('click', spinOnce);
+  if(buyScatterBtn) buyScatterBtn.addEventListener('click', ()=>{
+    if(autoRunning) return;
+    spinOnce({buyScatter:true});
+  });
+  if(autoStartBtn) autoStartBtn.addEventListener('click', startAuto);
+  if(autoStopBtn) autoStopBtn.addEventListener('click', ()=>stopAuto(false));
+
   document.addEventListener('keydown', (e)=>{
     if(e.code === 'Space'){
       const active = document.activeElement;
       if(active && (active.tagName==='INPUT' || active.tagName==='TEXTAREA')) return;
       e.preventDefault();
-      doSpin();
+      if(autoRunning) return;
+      spinOnce();
     }
     if(e.code === 'Escape'){
       closeModal(modalRules);
       closeModal(modalPay);
+      if(autoRunning) stopAuto(false);
     }
   });
 

@@ -42,7 +42,7 @@ public class GameJdbcRepository {
     }
 
     public long ensureDemoUser(String username) {
-        // Create user if not exists
+        // Demo helper (not used when authentication is enabled)
         Long existing = jdbc.query(
                 "SELECT TOP 1 id FROM core.users WHERE username=?",
                 (rs) -> rs.next() ? rs.getLong(1) : null,
@@ -50,14 +50,20 @@ public class GameJdbcRepository {
         );
         if (existing != null) return existing;
 
+        // Create user
         jdbc.update(
-                "INSERT INTO core.users(username, password_hash, display_name, status) VALUES (?,?,?,N'ACTIVE')",
-                username,
-                "demo",
+                "INSERT INTO core.users(username, status) VALUES (?, N'ACTIVE')",
                 username
         );
         Long uid = jdbc.queryForObject("SELECT id FROM core.users WHERE username=?", Long.class, username);
         if (uid == null) throw new IllegalStateException("Failed to create demo user");
+
+        // Create credentials row (demo password)
+        jdbc.update(
+                "IF NOT EXISTS (SELECT 1 FROM core.user_credentials WHERE user_id=?) " +
+                        "INSERT INTO core.user_credentials(user_id, password_hash) VALUES(?, ?)" ,
+                uid, uid, "demo"
+        );
 
         // Assign PLAYER role if exists
         jdbc.update(
