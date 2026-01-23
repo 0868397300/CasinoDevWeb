@@ -20,9 +20,9 @@ public class WithdrawRequestEntity {
     @JoinColumn(name = "user_id", nullable = false)
     private UserEntity user;
     
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "channel_id", nullable = false)
+    @Column(name = "channel_id", nullable = false)
     private Long channel;
+
 
     @Column(name = "amount_chip", nullable = false)
     private Long amountChip; // Rút chip ảo
