@@ -1,5 +1,6 @@
 package sopvn.demo.auth.repository;
 
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -42,13 +43,18 @@ public class AccountRepository {
     }
 
     public long insertUser(String username, String email, String phone) {
-        // SQL Server: return generated key via SCOPE_IDENTITY()
         String sql = """
-            INSERT INTO core.users(username, email, phone)
-            VALUES (?, NULLIF(?, ''), NULLIF(?, ''));
-            SELECT CAST(SCOPE_IDENTITY() AS BIGINT);
-        """;
-        Long id = jdbc.queryForObject(sql, Long.class, username, email == null ? "" : email.trim(), phone == null ? "" : phone.trim());
+                INSERT INTO core.users(username, email, phone, status)
+                OUTPUT INSERTED.id
+                VALUES (?, NULLIF(?, ''), NULLIF(?, ''), N'ACTIVE');
+                """;
+        Long id = jdbc.queryForObject(
+                sql,
+                Long.class,
+                username,
+                email == null ? "" : email.trim(),
+                phone == null ? "" : phone.trim()
+        );
         if (id == null) throw new IllegalStateException("Không thể tạo user (id null)");
         return id;
     }
@@ -62,10 +68,9 @@ public class AccountRepository {
     }
 
     public long ensureRolePlayerAndGetId() {
-        // Ensure seed exists even if DB chưa chạy seed
         jdbc.update(
                 "IF NOT EXISTS (SELECT 1 FROM core.roles WHERE code = N'PLAYER') " +
-                "INSERT INTO core.roles(code, name) VALUES (N'PLAYER', N'Player')"
+                        "INSERT INTO core.roles(code, name) VALUES (N'PLAYER', N'Player')"
         );
         Long roleId = jdbc.queryForObject(
                 "SELECT TOP 1 id FROM core.roles WHERE code = N'PLAYER'",
@@ -78,17 +83,14 @@ public class AccountRepository {
     public void assignRole(long userId, long roleId) {
         jdbc.update(
                 "IF NOT EXISTS (SELECT 1 FROM core.user_roles WHERE user_id = ? AND role_id = ?) " +
-                "INSERT INTO core.user_roles(user_id, role_id) VALUES(?, ?)",
+                        "INSERT INTO core.user_roles(user_id, role_id) VALUES(?, ?)",
                 userId, roleId, userId, roleId
         );
     }
 
     public void createDefaultWallet(long userId) {
-        jdbc.update(
-                "IF NOT EXISTS (SELECT 1 FROM wallet.wallets WHERE user_id = ? AND currency_code = N'CHIP') " +
-                "INSERT INTO wallet.wallets(user_id, currency_code, available_balance, held_balance, lifetime_earned) VALUES(?, N'CHIP', 0, 0, 0)",
-                userId, userId
-        );
+        // Prefer stored procedure (idempotent + locking)
+        jdbc.update("EXEC wallet.sp_wallet_create_for_user ?", userId);
     }
 
     public void writeSecurityEvent(Long userId, String type, String ip, String userAgent) {
@@ -99,5 +101,70 @@ public class AccountRepository {
                 ip,
                 userAgent
         );
+    }
+
+    public Long findUserIdByLoginKey(String loginKey) {
+        if (loginKey == null) return null;
+        String key = loginKey.trim();
+        if (key.isEmpty()) return null;
+        try {
+            return jdbc.queryForObject(
+                    "SELECT TOP 1 id FROM core.users WHERE username = ? OR email = ?",
+                    Long.class,
+                    key,
+                    key
+            );
+        } catch (EmptyResultDataAccessException e) {
+            return null;
+        }
+    }
+
+    public String getPasswordHash(long userId) {
+        try {
+            return jdbc.queryForObject(
+                    "SELECT password_hash FROM core.user_credentials WHERE user_id = ?",
+                    String.class,
+                    userId
+            );
+        } catch (EmptyResultDataAccessException e) {
+            return null;
+        }
+    }
+
+    public String getUsername(long userId) {
+        try {
+            return jdbc.queryForObject(
+                    "SELECT username FROM core.users WHERE id = ?",
+                    String.class,
+                    userId
+            );
+        } catch (EmptyResultDataAccessException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Convenience overload for callers holding a boxed ID.
+     * Eclipse sometimes reports an unresolved method if only the primitive overload exists.
+     */
+    public String getUsername(Long userId) {
+        if (userId == null) return null;
+        return getUsername(userId.longValue());
+    }
+
+    public Long getChipWalletId(long userId) {
+        try {
+            return jdbc.queryForObject(
+                    "SELECT TOP 1 id FROM wallet.wallets WHERE user_id = ? AND currency_code = N'CHIP'",
+                    Long.class,
+                    userId
+            );
+        } catch (EmptyResultDataAccessException e) {
+            return null;
+        }
+    }
+
+    public void updateLastLogin(long userId) {
+        jdbc.update("UPDATE core.users SET last_login_at = SYSUTCDATETIME() WHERE id = ?", userId);
     }
 }

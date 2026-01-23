@@ -20,6 +20,7 @@ public class SlotsMahjongApiController {
     @PostMapping("/SLOTS_MJ_01/spin")
     public ResponseEntity<SlotsSpinResponse> spin(@RequestBody SlotsSpinRequest req, HttpSession session) {
         long bet = req != null ? req.bet() : 0;
-        return ResponseEntity.ok(slotsService.spin("SLOTS_MJ_01", bet, session));
+        boolean buyScatter = req != null && req.buyScatter();
+        return ResponseEntity.ok(slotsService.spin("SLOTS_MJ_01", bet, buyScatter, session));
     }
 }

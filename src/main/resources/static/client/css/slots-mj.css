@@ -64,22 +64,86 @@
   box-shadow:0 14px 40px rgba(0,0,0,.35);
 }
 
+/* ===== Scatter (Free Spins) visual mode ===== */
+.slotsmj.is-scatter .slotsmj__board{
+  border-color: rgba(255,205,75,.40);
+  box-shadow: 0 18px 54px rgba(0,0,0,.45), 0 0 0 2px rgba(255,205,75,.12) inset;
+}
+
+.slotsmj.is-scatter .slotsmj__reels{
+  border-color: rgba(255,205,75,.35);
+  box-shadow: 0 0 0 2px rgba(255,205,75,.30) inset, 0 18px 58px rgba(0,0,0,.40);
+  background:
+    radial-gradient(1200px 360px at 50% 20%, rgba(255,205,75,.16), transparent 55%),
+    rgba(0,0,0,.28);
+}
+
+.slotsmj.is-scatter .slotsmj__reels::before{
+  content:"";
+  position:absolute;
+  inset:-2px;
+  border-radius:14px;
+  background: conic-gradient(from 180deg, rgba(255,205,75,.0), rgba(255,205,75,.55), rgba(255,205,75,.0));
+  filter: blur(10px);
+  opacity:.55;
+  animation: scatterGlow 2.8s linear infinite;
+  pointer-events:none;
+}
+
+@keyframes scatterGlow{
+  0%{ transform: rotate(0deg); }
+  100%{ transform: rotate(360deg); }
+}
+
+/* Summary modal */
+.fssum{
+  padding:8px 2px 4px;
+}
+.fssum__label{
+  color:rgba(255,255,255,.72);
+  font-weight:800;
+  letter-spacing:.2px;
+}
+.fssum__value{
+  margin-top:10px;
+  font-size:34px;
+  font-weight:950;
+  color:#fff;
+  text-shadow: 0 0 28px rgba(255,205,75,.18);
+}
+.fssum__hint{
+  margin-top:10px;
+  color:rgba(255,255,255,.65);
+  font-size:13px;
+  line-height:1.45;
+}
+
+
+/* --- Reels --- */
 .slotsmj__reels{
+  --sj-tile: 84px;
   display:grid;
   grid-template-columns: repeat(5, 1fr);
-  gap:10px;
-  padding:10px;
+  gap:12px;
+  padding:12px;
   border-radius:14px;
-  background:rgba(0,0,0,.28);
-  border:1px solid rgba(255,255,255,.09);
-  min-height: 360px;
+  background:radial-gradient(1200px 360px at 50% 20%, rgba(255,205,75,.08), transparent 55%), rgba(0,0,0,.30);
+  border:1px solid rgba(255,255,255,.10);
+  min-height: 420px;
+  position:relative;
+  overflow:hidden;
+}
+
+.reel{
+  display:grid;
+  grid-template-rows: repeat(5, var(--sj-tile));
+  gap:10px;
 }
 
 .cell{
   position:relative;
   width:100%;
-  aspect-ratio: 1 / 1;
-  border-radius:12px;
+  border-radius:14px;
   overflow:hidden;
   background:rgba(255,255,255,.06);
   border:1px solid rgba(255,255,255,.10);
@@ -90,42 +154,82 @@
 }
 
 .cell__tile{
-  width:86%;
-  height:86%;
-  border-radius:12px;
-  background:linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.82));
-  border:1px solid rgba(0,0,0,.08);
+  width:92%;
+  height:92%;
+  border-radius:14px;
+  background:linear-gradient(180deg, rgba(255,255,255,.96), rgba(255,255,255,.86));
+  border:1px solid rgba(0,0,0,.10);
   display:flex;
   align-items:center;
   justify-content:center;
-  font-weight:900;
-  color:#213547;
-  font-size:20px;
-  box-shadow:0 10px 18px rgba(0,0,0,.20);
+  box-shadow:0 12px 20px rgba(0,0,0,.26);
+  position:relative;
 }
 
+.cell__img{
+  width:88%;
+  height:auto;
+  user-select:none;
+  -webkit-user-drag:none;
+  filter: drop-shadow(0 6px 10px rgba(0,0,0,.25));
+}
+
+/* Golden overlay */
 .cell.is-gold .cell__tile{
-  box-shadow:0 10px 18px rgba(0,0,0,.20), 0 0 0 2px rgba(255,205,75,.6) inset;
-  background:linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,245,206,.88));
+  box-shadow:0 12px 20px rgba(0,0,0,.26), 0 0 0 2px rgba(255,205,75,.65) inset;
+  background:linear-gradient(180deg, rgba(255,255,255,.96), rgba(255,245,206,.90));
+}
+.cell.is-gold::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:url('/client/img/slots-mj/sprites/GOLD_OVERLAY.png') center/cover no-repeat;
+  opacity:.35;
+  pointer-events:none;
+  mix-blend-mode:screen;
 }
 
+/* Win pulse */
 .cell.is-win{
-  animation: winPulse 0.65s ease-in-out infinite alternate;
+  animation: winPulse 0.62s ease-in-out infinite alternate;
 }
-
 @keyframes winPulse {
   from { transform: translateZ(0) scale(1); box-shadow:0 0 0 rgba(0,0,0,0); }
-  to { transform: translateZ(0) scale(1.04); box-shadow:0 0 28px rgba(255,205,75,.32); }
+  to { transform: translateZ(0) scale(1.05); box-shadow:0 0 28px rgba(255,205,75,.34); }
 }
 
-.cell.is-explode{
-  animation: explode 0.28s ease-in forwards;
+/* Explode */
+.cell.is-explode{ animation: explode 0.28s ease-in forwards; }
+.cell.is-explode::before{
+  content:"";
+  position:absolute;
+  inset:-20px;
+  background:radial-gradient(circle at 50% 50%, rgba(255,205,75,.65), transparent 55%);
+  opacity:.0;
+  animation: burst 0.28s ease-out forwards;
+}
+@keyframes explode { to { opacity:0; transform:scale(.84); } }
+@keyframes burst { 0%{opacity:0; transform:scale(.85);} 45%{opacity:.55; transform:scale(1);} 100%{opacity:0; transform:scale(1.18);} }
+
+/* Drop-in (cascade) */
+.cell.is-drop .cell__tile{ animation: dropIn 0.26s cubic-bezier(.14,.85,.2,1) both; }
+@keyframes dropIn{
+  0%{ transform: translateY(-72px) scale(.96); opacity:.0; }
+  70%{ transform: translateY(6px) scale(1.02); opacity:1; }
+  100%{ transform: translateY(0) scale(1); }
 }
 
-@keyframes explode {
-  to { opacity:0; transform:scale(.85); }
+/* Spin blur */
+.slotsmj__reels.is-spinning .cell__img{
+  animation: spinBlur 0.36s linear infinite;
+}
+@keyframes spinBlur{
+  0%{ filter: blur(0px) drop-shadow(0 6px 10px rgba(0,0,0,.25)); transform:translateY(0); }
+  50%{ filter: blur(1.8px) drop-shadow(0 8px 14px rgba(0,0,0,.30)); transform:translateY(-2px); }
+  100%{ filter: blur(0px) drop-shadow(0 6px 10px rgba(0,0,0,.25)); transform:translateY(0); }
 }
 
+/* --- HUD --- */
 .slotsmj__hud{
   display:flex;
   align-items:flex-end;
@@ -133,7 +237,6 @@
   gap:12px;
   margin-top:12px;
 }
-
 .hud__left{ display:flex; gap:8px; }
 
 .betbox{
@@ -143,16 +246,13 @@
   padding:10px 12px;
   max-width:520px;
 }
-
 .betbox__label{
   color:rgba(255,255,255,.6);
   font-size:12px;
   text-transform:uppercase;
   letter-spacing:.6px;
 }
-
 .betbox__row{ display:flex; gap:8px; align-items:center; margin-top:6px; }
-
 .betbox__btn{
   width:36px; height:36px;
   border-radius:12px;
@@ -160,7 +260,6 @@
   color:#fff;
   border:1px solid rgba(255,255,255,.14);
 }
-
 .betbox__input{
   width:160px;
   background:rgba(0,0,0,.25);
@@ -170,7 +269,6 @@
   padding:8px 10px;
   font-weight:800;
 }
-
 .betbox__hint{
   margin-top:6px;
   color:rgba(255,255,255,.55);
@@ -186,14 +284,14 @@
   color:#fff;
   font-weight:900;
   box-shadow:0 18px 42px rgba(0,0,0,.35);
+  position:relative;
 }
-
+.spin.is-busy{ filter:saturate(1.1); }
 .spin:disabled{ opacity:.55; filter:grayscale(.2); }
-
 .spin__txt{ font-size:18px; display:block; letter-spacing:.5px; }
 .spin__sub{ font-size:11px; opacity:.8; display:block; margin-top:2px; }
 
-/* Modals */
+/* --- Modals --- */
 .sjmodal{
   position:fixed;
   inset:0;
@@ -204,9 +302,7 @@
   padding:18px;
   z-index: 9999;
 }
-
 .sjmodal.is-open{ display:flex; }
-
 .sjmodal__card{
   width:min(920px, 96vw);
   max-height: 86vh;
@@ -216,7 +312,6 @@
   border-radius:18px;
   box-shadow:0 22px 60px rgba(0,0,0,.55);
 }
-
 .sjmodal__head{
   display:flex;
   align-items:center;
@@ -224,13 +319,11 @@
   padding:12px 14px;
   border-bottom:1px solid rgba(255,255,255,.10);
 }
-
 .sjmodal__title{
   color:#ffb34d;
   font-weight:900;
   letter-spacing:.4px;
 }
-
 .sjmodal__close{
   width:34px; height:34px;
   border-radius:12px;
@@ -240,7 +333,6 @@
   font-size:20px;
   line-height:30px;
 }
-
 .sjmodal__body{
   padding:14px;
   max-height: calc(86vh - 60px);
@@ -256,40 +348,301 @@
 
 .ptitem{
   display:grid;
-  grid-template-columns: 56px 1fr;
+  grid-template-columns: 64px 1fr;
   gap:10px;
-  align-items:center;
   padding:10px;
-  border-radius:16px;
+  border-radius:14px;
   background:rgba(255,255,255,.05);
   border:1px solid rgba(255,255,255,.10);
 }
 
 .ptitem__icon{
-  width:56px; height:56px;
+  width:64px;
+  height:64px;
   border-radius:14px;
-  background:linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.78));
-  border:1px solid rgba(0,0,0,.08);
-  box-shadow:0 10px 18px rgba(0,0,0,.18);
-}
-
-.ptitem__name{ font-weight:900; color:#fff; }
-.ptitem__pay{ color:rgba(255,255,255,.75); font-size:13px; }
-
-.ptnotes{
-  margin-top:10px;
-  padding:10px;
-  border-radius:16px;
+  background:rgba(0,0,0,.25);
   border:1px solid rgba(255,255,255,.10);
-  background:rgba(0,0,0,.18);
+  background-position:center;
+  background-repeat:no-repeat;
+  background-size:contain;
 }
 
-.rules h4{ color:#fff; font-weight:900; }
-.rules ul{ margin:8px 0 0 18px; }
-.rules li{ margin:6px 0; }
+.ptitem__name{ color:#fff; font-weight:900; }
+.ptitem__pay{ color:rgba(255,255,255,.75); margin-top:2px; }
+
+.ptnotes{ margin-top:12px; color:rgba(255,255,255,.75); }
+.ptnotes code{ color:#ffdd8a; }
+
+/* Toast */
+.sjtoast{
+  position:fixed;
+  left:50%;
+  bottom:22px;
+  transform:translateX(-50%) translateY(12px);
+  background:rgba(0,0,0,.75);
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:14px;
+  padding:10px 12px;
+  color:#fff;
+  font-weight:800;
+  opacity:0;
+  transition:all .22s ease;
+  z-index: 99999;
+}
+.sjtoast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
 
 @media (max-width: 992px){
-  .slotsmj__hud{ flex-direction:column; align-items:stretch; }
-  .spin{ width:100%; }
+  .slotsmj__reels{ --sj-tile: 74px; }
   .ptgrid{ grid-template-columns: 1fr; }
 }
+
+/* Paytable icons (sprite PNG) */
+.ptitem[data-sym="FA"] .ptitem__icon{ background-image:url('/client/img/slots-mj/sprites/FA.png'); }
+.ptitem[data-sym="ZH"] .ptitem__icon{ background-image:url('/client/img/slots-mj/sprites/ZH.png'); }
+.ptitem[data-sym="WAN"] .ptitem__icon{ background-image:url('/client/img/slots-mj/sprites/WAN.png'); }
+.ptitem[data-sym="BAM3"] .ptitem__icon{ background-image:url('/client/img/slots-mj/sprites/BAM3.png'); }
+.ptitem[data-sym="BAM1"] .ptitem__icon{ background-image:url('/client/img/slots-mj/sprites/BAM1.png'); }
+.ptitem[data-sym="DOT2"] .ptitem__icon{ background-image:url('/client/img/slots-mj/sprites/DOT2.png'); }
+.ptitem[data-sym="DOT3"] .ptitem__icon{ background-image:url('/client/img/slots-mj/sprites/DOT3.png'); }
+.ptitem[data-sym="DOT5"] .ptitem__icon{ background-image:url('/client/img/slots-mj/sprites/DOT5.png'); }
+.ptitem[data-sym="FRAME"] .ptitem__icon{ background-image:url('/client/img/slots-mj/sprites/FRAME.png'); }
+.ptitem[data-sym="WILD"] .ptitem__icon{ background-image:url('/client/img/slots-mj/sprites/WILD.png'); }
+.ptitem[data-sym="SCATTER"] .ptitem__icon{ background-image:url('/client/img/slots-mj/sprites/SCATTER.png'); }
+
+
+/* ===== Multiplier indicator ===== */
+.multiplier-bar{
+  display:flex;
+  gap:10px;
+  justify-content:center;
+  align-items:center;
+  margin-bottom:12px;
+}
+.multiplier-bar .mult-item{
+  min-width:48px;
+  text-align:center;
+  padding:6px 10px;
+  border-radius:999px;
+  border:1px solid rgba(255,255,255,.25);
+  color:rgba(255,255,255,.75);
+  font-weight:700;
+  letter-spacing:.2px;
+  background:rgba(255,255,255,.06);
+  transition:transform .15s ease, box-shadow .15s ease, color .15s ease, border-color .15s ease, background .15s ease;
+}
+.multiplier-bar .mult-item.is-on{
+  color:#fff;
+  border-color:rgba(255,255,255,.65);
+  background:rgba(255,255,255,.16);
+  box-shadow:0 0 18px rgba(255,255,255,.18);
+  transform:translateY(-1px) scale(1.03);
+}
+
+/* ===== Auto spin controls ===== */
+.auto-box{
+  display:flex;
+  gap:8px;
+  align-items:center;
+}
+.auto-box .auto-input{
+  flex:1;
+  min-width:0;
+  padding:10px 12px;
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,.2);
+  background:rgba(0,0,0,.25);
+  color:#fff;
+}
+
+/* ===== Rolling effect (visual) ===== */
+.slots-grid.is-rolling .slot-cell{
+  filter:blur(1.4px);
+  transform:translateY(0);
+}
+
+@keyframes reelWobble{
+  0%{ transform:translateY(0);} 
+  25%{ transform:translateY(-2px);} 
+  50%{ transform:translateY(0);} 
+  75%{ transform:translateY(2px);} 
+  100%{ transform:translateY(0);} 
+}
+.slots-grid.is-rolling .slot-cell{
+  animation:reelWobble .16s linear infinite;
+}
+
+
+/* ===== Multiplier bar (x1 x2 x3 x5) ===== */
+.sjmult{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:10px;
+  margin:10px 0 12px;
+}
+.sjmult__item{
+  min-width:52px;
+  text-align:center;
+  padding:7px 12px;
+  border-radius:999px;
+  border:1px solid rgba(255,255,255,.25);
+  background:rgba(255,255,255,.06);
+  color:rgba(255,255,255,.7);
+  font-weight:800;
+  letter-spacing:.2px;
+  transition:transform .15s ease, box-shadow .15s ease, color .15s ease, border-color .15s ease, background .15s ease;
+}
+.sjmult__item.is-on{
+  color:#fff;
+  border-color:rgba(255,255,255,.7);
+  background:rgba(255,255,255,.18);
+  box-shadow:0 0 18px rgba(255,255,255,.18);
+  transform:translateY(-1px) scale(1.03);
+}
+
+/* ===== Result box ===== */
+.sjresult{
+  margin-top:4px;
+  background:rgba(0,0,0,.22);
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:14px;
+  padding:10px 12px;
+}
+.sjresult__row{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  padding:4px 0;
+}
+.sjresult__k{ color:rgba(255,255,255,.65); font-size:13px; }
+.sjresult__v{ color:#fff; font-weight:900; }
+.sjresult__msg{ margin-top:6px; color:rgba(255,255,255,.75); font-size:13px; }
+
+/* ===== Buy Scatter ===== */
+.sjbuy{
+  margin-bottom:10px;
+  padding:10px 12px;
+  border-radius:14px;
+  background:rgba(0,0,0,.22);
+  border:1px solid rgba(255,255,255,.12);
+}
+.sjbuy .btn{
+  width:100%;
+  border-radius:14px;
+  font-weight:900;
+}
+.sjbuy__cost{
+  margin-top:6px;
+  text-align:center;
+  color:rgba(255,255,255,.75);
+  font-size:13px;
+}
+
+/* ===== Auto spin controls ===== */
+.sjauto{
+  display:grid;
+  grid-template-columns: 1fr auto;
+  gap:8px;
+  align-items:center;
+  margin-bottom:10px;
+}
+.sjauto__input{
+  width:100%;
+  padding:10px 12px;
+  border-radius:14px;
+  border:1px solid rgba(255,255,255,.16);
+  background:rgba(0,0,0,.25);
+  color:#fff;
+  font-weight:800;
+}
+.sjauto__btn{
+  height:44px;
+  padding:0 12px;
+  border-radius:14px;
+  border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.08);
+  color:#fff;
+  font-weight:900;
+}
+.sjauto__stop{
+  grid-column: 1 / -1;
+  height:40px;
+  border-radius:14px;
+  border:1px solid rgba(255,205,75,.28);
+  background:rgba(255,205,75,.08);
+  color:#fff;
+  font-weight:900;
+}
+.sjauto__stop:disabled{ opacity:.55; }
+
+/* ===== Better rolling feel ===== */
+.slotsmj__reels.is-spinning .cell__tile{ animation: reelWobble 0.16s linear infinite; }
+@keyframes reelWobble{
+  0%{ transform:translateY(0); }
+  25%{ transform:translateY(-2px); }
+  50%{ transform:translateY(0); }
+  75%{ transform:translateY(2px); }
+  100%{ transform:translateY(0); }
+}
+
+
+/* --- Reel spinning effect (smoother than random "jump") --- */
+.slotsmj__reels.is-spinning{
+  box-shadow:0 0 0 1px rgba(255,255,255,.08) inset, 0 10px 28px rgba(0,0,0,.35);
+}
+
+.reel.is-reel-spinning .cell__tile{
+  filter: blur(1.1px);
+  transform: translateY(-2px);
+  transition: filter .12s ease, transform .12s ease;
+}
+
+.reel.is-reel-stopping .cell__tile{
+  filter: blur(.2px);
+  transform: translateY(0);
+  transition: filter .18s ease, transform .18s ease;
+}
+
+.slotsmj__reels.is-spinning .cell img{
+  transform: translateZ(0) scale(1.02);
+}
+
+/* subtle moving sheen */
+.reel.is-reel-spinning .cell::after{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:linear-gradient(180deg, transparent 0%, rgba(255,255,255,.10) 45%, transparent 90%);
+  transform: translateY(-120%);
+  animation: sjSheen .55s linear infinite;
+  pointer-events:none;
+}
+@keyframes sjSheen{
+  0%{ transform: translateY(-120%); opacity:.35; }
+  100%{ transform: translateY(120%); opacity:.35; }
+}
+
+/* Cascade win list */
+.sjcascades{
+  margin-top:10px;
+  max-height:120px;
+  overflow:auto;
+  padding-right:6px;
+}
+.sjcascades__item{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  padding:6px 10px;
+  border-radius:12px;
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.10);
+  margin-bottom:6px;
+  font-weight:800;
+  color:#fff;
+}
+.sjcascades__item span{
+  color:rgba(255,255,255,.75);
+  font-weight:700;
+}
+

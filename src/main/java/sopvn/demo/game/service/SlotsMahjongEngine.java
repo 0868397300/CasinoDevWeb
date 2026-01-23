@@ -6,41 +6,46 @@ import java.security.SecureRandom;
 import java.util.*;
 
 /**
- * A Mahjong-ways-style cascading slots engine (simulation).
+ * Mahjong-ways-style cascading slots engine (simulation).
  *
- * Features implemented to match the "Đường mạt chược" mechanical rules:
- * - 5 reels x 4 rows, 2000 ways (fixed)
+ * Implemented mechanics:
+ * - 5 reels x 5 rows (fixed 3,125 ways)
  * - Wild substitutes for all symbols except Scatter
  * - Scatter triggers Free Spins
- * - Cascading (exploding wins + symbol drop + re-evaluate)
- * - Base multipliers: x1 -> x2 -> x3 -> x5 when consecutive wins occur
- * - Free spins: reel 3 becomes golden; multiplier ladder x2 -> x4 -> x6 -> x10
- * - Golden positions: if a winning symbol was on a golden position, next symbol landing there is converted to Wild
+ * - Cascading: explode winning symbols -> drop -> re-evaluate
+ * - Multiplier ladder:
+ *    Base:  x1 -> x2 -> x3 -> x5
+ *    FS:    x2 -> x4 -> x6 -> x10
+ * - Golden positions:
+ *    In base game, random gold appears on reels 2..4.
+ *    If a gold position participates in any win, it becomes a "wild-lock" (next landing becomes Wild).
+ *    In free spins, reel 3 is always gold.
+ *
+ * NOTE: This is a simulation for a capstone project (no real money).
  */
 public class SlotsMahjongEngine {
 
     public static final int REELS = 5;
-    public static final int ROWS = 4;
-    public static final int WAYS = 2000; // fixed for 5x4
+    public static final int ROWS = 5;
+    public static final int WAYS = 3125; // fixed for 5x5
 
     public static final String WILD = "WILD";
     public static final String SCATTER = "SCATTER";
 
     private final SecureRandom rnd = new SecureRandom();
 
-    // Paytable values (unit: multiplier on bet-per-way). Derived from the screenshots user provided.
-    // Only 3/4/5-of-a-kind pay for ways.
+    // Paytable values: index by match length (0..5). We pay 3/4/5-of-a-kind.
     private final Map<String, int[]> paytable = Map.of(
-            "FA",   new int[]{0,0,0,10,25,50},  // 发 (green)
-            "ZH",   new int[]{0,0,0,8,20,40},   // 中 (red)
-            "WAN",  new int[]{0,0,0,5,10,15},   // 万
-            "BAM3", new int[]{0,0,0,3,5,12},    // bamboo triple
-            "DOT2", new int[]{0,0,0,1,3,6},     // dot 2
-            "FRAME",new int[]{0,0,0,6,15,30},   // blue frame
-            "DOT5", new int[]{0,0,0,3,5,12},    // dots 5
-            "DOT3", new int[]{0,0,0,2,4,10},    // dots 3
-            "BAM1", new int[]{0,0,0,1,3,6},     // bamboo 1
-            WILD,    new int[]{0,0,0,20,50,100}  // wild also pays
+            "FA",    new int[]{0,0,0,10,25,50},
+            "ZH",    new int[]{0,0,0,8,20,40},
+            "WAN",   new int[]{0,0,0,5,10,15},
+            "BAM3",  new int[]{0,0,0,3,5,12},
+            "DOT2",  new int[]{0,0,0,1,3,6},
+            "FRAME", new int[]{0,0,0,6,15,30},
+            "DOT5",  new int[]{0,0,0,3,5,12},
+            "DOT3",  new int[]{0,0,0,2,4,10},
+            "BAM1",  new int[]{0,0,0,1,3,6},
+            WILD,     new int[]{0,0,0,20,50,100}
     );
 
     // Scatter pays on total bet (not ways). Conservative values for simulation.
@@ -81,27 +86,36 @@ public class SlotsMahjongEngine {
             boolean jackpotHit
     ) {}
 
+    
     public SpinResult spin(long totalBet, boolean isFreeSpin) {
+        return spin(totalBet, isFreeSpin, false);
+    }
+
+    /**
+     * @param isPurchaseSpin true when the player bought Scatter and this is the "entry spin":
+     *                       - does NOT debit bet (handled by service)
+     *                       - uses base multiplier ladder (x1..)
+     *                       - has a higher chance to show 3+ Scatter symbols
+     */
+    public SpinResult spin(long totalBet, boolean isFreeSpin, boolean isPurchaseSpin) {
         if (totalBet <= 0) throw new IllegalArgumentException("Bet must be > 0");
 
-        long betPerWay = BigDecimal.valueOf(totalBet)
-                .divide(BigDecimal.valueOf(WAYS), 6, RoundingMode.DOWN)
-                .multiply(BigDecimal.valueOf(1_000_000L))
-                .longValue();
-        // We store bet-per-way scaled (micro) to avoid floating. We'll convert later.
+        // Payout scaling (requested): win ≈ bet * coefficient * multiplier / 200
+        // This increases payouts significantly versus the previous bet/2000-way approach.
+        final long PAY_DIVISOR = 200L;
 
         // Golden overlay state: 0 none, 1 gold, 2 wild-lock (if a gold position won previously)
         int[][] gold = new int[REELS][ROWS];
 
-        // Base: some random gold on reels 2..4 (index 1..3)
         if (!isFreeSpin) {
+            // base: some random gold on reels 2..4 (index 1..3)
             for (int r = 1; r <= 3; r++) {
                 for (int y = 0; y < ROWS; y++) {
                     if (rnd.nextDouble() < 0.08) gold[r][y] = 1;
                 }
             }
         } else {
-            // Free spins: reel 3 (index 2) is all gold, except that incoming wild/scatter should stay.
+            // Free spins: reel 3 (index 2) is always gold
             for (int y = 0; y < ROWS; y++) gold[2][y] = 1;
         }
 
@@ -109,16 +123,28 @@ public class SlotsMahjongEngine {
         String[][] grid = new String[REELS][ROWS];
         fill(grid, gold);
 
+        // Buy Scatter entry spin: bias Scatter appearance, but keep it probabilistic (not guaranteed)
+        if (isPurchaseSpin && rnd.nextDouble() < 0.55) {
+            // Force at least 3 scatters, with small chance to be 4-5
+            int target = 3 + rnd.nextInt(3); // 3..5
+            Set<Integer> picks = new HashSet<>();
+            while (picks.size() < target) {
+                picks.add(rnd.nextInt(REELS * ROWS));
+            }
+            for (int idx : picks) {
+                int r = idx / ROWS;
+                int y = idx % ROWS;
+                grid[r][y] = SCATTER;
+            }
+        }
+
         int[] multLadder = isFreeSpin ? new int[]{2,4,6,10} : new int[]{1,2,3,5};
         int multIdx = 0;
         int currentMult = multLadder[multIdx];
 
         long totalWin = 0;
         int scatterCount = countSymbol(grid, SCATTER);
-        int freeSpins = 0;
-        if (!isFreeSpin && scatterCount >= 3) {
-            freeSpins = 10 + Math.max(0, scatterCount - 3) * 2;
-        }
+        int maxScatter = scatterCount;
 
         List<Map<String, Object>> steps = new ArrayList<>();
         int cascade = 0;
@@ -126,13 +152,13 @@ public class SlotsMahjongEngine {
         while (true) {
             cascade++;
 
-            // Compute ways wins
-            WinEval eval = evaluateWins(grid, betPerWay, currentMult);
+            WinEval eval = evaluateWins(grid, totalBet, currentMult, PAY_DIVISOR);
 
             long scatterWin = 0;
             if (scatterCount >= 3) {
-                int m = scatterPayOnTotalBet.getOrDefault(scatterCount, 0);
-                scatterWin = totalBet * m;
+                // Scatter win also scales by multiplier/divisor in this simulation.
+                long coef = scatterCoefficient(scatterCount);
+                scatterWin = safeMul(safeMul(totalBet, coef), currentMult) / PAY_DIVISOR;
             }
 
             long stepWin = eval.win + scatterWin;
@@ -141,15 +167,15 @@ public class SlotsMahjongEngine {
             Map<String, Object> step = new LinkedHashMap<>();
             step.put("cascade", cascade);
             step.put("multiplier", currentMult);
-            step.put("grid", gridToList(grid, gold));
-            step.put("waysWins", eval.wins);
+            step.put("grid", gridTo2D(grid));
+            step.put("goldMask", goldMaskTo2D(gold));
+            step.put("wins", eval.wins);
             step.put("scatterCount", scatterCount);
             step.put("scatterWin", scatterWin);
             step.put("stepWin", stepWin);
             steps.add(step);
 
-            if (eval.win <= 0) {
-                // no ways win -> stop cascades
+            if (eval.win <= 0 && scatterWin <= 0) {
                 break;
             }
 
@@ -177,7 +203,6 @@ public class SlotsMahjongEngine {
                 for (int y = ROWS - 1; y >= 0; y--) {
                     if (grid[r][y] != null) col.add(grid[r][y]);
                 }
-                // refill
                 for (int y = ROWS - 1; y >= 0; y--) {
                     String v;
                     int idx = ROWS - 1 - y;
@@ -186,42 +211,50 @@ public class SlotsMahjongEngine {
                     } else {
                         v = randomSymbol();
                     }
-                    // Apply wild-lock overlay
                     if (gold[r][y] == 2 && !SCATTER.equals(v)) {
                         v = WILD;
                     }
-                    // Free spins: reel 3 gold already applied in gold[][]
                     grid[r][y] = v;
                 }
             }
 
-            // Update scatter count for next cascade (typically scatters do not explode in many games; we keep them in grid)
             scatterCount = countSymbol(grid, SCATTER);
+            if (scatterCount > maxScatter) maxScatter = scatterCount;
 
-            // Increase multiplier ladder if there was any win
             if (multIdx < multLadder.length - 1) {
                 multIdx++;
                 currentMult = multLadder[multIdx];
             }
 
-            // Safety brake to avoid infinite loops
             if (cascade >= 20) break;
         }
 
-        // Build minimal outcome JSON for audit/logging
+        // Free spins award:
+        // - Base game: 10 + 2*(scatterCount-3)
+        // - Free spins retrigger: 5 + 2*(scatterCount-3)
+        int freeSpins = calcFreeSpinsAward(maxScatter, isFreeSpin);
+
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("bet", totalBet);
         out.put("isFreeSpin", isFreeSpin);
+        out.put("isPurchaseSpin", isPurchaseSpin);
         out.put("totalWin", totalWin);
         out.put("freeSpinsAwarded", freeSpins);
-        out.put("finalGrid", gridToList(grid, gold));
+        out.put("finalGrid", gridTo2D(grid));
+        out.put("finalGoldMask", goldMaskTo2D(gold));
 
-        // Jackpot (simulation): very rare, independent hit. If you prefer a deterministic trigger,
-        // move this rule into DB and make it depend on a special symbol.
         boolean jackpotHit = rnd.nextDouble() < 0.00025; // ~0.025% per spin
 
         return new SpinResult(totalWin, freeSpins, steps, out, jackpotHit);
     }
+
+    private int calcFreeSpinsAward(int scatterCount, boolean isFreeSpin) {
+        if (scatterCount < 3) return 0;
+        int base = isFreeSpin ? 5 : 10;
+        int extra = Math.max(0, scatterCount - 3) * 2;
+        return base + extra;
+    }
+
 
     private void fill(String[][] grid, int[][] gold) {
         for (int r = 0; r < REELS; r++) {
@@ -239,13 +272,17 @@ public class SlotsMahjongEngine {
 
     private int countSymbol(String[][] grid, String sym) {
         int c = 0;
-        for (int r = 0; r < REELS; r++) for (int y = 0; y < ROWS; y++) if (sym.equals(grid[r][y])) c++;
+        for (int r = 0; r < REELS; r++) {
+            for (int y = 0; y < ROWS; y++) {
+                if (sym.equals(grid[r][y])) c++;
+            }
+        }
         return c;
     }
 
     private record WinEval(long win, boolean[][] winningPositions, List<Map<String, Object>> wins) {}
 
-    private WinEval evaluateWins(String[][] grid, long betPerWayMicro, int multiplier) {
+    private WinEval evaluateWins(String[][] grid, long totalBet, int multiplier, long payDivisor) {
         boolean[][] winPos = new boolean[REELS][ROWS];
         List<Map<String, Object>> wins = new ArrayList<>();
         long total = 0;
@@ -273,20 +310,22 @@ public class SlotsMahjongEngine {
             for (int r = 0; r < len; r++) ways *= counts[r];
 
             int basePay = paytable.get(sym)[len];
-            // payout = ways * basePay * betPerWay * multiplier
-            // betPerWay stored in micro; convert back by /1_000_000 at the end.
-            long winMicro = ways * (long) basePay * betPerWayMicro * (long) multiplier;
-            long win = winMicro / 1_000_000L;
+            // Requested formula: bet * coefficient * multiplier / 200
+            // We keep "ways" as informational only, not as a multiplier for payout.
+            long win = safeMul(safeMul(totalBet, basePay), multiplier) / payDivisor;
             if (win <= 0) continue;
 
             total += win;
 
-            // mark positions that are sym or wild within winning reels
+            List<List<Integer>> positions = new ArrayList<>();
             for (int r = 0; r < len; r++) {
                 for (int y = 0; y < ROWS; y++) {
                     String v = grid[r][y];
                     if (v == null) continue;
-                    if (sym.equals(v) || WILD.equals(v)) winPos[r][y] = true;
+                    if (sym.equals(v) || WILD.equals(v)) {
+                        winPos[r][y] = true;
+                        positions.add(List.of(r, y));
+                    }
                 }
             }
 
@@ -296,23 +335,49 @@ public class SlotsMahjongEngine {
             w.put("ways", ways);
             w.put("base", basePay);
             w.put("payout", win);
+            w.put("positions", positions);
             wins.add(w);
         }
 
         return new WinEval(total, winPos, wins);
     }
 
-    private List<Map<String, Object>> gridToList(String[][] grid, int[][] gold) {
-        List<Map<String, Object>> out = new ArrayList<>();
+    private long scatterCoefficient(int scatterCount) {
+        // Base coefficients (3/4/5). If >5, add +10 per extra symbol (requested behavior).
+        if (scatterCount <= 0) return 0;
+        int base = scatterPayOnTotalBet.getOrDefault(Math.min(5, scatterCount), 0);
+        if (scatterCount > 5) {
+            base += (scatterCount - 5) * 10;
+        }
+        return base;
+    }
+
+    private long safeMul(long a, long b) {
+        if (a == 0 || b == 0) return 0L;
+        if (a > Long.MAX_VALUE / b) return Long.MAX_VALUE;
+        return a * b;
+    }
+
+    private List<List<String>> gridTo2D(String[][] grid) {
+        List<List<String>> out = new ArrayList<>(REELS);
         for (int r = 0; r < REELS; r++) {
+            List<String> col = new ArrayList<>(ROWS);
             for (int y = 0; y < ROWS; y++) {
-                Map<String, Object> cell = new LinkedHashMap<>();
-                cell.put("reel", r);
-                cell.put("row", y);
-                cell.put("sym", grid[r][y]);
-                cell.put("gold", gold[r][y]);
-                out.add(cell);
+                col.add(grid[r][y]);
             }
+            out.add(col);
+        }
+        return out;
+    }
+
+    private List<List<Boolean>> goldMaskTo2D(int[][] gold) {
+        List<List<Boolean>> out = new ArrayList<>(REELS);
+        for (int r = 0; r < REELS; r++) {
+            List<Boolean> col = new ArrayList<>(ROWS);
+            for (int y = 0; y < ROWS; y++) {
+                col.add(gold[r][y] > 0);
+            }
+            out.add(col);
         }
         return out;
     }

@@ -20,6 +20,7 @@ public class WithdrawRequestEntity {
     @JoinColumn(name = "user_id", nullable = false)
     private UserEntity user;
     
+
     @Column(name = "channel_id", nullable = false)
     private Long channel;
 
