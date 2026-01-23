@@ -22,7 +22,7 @@ public class WithdrawRequestEntity {
     
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "channel_id", nullable = false)
-    private Long channel;
+    private WithdrawChannelEntity channel;
 
     @Column(name = "amount_chip", nullable = false)
     private Long amountChip; // Rút chip ảo
