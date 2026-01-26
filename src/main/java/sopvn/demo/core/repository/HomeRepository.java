@@ -1,30 +1,29 @@
 package sopvn.demo.core.repository;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.dao.DataAccessException;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Repository;
-import sopvn.demo.core.dto.CategoryDto;
-import sopvn.demo.core.dto.GameCardDto;
-import sopvn.demo.core.dto.HomeKpiDto;
-import sopvn.demo.core.dto.JackpotDto;
-import sopvn.demo.core.dto.ProviderLobbyDto;
-import sopvn.demo.core.dto.PromotionDto;
+import org.springframework.transaction.annotation.Transactional;
+import sopvn.demo.core.dto.*;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Home-page data access using JPA (native SQL).
+ *
+ * We intentionally keep the SQL Server queries (OUTER APPLY, SYSUTCDATETIME, etc.)
+ * because the capstone DB is SQL Server.
+ */
 @Repository
 public class HomeRepository {
 
-    private final JdbcTemplate jdbc;
+    @PersistenceContext
+    private EntityManager em;
 
-    public HomeRepository(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
-
+    @Transactional(readOnly = true)
     public List<CategoryDto> findActiveCategories() {
         // Prefer UI fields (icon_url/banner_url). If the user's DB is still the base script,
         // fall back gracefully without failing the whole site.
@@ -37,39 +36,48 @@ public class HomeRepository {
             ORDER BY display_order ASC, id ASC
         """;
         try {
-            return jdbc.query(sqlWithImages, (rs, rowNum) -> {
+            var rows = em.createNativeQuery(sqlWithImages).getResultList();
+            List<CategoryDto> out = new ArrayList<>();
+            for (Object r0 : rows) {
+                Object[] r = (Object[]) r0;
                 CategoryDto c = new CategoryDto();
-                c.setId(rs.getLong("id"));
-                c.setCode(rs.getString("code"));
-                c.setName(rs.getString("name"));
-                c.setDisplayOrder(rs.getInt("display_order"));
-                c.setIconUrl(rs.getString("icon_url"));
-                c.setBannerUrl(rs.getString("banner_url"));
-                return c;
-            });
-        } catch (DataAccessException ex) {
+                c.setId(toLong(r[0]));
+                c.setCode(toStr(r[1]));
+                c.setName(toStr(r[2]));
+                c.setDisplayOrder(toInt(r[3]));
+                c.setIconUrl(toStr(r[4]));
+                c.setBannerUrl(toStr(r[5]));
+                out.add(c);
+            }
+            return out;
+        } catch (Exception ex) {
             String sqlFallback = """
                 SELECT id, code, name, display_order
                 FROM game.game_categories
                 WHERE is_active = 1
                 ORDER BY display_order ASC, id ASC
             """;
-            return jdbc.query(sqlFallback, (rs, rowNum) -> {
+            var rows = em.createNativeQuery(sqlFallback).getResultList();
+            List<CategoryDto> out = new ArrayList<>();
+            for (Object r0 : rows) {
+                Object[] r = (Object[]) r0;
                 CategoryDto c = new CategoryDto();
-                c.setId(rs.getLong("id"));
-                c.setCode(rs.getString("code"));
-                c.setName(rs.getString("name"));
-                c.setDisplayOrder(rs.getInt("display_order"));
+                c.setId(toLong(r[0]));
+                c.setCode(toStr(r[1]));
+                c.setName(toStr(r[2]));
+                c.setDisplayOrder(toInt(r[3]));
                 c.setIconUrl(null);
                 c.setBannerUrl(null);
-                return c;
-            });
+                out.add(c);
+            }
+            return out;
         }
     }
 
+    @Transactional(readOnly = true)
     public List<GameCardDto> findNewGames(int limit) {
         String sql = """
-            SELECT TOP (?)
+            SELECT
                 g.id, g.code, g.name, g.status,
                 c.code AS category_code, c.name AS category_name,
                 p.code AS provider_code, p.name AS provider_name,
@@ -87,12 +95,13 @@ public class HomeRepository {
             WHERE g.status = N'ACTIVE'
             ORDER BY g.created_at DESC, g.id DESC
         """;
+
         try {
-            return jdbc.query(sql, new Object[]{limit}, gameCardRowMapper());
-        } catch (DataAccessException ex) {
+            return mapGameCards(em.createNativeQuery(sql).setMaxResults(limit).getResultList());
+        } catch (Exception ex) {
             // Fallback when column g.thumbnail_url does not exist yet
             String sqlFallback = """
-                SELECT TOP (?)
+                SELECT
                     g.id, g.code, g.name, g.status,
                     c.code AS category_code, c.name AS category_name,
                     p.code AS provider_code, p.name AS provider_name,
@@ -110,16 +119,17 @@ public class HomeRepository {
                 WHERE g.status = N'ACTIVE'
                 ORDER BY g.created_at DESC, g.id DESC
             """;
-            return jdbc.query(sqlFallback, new Object[]{limit}, gameCardRowMapper());
+            return mapGameCards(em.createNativeQuery(sqlFallback).setMaxResults(limit).getResultList());
         }
     }
 
     /**
      * Featured games for a given category (used on home-page sections).
      */
+    @Transactional(readOnly = true)
     public List<GameCardDto> findGamesByCategoryId(Long categoryId, int limit) {
         String sql = """
-            SELECT TOP (?)
+            SELECT
                 g.id, g.code, g.name, g.status,
                 c.code AS category_code, c.name AS category_name,
                 p.code AS provider_code, p.name AS provider_name,
@@ -139,10 +149,13 @@ public class HomeRepository {
             ORDER BY g.created_at DESC, g.id DESC
         """;
         try {
-            return jdbc.query(sql, new Object[]{limit, categoryId}, gameCardRowMapper());
-        } catch (DataAccessException ex) {
+            return mapGameCards(em.createNativeQuery(sql)
+                    .setParameter(1, categoryId)
+                    .setMaxResults(limit)
+                    .getResultList());
+        } catch (Exception ex) {
             String sqlFallback = """
-                SELECT TOP (?)
+                SELECT
                     g.id, g.code, g.name, g.status,
                     c.code AS category_code, c.name AS category_name,
                     p.code AS provider_code, p.name AS provider_name,
@@ -161,10 +174,14 @@ public class HomeRepository {
                   AND g.category_id = ?
                 ORDER BY g.created_at DESC, g.id DESC
             """;
-            return jdbc.query(sqlFallback, new Object[]{limit, categoryId}, gameCardRowMapper());
+            return mapGameCards(em.createNativeQuery(sqlFallback)
+                    .setParameter(1, categoryId)
+                    .setMaxResults(limit)
+                    .getResultList());
         }
     }
 
+    @Transactional(readOnly = true)
     public List<GameCardDto> findHotGamesByStakeLast7Days(int limit) {
         // Hot = sum(total_stake) in last 7 days (fallback to newest if empty)
         String sql = """
@@ -177,7 +194,7 @@ public class HomeRepository {
                 WHERE b.placed_at >= DATEADD(DAY, -7, SYSUTCDATETIME())
                 GROUP BY gr.game_id
             )
-            SELECT TOP (?)
+            SELECT
                 g.id, g.code, g.name, g.status,
                 c.code AS category_code, c.name AS category_name,
                 p.code AS provider_code, p.name AS provider_name,
@@ -197,8 +214,8 @@ public class HomeRepository {
             ORDER BY h.stake_sum DESC, g.id DESC
         """;
         try {
-            return jdbc.query(sql, new Object[]{limit}, gameCardRowMapper());
-        } catch (DataAccessException ex) {
+            return mapGameCards(em.createNativeQuery(sql).setMaxResults(limit).getResultList());
+        } catch (Exception ex) {
             // Fallback when column g.thumbnail_url does not exist yet
             String sqlFallback = """
                 WITH hot AS (
@@ -210,7 +227,7 @@ public class HomeRepository {
                     WHERE b.placed_at >= DATEADD(DAY, -7, SYSUTCDATETIME())
                     GROUP BY gr.game_id
                 )
-                SELECT TOP (?)
+                SELECT
                     g.id, g.code, g.name, g.status,
                     c.code AS category_code, c.name AS category_name,
                     p.code AS provider_code, p.name AS provider_name,
@@ -229,13 +246,14 @@ public class HomeRepository {
                 WHERE g.status = N'ACTIVE'
                 ORDER BY h.stake_sum DESC, g.id DESC
             """;
-            return jdbc.query(sqlFallback, new Object[]{limit}, gameCardRowMapper());
+            return mapGameCards(em.createNativeQuery(sqlFallback).setMaxResults(limit).getResultList());
         }
     }
 
+    @Transactional(readOnly = true)
     public List<JackpotDto> findJackpotsTop(int limit) {
         String sql = """
-            SELECT TOP (?)
+            SELECT
                 g.id AS game_id,
                 g.code AS game_code,
                 g.name AS game_name,
@@ -254,22 +272,10 @@ public class HomeRepository {
             ORDER BY jp.pool_balance DESC, g.id DESC
         """;
         try {
-            return jdbc.query(sql, new Object[]{limit}, (rs, rowNum) -> {
-                JackpotDto j = new JackpotDto();
-                j.setGameId(rs.getLong("game_id"));
-                j.setGameCode(rs.getString("game_code"));
-                j.setGameName(rs.getString("game_name"));
-                j.setPoolBalance(rs.getLong("pool_balance"));
-                j.setThumbnailUrl(rs.getString("thumbnail_url"));
-
-                // datetime2 -> LocalDateTime
-                LocalDateTime updated = rs.getObject("updated_at", LocalDateTime.class);
-                j.setUpdatedAt(updated);
-                return j;
-            });
-        } catch (DataAccessException ex) {
+            return mapJackpots(em.createNativeQuery(sql).setMaxResults(limit).getResultList(), true);
+        } catch (Exception ex) {
             String sqlFallback = """
-                SELECT TOP (?)
+                SELECT
                     g.id AS game_id,
                     g.code AS game_code,
                     g.name AS game_name,
@@ -287,17 +293,7 @@ public class HomeRepository {
                 WHERE g.status = N'ACTIVE'
                 ORDER BY jp.pool_balance DESC, g.id DESC
             """;
-            return jdbc.query(sqlFallback, new Object[]{limit}, (rs, rowNum) -> {
-                JackpotDto j = new JackpotDto();
-                j.setGameId(rs.getLong("game_id"));
-                j.setGameCode(rs.getString("game_code"));
-                j.setGameName(rs.getString("game_name"));
-                j.setPoolBalance(rs.getLong("pool_balance"));
-                j.setThumbnailUrl(rs.getString("thumbnail_url"));
-                LocalDateTime updated = rs.getObject("updated_at", LocalDateTime.class);
-                j.setUpdatedAt(updated);
-                return j;
-            });
+            return mapJackpots(em.createNativeQuery(sqlFallback).setMaxResults(limit).getResultList(), false);
         }
     }
 
@@ -305,9 +301,10 @@ public class HomeRepository {
      * Provider "lobbies" per category, used for mega-menu + home lobby grid.
      * A provider is shown if it has at least 1 ACTIVE game in that category.
      */
+    @Transactional(readOnly = true)
     public List<ProviderLobbyDto> findLobbiesByCategoryId(Long categoryId, int limit) {
         String sql = """
-            SELECT TOP (?)
+            SELECT
                 p.id, p.code, p.name,
                 p.logo_url,
                 COUNT(1) AS game_count
@@ -320,18 +317,25 @@ public class HomeRepository {
             ORDER BY COUNT(1) DESC, p.name ASC
         """;
         try {
-            return jdbc.query(sql, new Object[]{limit, categoryId}, (rs, rowNum) -> {
+            var rows = em.createNativeQuery(sql)
+                    .setParameter(1, categoryId)
+                    .setMaxResults(limit)
+                    .getResultList();
+            List<ProviderLobbyDto> out = new ArrayList<>();
+            for (Object r0 : rows) {
+                Object[] r = (Object[]) r0;
                 ProviderLobbyDto l = new ProviderLobbyDto();
-                l.setId(rs.getLong("id"));
-                l.setCode(rs.getString("code"));
-                l.setName(rs.getString("name"));
-                l.setLogoUrl(rs.getString("logo_url"));
-                l.setGameCount(rs.getLong("game_count"));
-                return l;
-            });
-        } catch (DataAccessException ex) {
+                l.setId(toLong(r[0]));
+                l.setCode(toStr(r[1]));
+                l.setName(toStr(r[2]));
+                l.setLogoUrl(toStr(r[3]));
+                l.setGameCount(toLong(r[4]));
+                out.add(l);
+            }
+            return out;
+        } catch (Exception ex) {
             String sqlFallback = """
-                SELECT TOP (?)
+                SELECT
                     p.id, p.code, p.name,
                     COUNT(1) AS game_count
                 FROM game.games g
@@ -342,21 +346,29 @@ public class HomeRepository {
                 GROUP BY p.id, p.code, p.name
                 ORDER BY COUNT(1) DESC, p.name ASC
             """;
-            return jdbc.query(sqlFallback, new Object[]{limit, categoryId}, (rs, rowNum) -> {
+            var rows = em.createNativeQuery(sqlFallback)
+                    .setParameter(1, categoryId)
+                    .setMaxResults(limit)
+                    .getResultList();
+            List<ProviderLobbyDto> out = new ArrayList<>();
+            for (Object r0 : rows) {
+                Object[] r = (Object[]) r0;
                 ProviderLobbyDto l = new ProviderLobbyDto();
-                l.setId(rs.getLong("id"));
-                l.setCode(rs.getString("code"));
-                l.setName(rs.getString("name"));
+                l.setId(toLong(r[0]));
+                l.setCode(toStr(r[1]));
+                l.setName(toStr(r[2]));
                 l.setLogoUrl(null);
-                l.setGameCount(rs.getLong("game_count"));
-                return l;
-            });
+                l.setGameCount(toLong(r[3]));
+                out.add(l);
+            }
+            return out;
         }
     }
 
+    @Transactional(readOnly = true)
     public List<PromotionDto> findActivePromotions(int limit) {
         String sql = """
-            SELECT TOP (?)
+            SELECT
                 id, code, name,
                 thumbnail_url,
                 banner_url,
@@ -369,66 +381,117 @@ public class HomeRepository {
               AND end_at   >= SYSUTCDATETIME()
             ORDER BY start_at DESC, id DESC
         """;
-        return jdbc.query(sql, new Object[]{limit}, (rs, rowNum) -> {
+        var rows = em.createNativeQuery(sql)
+                .setMaxResults(limit)
+                .getResultList();
+        List<PromotionDto> out = new ArrayList<>();
+        for (Object r0 : rows) {
+            Object[] r = (Object[]) r0;
             PromotionDto p = new PromotionDto();
-            p.setId(rs.getLong("id"));
-            p.setCode(rs.getString("code"));
-            p.setName(rs.getString("name"));
-            p.setThumbnailUrl(rs.getString("thumbnail_url"));
-            p.setBannerUrl(rs.getString("banner_url"));
-            p.setDescription(rs.getString("description"));
-            p.setStartAt(rs.getObject("start_at", LocalDateTime.class));
-            p.setEndAt(rs.getObject("end_at", LocalDateTime.class));
-            return p;
-        });
+            p.setId(toLong(r[0]));
+            p.setCode(toStr(r[1]));
+            p.setName(toStr(r[2]));
+            p.setThumbnailUrl(toStr(r[3]));
+            p.setBannerUrl(toStr(r[4]));
+            p.setDescription(toStr(r[5]));
+            p.setStartAt(toLdt(r[6]));
+            p.setEndAt(toLdt(r[7]));
+            out.add(p);
+        }
+        return out;
     }
 
+    @Transactional(readOnly = true)
     public HomeKpiDto loadKpi() {
         HomeKpiDto kpi = new HomeKpiDto();
 
-        Long totalUsers = jdbc.queryForObject("SELECT COUNT(1) FROM core.users", Long.class);
-        kpi.setTotalUsers(totalUsers == null ? 0L : totalUsers);
+        kpi.setTotalUsers(toLong(em.createNativeQuery("SELECT COUNT(1) FROM core.users").getSingleResult()));
 
-        Long roundsToday = jdbc.queryForObject(
-                "SELECT COUNT(1) FROM game.game_rounds WHERE CAST(opened_at AS DATE) = CAST(SYSUTCDATETIME() AS DATE)",
-                Long.class);
-        kpi.setRoundsToday(roundsToday == null ? 0L : roundsToday);
+        kpi.setRoundsToday(toLong(em.createNativeQuery(
+                        "SELECT COUNT(1) FROM game.game_rounds WHERE CAST(opened_at AS DATE) = CAST(SYSUTCDATETIME() AS DATE)")
+                .getSingleResult()));
 
-        Long betCountToday = jdbc.queryForObject(
-                "SELECT COUNT(1) FROM game.bets WHERE CAST(placed_at AS DATE) = CAST(SYSUTCDATETIME() AS DATE)",
-                Long.class);
-        kpi.setBetCountToday(betCountToday == null ? 0L : betCountToday);
+        kpi.setBetCountToday(toLong(em.createNativeQuery(
+                        "SELECT COUNT(1) FROM game.bets WHERE CAST(placed_at AS DATE) = CAST(SYSUTCDATETIME() AS DATE)")
+                .getSingleResult()));
 
-        Long stakeSumToday = jdbc.queryForObject(
-                "SELECT COALESCE(SUM(CAST(total_stake AS BIGINT)),0) FROM game.bets WHERE CAST(placed_at AS DATE) = CAST(SYSUTCDATETIME() AS DATE)",
-                Long.class);
-        kpi.setStakeSumToday(stakeSumToday == null ? 0L : stakeSumToday);
+        kpi.setStakeSumToday(toLong(em.createNativeQuery(
+                        "SELECT COALESCE(SUM(CAST(total_stake AS BIGINT)),0) FROM game.bets WHERE CAST(placed_at AS DATE) = CAST(SYSUTCDATETIME() AS DATE)")
+                .getSingleResult()));
 
         return kpi;
     }
 
-    private RowMapper<GameCardDto> gameCardRowMapper() {
-        return new RowMapper<>() {
-            @Override
-            public GameCardDto mapRow(ResultSet rs, int rowNum) throws SQLException {
-                GameCardDto g = new GameCardDto();
-                g.setId(rs.getLong("id"));
-                g.setCode(rs.getString("code"));
-                g.setName(rs.getString("name"));
-                g.setStatus(rs.getString("status"));
+    // ===== mapping helpers =====
 
-                g.setCategoryCode(rs.getString("category_code"));
-                g.setCategoryName(rs.getString("category_name"));
+    private List<GameCardDto> mapGameCards(List<?> rows) {
+        List<GameCardDto> out = new ArrayList<>();
+        for (Object r0 : rows) {
+            Object[] r = (Object[]) r0;
+            GameCardDto g = new GameCardDto();
+            g.setId(toLong(r[0]));
+            g.setCode(toStr(r[1]));
+            g.setName(toStr(r[2]));
+            g.setStatus(toStr(r[3]));
+            g.setCategoryCode(toStr(r[4]));
+            g.setCategoryName(toStr(r[5]));
+            g.setProviderCode(toStr(r[6]));
+            g.setProviderName(toStr(r[7]));
+            g.setMinBet(toLong(r[8]));
+            g.setMaxBet(toLong(r[9]));
+            g.setThumbnailUrl(toStr(r[10]));
+            out.add(g);
+        }
+        return out;
+    }
 
-                g.setProviderCode(rs.getString("provider_code"));
-                g.setProviderName(rs.getString("provider_name"));
+    private List<JackpotDto> mapJackpots(List<?> rows, boolean hasCoalesce) {
+        // both queries share the same column order
+        List<JackpotDto> out = new ArrayList<>();
+        for (Object r0 : rows) {
+            Object[] r = (Object[]) r0;
+            JackpotDto j = new JackpotDto();
+            j.setGameId(toLong(r[0]));
+            j.setGameCode(toStr(r[1]));
+            j.setGameName(toStr(r[2]));
+            j.setPoolBalance(toLong(r[3]));
+            j.setUpdatedAt(toLdt(r[4]));
+            j.setThumbnailUrl(toStr(r[5]));
+            out.add(j);
+        }
+        return out;
+    }
 
-                g.setMinBet(rs.getLong("min_bet"));
-                g.setMaxBet(rs.getLong("max_bet"));
+    private static String toStr(Object o) {
+        return o == null ? null : String.valueOf(o);
+    }
 
-                g.setThumbnailUrl(rs.getString("thumbnail_url"));
-                return g;
-            }
-        };
+    private static long toLong(Object o) {
+        if (o == null) return 0L;
+        if (o instanceof Number n) return n.longValue();
+        try {
+            return Long.parseLong(String.valueOf(o));
+        } catch (Exception e) {
+            return 0L;
+        }
+    }
+
+    private static int toInt(Object o) {
+        if (o == null) return 0;
+        if (o instanceof Number n) return n.intValue();
+        try {
+            return Integer.parseInt(String.valueOf(o));
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private static LocalDateTime toLdt(Object o) {
+        if (o == null) return null;
+        if (o instanceof LocalDateTime ldt) return ldt;
+        if (o instanceof Timestamp ts) return ts.toLocalDateTime();
+        // Hibernate may return java.sql.Date or java.util.Date
+        if (o instanceof java.util.Date d) return new Timestamp(d.getTime()).toLocalDateTime();
+        return null;
     }
 }

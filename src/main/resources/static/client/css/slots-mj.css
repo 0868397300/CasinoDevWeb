@@ -275,6 +275,29 @@
   font-size:12px;
 }
 
+.slotsmj.is-bet-locked .betbox__btn,
+.slotsmj.is-bet-locked .betbox__input{
+  opacity:.55;
+  cursor:not-allowed;
+}
+
+/* small HUD buttons (rules, paytable, sound) */
+.hudbtn{
+  width:42px; height:42px;
+  border-radius:14px;
+  border:1px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.08);
+  color:#fff;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:900;
+  letter-spacing:.2px;
+}
+.hudbtn:hover{ filter:brightness(1.08); }
+.hudbtn:disabled{ opacity:.5; }
+.hudbtn.is-on{ background:rgba(26,188,113,.18); border-color:rgba(26,188,113,.35); }
+
 .spin{
   width:160px;
   height:74px;
