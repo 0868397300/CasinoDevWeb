@@ -1,22 +1,23 @@
 package sopvn.demo;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+
 @Controller
 public class DbTestController {
 
-    @Autowired
-    JdbcTemplate jdbcTemplate;
+    @PersistenceContext
+    private EntityManager em;
 
     @GetMapping("/test-db")
     @ResponseBody
     public String testDb() {
         try {
-            jdbcTemplate.queryForObject("SELECT 1", Integer.class);
+            em.createNativeQuery("SELECT 1").getSingleResult();
             return "DB CONNECTED OK";
         } catch (Exception e) {
             return "DB ERROR: " + e.getMessage();

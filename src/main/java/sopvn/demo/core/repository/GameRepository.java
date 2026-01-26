@@ -1,18 +1,19 @@
 package sopvn.demo.core.repository;
 
-import org.springframework.jdbc.core.JdbcTemplate;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.NoResultException;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 import sopvn.demo.core.dto.GameDetailDto;
 
 @Repository
 public class GameRepository {
 
-    private final JdbcTemplate jdbc;
+    @PersistenceContext
+    private EntityManager em;
 
-    public GameRepository(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
-
+    @Transactional(readOnly = true)
     public GameDetailDto findActiveGameByCode(String code) {
         String sql = """
             SELECT TOP 1
@@ -28,20 +29,26 @@ public class GameRepository {
             ) a
             WHERE g.code = ? AND g.status = N'ACTIVE'
         """;
-        return jdbc.query(sql, rs -> {
-            if (!rs.next()) return null;
+
+        try {
+            Object[] r = (Object[]) em.createNativeQuery(sql)
+                    .setParameter(1, code)
+                    .getSingleResult();
             GameDetailDto d = new GameDetailDto();
-            d.setId(rs.getLong("id"));
-            d.setCode(rs.getString("code"));
-            d.setName(rs.getString("name"));
-            d.setStatus(rs.getString("status"));
-            d.setMinBet(rs.getLong("min_bet"));
-            d.setMaxBet(rs.getLong("max_bet"));
-            d.setThumbnailUrl(rs.getString("thumbnail_url"));
+            d.setId(((Number) r[0]).longValue());
+            d.setCode((String) r[1]);
+            d.setName((String) r[2]);
+            d.setStatus((String) r[3]);
+            d.setMinBet(((Number) r[4]).longValue());
+            d.setMaxBet(((Number) r[5]).longValue());
+            d.setThumbnailUrl(r[6] != null ? String.valueOf(r[6]) : null);
             return d;
-        }, code);
+        } catch (NoResultException e) {
+            return null;
+        }
     }
 
+    @Transactional
     public long nextRoundNoForGameNoRoom(long gameId) {
         // Serialize per-game round_no allocation using UPDLOCK+HOLDLOCK
         String sql = """
@@ -49,7 +56,9 @@ public class GameRepository {
             FROM game.game_rounds WITH (UPDLOCK, HOLDLOCK)
             WHERE game_id = ? AND room_id IS NULL
         """;
-        Long v = jdbc.queryForObject(sql, Long.class, gameId);
-        return v == null ? 1L : v;
+        Object v = em.createNativeQuery(sql)
+                .setParameter(1, gameId)
+                .getSingleResult();
+        return v == null ? 1L : ((Number) v).longValue();
     }
 }

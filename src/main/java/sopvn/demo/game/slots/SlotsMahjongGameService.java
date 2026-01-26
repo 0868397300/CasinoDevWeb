@@ -1,11 +1,10 @@
 package sopvn.demo.game.slots;
 
 import jakarta.servlet.http.HttpSession;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import sopvn.demo.core.dto.GameDetailDto;
 import sopvn.demo.core.repository.GameRepository;
 import sopvn.demo.core.service.JackpotService;
@@ -19,7 +18,8 @@ import java.util.*;
 @Service
 public class SlotsMahjongGameService {
 
-    private final JdbcTemplate jdbc;
+    @PersistenceContext
+    private EntityManager em;
     private final GameRepository gameRepo;
     private final PlayerSessionService playerSession;
     private final WalletService walletService;
@@ -27,13 +27,11 @@ public class SlotsMahjongGameService {
     private final MahjongSlotsEngine engine = new MahjongSlotsEngine();
 
     public SlotsMahjongGameService(
-            JdbcTemplate jdbc,
             GameRepository gameRepo,
             PlayerSessionService playerSession,
             WalletService walletService,
             JackpotService jackpotService
     ) {
-        this.jdbc = jdbc;
         this.gameRepo = gameRepo;
         this.playerSession = playerSession;
         this.walletService = walletService;
@@ -103,64 +101,60 @@ public class SlotsMahjongGameService {
     }
 
     private long insertRound(long gameId, long roundNo) {
-        KeyHolder kh = new GeneratedKeyHolder();
-        jdbc.update(con -> {
-            PreparedStatement ps = con.prepareStatement(
-                "INSERT INTO game.game_rounds(game_id, room_id, round_no, status) VALUES (?, NULL, ?, N'OPEN')",
-                new String[]{"id"}
-            );
-            ps.setLong(1, gameId);
-            ps.setLong(2, roundNo);
-            return ps;
-        }, kh);
-        return Objects.requireNonNull(kh.getKey()).longValue();
+        Object idObj = em.createNativeQuery(
+                        "INSERT INTO game.game_rounds(game_id, room_id, round_no, status) OUTPUT INSERTED.id VALUES (?, NULL, ?, N'OPEN')")
+                .setParameter(1, gameId)
+                .setParameter(2, roundNo)
+                .getSingleResult();
+        return ((Number) idObj).longValue();
     }
 
     private long insertBet(long roundId, long userId, long stake, String clientReqId) {
-        KeyHolder kh = new GeneratedKeyHolder();
-        jdbc.update(con -> {
-            PreparedStatement ps = con.prepareStatement(
-                "INSERT INTO game.bets(round_id, user_id, total_stake, status, client_request_id) VALUES (?,?,?,N'PLACED',?)",
-                new String[]{"id"}
-            );
-            ps.setLong(1, roundId);
-            ps.setLong(2, userId);
-            ps.setLong(3, stake);
-            ps.setString(4, clientReqId);
-            return ps;
-        }, kh);
-        return Objects.requireNonNull(kh.getKey()).longValue();
+        Object idObj = em.createNativeQuery(
+                        "INSERT INTO game.bets(round_id, user_id, total_stake, status, client_request_id) OUTPUT INSERTED.id VALUES (?,?,?,N'PLACED',?)")
+                .setParameter(1, roundId)
+                .setParameter(2, userId)
+                .setParameter(3, stake)
+                .setParameter(4, clientReqId)
+                .getSingleResult();
+        return ((Number) idObj).longValue();
     }
 
     private void insertBetItem(long betId, long stake) {
-        jdbc.update(
-            "INSERT INTO game.bet_items(bet_id, bet_type_code, selection_code, stake, odds, payout, result_status) VALUES (?,?,?,?,?,?,?)",
-            betId, "SPIN", "BASE", stake, 1.0, 0L, "LOSE"
-        );
+        em.createNativeQuery(
+                        "INSERT INTO game.bet_items(bet_id, bet_type_code, selection_code, stake, odds, payout, result_status) VALUES (?,?,?,?,?,?,?)")
+                .setParameter(1, betId)
+                .setParameter(2, "SPIN")
+                .setParameter(3, "BASE")
+                .setParameter(4, stake)
+                .setParameter(5, 1.0)
+                .setParameter(6, 0L)
+                .setParameter(7, "LOSE")
+                .executeUpdate();
     }
 
     private void updateBetSettled(long betId) {
-        jdbc.update(
-            "UPDATE game.bets SET status=N'SETTLED', settled_at=SYSUTCDATETIME() WHERE id=?",
-            betId
-        );
+        em.createNativeQuery(
+                        "UPDATE game.bets SET status=N'SETTLED', settled_at=SYSUTCDATETIME() WHERE id=?")
+                .setParameter(1, betId)
+                .executeUpdate();
     }
 
     private void updateBetItemResult(long betId, long payout) {
-        jdbc.update(
-            "UPDATE game.bet_items SET payout=?, result_status=? WHERE bet_id=?",
-            payout,
-            payout > 0 ? "WIN" : "LOSE",
-            betId
-        );
+        em.createNativeQuery(
+                        "UPDATE game.bet_items SET payout=?, result_status=? WHERE bet_id=?")
+                .setParameter(1, payout)
+                .setParameter(2, payout > 0 ? "WIN" : "LOSE")
+                .setParameter(3, betId)
+                .executeUpdate();
     }
 
     private void updateRoundSettled(long roundId, String outcomeJson) {
-        jdbc.update(
-            "UPDATE game.game_rounds SET status=N'SETTLED', settled_at=SYSUTCDATETIME(), outcome_json=? WHERE id=?",
-            outcomeJson,
-            roundId
-        );
+        em.createNativeQuery(
+                        "UPDATE game.game_rounds SET status=N'SETTLED', settled_at=SYSUTCDATETIME(), outcome_json=? WHERE id=?")
+                .setParameter(1, outcomeJson)
+                .setParameter(2, roundId)
+                .executeUpdate();
     }
 
     private String buildOutcomeJson(MahjongSlotsEngine.SpinOutcome o, long stake, long payout, long jackpotPayout, long poolAfter, long jpContribution) {

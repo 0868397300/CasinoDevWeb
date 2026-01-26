@@ -1,6 +1,9 @@
 (function(){
   const api = (window.SLOTS_MJ && window.SLOTS_MJ.apiSpin) ? window.SLOTS_MJ.apiSpin : '/api/games/SLOTS_MJ_01/spin';
-
+  // Used to restore Scatter/FreeSpins state after a page refresh.
+  const apiState = (window.SLOTS_MJ && window.SLOTS_MJ.apiState)
+    ? window.SLOTS_MJ.apiState
+    : (api.endsWith('/spin') ? api.slice(0, -('/spin'.length)) + '/state' : (api + '/state'));
   const reelsEl = document.getElementById('sjReels');
   const btnSpin = document.getElementById('sjSpin');
   const betInput = document.getElementById('sjBet');
@@ -49,6 +52,10 @@
   let autoRemain = 0;
   let autoInitial = 0;
 
+  // Bet is locked during Scatter / Free Spins.
+  let betLocked = false;
+  let betLockedValue = null;
+
   const SPRITE_BASE = '/client/img/slots-mj/sprites/';
   const SPRITE = {
     FA: 'FA.png',
@@ -80,8 +87,144 @@
   const SCATTER_PAY = {3:2, 4:10, 5:50};
   const PAY_DIV = 200;
 
+  // --- External audio assets (loop BGM + lively SFX, no synthetic "è è") ---
+// Files live here:
+//   src/main/resources/static/client/audio/slots-mj/
+// Filenames used:
+//   bgm.wav
+//   explode1.wav, explode2.wav, explode3.wav
+//   scatter.wav
+//   click.wav
+const soundBtn = document.getElementById('sjSoundToggle');
+let audioEnabled = false;
 
-  function fmt(n){
+const SND_BASE = '/client/audio/slots-mj/';
+const SND = {
+  bgm: null,
+  pools: { explode: [], scatter: [], click: [] }
+};
+
+function makeAudio(src, { loop=false, volume=1 } = {}) {
+  const a = new Audio(src);
+  a.preload = 'auto';
+  a.loop = loop;
+  a.volume = volume;
+  a.playsInline = true;
+  return a;
+}
+
+function safePlay(a) {
+  if (!a) return;
+  const p = a.play();
+  if (p && typeof p.catch === 'function') p.catch(() => {});
+}
+
+function safeStop(a) {
+  if (!a) return;
+  try { a.pause(); } catch(e) {}
+  try { a.currentTime = 0; } catch(e) {}
+}
+
+function fadeTo(a, target, ms) {
+  if (!a) return;
+  const start = a.volume;
+  const t0 = performance.now();
+  const tick = () => {
+    const t = Math.min(1, (performance.now() - t0) / ms);
+    a.volume = start + (target - start) * t;
+    if (t < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function initSoundAssets() {
+  if (!SND.bgm) SND.bgm = makeAudio(SND_BASE + 'bgm.wav', { loop: true, volume: 0.0 });
+
+  if (SND.pools.explode.length === 0) {
+    const files = ['explode1.wav', 'explode2.wav', 'explode3.wav'];
+    // Pool to allow overlaps (cascades feel "dense")
+    for (let i = 0; i < 8; i++) {
+      const f = files[i % files.length];
+      SND.pools.explode.push(makeAudio(SND_BASE + f, { loop: false, volume: 0.7 }));
+    }
+  }
+
+  if (SND.pools.scatter.length === 0) {
+    for (let i = 0; i < 3; i++) SND.pools.scatter.push(makeAudio(SND_BASE + 'scatter.wav', { loop: false, volume: 0.75 }));
+  }
+
+  if (SND.pools.click.length === 0) {
+    for (let i = 0; i < 4; i++) SND.pools.click.push(makeAudio(SND_BASE + 'click.wav', { loop: false, volume: 0.35 }));
+  }
+}
+
+function playFromPool(key, { volume=1, rateMin=0.95, rateMax=1.05 } = {}) {
+  const pool = (SND.pools[key] || []);
+  if (pool.length === 0) return;
+
+  // find a free element; otherwise reuse the first
+  const a = pool.find(x => x.paused || x.ended) || pool[0];
+
+  try { a.pause(); } catch(e) {}
+  try { a.currentTime = 0; } catch(e) {}
+
+  // Random playbackRate for variation (works in most modern browsers)
+  try {
+    a.playbackRate = rateMin + Math.random() * (rateMax - rateMin);
+  } catch(e) {}
+
+  a.volume = Math.max(0, Math.min(1, volume));
+  safePlay(a);
+}
+
+function startBgm() {
+  initSoundAssets();
+  safePlay(SND.bgm);               // must be user-gesture unlocked (toggle click)
+  fadeTo(SND.bgm, 0.18, 650);      // fade-in
+}
+
+function stopBgm() {
+  if (!SND.bgm) return;
+  fadeTo(SND.bgm, 0.0, 300);
+  setTimeout(() => safeStop(SND.bgm), 330);
+}
+
+// Called per cascade/explosion
+function boom(intensity) {
+  if (!audioEnabled) return;
+  const k = Math.max(1, Math.min(25, Number(intensity || 1)));
+  const v = Math.min(1, 0.45 + k * 0.02);
+  playFromPool('explode', { volume: v, rateMin: 0.92, rateMax: 1.06 });
+}
+
+// Enter scatter / free spins
+function blip() {
+  if (!audioEnabled) return;
+  playFromPool('scatter', { volume: 0.85, rateMin: 0.98, rateMax: 1.03 });
+}
+
+function clickSfx() {
+  if (!audioEnabled) return;
+  playFromPool('click', { volume: 0.35, rateMin: 0.96, rateMax: 1.04 });
+}
+
+function setSound(on) {
+  audioEnabled = !!on;
+  if (soundBtn) soundBtn.classList.toggle('is-on', audioEnabled);
+  if (audioEnabled) startBgm();
+  else stopBgm();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!SND.bgm) return;
+  if (document.hidden) {
+    try { SND.bgm.pause(); } catch(e) {}
+  } else {
+    if (audioEnabled) safePlay(SND.bgm);
+  }
+});
+
+function fmt(n){
     try{ return new Intl.NumberFormat('en-US').format(n); }catch(e){ return String(n); }
   }
 
@@ -104,6 +247,28 @@
     // - or an active spin is running
     // - or auto is running
     buyScatterBtn.disabled = (fsRemain > 0) || isBusy || autoRunning;
+  }
+
+  function setBetLocked(locked, keepValue){
+    betLocked = !!locked;
+    if(betLocked && keepValue != null){
+      betLockedValue = keepValue;
+    }
+    if(!betLocked){
+      betLockedValue = null;
+    }
+
+    const disabled = betLocked || isBusy || autoRunning;
+    if(betInput) betInput.disabled = disabled;
+    if(betMinus) betMinus.disabled = disabled;
+    if(betPlus) betPlus.disabled = disabled;
+
+    if(rootEl) rootEl.classList.toggle('is-bet-locked', betLocked);
+
+    if(betLocked && betLockedValue != null && betInput){
+      betInput.value = betLockedValue;
+      updatePaytable();
+    }
   }
 
   function toast(msg){
@@ -151,12 +316,25 @@
   }
   function bumpBet(delta){
     if(!betInput) return;
+    if(betLocked){
+      toast('Đang ở vòng Scatter: không thể đổi tiền cược');
+      if(betLockedValue != null) betInput.value = betLockedValue;
+      return;
+    }
     betInput.value = clampBet(Number(betInput.value)+delta);
     updatePaytable();
   }
-  if(betMinus) betMinus.addEventListener('click', ()=>bumpBet(-400));
-  if(betPlus) betPlus.addEventListener('click', ()=>bumpBet(400));
-  if(betInput) betInput.addEventListener('change', ()=>{ betInput.value = clampBet(betInput.value); updatePaytable(); });
+  if(betMinus) betMinus.addEventListener('click', ()=>{ clickSfx(); bumpBet(-400); });
+  if(betPlus) betPlus.addEventListener('click', ()=>{ clickSfx(); bumpBet(400); });
+  if(betInput) betInput.addEventListener('change', ()=>{
+    if(betLocked){
+      toast('Đang ở vòng Scatter: không thể đổi tiền cược');
+      if(betLockedValue != null) betInput.value = betLockedValue;
+      return;
+    }
+    betInput.value = clampBet(betInput.value);
+    updatePaytable();
+  });
 
   // --- Grid rendering ---
   function ensureGrid(){
@@ -238,6 +416,8 @@
   }
   function explode(posList){
     if(!posList || !posList.length) return;
+    // Sound effect for explosions
+    boom(posList.length);
     posList.forEach(p=>{
       const r=p[0], y=p[1];
       const cell = reelsEl.querySelector(`.cell[data-pos="${r},${y}"]`);
@@ -449,6 +629,9 @@ function resetResult(){
     opts = opts || {};
     const buyScatter = !!opts.buyScatter;
 
+    // UI feedback
+    clickSfx();
+
     const bet = clampBet(betInput ? betInput.value : 0);
     if(betInput) betInput.value = bet;
     updatePaytable();
@@ -556,6 +739,15 @@ function resetResult(){
         else rootEl.classList.remove('is-scatter');
       }
 
+      // Lock bet as soon as we enter Scatter / Free Spins.
+      if(newFs > 0){
+        const cur = clampBet(betInput ? betInput.value : 2000);
+        // keep the first bet that triggered Scatter
+        setBetLocked(true, betLockedValue != null ? betLockedValue : cur);
+      }else{
+        setBetLocked(false);
+      }
+
       const steps = (data && data.steps) ? data.steps : [];
       // Determine whether THIS spin was a Scatter/Free-Spin spin:
       // base spins always start at x1, free spins start at x2.
@@ -640,6 +832,7 @@ function resetResult(){
         scatterSessionActive = true;
         scatterSessionTotal = 0;
         toast('Vào vòng Scatter!');
+        blip();
         // Prepare multiplier bar for the next Free-Spin (starts at x2)
         setMultMode(true);
         resetMult();
@@ -678,6 +871,8 @@ function resetResult(){
       btnSpin && (btnSpin.disabled = false);
       // Fix: previously the button could remain disabled after leaving Scatter because it was disabled while isBusy=true
       updateBuyScatterState();
+      // Re-apply disabled state for bet controls (isBusy changed)
+      setBetLocked(betLocked, betLockedValue);
     }
   }
 
@@ -734,26 +929,90 @@ function resetResult(){
     if(!fromLoop) setMsg('Đã dừng auto');
   }
 
+  // Restore Scatter/FreeSpins UI state after refresh.
+  // The server keeps Scatter state in HttpSession; after refresh the UI resets to default.
+  // This call syncs UI with the server so the player doesn't "lose" Scatter on reload.
+  async function restoreServerState(){
+    if(!fsEl || !fsBox) return;
+    try{
+      const res = await fetch(apiState, { method: 'GET', headers: { 'Accept': 'application/json' } });
+      if(res.status === 401){
+        // Not logged in -> ignore (login flow will handle)
+        return;
+      }
+      if(!res.ok) return;
+
+      const st = await res.json();
+      const fs = Number(st && st.freeSpinsRemaining ? st.freeSpinsRemaining : 0);
+      const lockedBet = (st && st.lockedBet != null) ? Number(st.lockedBet) : null;
+
+      if(fs > 0){
+        fsBox.style.display = 'block';
+        fsEl.textContent = String(fs);
+        if(rootEl) rootEl.classList.add('is-scatter');
+
+        // Lock bet to server-side value if present
+        if(lockedBet && Number.isFinite(lockedBet) && lockedBet > 0){
+          setBetLocked(true, clampBet(lockedBet));
+        } else {
+          // fallback: lock to current UI bet
+          const cur = clampBet(betInput ? betInput.value : 2000);
+          setBetLocked(true, cur);
+        }
+
+        // While in Scatter, multiplier ladder should be Free-Spin ladder for next spin.
+        setMultMode(true);
+        resetMult();
+        setMsg('Đang ở vòng Scatter (Free Spins)');
+      } else {
+        fsBox.style.display = 'none';
+        fsEl.textContent = '0';
+        if(rootEl) rootEl.classList.remove('is-scatter');
+        setBetLocked(false);
+        setMultMode(false);
+        resetMult();
+      }
+
+      updateBuyScatterState();
+    } catch(e){
+      // ignore
+    }
+  }
+  
   // init
   ensureGrid();
   updatePaytable();
   setMultMode(false);
   updateBuyScatterState();
   renderGrid([
-    ['FA','ZH','WAN','BAM3'],
-    ['DOT2','FRAME','DOT5','DOT3'],
-    ['BAM1','WILD','FA','ZH'],
-    ['WAN','DOT2','FRAME','DOT5'],
-    ['DOT3','BAM3','BAM1','SCATTER']
+    ['FA','ZH','WAN','BAM3','DOT2'],
+    ['DOT2','FRAME','DOT5','DOT3','BAM1'],
+    ['BAM1','WILD','FA','ZH','WAN'],
+    ['WAN','DOT2','FRAME','DOT5','DOT3'],
+    ['DOT3','BAM3','BAM1','SCATTER','FRAME']
   ], null, null);
+  
+  // IMPORTANT: restore Scatter/FreeSpins status if the user refreshes mid-session.
+  restoreServerState();
+  // Sound toggle (must be user-gesture initiated)
+  try{
+    const saved = localStorage.getItem('SLOTS_MJ_SOUND');
+    if(saved === '1') setSound(true);
+  }catch(e){}
+  if(soundBtn){
+    soundBtn.addEventListener('click', ()=>{
+      setSound(!audioEnabled);
+      try{ localStorage.setItem('SLOTS_MJ_SOUND', audioEnabled ? '1' : '0'); }catch(e){}
+    });
+  }
 
   if(btnSpin) btnSpin.addEventListener('click', spinOnce);
   if(buyScatterBtn) buyScatterBtn.addEventListener('click', ()=>{
     if(autoRunning) return;
     spinOnce({buyScatter:true});
   });
-  if(autoStartBtn) autoStartBtn.addEventListener('click', startAuto);
-  if(autoStopBtn) autoStopBtn.addEventListener('click', ()=>stopAuto(false));
+  if(autoStartBtn) autoStartBtn.addEventListener('click', ()=>{ clickSfx(); startAuto(); });
+  if(autoStopBtn) autoStopBtn.addEventListener('click', ()=>{ clickSfx(); stopAuto(false); });
 
   document.addEventListener('keydown', (e)=>{
     if(e.code === 'Space'){

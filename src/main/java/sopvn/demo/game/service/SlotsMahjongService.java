@@ -19,6 +19,7 @@ import java.util.Map;
 public class SlotsMahjongService {
 
     private static final String FS_REMAIN = "SLOTS_MJ_FS_REMAIN";
+    private static final String FS_BET = "SLOTS_MJ_FS_BET";
     private static final int BUY_SCATTER_FS = 10;
 
     // Requested bet limits for this capstone simulation
@@ -61,6 +62,7 @@ public class SlotsMahjongService {
         long walletId = walletService.ensureWallet(userId);
 
         int fsRemain = session.getAttribute(FS_REMAIN) instanceof Integer v ? v : 0;
+        Long lockedBet = session.getAttribute(FS_BET) instanceof Number n ? n.longValue() : null;
 
         // Buying Scatter is only allowed when NOT already in Free Spins
         if (buyScatter && fsRemain > 0) {
@@ -68,6 +70,18 @@ public class SlotsMahjongService {
         }
 
         boolean inFreeSpin = fsRemain > 0;
+
+        // IMPORTANT: During Free Spins / Scatter session, bet is locked to the bet that triggered the session.
+        // Even if the client changes the UI value, we must keep the bet consistent server-side.
+        if (inFreeSpin) {
+            if (lockedBet == null || lockedBet <= 0) {
+                // fallback: lock to current request once to avoid breaking an ongoing session
+                lockedBet = bet;
+                session.setAttribute(FS_BET, lockedBet);
+            }
+            bet = lockedBet;
+            buyScatter = false; // can't buy while already in FS
+        }
         boolean isPurchaseSpin = buyScatter && !inFreeSpin; // "entry spin" after paying buy cost
 
         long available = walletService.getAvailableBalance(walletId);
@@ -126,10 +140,14 @@ public class SlotsMahjongService {
             // After that spin, enter Scatter/FreeSpins regardless, and add any awarded/retriggered FS.
             freeAwarded = BUY_SCATTER_FS + Math.max(0, r.freeSpinsAwarded());
             fsRemain = freeAwarded;
+            session.setAttribute(FS_BET, bet);
         } else if (!inFreeSpin) {
             // Base spin can trigger Free Spins via Scatter
             freeAwarded = r.freeSpinsAwarded();
-            if (freeAwarded > 0) fsRemain = freeAwarded;
+            if (freeAwarded > 0) {
+                fsRemain = freeAwarded;
+                session.setAttribute(FS_BET, bet);
+            }
         } else {
             // In Free Spins: consume 1 spin, then add any retriggered free spins
             fsRemain = Math.max(0, fsRemain - 1);
@@ -137,6 +155,11 @@ public class SlotsMahjongService {
         }
 
         session.setAttribute(FS_REMAIN, fsRemain);
+
+        // Leaving Free Spins -> unlock bet
+        if (fsRemain <= 0) {
+            session.removeAttribute(FS_BET);
+        }
 
         long jackpotPool = repo.getJackpotPool(game.id());
         boolean jackpotHit = false;
