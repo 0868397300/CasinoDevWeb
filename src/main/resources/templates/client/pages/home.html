@@ -37,7 +37,7 @@
           <div class="promo-slider" id="promoSlider">
             <div class="promo-track">
               <a class="promo-slide"
-                 th:each="p : ${vm.promotions}"
+                 th:each="p : ${vm?.promotions}"
                  href="#promotions"
                  th:with="b=${p.bannerUrl},bp=${b != null ? ((#strings.startsWith(b,'http') or #strings.startsWith(b,'/')) ? b : '/client/img/' + b) : null}"
                  th:style="${bp != null ? 'background-image:url(' + bp + ')' : ''}">
@@ -49,7 +49,7 @@
               </a>
 
               <div class="promo-slide promo-slide--empty"
-                   th:if="${vm.promotions == null || #lists.isEmpty(vm.promotions)}">
+                   th:if="${vm == null || vm.promotions == null || #lists.isEmpty(vm.promotions)}">
                 <div class="promo-overlay"></div>
                 <div class="promo-content">
                   <div class="promo-title">Ưu đãi mỗi ngày</div>
@@ -155,7 +155,9 @@
   </section>
 
   <!-- LOBBIES + FEATURED GAMES -->
-  <section id="lobbies" class="section">
+  <!-- NOTE: Trang layout có thể fallback về home trong vài route (ví dụ thiếu contentTemplate).
+       Vì vậy phải bảo vệ toàn bộ phần phụ thuộc vm để tránh vm=null gây crash. -->
+  <section id="lobbies" class="section" th:if="${vm != null}">
     <div class="container-xxl">
       <div class="section-title">
         <h2>Sảnh & trò chơi theo danh mục</h2>
@@ -163,7 +165,7 @@
       </div>
 
       <div class="lobby-section"
-           th:each="s : ${vm.sections}"
+           th:each="s : ${vm != null ? vm.sections : null}"
            th:if="${s != null && s.category != null}"
            th:attr="id=${'cat-' + s.category.id}">
 
@@ -225,7 +227,7 @@
 
       </div>
 
-      <div class="empty-state" th:if="${vm.sections == null || #lists.isEmpty(vm.sections)}">
+      <div class="empty-state" th:if="${vm == null || vm.sections == null || #lists.isEmpty(vm.sections)}">
         Chưa có danh mục / sảnh / game để hiển thị. Hãy seed dữ liệu vào
         <code>game.game_categories</code>, <code>game.game_providers</code>, <code>game.games</code>.
       </div>
@@ -244,7 +246,7 @@
       <div class="promo-grid">
         <a class="promo-card"
            href="#"
-           th:each="p : ${vm.promotions}"
+           th:each="p : ${vm?.promotions}"
            th:with="t=${p.thumbnailUrl},tp=${t != null ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : '/client/img/' + t) : null}">
           <div class="promo-card__thumb"
                th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
@@ -257,7 +259,7 @@
           </div>
         </a>
 
-        <div class="empty-state" th:if="${vm.promotions == null || #lists.isEmpty(vm.promotions)}">
+        <div class="empty-state" th:if="${vm == null || vm.promotions == null || #lists.isEmpty(vm.promotions)}">
           Chưa có khuyến mãi đang hoạt động.
         </div>
       </div>
@@ -265,7 +267,7 @@
   </section>
 
   <!-- HOT GAMES -->
-  <section id="hot" class="section">
+  <section id="hot" class="section" th:if="${vm != null}">
     <div class="container-xxl">
       <div class="section-title">
         <h2>Top trò chơi hot</h2>
@@ -300,7 +302,7 @@
   </section>
 
   <!-- CATEGORIES -->
-  <section id="categories" class="section section--alt">
+  <section id="categories" class="section section--alt" th:if="${vm != null}">
     <div class="container-xxl">
       <div class="section-title">
         <h2>Danh mục</h2>
@@ -332,7 +334,7 @@
   </section>
 
   <!-- NEW GAMES -->
-  <section id="new" class="section">
+  <section id="new" class="section" th:if="${vm != null}">
     <div class="container-xxl">
       <div class="section-title">
         <h2>Game mới</h2>

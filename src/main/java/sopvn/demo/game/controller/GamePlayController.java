@@ -6,6 +6,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import sopvn.demo.auth.session.AuthSession;
+import sopvn.demo.core.service.HomeService;
 import sopvn.demo.core.service.WalletService;
 import sopvn.demo.game.service.GameCatalogService;
 
@@ -14,10 +15,12 @@ public class GamePlayController {
 
     private final GameCatalogService gameCatalogService;
     private final WalletService walletService;
+    private final HomeService homeService;
 
-    public GamePlayController(GameCatalogService gameCatalogService, WalletService walletService) {
+    public GamePlayController(GameCatalogService gameCatalogService, WalletService walletService, HomeService homeService) {
         this.gameCatalogService = gameCatalogService;
         this.walletService = walletService;
+        this.homeService = homeService;
     }
 
     @GetMapping("/games/{code}/play")
@@ -38,8 +41,17 @@ public class GamePlayController {
         model.addAttribute("chipBalance", bal);
         model.addAttribute("pageTitle", game != null ? game.name() : "Game");
 
+        // Layout requires "vm" (sections/menu) like HomeController
+        model.addAttribute("vm", homeService.buildHomeVm());
+
         if (game != null && "SLOTS_MJ_01".equalsIgnoreCase(game.code())) {
             model.addAttribute("contentTemplate", "client/pages/games/slots-mj");
+            model.addAttribute("contentFragment", "content");
+            return "client/layout";
+        }
+
+        if (game != null && "QC_01".equalsIgnoreCase(game.code())) {
+            model.addAttribute("contentTemplate", "client/pages/games/quyet-chien");
             model.addAttribute("contentFragment", "content");
             return "client/layout";
         }

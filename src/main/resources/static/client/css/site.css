@@ -145,6 +145,14 @@
   .lobby-grid{ grid-template-columns: repeat(4, minmax(0,1fr)); }
   .promo-grid{ grid-template-columns: repeat(3, minmax(0,1fr)); }
 }
+
+/* ===== Layout helpers (giúp game full màn hình không scroll) ===== */
+body.app-body{ min-height: 100vh; display:flex; flex-direction:column; overflow-x:hidden; }
+body.app-body > main{ flex: 1; }
+
+/* chỉ bật cho trang Quyết Chiến (được gắn bằng script trong fragment) */
+body.page-qc{ overflow: hidden; }
+main.main-qc{ padding-top: 0 !important; padding-bottom: 0 !important; }
 @media (max-width: 768px){
   .hero-wrap{ grid-template-columns: 1fr; }
   .lobby-grid{ grid-template-columns: repeat(2, minmax(0,1fr)); }
@@ -189,3 +197,11 @@
 .footer-text{ opacity: .8; }
 .footer-link{ color: rgba(234,247,242,.82); text-decoration:none; }
 .footer-link:hover{ color: var(--text); text-decoration: underline; }
+
+/* ===== Layout helpers (giúp game full màn hình không scroll) ===== */
+body.app-body{ min-height: 100vh; display:flex; flex-direction:column; overflow-x:hidden; }
+body.app-body > main{ flex: 1 1 auto; }
+
+/* khi vào trang Quyết Chiến: tắt padding main (bootstrap py-3) + chặn scroll */
+body.page-qc{ overflow: hidden; }
+main.main-qc{ padding: 0 !important; }
