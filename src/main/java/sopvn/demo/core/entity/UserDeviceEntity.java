@@ -15,7 +15,71 @@ import java.util.UUID;
 @EntityListeners(AuditingEntityListener.class)
 public class UserDeviceEntity {
 
-    @Id
+    public UserDeviceEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public UserDeviceEntity(UUID id, UserEntity user, String deviceFingerprint, String platform,
+			LocalDateTime lastSeenAt, LocalDateTime createdAt) {
+		super();
+		this.id = id;
+		this.user = user;
+		this.deviceFingerprint = deviceFingerprint;
+		this.platform = platform;
+		this.lastSeenAt = lastSeenAt;
+		this.createdAt = createdAt;
+	}
+
+	public UUID getId() {
+		return id;
+	}
+
+	public void setId(UUID id) {
+		this.id = id;
+	}
+
+	public UserEntity getUser() {
+		return user;
+	}
+
+	public void setUser(UserEntity user) {
+		this.user = user;
+	}
+
+	public String getDeviceFingerprint() {
+		return deviceFingerprint;
+	}
+
+	public void setDeviceFingerprint(String deviceFingerprint) {
+		this.deviceFingerprint = deviceFingerprint;
+	}
+
+	public String getPlatform() {
+		return platform;
+	}
+
+	public void setPlatform(String platform) {
+		this.platform = platform;
+	}
+
+	public LocalDateTime getLastSeenAt() {
+		return lastSeenAt;
+	}
+
+	public void setLastSeenAt(LocalDateTime lastSeenAt) {
+		this.lastSeenAt = lastSeenAt;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.AUTO) // SQL Server: default NEWSEQUENTIALID()
     @Column(name = "id")
     private UUID id;

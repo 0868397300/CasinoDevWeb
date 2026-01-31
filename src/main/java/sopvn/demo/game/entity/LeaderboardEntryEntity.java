@@ -9,7 +9,62 @@ import sopvn.demo.core.entity.UserEntity;
 @Data
 public class LeaderboardEntryEntity {
 
-    @EmbeddedId
+    public LeaderboardEntryEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public LeaderboardEntryEntity(LeaderboardEntryId id, LeaderboardEntity leaderboard, UserEntity user, Long score,
+			Integer rank) {
+		super();
+		this.id = id;
+		this.leaderboard = leaderboard;
+		this.user = user;
+		this.score = score;
+		this.rank = rank;
+	}
+
+	public LeaderboardEntryId getId() {
+		return id;
+	}
+
+	public void setId(LeaderboardEntryId id) {
+		this.id = id;
+	}
+
+	public LeaderboardEntity getLeaderboard() {
+		return leaderboard;
+	}
+
+	public void setLeaderboard(LeaderboardEntity leaderboard) {
+		this.leaderboard = leaderboard;
+	}
+
+	public UserEntity getUser() {
+		return user;
+	}
+
+	public void setUser(UserEntity user) {
+		this.user = user;
+	}
+
+	public Long getScore() {
+		return score;
+	}
+
+	public void setScore(Long score) {
+		this.score = score;
+	}
+
+	public Integer getRank() {
+		return rank;
+	}
+
+	public void setRank(Integer rank) {
+		this.rank = rank;
+	}
+
+	@EmbeddedId
     private LeaderboardEntryId id;
 
     @ManyToOne(fetch = FetchType.LAZY)

@@ -10,7 +10,89 @@ import java.math.BigDecimal;
 @Data
 public class BetItemEntity {
 
-    @Id
+    public BetItemEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public BetItemEntity(Long id, BetEntity bet, String betTypeCode, String selectionCode, Long stake, BigDecimal odds,
+			Long payout, String resultStatus) {
+		super();
+		this.id = id;
+		this.bet = bet;
+		this.betTypeCode = betTypeCode;
+		this.selectionCode = selectionCode;
+		this.stake = stake;
+		this.odds = odds;
+		this.payout = payout;
+		this.resultStatus = resultStatus;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public BetEntity getBet() {
+		return bet;
+	}
+
+	public void setBet(BetEntity bet) {
+		this.bet = bet;
+	}
+
+	public String getBetTypeCode() {
+		return betTypeCode;
+	}
+
+	public void setBetTypeCode(String betTypeCode) {
+		this.betTypeCode = betTypeCode;
+	}
+
+	public String getSelectionCode() {
+		return selectionCode;
+	}
+
+	public void setSelectionCode(String selectionCode) {
+		this.selectionCode = selectionCode;
+	}
+
+	public Long getStake() {
+		return stake;
+	}
+
+	public void setStake(Long stake) {
+		this.stake = stake;
+	}
+
+	public BigDecimal getOdds() {
+		return odds;
+	}
+
+	public void setOdds(BigDecimal odds) {
+		this.odds = odds;
+	}
+
+	public Long getPayout() {
+		return payout;
+	}
+
+	public void setPayout(Long payout) {
+		this.payout = payout;
+	}
+
+	public String getResultStatus() {
+		return resultStatus;
+	}
+
+	public void setResultStatus(String resultStatus) {
+		this.resultStatus = resultStatus;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

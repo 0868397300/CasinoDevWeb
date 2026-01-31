@@ -13,7 +13,80 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public class PromotionClaimEntity {
 
-    @Id
+    public PromotionClaimEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public PromotionClaimEntity(Long id, PromotionEntity promotion, UserEntity user, LocalDateTime claimAt,
+			Long grantedChip, String refType, Long refId) {
+		super();
+		this.id = id;
+		this.promotion = promotion;
+		this.user = user;
+		this.claimAt = claimAt;
+		this.grantedChip = grantedChip;
+		this.refType = refType;
+		this.refId = refId;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public PromotionEntity getPromotion() {
+		return promotion;
+	}
+
+	public void setPromotion(PromotionEntity promotion) {
+		this.promotion = promotion;
+	}
+
+	public UserEntity getUser() {
+		return user;
+	}
+
+	public void setUser(UserEntity user) {
+		this.user = user;
+	}
+
+	public LocalDateTime getClaimAt() {
+		return claimAt;
+	}
+
+	public void setClaimAt(LocalDateTime claimAt) {
+		this.claimAt = claimAt;
+	}
+
+	public Long getGrantedChip() {
+		return grantedChip;
+	}
+
+	public void setGrantedChip(Long grantedChip) {
+		this.grantedChip = grantedChip;
+	}
+
+	public String getRefType() {
+		return refType;
+	}
+
+	public void setRefType(String refType) {
+		this.refType = refType;
+	}
+
+	public Long getRefId() {
+		return refId;
+	}
+
+	public void setRefId(Long refId) {
+		this.refId = refId;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

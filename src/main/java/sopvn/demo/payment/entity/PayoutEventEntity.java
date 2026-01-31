@@ -15,7 +15,62 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class PayoutEventEntity {
 
-    @Id
+    public PayoutEventEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public PayoutEventEntity(Long id, PayoutJobEntity payoutJob, String eventType, String rawPayload,
+			LocalDateTime createdAt) {
+		super();
+		this.id = id;
+		this.payoutJob = payoutJob;
+		this.eventType = eventType;
+		this.rawPayload = rawPayload;
+		this.createdAt = createdAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public PayoutJobEntity getPayoutJob() {
+		return payoutJob;
+	}
+
+	public void setPayoutJob(PayoutJobEntity payoutJob) {
+		this.payoutJob = payoutJob;
+	}
+
+	public String getEventType() {
+		return eventType;
+	}
+
+	public void setEventType(String eventType) {
+		this.eventType = eventType;
+	}
+
+	public String getRawPayload() {
+		return rawPayload;
+	}
+
+	public void setRawPayload(String rawPayload) {
+		this.rawPayload = rawPayload;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

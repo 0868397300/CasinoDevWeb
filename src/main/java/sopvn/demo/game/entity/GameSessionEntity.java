@@ -17,7 +17,80 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class GameSessionEntity {
 
-    @Id
+    public GameSessionEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public GameSessionEntity(Long id, UserEntity user, GameEntity game, String mode, String status,
+			LocalDateTime startedAt, LocalDateTime endedAt) {
+		super();
+		this.id = id;
+		this.user = user;
+		this.game = game;
+		this.mode = mode;
+		this.status = status;
+		this.startedAt = startedAt;
+		this.endedAt = endedAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public UserEntity getUser() {
+		return user;
+	}
+
+	public void setUser(UserEntity user) {
+		this.user = user;
+	}
+
+	public GameEntity getGame() {
+		return game;
+	}
+
+	public void setGame(GameEntity game) {
+		this.game = game;
+	}
+
+	public String getMode() {
+		return mode;
+	}
+
+	public void setMode(String mode) {
+		this.mode = mode;
+	}
+
+	public String getStatus() {
+		return status;
+	}
+
+	public void setStatus(String status) {
+		this.status = status;
+	}
+
+	public LocalDateTime getStartedAt() {
+		return startedAt;
+	}
+
+	public void setStartedAt(LocalDateTime startedAt) {
+		this.startedAt = startedAt;
+	}
+
+	public LocalDateTime getEndedAt() {
+		return endedAt;
+	}
+
+	public void setEndedAt(LocalDateTime endedAt) {
+		this.endedAt = endedAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

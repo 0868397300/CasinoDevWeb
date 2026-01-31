@@ -15,7 +15,71 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public class MissionProgressEntity {
 
-    @Id
+    public MissionProgressEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public MissionProgressEntity(Long id, MissionEntity mission, UserEntity user, String progressJson, String status,
+			LocalDateTime updatedAt) {
+		super();
+		this.id = id;
+		this.mission = mission;
+		this.user = user;
+		this.progressJson = progressJson;
+		this.status = status;
+		this.updatedAt = updatedAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public MissionEntity getMission() {
+		return mission;
+	}
+
+	public void setMission(MissionEntity mission) {
+		this.mission = mission;
+	}
+
+	public UserEntity getUser() {
+		return user;
+	}
+
+	public void setUser(UserEntity user) {
+		this.user = user;
+	}
+
+	public String getProgressJson() {
+		return progressJson;
+	}
+
+	public void setProgressJson(String progressJson) {
+		this.progressJson = progressJson;
+	}
+
+	public String getStatus() {
+		return status;
+	}
+
+	public void setStatus(String status) {
+		this.status = status;
+	}
+
+	public LocalDateTime getUpdatedAt() {
+		return updatedAt;
+	}
+
+	public void setUpdatedAt(LocalDateTime updatedAt) {
+		this.updatedAt = updatedAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

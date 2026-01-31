@@ -11,7 +11,89 @@ import java.time.LocalDateTime;
 @Data
 public class WithdrawRequestEntity {
 
-    @Id
+    public WithdrawRequestEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public WithdrawRequestEntity(Long id, UserEntity user, WithdrawChannelEntity channel, Long amountChip,
+			String status, String note, LocalDateTime createdAt, LocalDateTime decidedAt) {
+		super();
+		this.id = id;
+		this.user = user;
+		this.channel = channel;
+		this.amountChip = amountChip;
+		this.status = status;
+		this.note = note;
+		this.createdAt = createdAt;
+		this.decidedAt = decidedAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public UserEntity getUser() {
+		return user;
+	}
+
+	public void setUser(UserEntity user) {
+		this.user = user;
+	}
+
+	public WithdrawChannelEntity getChannel() {
+		return channel;
+	}
+
+	public void setChannel(WithdrawChannelEntity channel) {
+		this.channel = channel;
+	}
+
+	public Long getAmountChip() {
+		return amountChip;
+	}
+
+	public void setAmountChip(Long amountChip) {
+		this.amountChip = amountChip;
+	}
+
+	public String getStatus() {
+		return status;
+	}
+
+	public void setStatus(String status) {
+		this.status = status;
+	}
+
+	public String getNote() {
+		return note;
+	}
+
+	public void setNote(String note) {
+		this.note = note;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	public LocalDateTime getDecidedAt() {
+		return decidedAt;
+	}
+
+	public void setDecidedAt(LocalDateTime decidedAt) {
+		this.decidedAt = decidedAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;
@@ -21,8 +103,9 @@ public class WithdrawRequestEntity {
     private UserEntity user;
     
 
-    @Column(name = "channel_id", nullable = false)
-    private Long channel;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "channel_id", nullable = false)
+    private WithdrawChannelEntity channel;
 
 
     @Column(name = "amount_chip", nullable = false)

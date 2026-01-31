@@ -13,7 +13,34 @@ import java.io.Serializable;
 @AllArgsConstructor
 public class LeaderboardEntryId implements Serializable {
 
-    @Column(name = "leaderboard_id")
+    public LeaderboardEntryId() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public LeaderboardEntryId(Long leaderboardId, Long userId) {
+		super();
+		this.leaderboardId = leaderboardId;
+		this.userId = userId;
+	}
+
+	public Long getLeaderboardId() {
+		return leaderboardId;
+	}
+
+	public void setLeaderboardId(Long leaderboardId) {
+		this.leaderboardId = leaderboardId;
+	}
+
+	public Long getUserId() {
+		return userId;
+	}
+
+	public void setUserId(Long userId) {
+		this.userId = userId;
+	}
+
+	@Column(name = "leaderboard_id")
     private Long leaderboardId;
 
     @Column(name = "user_id")

@@ -15,7 +15,89 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public class SupportTicketEntity {
 
-    @Id
+    public SupportTicketEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public SupportTicketEntity(Long id, UserEntity user, String category, String subject, String status,
+			String priority, LocalDateTime createdAt, LocalDateTime closedAt) {
+		super();
+		this.id = id;
+		this.user = user;
+		this.category = category;
+		this.subject = subject;
+		this.status = status;
+		this.priority = priority;
+		this.createdAt = createdAt;
+		this.closedAt = closedAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public UserEntity getUser() {
+		return user;
+	}
+
+	public void setUser(UserEntity user) {
+		this.user = user;
+	}
+
+	public String getCategory() {
+		return category;
+	}
+
+	public void setCategory(String category) {
+		this.category = category;
+	}
+
+	public String getSubject() {
+		return subject;
+	}
+
+	public void setSubject(String subject) {
+		this.subject = subject;
+	}
+
+	public String getStatus() {
+		return status;
+	}
+
+	public void setStatus(String status) {
+		this.status = status;
+	}
+
+	public String getPriority() {
+		return priority;
+	}
+
+	public void setPriority(String priority) {
+		this.priority = priority;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	public LocalDateTime getClosedAt() {
+		return closedAt;
+	}
+
+	public void setClosedAt(LocalDateTime closedAt) {
+		this.closedAt = closedAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

@@ -14,7 +14,107 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public class GameRoomEntity {
 
-    @Id
+    public GameRoomEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public GameRoomEntity(Long id, GameEntity game, String roomCode, String name, String status, String mode,
+			Long minBet, Long maxBet, Integer maxPlayers, LocalDateTime createdAt) {
+		super();
+		this.id = id;
+		this.game = game;
+		this.roomCode = roomCode;
+		this.name = name;
+		this.status = status;
+		this.mode = mode;
+		this.minBet = minBet;
+		this.maxBet = maxBet;
+		this.maxPlayers = maxPlayers;
+		this.createdAt = createdAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public GameEntity getGame() {
+		return game;
+	}
+
+	public void setGame(GameEntity game) {
+		this.game = game;
+	}
+
+	public String getRoomCode() {
+		return roomCode;
+	}
+
+	public void setRoomCode(String roomCode) {
+		this.roomCode = roomCode;
+	}
+
+	public String getName() {
+		return name;
+	}
+
+	public void setName(String name) {
+		this.name = name;
+	}
+
+	public String getStatus() {
+		return status;
+	}
+
+	public void setStatus(String status) {
+		this.status = status;
+	}
+
+	public String getMode() {
+		return mode;
+	}
+
+	public void setMode(String mode) {
+		this.mode = mode;
+	}
+
+	public Long getMinBet() {
+		return minBet;
+	}
+
+	public void setMinBet(Long minBet) {
+		this.minBet = minBet;
+	}
+
+	public Long getMaxBet() {
+		return maxBet;
+	}
+
+	public void setMaxBet(Long maxBet) {
+		this.maxBet = maxBet;
+	}
+
+	public Integer getMaxPlayers() {
+		return maxPlayers;
+	}
+
+	public void setMaxPlayers(Integer maxPlayers) {
+		this.maxPlayers = maxPlayers;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

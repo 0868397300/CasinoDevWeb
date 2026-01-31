@@ -1,7 +1,6 @@
 package sopvn.demo.wallet.entity; // Đã đổi sang package wallet
 
 import jakarta.persistence.*;
-import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
@@ -12,13 +11,102 @@ import java.time.LocalDateTime;
        uniqueConstraints = {
            @UniqueConstraint(name = "UX_wallet_ledger_idem", columnNames = "idempotency_key")
        })
-@Data
 @EntityListeners(AuditingEntityListener.class)
-@NoArgsConstructor
-@AllArgsConstructor
+
 public class WalletLedgerEntryEntity { // Tôi đổi tên cho khớp với bảng wallet_ledger_entries
 
-    @Id
+    public WalletLedgerEntryEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public WalletLedgerEntryEntity(Long id, WalletEntity wallet, String type, String direction, Long amount,
+			String refType, Long refId, String idempotencyKey, LocalDateTime createdAt) {
+		super();
+		this.id = id;
+		this.wallet = wallet;
+		this.type = type;
+		this.direction = direction;
+		this.amount = amount;
+		this.refType = refType;
+		this.refId = refId;
+		this.idempotencyKey = idempotencyKey;
+		this.createdAt = createdAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public WalletEntity getWallet() {
+		return wallet;
+	}
+
+	public void setWallet(WalletEntity wallet) {
+		this.wallet = wallet;
+	}
+
+	public String getType() {
+		return type;
+	}
+
+	public void setType(String type) {
+		this.type = type;
+	}
+
+	public String getDirection() {
+		return direction;
+	}
+
+	public void setDirection(String direction) {
+		this.direction = direction;
+	}
+
+	public Long getAmount() {
+		return amount;
+	}
+
+	public void setAmount(Long amount) {
+		this.amount = amount;
+	}
+
+	public String getRefType() {
+		return refType;
+	}
+
+	public void setRefType(String refType) {
+		this.refType = refType;
+	}
+
+	public Long getRefId() {
+		return refId;
+	}
+
+	public void setRefId(Long refId) {
+		this.refId = refId;
+	}
+
+	public String getIdempotencyKey() {
+		return idempotencyKey;
+	}
+
+	public void setIdempotencyKey(String idempotencyKey) {
+		this.idempotencyKey = idempotencyKey;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;
