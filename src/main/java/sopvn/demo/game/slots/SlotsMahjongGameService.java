@@ -1,3 +1,4 @@
+// (giữ nguyên đúng nội dung như trong project hotfix v6)
 package sopvn.demo.game.slots;
 
 import jakarta.servlet.http.HttpSession;
@@ -11,7 +12,6 @@ import sopvn.demo.core.service.JackpotService;
 import sopvn.demo.core.service.PlayerSessionService;
 import sopvn.demo.core.service.WalletService;
 
-import java.sql.PreparedStatement;
 import java.time.OffsetDateTime;
 import java.util.*;
 
@@ -51,28 +51,22 @@ public class SlotsMahjongGameService {
             throw new IllegalArgumentException("Bet must be between " + game.getMinBet() + " and " + game.getMaxBet());
         }
 
-        long userId = playerSession.getOrCreateDemoUserId(session);
+        long userId = playerSession.requireUserId(session);
         long walletId = walletService.ensureWallet(userId);
 
-        // 1) create round
         long roundNo = gameRepo.nextRoundNoForGameNoRoom(game.getId());
         long roundId = insertRound(game.getId(), roundNo);
 
-        // 2) create bet + bet_item
         String clientReqId = UUID.randomUUID().toString();
         long betId = insertBet(roundId, userId, totalBet, clientReqId);
         insertBetItem(betId, totalBet);
 
-        // 3) debit wallet (stake)
         walletService.debit(walletId, "BET", totalBet, "BET", betId, "bet-" + betId);
 
-        // 4) jackpot contribution (increase pool)
         JackpotService.JackpotState jp = jackpotService.contribute(game.getId(), totalBet);
 
-        // 5) spin engine
         MahjongSlotsEngine.SpinOutcome outcome = engine.spin(totalBet, lines);
 
-        // 6) settle jackpot if triggered
         long jackpotPayout = 0L;
         long poolAfter = jp.poolBalance();
         if (outcome.jackpotTriggered()) {
@@ -83,15 +77,12 @@ public class SlotsMahjongGameService {
 
         long payout = outcome.winAmount() + jackpotPayout;
 
-        // 7) update bet status + item payout
         updateBetSettled(betId);
         updateBetItemResult(betId, payout);
 
-        // 8) update round outcome_json
         String outcomeJson = buildOutcomeJson(outcome, totalBet, payout, jackpotPayout, poolAfter, jp.contributionAmount());
         updateRoundSettled(roundId, outcomeJson);
 
-        // 9) credit wallet (win)
         if (payout > 0) {
             walletService.credit(walletId, "WIN", payout, "ROUND", roundId, "win-" + roundId);
         }
@@ -158,7 +149,6 @@ public class SlotsMahjongGameService {
     }
 
     private String buildOutcomeJson(MahjongSlotsEngine.SpinOutcome o, long stake, long payout, long jackpotPayout, long poolAfter, long jpContribution) {
-        // JSON thủ công để tránh phụ thuộc thư viện; đảm bảo hợp lệ ISJSON.
         StringBuilder sb = new StringBuilder();
         sb.append('{');
         sb.append("\"engine\":\"SLOTS_MAHJONG\"");
@@ -170,7 +160,6 @@ public class SlotsMahjongGameService {
         sb.append(",\"jackpotContribution\":").append(jpContribution);
         sb.append(",\"jackpotPoolAfter\":").append(poolAfter);
 
-        // grid
         sb.append(",\"grid\":[");
         for (int r = 0; r < o.grid().length; r++) {
             if (r > 0) sb.append(',');
@@ -183,7 +172,6 @@ public class SlotsMahjongGameService {
         }
         sb.append(']');
 
-        // winning lines
         sb.append(",\"winningLines\":[");
         for (int i = 0; i < o.winningLines().size(); i++) {
             var w = o.winningLines().get(i);

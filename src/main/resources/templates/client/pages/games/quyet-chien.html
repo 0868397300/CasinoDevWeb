@@ -1,0 +1,272 @@
+<div th:fragment="content">
+  <link rel="stylesheet" th:href="@{/client/css/quyet-chien.css}" href="/client/css/quyet-chien.css" />
+
+  <div class="qc360" id="qcApp"
+       th:attr="data-balance=${authChipBalance != null ? authChipBalance : 0}"
+       data-balance="0">
+    <div class="qc360__bg"></div>
+
+    <header class="qcTop">
+      <div class="qcTop__left">
+        <div class="qcBadge" id="uiMode">NORMAL</div>
+        <div class="qcSmall">3600 ĐƯỜNG</div>
+      </div>
+
+      <div class="qcMulbar" aria-label="Multiplier bar">
+        <div class="qcMulbar__track" id="mulTrack"></div>
+        <div class="qcMulbar__center" id="mulCenter">
+          <div class="qcMulbar__centerInner">
+            <div class="qcMulbar__label">x</div>
+            <div class="qcMulbar__value" id="uiMul">1</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qcTop__right">
+        <div class="qcStatMini">
+          <div class="qcStatMini__label">Free Spins</div>
+          <div class="qcStatMini__value" id="uiFs">0 • x8</div>
+        </div>
+      </div>
+    </header>
+
+    <main class="qcStage">
+      <div class="qcBoard">
+        <div class="qcBoard__cap">
+          <div class="qcCapText">3600 ĐƯỜNG</div>
+          <div class="qcCapText qcCapText--right">3600 ĐƯỜNG</div>
+        </div>
+
+        <div class="qcBoard__glass">
+          <div class="qcWays" id="uiWays">—</div>
+          <div class="qcGrid" id="grid" role="grid" aria-label="Grid 3600 ways"></div>
+
+          <div class="qcFxOverlay" id="fxOverlay" aria-hidden="true"></div>
+          <div class="qcWinPop" id="winPop" aria-hidden="true">+0</div>
+        </div>
+
+        <button class="qcBuy" id="btnBuyFs" type="button">TÍNH NĂNG MUA</button>
+      </div>
+    </main>
+
+    <footer class="qcBottom">
+      <div class="qcTotal">
+        <span class="qcTotal__label">TỔNG THẮNG</span>
+        <span class="qcTotal__value" id="uiWinTotal">0</span>
+      </div>
+
+      <div class="qcStats">
+        <div class="qcStat">
+          <div class="qcStat__label">THẮNG</div>
+          <div class="qcStat__value" id="uiWin">0</div>
+        </div>
+        <div class="qcStat">
+          <div class="qcStat__label">SỐ DƯ</div>
+          <div class="qcStat__value" id="uiBalance">0</div>
+        </div>
+        <div class="qcStat">
+          <div class="qcStat__label">BET</div>
+          <div class="qcStat__value qcStat__value--bet">
+            <button class="qcIconBtn" id="btnMinus" type="button">−</button>
+            <input class="qcBetInput" id="betInput" type="number" value="2000" min="400" max="40000000" step="400" />
+            <button class="qcIconBtn" id="btnBetOk" type="button">✓</button>
+            <button class="qcIconBtn" id="btnPlus" type="button">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="qcControls">
+        <button class="qcCtrl" id="btnTurbo" type="button">⚡ TURBO</button>
+        <button class="qcSpin" id="btnSpin" type="button">⟲</button>
+        <div class="qcAuto" aria-label="Auto spin">
+          <input class="qcAuto__input" id="qcAutoCount" type="number" min="1" max="5000" value="10" />
+          <button class="qcCtrl" id="qcAutoStart" type="button">▶ AUTO</button>
+          <button class="qcCtrl" id="qcAutoStop" type="button" disabled>■ DỪNG</button>
+        </div>
+        <button class="qcCtrl" id="btnMenu" type="button">☰</button>
+      </div>
+
+      <div class="qcDebug" hidden>
+        <div>Step: <span id="uiStep">0</span></div>
+        <div id="uiLog"></div>
+      </div>
+    </footer>
+
+    <div class="qcToast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- Free Spins Summary (gold panel) -->
+    <div class="qcFsSummary" id="fsSummary" aria-hidden="true">
+      <div class="qcFsSummary__panel" role="dialog" aria-modal="true" aria-label="Tổng thắng Free Spins">
+        <div class="qcFsSummary__title">TỔNG THẮNG FREE SPINS</div>
+        <div class="qcFsSummary__value" id="fsSummaryValue">0</div>
+        <button class="qcFsSummary__btn" id="btnFsSummaryClose" type="button">ĐÓNG</button>
+      </div>
+    </div>
+
+    <!-- Rules + Paytable (like Slots MJ) -->
+    <div class="qcModal" id="qcModal" aria-hidden="true">
+      <div class="qcModal__panel" role="dialog" aria-modal="true" aria-label="Luật chơi & Bảng trả thưởng">
+        <div class="qcModal__head">
+          <div class="qcModal__tabs" role="tablist">
+            <button class="qcTabBtn is-active" id="qcTabBtnPay" type="button" role="tab" aria-selected="true">BẢNG TRẢ THƯỞNG</button>
+            <button class="qcTabBtn" id="qcTabBtnRules" type="button" role="tab" aria-selected="false">LUẬT CHƠI</button>
+          </div>
+          <button class="qcModal__close" id="btnQcModalClose" type="button" aria-label="Đóng">✕</button>
+        </div>
+
+        <div class="qcModal__body">
+          <!-- Paytable -->
+          <div class="qcTab is-active" id="qcTabPay" role="tabpanel">
+            <div class="qcModalHint">
+              Tiền thắng = <b>(ways × bet × mốc) ÷ 200 × multiplier</b>. Nếu tổng số biểu tượng tham gia thắng &gt; 5, mỗi biểu tượng dư nhân thêm <b>x2</b>.
+            </div>
+
+            <div class="qcPayGrid" id="qcPayGrid">
+              <!-- High -->
+              <div class="qcPtItem" data-sym="WILD">
+                <div class="qcPtIcon">★</div>
+                <div class="qcPtName">WILD</div>
+                <div class="qcPtVals">
+                  <div><span class="qcPtN">3</span> <span class="qcPtV" data-len="3">0</span></div>
+                  <div><span class="qcPtN">4</span> <span class="qcPtV" data-len="4">0</span></div>
+                  <div><span class="qcPtN">5</span> <span class="qcPtV" data-len="5">0</span></div>
+                </div>
+              </div>
+              <div class="qcPtItem" data-sym="GEM">
+                <div class="qcPtIcon">💎</div>
+                <div class="qcPtName">GEM</div>
+                <div class="qcPtVals">
+                  <div><span class="qcPtN">3</span> <span class="qcPtV" data-len="3">0</span></div>
+                  <div><span class="qcPtN">4</span> <span class="qcPtV" data-len="4">0</span></div>
+                  <div><span class="qcPtN">5</span> <span class="qcPtV" data-len="5">0</span></div>
+                </div>
+              </div>
+              <div class="qcPtItem" data-sym="GOLD">
+                <div class="qcPtIcon">🪙</div>
+                <div class="qcPtName">GOLD</div>
+                <div class="qcPtVals">
+                  <div><span class="qcPtN">3</span> <span class="qcPtV" data-len="3">0</span></div>
+                  <div><span class="qcPtN">4</span> <span class="qcPtV" data-len="4">0</span></div>
+                  <div><span class="qcPtN">5</span> <span class="qcPtV" data-len="5">0</span></div>
+                </div>
+              </div>
+              <div class="qcPtItem" data-sym="BANDIT">
+                <div class="qcPtIcon">🤠</div>
+                <div class="qcPtName">BANDIT</div>
+                <div class="qcPtVals">
+                  <div><span class="qcPtN">3</span> <span class="qcPtV" data-len="3">0</span></div>
+                  <div><span class="qcPtN">4</span> <span class="qcPtV" data-len="4">0</span></div>
+                  <div><span class="qcPtN">5</span> <span class="qcPtV" data-len="5">0</span></div>
+                </div>
+              </div>
+
+              <!-- Mid -->
+              <div class="qcPtItem" data-sym="HAT">
+                <div class="qcPtIcon">🎩</div>
+                <div class="qcPtName">HAT</div>
+                <div class="qcPtVals">
+                  <div><span class="qcPtN">3</span> <span class="qcPtV" data-len="3">0</span></div>
+                  <div><span class="qcPtN">4</span> <span class="qcPtV" data-len="4">0</span></div>
+                  <div><span class="qcPtN">5</span> <span class="qcPtV" data-len="5">0</span></div>
+                </div>
+              </div>
+              <div class="qcPtItem" data-sym="GUN">
+                <div class="qcPtIcon">🔫</div>
+                <div class="qcPtName">GUN</div>
+                <div class="qcPtVals">
+                  <div><span class="qcPtN">3</span> <span class="qcPtV" data-len="3">0</span></div>
+                  <div><span class="qcPtN">4</span> <span class="qcPtV" data-len="4">0</span></div>
+                  <div><span class="qcPtN">5</span> <span class="qcPtV" data-len="5">0</span></div>
+                </div>
+              </div>
+              <div class="qcPtItem" data-sym="HORSE">
+                <div class="qcPtIcon">🐎</div>
+                <div class="qcPtName">HORSE</div>
+                <div class="qcPtVals">
+                  <div><span class="qcPtN">3</span> <span class="qcPtV" data-len="3">0</span></div>
+                  <div><span class="qcPtN">4</span> <span class="qcPtV" data-len="4">0</span></div>
+                  <div><span class="qcPtN">5</span> <span class="qcPtV" data-len="5">0</span></div>
+                </div>
+              </div>
+              <div class="qcPtItem" data-sym="WHISKEY">
+                <div class="qcPtIcon">🥃</div>
+                <div class="qcPtName">WHISKEY</div>
+                <div class="qcPtVals">
+                  <div><span class="qcPtN">3</span> <span class="qcPtV" data-len="3">0</span></div>
+                  <div><span class="qcPtN">4</span> <span class="qcPtV" data-len="4">0</span></div>
+                  <div><span class="qcPtN">5</span> <span class="qcPtV" data-len="5">0</span></div>
+                </div>
+              </div>
+              <div class="qcPtItem" data-sym="CACTUS">
+                <div class="qcPtIcon">🌵</div>
+                <div class="qcPtName">CACTUS</div>
+                <div class="qcPtVals">
+                  <div><span class="qcPtN">3</span> <span class="qcPtV" data-len="3">0</span></div>
+                  <div><span class="qcPtN">4</span> <span class="qcPtV" data-len="4">0</span></div>
+                  <div><span class="qcPtN">5</span> <span class="qcPtV" data-len="5">0</span></div>
+                </div>
+              </div>
+
+              <!-- Low -->
+              <div class="qcPtItem" data-sym="A">
+                <div class="qcPtIcon">A</div>
+                <div class="qcPtName">A</div>
+                <div class="qcPtVals">
+                  <div><span class="qcPtN">3</span> <span class="qcPtV" data-len="3">0</span></div>
+                  <div><span class="qcPtN">4</span> <span class="qcPtV" data-len="4">0</span></div>
+                  <div><span class="qcPtN">5</span> <span class="qcPtV" data-len="5">0</span></div>
+                </div>
+              </div>
+              <div class="qcPtItem" data-sym="K">
+                <div class="qcPtIcon">K</div>
+                <div class="qcPtName">K</div>
+                <div class="qcPtVals">
+                  <div><span class="qcPtN">3</span> <span class="qcPtV" data-len="3">0</span></div>
+                  <div><span class="qcPtN">4</span> <span class="qcPtV" data-len="4">0</span></div>
+                  <div><span class="qcPtN">5</span> <span class="qcPtV" data-len="5">0</span></div>
+                </div>
+              </div>
+              <div class="qcPtItem" data-sym="Q">
+                <div class="qcPtIcon">Q</div>
+                <div class="qcPtName">Q</div>
+                <div class="qcPtVals">
+                  <div><span class="qcPtN">3</span> <span class="qcPtV" data-len="3">0</span></div>
+                  <div><span class="qcPtN">4</span> <span class="qcPtV" data-len="4">0</span></div>
+                  <div><span class="qcPtN">5</span> <span class="qcPtV" data-len="5">0</span></div>
+                </div>
+              </div>
+              <div class="qcPtItem" data-sym="J">
+                <div class="qcPtIcon">J</div>
+                <div class="qcPtName">J</div>
+                <div class="qcPtVals">
+                  <div><span class="qcPtN">3</span> <span class="qcPtV" data-len="3">0</span></div>
+                  <div><span class="qcPtN">4</span> <span class="qcPtV" data-len="4">0</span></div>
+                  <div><span class="qcPtN">5</span> <span class="qcPtV" data-len="5">0</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="qcModalHint qcModalHint--small">
+              Giá trị trong bảng là tiền trả <b>cho 1 ways</b> ở mức bet hiện tại. Tổng tiền thắng còn nhân thêm <b>ways</b> và <b>multiplier</b>.
+            </div>
+          </div>
+
+          <!-- Rules -->
+          <div class="qcTab" id="qcTabRules" role="tabpanel">
+            <h4 class="qcRulesTitle">Quyết Chiến</h4>
+            <ul class="qcRules">
+              <li><b>Bàn chơi:</b> 5 guồng với số hàng <b>6-6-5-5-4</b> (tổng <b>3,600 ways</b>).</li>
+              <li><b>Thắng theo ways:</b> 3+ biểu tượng giống nhau (hoặc Wild thay thế) xuất hiện liên tiếp từ guồng 1 sang phải.</li>
+              <li><b>Wild (★):</b> thay thế mọi biểu tượng (trừ Scatter).</li>
+              <li><b>Scatter (✦):</b> 3+ Scatter kích hoạt Free Spins. Trong Free Spins, multiplier bắt đầu x8.</li>
+              <li><b>Nhân bậc:</b> Base game: x1→x2→x4→... khi nổ liên tiếp. Free Spins: bắt đầu x8 và tăng tương tự.</li>
+              <li><b>Mua tính năng:</b> bet × 75 để vào Free Spins (qua 1 lượt “entry spin”).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script th:src="@{/client/js/quyet-chien.js}" src="/client/js/quyet-chien.js"></script>
+</div>

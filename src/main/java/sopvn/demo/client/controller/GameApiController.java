@@ -28,7 +28,8 @@ public class GameApiController {
 
     @GetMapping("/me")
     public Map<String, Object> me(HttpSession session) {
-        long userId = playerSession.getOrCreateDemoUserId(session);
+        // Login required
+        long userId = playerSession.requireUserId(session);
         long walletId = walletService.ensureWallet(userId);
         long balance = walletService.getAvailableBalance(walletId);
 
