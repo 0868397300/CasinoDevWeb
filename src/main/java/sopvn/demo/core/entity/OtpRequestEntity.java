@@ -13,7 +13,80 @@ import java.util.UUID;
 @EntityListeners(AuditingEntityListener.class)
 public class OtpRequestEntity {
 
-    @Id
+    public UUID getId() {
+		return id;
+	}
+
+	public void setId(UUID id) {
+		this.id = id;
+	}
+
+	public UserEntity getUser() {
+		return user;
+	}
+
+	public void setUser(UserEntity user) {
+		this.user = user;
+	}
+
+	public String getChannel() {
+		return channel;
+	}
+
+	public void setChannel(String channel) {
+		this.channel = channel;
+	}
+
+	public String getOtpHash() {
+		return otpHash;
+	}
+
+	public void setOtpHash(String otpHash) {
+		this.otpHash = otpHash;
+	}
+
+	public LocalDateTime getExpiresAt() {
+		return expiresAt;
+	}
+
+	public void setExpiresAt(LocalDateTime expiresAt) {
+		this.expiresAt = expiresAt;
+	}
+
+	public LocalDateTime getConsumedAt() {
+		return consumedAt;
+	}
+
+	public void setConsumedAt(LocalDateTime consumedAt) {
+		this.consumedAt = consumedAt;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	public OtpRequestEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public OtpRequestEntity(UUID id, UserEntity user, String channel, String otpHash, LocalDateTime expiresAt,
+			LocalDateTime consumedAt, LocalDateTime createdAt) {
+		super();
+		this.id = id;
+		this.user = user;
+		this.channel = channel;
+		this.otpHash = otpHash;
+		this.expiresAt = expiresAt;
+		this.consumedAt = consumedAt;
+		this.createdAt = createdAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     @Column(name = "id")
     private UUID id;

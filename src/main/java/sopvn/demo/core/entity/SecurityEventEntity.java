@@ -12,7 +12,71 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public class SecurityEventEntity {
 
-    @Id
+    public SecurityEventEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public SecurityEventEntity(Long id, UserEntity user, String type, String ip, String userAgent,
+			LocalDateTime createdAt) {
+		super();
+		this.id = id;
+		this.user = user;
+		this.type = type;
+		this.ip = ip;
+		this.userAgent = userAgent;
+		this.createdAt = createdAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public UserEntity getUser() {
+		return user;
+	}
+
+	public void setUser(UserEntity user) {
+		this.user = user;
+	}
+
+	public String getType() {
+		return type;
+	}
+
+	public void setType(String type) {
+		this.type = type;
+	}
+
+	public String getIp() {
+		return ip;
+	}
+
+	public void setIp(String ip) {
+		this.ip = ip;
+	}
+
+	public String getUserAgent() {
+		return userAgent;
+	}
+
+	public void setUserAgent(String userAgent) {
+		this.userAgent = userAgent;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

@@ -2,8 +2,10 @@ package sopvn.demo.game.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import sopvn.demo.core.entity.UserEntity;
 
 import java.time.LocalDateTime;
+import java.util.Set;
 
 import org.hibernate.annotations.ColumnDefault;
 import org.springframework.data.annotation.CreatedDate;
@@ -17,6 +19,162 @@ import org.springframework.data.annotation.LastModifiedDate;
 @AllArgsConstructor
 public class GameEntity {
 	
+	public GameEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public GameEntity(Long id, String code, String name, GameCategoryEntity category, GameProviderEntity provider,
+			GameTypeEntity gameType, String thumbnailUrl, String bannerUrl, String status, Long minBet, Long maxBet,
+			Boolean hasDemo, LocalDateTime createdAt, LocalDateTime updatedAt, Set<GameTagEntity> tags,
+			Set<UserEntity> favoritedByUsers) {
+		super();
+		this.id = id;
+		this.code = code;
+		this.name = name;
+		this.category = category;
+		this.provider = provider;
+		this.gameType = gameType;
+		this.thumbnailUrl = thumbnailUrl;
+		this.bannerUrl = bannerUrl;
+		this.status = status;
+		this.minBet = minBet;
+		this.maxBet = maxBet;
+		this.hasDemo = hasDemo;
+		this.createdAt = createdAt;
+		this.updatedAt = updatedAt;
+		this.tags = tags;
+		this.favoritedByUsers = favoritedByUsers;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public String getCode() {
+		return code;
+	}
+
+	public void setCode(String code) {
+		this.code = code;
+	}
+
+	public String getName() {
+		return name;
+	}
+
+	public void setName(String name) {
+		this.name = name;
+	}
+
+	public GameCategoryEntity getCategory() {
+		return category;
+	}
+
+	public void setCategory(GameCategoryEntity category) {
+		this.category = category;
+	}
+
+	public GameProviderEntity getProvider() {
+		return provider;
+	}
+
+	public void setProvider(GameProviderEntity provider) {
+		this.provider = provider;
+	}
+
+	public GameTypeEntity getGameType() {
+		return gameType;
+	}
+
+	public void setGameType(GameTypeEntity gameType) {
+		this.gameType = gameType;
+	}
+
+	public String getThumbnailUrl() {
+		return thumbnailUrl;
+	}
+
+	public void setThumbnailUrl(String thumbnailUrl) {
+		this.thumbnailUrl = thumbnailUrl;
+	}
+
+	public String getBannerUrl() {
+		return bannerUrl;
+	}
+
+	public void setBannerUrl(String bannerUrl) {
+		this.bannerUrl = bannerUrl;
+	}
+
+	public String getStatus() {
+		return status;
+	}
+
+	public void setStatus(String status) {
+		this.status = status;
+	}
+
+	public Long getMinBet() {
+		return minBet;
+	}
+
+	public void setMinBet(Long minBet) {
+		this.minBet = minBet;
+	}
+
+	public Long getMaxBet() {
+		return maxBet;
+	}
+
+	public void setMaxBet(Long maxBet) {
+		this.maxBet = maxBet;
+	}
+
+	public Boolean getHasDemo() {
+		return hasDemo;
+	}
+
+	public void setHasDemo(Boolean hasDemo) {
+		this.hasDemo = hasDemo;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	public LocalDateTime getUpdatedAt() {
+		return updatedAt;
+	}
+
+	public void setUpdatedAt(LocalDateTime updatedAt) {
+		this.updatedAt = updatedAt;
+	}
+
+	public java.util.Set<GameTagEntity> getTags() {
+		return tags;
+	}
+
+	public void setTags(java.util.Set<GameTagEntity> tags) {
+		this.tags = tags;
+	}
+
+	public java.util.Set<sopvn.demo.core.entity.UserEntity> getFavoritedByUsers() {
+		return favoritedByUsers;
+	}
+
+	public void setFavoritedByUsers(java.util.Set<sopvn.demo.core.entity.UserEntity> favoritedByUsers) {
+		this.favoritedByUsers = favoritedByUsers;
+	}
+
 	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
 	@Column(name = "id")

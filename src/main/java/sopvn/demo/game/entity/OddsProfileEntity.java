@@ -13,7 +13,71 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public class OddsProfileEntity {
 
-    @Id
+    public OddsProfileEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public OddsProfileEntity(Long id, String code, String name, String paramsJson, Boolean isActive,
+			LocalDateTime createdAt) {
+		super();
+		this.id = id;
+		this.code = code;
+		this.name = name;
+		this.paramsJson = paramsJson;
+		this.isActive = isActive;
+		this.createdAt = createdAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public String getCode() {
+		return code;
+	}
+
+	public void setCode(String code) {
+		this.code = code;
+	}
+
+	public String getName() {
+		return name;
+	}
+
+	public void setName(String name) {
+		this.name = name;
+	}
+
+	public String getParamsJson() {
+		return paramsJson;
+	}
+
+	public void setParamsJson(String paramsJson) {
+		this.paramsJson = paramsJson;
+	}
+
+	public Boolean getIsActive() {
+		return isActive;
+	}
+
+	public void setIsActive(Boolean isActive) {
+		this.isActive = isActive;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

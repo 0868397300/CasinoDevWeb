@@ -15,7 +15,62 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class NotificationReceiptEntity {
 
-    @EmbeddedId
+    public NotificationReceiptEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public NotificationReceiptEntity(NotificationReceiptId id, NotificationEntity notification, UserEntity user,
+			Boolean isRead, LocalDateTime readAt) {
+		super();
+		this.id = id;
+		this.notification = notification;
+		this.user = user;
+		this.isRead = isRead;
+		this.readAt = readAt;
+	}
+
+	public NotificationReceiptId getId() {
+		return id;
+	}
+
+	public void setId(NotificationReceiptId id) {
+		this.id = id;
+	}
+
+	public NotificationEntity getNotification() {
+		return notification;
+	}
+
+	public void setNotification(NotificationEntity notification) {
+		this.notification = notification;
+	}
+
+	public UserEntity getUser() {
+		return user;
+	}
+
+	public void setUser(UserEntity user) {
+		this.user = user;
+	}
+
+	public Boolean getIsRead() {
+		return isRead;
+	}
+
+	public void setIsRead(Boolean isRead) {
+		this.isRead = isRead;
+	}
+
+	public LocalDateTime getReadAt() {
+		return readAt;
+	}
+
+	public void setReadAt(LocalDateTime readAt) {
+		this.readAt = readAt;
+	}
+
+	@EmbeddedId
     private NotificationReceiptId id;
 
     // Quan hệ ManyToOne mapping vào phần key "notificationId"

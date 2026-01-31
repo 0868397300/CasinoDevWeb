@@ -11,7 +11,52 @@ import java.time.LocalDateTime;
 @Data
 public class UserRecentGameEntity {
 
-    @EmbeddedId
+    public UserRecentGameEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public UserRecentGameEntity(UserRecentGameId id, UserEntity user, GameEntity game, LocalDateTime lastPlayedAt) {
+		super();
+		this.id = id;
+		this.user = user;
+		this.game = game;
+		this.lastPlayedAt = lastPlayedAt;
+	}
+
+	public UserRecentGameId getId() {
+		return id;
+	}
+
+	public void setId(UserRecentGameId id) {
+		this.id = id;
+	}
+
+	public UserEntity getUser() {
+		return user;
+	}
+
+	public void setUser(UserEntity user) {
+		this.user = user;
+	}
+
+	public GameEntity getGame() {
+		return game;
+	}
+
+	public void setGame(GameEntity game) {
+		this.game = game;
+	}
+
+	public LocalDateTime getLastPlayedAt() {
+		return lastPlayedAt;
+	}
+
+	public void setLastPlayedAt(LocalDateTime lastPlayedAt) {
+		this.lastPlayedAt = lastPlayedAt;
+	}
+
+	@EmbeddedId
     private UserRecentGameId id;
 
     @ManyToOne(fetch = FetchType.LAZY)

@@ -11,7 +11,71 @@ import java.time.LocalDateTime;
 @Data
 public class RiskCaseEntity {
 
-    @Id
+    public RiskCaseEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public RiskCaseEntity(Long id, RiskEventEntity riskEvent, UserEntity assignedAdmin, String status,
+			String resolution, LocalDateTime closedAt) {
+		super();
+		this.id = id;
+		this.riskEvent = riskEvent;
+		this.assignedAdmin = assignedAdmin;
+		this.status = status;
+		this.resolution = resolution;
+		this.closedAt = closedAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public RiskEventEntity getRiskEvent() {
+		return riskEvent;
+	}
+
+	public void setRiskEvent(RiskEventEntity riskEvent) {
+		this.riskEvent = riskEvent;
+	}
+
+	public UserEntity getAssignedAdmin() {
+		return assignedAdmin;
+	}
+
+	public void setAssignedAdmin(UserEntity assignedAdmin) {
+		this.assignedAdmin = assignedAdmin;
+	}
+
+	public String getStatus() {
+		return status;
+	}
+
+	public void setStatus(String status) {
+		this.status = status;
+	}
+
+	public String getResolution() {
+		return resolution;
+	}
+
+	public void setResolution(String resolution) {
+		this.resolution = resolution;
+	}
+
+	public LocalDateTime getClosedAt() {
+		return closedAt;
+	}
+
+	public void setClosedAt(LocalDateTime closedAt) {
+		this.closedAt = closedAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

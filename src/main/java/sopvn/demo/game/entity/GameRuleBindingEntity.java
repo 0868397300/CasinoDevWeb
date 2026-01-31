@@ -12,7 +12,71 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public class GameRuleBindingEntity {
 
-    @Id
+    public GameRuleBindingEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public GameRuleBindingEntity(Long id, GameEntity game, GameRoomEntity room, GameRuleSetEntity ruleSet,
+			OddsProfileEntity oddsProfile, LocalDateTime createdAt) {
+		super();
+		this.id = id;
+		this.game = game;
+		this.room = room;
+		this.ruleSet = ruleSet;
+		this.oddsProfile = oddsProfile;
+		this.createdAt = createdAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public GameEntity getGame() {
+		return game;
+	}
+
+	public void setGame(GameEntity game) {
+		this.game = game;
+	}
+
+	public GameRoomEntity getRoom() {
+		return room;
+	}
+
+	public void setRoom(GameRoomEntity room) {
+		this.room = room;
+	}
+
+	public GameRuleSetEntity getRuleSet() {
+		return ruleSet;
+	}
+
+	public void setRuleSet(GameRuleSetEntity ruleSet) {
+		this.ruleSet = ruleSet;
+	}
+
+	public OddsProfileEntity getOddsProfile() {
+		return oddsProfile;
+	}
+
+	public void setOddsProfile(OddsProfileEntity oddsProfile) {
+		this.oddsProfile = oddsProfile;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

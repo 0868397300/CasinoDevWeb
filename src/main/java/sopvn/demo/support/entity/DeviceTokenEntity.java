@@ -13,7 +13,71 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public class DeviceTokenEntity {
 
-    @Id
+    public DeviceTokenEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public DeviceTokenEntity(Long id, UserEntity user, String platform, String token, LocalDateTime createdAt,
+			LocalDateTime revokedAt) {
+		super();
+		this.id = id;
+		this.user = user;
+		this.platform = platform;
+		this.token = token;
+		this.createdAt = createdAt;
+		this.revokedAt = revokedAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public UserEntity getUser() {
+		return user;
+	}
+
+	public void setUser(UserEntity user) {
+		this.user = user;
+	}
+
+	public String getPlatform() {
+		return platform;
+	}
+
+	public void setPlatform(String platform) {
+		this.platform = platform;
+	}
+
+	public String getToken() {
+		return token;
+	}
+
+	public void setToken(String token) {
+		this.token = token;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	public LocalDateTime getRevokedAt() {
+		return revokedAt;
+	}
+
+	public void setRevokedAt(LocalDateTime revokedAt) {
+		this.revokedAt = revokedAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

@@ -14,7 +14,71 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public class GameRuleSetEntity {
 
-    @Id
+    public GameRuleSetEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public GameRuleSetEntity(Long id, GameEntity game, Integer version, String configJson, Boolean isActive,
+			LocalDateTime createdAt) {
+		super();
+		this.id = id;
+		this.game = game;
+		this.version = version;
+		this.configJson = configJson;
+		this.isActive = isActive;
+		this.createdAt = createdAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public GameEntity getGame() {
+		return game;
+	}
+
+	public void setGame(GameEntity game) {
+		this.game = game;
+	}
+
+	public Integer getVersion() {
+		return version;
+	}
+
+	public void setVersion(Integer version) {
+		this.version = version;
+	}
+
+	public String getConfigJson() {
+		return configJson;
+	}
+
+	public void setConfigJson(String configJson) {
+		this.configJson = configJson;
+	}
+
+	public Boolean getIsActive() {
+		return isActive;
+	}
+
+	public void setIsActive(Boolean isActive) {
+		this.isActive = isActive;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

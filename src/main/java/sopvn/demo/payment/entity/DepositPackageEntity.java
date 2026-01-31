@@ -12,6 +12,88 @@ import java.time.LocalDateTime;
 @Table(name = "deposit_packages", schema = "payment")
 @Data
 public class DepositPackageEntity {
+	public DepositPackageEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public DepositPackageEntity(Long id, String code, String name, BigDecimal priceAmount, Long chipAmount,
+			Long bonusChip, Boolean isActive, LocalDateTime createdAt) {
+		super();
+		this.id = id;
+		this.code = code;
+		this.name = name;
+		this.priceAmount = priceAmount;
+		this.chipAmount = chipAmount;
+		this.bonusChip = bonusChip;
+		this.isActive = isActive;
+		this.createdAt = createdAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public String getCode() {
+		return code;
+	}
+
+	public void setCode(String code) {
+		this.code = code;
+	}
+
+	public String getName() {
+		return name;
+	}
+
+	public void setName(String name) {
+		this.name = name;
+	}
+
+	public BigDecimal getPriceAmount() {
+		return priceAmount;
+	}
+
+	public void setPriceAmount(BigDecimal priceAmount) {
+		this.priceAmount = priceAmount;
+	}
+
+	public Long getChipAmount() {
+		return chipAmount;
+	}
+
+	public void setChipAmount(Long chipAmount) {
+		this.chipAmount = chipAmount;
+	}
+
+	public Long getBonusChip() {
+		return bonusChip;
+	}
+
+	public void setBonusChip(Long bonusChip) {
+		this.bonusChip = bonusChip;
+	}
+
+	public Boolean getIsActive() {
+		return isActive;
+	}
+
+	public void setIsActive(Boolean isActive) {
+		this.isActive = isActive;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
 	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
 	@Column(name = "id")

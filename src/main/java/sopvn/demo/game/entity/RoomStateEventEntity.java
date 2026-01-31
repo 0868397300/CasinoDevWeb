@@ -12,7 +12,71 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public class RoomStateEventEntity {
 
-    @Id
+    public RoomStateEventEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public RoomStateEventEntity(Long id, GameRoomEntity room, GameRoundEntity round, String eventType,
+			String payloadJson, LocalDateTime createdAt) {
+		super();
+		this.id = id;
+		this.room = room;
+		this.round = round;
+		this.eventType = eventType;
+		this.payloadJson = payloadJson;
+		this.createdAt = createdAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public GameRoomEntity getRoom() {
+		return room;
+	}
+
+	public void setRoom(GameRoomEntity room) {
+		this.room = room;
+	}
+
+	public GameRoundEntity getRound() {
+		return round;
+	}
+
+	public void setRound(GameRoundEntity round) {
+		this.round = round;
+	}
+
+	public String getEventType() {
+		return eventType;
+	}
+
+	public void setEventType(String eventType) {
+		this.eventType = eventType;
+	}
+
+	public String getPayloadJson() {
+		return payloadJson;
+	}
+
+	public void setPayloadJson(String payloadJson) {
+		this.payloadJson = payloadJson;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

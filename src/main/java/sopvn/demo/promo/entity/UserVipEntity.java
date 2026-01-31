@@ -15,7 +15,61 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public class UserVipEntity {
 
-    @Id
+    public UserVipEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public UserVipEntity(Long userId, UserEntity user, VipTierEntity vipTier, Long vipPoints, LocalDateTime updatedAt) {
+		super();
+		this.userId = userId;
+		this.user = user;
+		this.vipTier = vipTier;
+		this.vipPoints = vipPoints;
+		this.updatedAt = updatedAt;
+	}
+
+	public Long getUserId() {
+		return userId;
+	}
+
+	public void setUserId(Long userId) {
+		this.userId = userId;
+	}
+
+	public UserEntity getUser() {
+		return user;
+	}
+
+	public void setUser(UserEntity user) {
+		this.user = user;
+	}
+
+	public VipTierEntity getVipTier() {
+		return vipTier;
+	}
+
+	public void setVipTier(VipTierEntity vipTier) {
+		this.vipTier = vipTier;
+	}
+
+	public Long getVipPoints() {
+		return vipPoints;
+	}
+
+	public void setVipPoints(Long vipPoints) {
+		this.vipPoints = vipPoints;
+	}
+
+	public LocalDateTime getUpdatedAt() {
+		return updatedAt;
+	}
+
+	public void setUpdatedAt(LocalDateTime updatedAt) {
+		this.updatedAt = updatedAt;
+	}
+
+	@Id
     @Column(name = "user_id")
     private Long userId;
 

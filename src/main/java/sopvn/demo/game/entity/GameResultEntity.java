@@ -12,7 +12,62 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public class GameResultEntity {
 
-    @Id
+    public GameResultEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public GameResultEntity(Long id, GameRoundEntity round, String resultHash, String rngSeed,
+			LocalDateTime createdAt) {
+		super();
+		this.id = id;
+		this.round = round;
+		this.resultHash = resultHash;
+		this.rngSeed = rngSeed;
+		this.createdAt = createdAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public GameRoundEntity getRound() {
+		return round;
+	}
+
+	public void setRound(GameRoundEntity round) {
+		this.round = round;
+	}
+
+	public String getResultHash() {
+		return resultHash;
+	}
+
+	public void setResultHash(String resultHash) {
+		this.resultHash = resultHash;
+	}
+
+	public String getRngSeed() {
+		return rngSeed;
+	}
+
+	public void setRngSeed(String rngSeed) {
+		this.rngSeed = rngSeed;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

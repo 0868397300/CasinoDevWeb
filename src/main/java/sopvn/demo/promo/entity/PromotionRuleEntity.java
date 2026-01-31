@@ -9,7 +9,62 @@ import org.hibernate.annotations.ColumnDefault;
 @Data
 public class PromotionRuleEntity {
 
-    @Id
+    public PromotionRuleEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public PromotionRuleEntity(Long id, PromotionEntity promotion, String ruleType, String paramsJson,
+			Integer maxClaimsPerUser) {
+		super();
+		this.id = id;
+		this.promotion = promotion;
+		this.ruleType = ruleType;
+		this.paramsJson = paramsJson;
+		this.maxClaimsPerUser = maxClaimsPerUser;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public PromotionEntity getPromotion() {
+		return promotion;
+	}
+
+	public void setPromotion(PromotionEntity promotion) {
+		this.promotion = promotion;
+	}
+
+	public String getRuleType() {
+		return ruleType;
+	}
+
+	public void setRuleType(String ruleType) {
+		this.ruleType = ruleType;
+	}
+
+	public String getParamsJson() {
+		return paramsJson;
+	}
+
+	public void setParamsJson(String paramsJson) {
+		this.paramsJson = paramsJson;
+	}
+
+	public Integer getMaxClaimsPerUser() {
+		return maxClaimsPerUser;
+	}
+
+	public void setMaxClaimsPerUser(Integer maxClaimsPerUser) {
+		this.maxClaimsPerUser = maxClaimsPerUser;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

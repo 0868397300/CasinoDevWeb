@@ -20,7 +20,89 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class WalletEntity {
 
-    @Id
+    public WalletEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public WalletEntity(Long id, UserEntity user, String currencyCode, Long availableBalance, Long heldBalance,
+			Long lifetimeEarned, LocalDateTime updatedAt, byte[] rv) {
+		super();
+		this.id = id;
+		this.user = user;
+		this.currencyCode = currencyCode;
+		this.availableBalance = availableBalance;
+		this.heldBalance = heldBalance;
+		this.lifetimeEarned = lifetimeEarned;
+		this.updatedAt = updatedAt;
+		this.rv = rv;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public UserEntity getUser() {
+		return user;
+	}
+
+	public void setUser(UserEntity user) {
+		this.user = user;
+	}
+
+	public String getCurrencyCode() {
+		return currencyCode;
+	}
+
+	public void setCurrencyCode(String currencyCode) {
+		this.currencyCode = currencyCode;
+	}
+
+	public Long getAvailableBalance() {
+		return availableBalance;
+	}
+
+	public void setAvailableBalance(Long availableBalance) {
+		this.availableBalance = availableBalance;
+	}
+
+	public Long getHeldBalance() {
+		return heldBalance;
+	}
+
+	public void setHeldBalance(Long heldBalance) {
+		this.heldBalance = heldBalance;
+	}
+
+	public Long getLifetimeEarned() {
+		return lifetimeEarned;
+	}
+
+	public void setLifetimeEarned(Long lifetimeEarned) {
+		this.lifetimeEarned = lifetimeEarned;
+	}
+
+	public LocalDateTime getUpdatedAt() {
+		return updatedAt;
+	}
+
+	public void setUpdatedAt(LocalDateTime updatedAt) {
+		this.updatedAt = updatedAt;
+	}
+
+	public byte[] getRv() {
+		return rv;
+	}
+
+	public void setRv(byte[] rv) {
+		this.rv = rv;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

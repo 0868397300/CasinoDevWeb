@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+  
+  <aside class="mdc-drawer mdc-drawer--dismissible mdc-drawer--open" th:fragment="sidebar">
+    
+    <div class="mdc-drawer__header">
+      <a href="/admin/dashboard" class="brand-logo">
+        <h3 class="text-white" style="margin:0;">CASINO ADMIN</h3>
+      </a>
+    </div>
+
+    <div class="mdc-drawer__content">
+      
+      <div class="user-info">
+        <p class="name">Admin User</p>
+        <p class="email">admin@sopvn.com</p>
+      </div>
+
+      <div class="mdc-list-group">
+        <nav class="mdc-list mdc-drawer-menu">
+
+          <div class="mdc-list-item mdc-drawer-item" 
+               th:classappend="${activeModule == 'DASHBOARD'} ? 'mdc-drawer-item--activated' : ''">
+            <a class="mdc-drawer-link" href="/admin/dashboard">
+              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">dashboard</i>
+              Dashboard
+            </a>
+          </div>
+
+          <div class="mdc-list-item mdc-drawer-item"
+               th:classappend="${activeModule == 'GAMES'} ? 'mdc-drawer-item--activated' : ''">
+            <a class="mdc-drawer-link" href="/admin/games">
+              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">casino</i>
+              Games Management
+            </a>
+          </div>
+
+          <div class="mdc-list-item mdc-drawer-item"
+               th:classappend="${activeModule == 'WALLET'} ? 'mdc-drawer-item--activated' : ''">
+            <a class="mdc-drawer-link" href="/admin/wallets">
+              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">account_balance_wallet</i>
+              Wallet (Ví & Số dư)
+            </a>
+          </div>
+
+          <div class="mdc-list-item mdc-drawer-item"
+               th:classappend="${activeModule == 'PAYMENT'} ? 'mdc-drawer-item--activated' : ''">
+            <a class="mdc-drawer-link" href="/admin/payments">
+              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">payment</i>
+              Payment (Nạp/Rút)
+            </a>
+          </div>
+
+          <div class="mdc-list-item mdc-drawer-item"
+               th:classappend="${activeModule == 'PROMOTION'} ? 'mdc-drawer-item--activated' : ''">
+            <a class="mdc-drawer-link" href="/admin/promotions">
+              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">card_giftcard</i>
+              Promotions & VIP
+            </a>
+          </div>
+
+          <div class="mdc-list-item mdc-drawer-item"
+               th:classappend="${activeModule == 'SUPPORT'} ? 'mdc-drawer-item--activated' : ''">
+            <a class="mdc-drawer-link" href="/admin/support">
+              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">headset_mic</i>
+              Support Center
+            </a>
+          </div>
+
+          <div class="mdc-list-item mdc-drawer-item"
+               th:classappend="${activeModule == 'RISK'} ? 'mdc-drawer-item--activated' : ''">
+            <a class="mdc-drawer-link" href="/admin/risk">
+              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">security</i>
+              Risk & Audit
+            </a>
+          </div>
+
+          <div class="mdc-list-item mdc-drawer-item"
+               th:classappend="${activeModule == 'USER'} ? 'mdc-drawer-item--activated' : ''">
+            <a class="mdc-drawer-link" href="/admin/users">
+              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">people</i>
+              User Management
+            </a>
+          </div>
+          
+          <div class="mdc-list-item mdc-drawer-item">
+            <a class="mdc-drawer-link" href="https://www.bootstrapdash.com/demo/material-admin-free/jquery/documentation/documentation.html" target="_blank">
+              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">description</i>
+              Template Docs
+            </a>
+          </div>
+
+        </nav>
+      </div>
+
+      <div class="profile-actions">
+        <a href="javascript:;">Settings</a>
+        <span class="divider"></span>
+        <a href="/logout">Logout</a>
+      </div>
+
+    </div>
+  </aside>
+</body>
+</html>

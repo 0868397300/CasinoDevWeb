@@ -12,7 +12,52 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public class TicketAttachmentEntity {
 
-    @Id
+    public TicketAttachmentEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public TicketAttachmentEntity(Long id, SupportTicketEntity ticket, String fileUrl, LocalDateTime createdAt) {
+		super();
+		this.id = id;
+		this.ticket = ticket;
+		this.fileUrl = fileUrl;
+		this.createdAt = createdAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public SupportTicketEntity getTicket() {
+		return ticket;
+	}
+
+	public void setTicket(SupportTicketEntity ticket) {
+		this.ticket = ticket;
+	}
+
+	public String getFileUrl() {
+		return fileUrl;
+	}
+
+	public void setFileUrl(String fileUrl) {
+		this.fileUrl = fileUrl;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

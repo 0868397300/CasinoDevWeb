@@ -17,7 +17,71 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public class BalanceSnapshotEntity {
 
-    @Id
+    public BalanceSnapshotEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public BalanceSnapshotEntity(Long id, WalletEntity wallet, LocalDate asOfDate, Long availableBalance,
+			Long heldBalance, LocalDateTime createdAt) {
+		super();
+		this.id = id;
+		this.wallet = wallet;
+		this.asOfDate = asOfDate;
+		this.availableBalance = availableBalance;
+		this.heldBalance = heldBalance;
+		this.createdAt = createdAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public WalletEntity getWallet() {
+		return wallet;
+	}
+
+	public void setWallet(WalletEntity wallet) {
+		this.wallet = wallet;
+	}
+
+	public LocalDate getAsOfDate() {
+		return asOfDate;
+	}
+
+	public void setAsOfDate(LocalDate asOfDate) {
+		this.asOfDate = asOfDate;
+	}
+
+	public Long getAvailableBalance() {
+		return availableBalance;
+	}
+
+	public void setAvailableBalance(Long availableBalance) {
+		this.availableBalance = availableBalance;
+	}
+
+	public Long getHeldBalance() {
+		return heldBalance;
+	}
+
+	public void setHeldBalance(Long heldBalance) {
+		this.heldBalance = heldBalance;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

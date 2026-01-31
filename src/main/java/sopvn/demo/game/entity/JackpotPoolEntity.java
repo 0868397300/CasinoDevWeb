@@ -16,7 +16,71 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public class JackpotPoolEntity {
 
-    @Id
+    public JackpotPoolEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public JackpotPoolEntity(Long id, GameEntity game, Long poolBalance, BigDecimal contributionRate,
+			LocalDateTime lastWonAt, LocalDateTime updatedAt) {
+		super();
+		this.id = id;
+		this.game = game;
+		this.poolBalance = poolBalance;
+		this.contributionRate = contributionRate;
+		this.lastWonAt = lastWonAt;
+		this.updatedAt = updatedAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public GameEntity getGame() {
+		return game;
+	}
+
+	public void setGame(GameEntity game) {
+		this.game = game;
+	}
+
+	public Long getPoolBalance() {
+		return poolBalance;
+	}
+
+	public void setPoolBalance(Long poolBalance) {
+		this.poolBalance = poolBalance;
+	}
+
+	public BigDecimal getContributionRate() {
+		return contributionRate;
+	}
+
+	public void setContributionRate(BigDecimal contributionRate) {
+		this.contributionRate = contributionRate;
+	}
+
+	public LocalDateTime getLastWonAt() {
+		return lastWonAt;
+	}
+
+	public void setLastWonAt(LocalDateTime lastWonAt) {
+		this.lastWonAt = lastWonAt;
+	}
+
+	public LocalDateTime getUpdatedAt() {
+		return updatedAt;
+	}
+
+	public void setUpdatedAt(LocalDateTime updatedAt) {
+		this.updatedAt = updatedAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

@@ -13,7 +13,62 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public class TicketMessageEntity {
 
-    @Id
+    public TicketMessageEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public TicketMessageEntity(Long id, SupportTicketEntity ticket, String senderType, String message,
+			LocalDateTime createdAt) {
+		super();
+		this.id = id;
+		this.ticket = ticket;
+		this.senderType = senderType;
+		this.message = message;
+		this.createdAt = createdAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public SupportTicketEntity getTicket() {
+		return ticket;
+	}
+
+	public void setTicket(SupportTicketEntity ticket) {
+		this.ticket = ticket;
+	}
+
+	public String getSenderType() {
+		return senderType;
+	}
+
+	public void setSenderType(String senderType) {
+		this.senderType = senderType;
+	}
+
+	public String getMessage() {
+		return message;
+	}
+
+	public void setMessage(String message) {
+		this.message = message;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

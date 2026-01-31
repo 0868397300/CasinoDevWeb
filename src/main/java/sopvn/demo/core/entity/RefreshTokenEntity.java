@@ -14,7 +14,80 @@ import java.util.UUID;
 @EntityListeners(AuditingEntityListener.class)
 public class RefreshTokenEntity {
 
-    @Id
+    public RefreshTokenEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public RefreshTokenEntity(UUID id, UserEntity user, String tokenHash, LocalDateTime expiresAt,
+			LocalDateTime revokedAt, UserDeviceEntity device, LocalDateTime createdAt) {
+		super();
+		this.id = id;
+		this.user = user;
+		this.tokenHash = tokenHash;
+		this.expiresAt = expiresAt;
+		this.revokedAt = revokedAt;
+		this.device = device;
+		this.createdAt = createdAt;
+	}
+
+	public UUID getId() {
+		return id;
+	}
+
+	public void setId(UUID id) {
+		this.id = id;
+	}
+
+	public UserEntity getUser() {
+		return user;
+	}
+
+	public void setUser(UserEntity user) {
+		this.user = user;
+	}
+
+	public String getTokenHash() {
+		return tokenHash;
+	}
+
+	public void setTokenHash(String tokenHash) {
+		this.tokenHash = tokenHash;
+	}
+
+	public LocalDateTime getExpiresAt() {
+		return expiresAt;
+	}
+
+	public void setExpiresAt(LocalDateTime expiresAt) {
+		this.expiresAt = expiresAt;
+	}
+
+	public LocalDateTime getRevokedAt() {
+		return revokedAt;
+	}
+
+	public void setRevokedAt(LocalDateTime revokedAt) {
+		this.revokedAt = revokedAt;
+	}
+
+	public UserDeviceEntity getDevice() {
+		return device;
+	}
+
+	public void setDevice(UserDeviceEntity device) {
+		this.device = device;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.AUTO) // SQL dùng NEWSEQUENTIALID()
     @Column(name = "id")
     private UUID id;

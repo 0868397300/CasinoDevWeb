@@ -17,7 +17,98 @@ import java.util.List;
 @Data
 public class BetEntity {
 
-    @Id
+    public BetEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public BetEntity(Long id, GameRoundEntity round, UserEntity user, Long totalStake, String status,
+			LocalDateTime placedAt, LocalDateTime settledAt, String clientRequestId, List<BetItemEntity> items) {
+		super();
+		this.id = id;
+		this.round = round;
+		this.user = user;
+		this.totalStake = totalStake;
+		this.status = status;
+		this.placedAt = placedAt;
+		this.settledAt = settledAt;
+		this.clientRequestId = clientRequestId;
+		this.items = items;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public GameRoundEntity getRound() {
+		return round;
+	}
+
+	public void setRound(GameRoundEntity round) {
+		this.round = round;
+	}
+
+	public UserEntity getUser() {
+		return user;
+	}
+
+	public void setUser(UserEntity user) {
+		this.user = user;
+	}
+
+	public Long getTotalStake() {
+		return totalStake;
+	}
+
+	public void setTotalStake(Long totalStake) {
+		this.totalStake = totalStake;
+	}
+
+	public String getStatus() {
+		return status;
+	}
+
+	public void setStatus(String status) {
+		this.status = status;
+	}
+
+	public LocalDateTime getPlacedAt() {
+		return placedAt;
+	}
+
+	public void setPlacedAt(LocalDateTime placedAt) {
+		this.placedAt = placedAt;
+	}
+
+	public LocalDateTime getSettledAt() {
+		return settledAt;
+	}
+
+	public void setSettledAt(LocalDateTime settledAt) {
+		this.settledAt = settledAt;
+	}
+
+	public String getClientRequestId() {
+		return clientRequestId;
+	}
+
+	public void setClientRequestId(String clientRequestId) {
+		this.clientRequestId = clientRequestId;
+	}
+
+	public List<BetItemEntity> getItems() {
+		return items;
+	}
+
+	public void setItems(List<BetItemEntity> items) {
+		this.items = items;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

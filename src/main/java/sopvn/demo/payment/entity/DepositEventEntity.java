@@ -16,7 +16,71 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class DepositEventEntity {
 
-    @Id
+    public DepositEventEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public DepositEventEntity(Long id, DepositOrderEntity depositOrder, String eventType, String rawPayload,
+			Boolean signatureOk, LocalDateTime createdAt) {
+		super();
+		this.id = id;
+		this.depositOrder = depositOrder;
+		this.eventType = eventType;
+		this.rawPayload = rawPayload;
+		this.signatureOk = signatureOk;
+		this.createdAt = createdAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public DepositOrderEntity getDepositOrder() {
+		return depositOrder;
+	}
+
+	public void setDepositOrder(DepositOrderEntity depositOrder) {
+		this.depositOrder = depositOrder;
+	}
+
+	public String getEventType() {
+		return eventType;
+	}
+
+	public void setEventType(String eventType) {
+		this.eventType = eventType;
+	}
+
+	public String getRawPayload() {
+		return rawPayload;
+	}
+
+	public void setRawPayload(String rawPayload) {
+		this.rawPayload = rawPayload;
+	}
+
+	public Boolean getSignatureOk() {
+		return signatureOk;
+	}
+
+	public void setSignatureOk(Boolean signatureOk) {
+		this.signatureOk = signatureOk;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

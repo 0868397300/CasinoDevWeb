@@ -12,7 +12,98 @@ import java.time.LocalDateTime;
 @Data
 public class DepositOrderEntity {
 
-    @Id
+    public DepositOrderEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public DepositOrderEntity(Long id, UserEntity user, DepositPackageEntity depositPackage, String orderCode,
+			BigDecimal amount, String status, String gateway, LocalDateTime createdAt, LocalDateTime completedAt) {
+		super();
+		this.id = id;
+		this.user = user;
+		this.depositPackage = depositPackage;
+		this.orderCode = orderCode;
+		this.amount = amount;
+		this.status = status;
+		this.gateway = gateway;
+		this.createdAt = createdAt;
+		this.completedAt = completedAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public UserEntity getUser() {
+		return user;
+	}
+
+	public void setUser(UserEntity user) {
+		this.user = user;
+	}
+
+	public DepositPackageEntity getDepositPackage() {
+		return depositPackage;
+	}
+
+	public void setDepositPackage(DepositPackageEntity depositPackage) {
+		this.depositPackage = depositPackage;
+	}
+
+	public String getOrderCode() {
+		return orderCode;
+	}
+
+	public void setOrderCode(String orderCode) {
+		this.orderCode = orderCode;
+	}
+
+	public BigDecimal getAmount() {
+		return amount;
+	}
+
+	public void setAmount(BigDecimal amount) {
+		this.amount = amount;
+	}
+
+	public String getStatus() {
+		return status;
+	}
+
+	public void setStatus(String status) {
+		this.status = status;
+	}
+
+	public String getGateway() {
+		return gateway;
+	}
+
+	public void setGateway(String gateway) {
+		this.gateway = gateway;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	public LocalDateTime getCompletedAt() {
+		return completedAt;
+	}
+
+	public void setCompletedAt(LocalDateTime completedAt) {
+		this.completedAt = completedAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;

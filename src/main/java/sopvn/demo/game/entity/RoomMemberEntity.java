@@ -13,7 +13,71 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public class RoomMemberEntity {
 
-    @Id
+    public RoomMemberEntity() {
+		super();
+		// TODO Auto-generated constructor stub
+	}
+
+	public RoomMemberEntity(Long id, GameRoomEntity room, UserEntity user, Integer seatNo, LocalDateTime joinedAt,
+			LocalDateTime leftAt) {
+		super();
+		this.id = id;
+		this.room = room;
+		this.user = user;
+		this.seatNo = seatNo;
+		this.joinedAt = joinedAt;
+		this.leftAt = leftAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public GameRoomEntity getRoom() {
+		return room;
+	}
+
+	public void setRoom(GameRoomEntity room) {
+		this.room = room;
+	}
+
+	public UserEntity getUser() {
+		return user;
+	}
+
+	public void setUser(UserEntity user) {
+		this.user = user;
+	}
+
+	public Integer getSeatNo() {
+		return seatNo;
+	}
+
+	public void setSeatNo(Integer seatNo) {
+		this.seatNo = seatNo;
+	}
+
+	public LocalDateTime getJoinedAt() {
+		return joinedAt;
+	}
+
+	public void setJoinedAt(LocalDateTime joinedAt) {
+		this.joinedAt = joinedAt;
+	}
+
+	public LocalDateTime getLeftAt() {
+		return leftAt;
+	}
+
+	public void setLeftAt(LocalDateTime leftAt) {
+		this.leftAt = leftAt;
+	}
+
+	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;
