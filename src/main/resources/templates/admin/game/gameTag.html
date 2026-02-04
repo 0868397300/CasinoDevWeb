@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
+
+<head>
+<title>Danh sách Game Tag</title>
+</head>
+
+<body>
+	<div layout:fragment="content">
+		<div class="mdc-layout-grid">
+			<div class="mdc-layout-grid__inner">
+
+				<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
+					<div class="mdc-card">
+
+						<div
+							class="d-flex justify-content-between align-items-center mb-4">
+							<h4 class="card-title mb-0">Quản lý Game Tag</h4>
+
+							<a href="/admin/game-tags/create"
+								class="mdc-button mdc-button--raised filled-button--primary">
+								<i class="material-icons mdc-button__icon">add</i> Thêm mới
+							</a>
+						</div>
+
+						<div class="table-responsive">
+							<table class="table table-hoverable">
+								<thead>
+									<tr>
+										<th class="text-center" style="width: 80px;">ID</th>
+										<th style="width: 100px;">Code</th>
+										<th style="width: 100px">Name</th>
+										<th class="text-center" style="width: 160px;">Thao tác</th>
+									</tr>
+								</thead>
+
+								<tbody>
+									<tr th:each="item: ${gameTags}">
+										<td class="text-center" th:text="${item.id}"></td>
+
+										<td><span class="font-weight-bold" th:text="${item.code}"></span>
+										</td>
+
+										<td th:text="${item.name}"></td>
+
+										<td class="text-center"></td>
+									</tr>
+
+
+								</tbody>
+							</table>
+						</div>
+
+						<!-- Pagination -->
+						<div
+							class="d-flex justify-content-between align-items-center mt-4"
+							th:if="${pv.totalPage > 0}">
+
+							<!-- Thông tin trang -->
+							<div class="text-muted small">
+								Trang <span th:text="${pv.pageCurrent + 1}"></span> / <span
+									th:text="${pv.totalPage}"></span>
+							</div>
+
+							<!-- Nút điều hướng -->
+							<div class="d-flex">
+
+								<!-- Nút TRƯỚC -->
+								<a
+									class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
+									th:classappend="${pv.pageCurrent == 0} ? 'disabled'"
+									th:href="${pv.pageCurrent == 0}
+       								? '#'
+       								: @{/admin/gameTag(cp=${pv.pageCurrent})}">
+									<i class="material-icons mdc-button__icon">chevron_left</i>
+									Trước
+								</a>
+
+
+								<!-- Nút SAU -->
+								<a class="mdc-button mdc-button--raised mdc-button--dense"
+									th:classappend="${pv.pageCurrent == pv.totalPage - 1} ? 'disabled'"
+									th:href="${pv.pageCurrent == pv.totalPage - 1}
+       									? '#'
+       									: @{/admin/gameTag(cp=${pv.pageCurrent + 2})}">
+									Sau <i class="material-icons mdc-button__icon">chevron_right</i>
+								</a>
+
+
+							</div>
+						</div>
+					</div>
+				</div>
+
+			</div>
+		</div>
+	</div>
+</body>
+</html>
