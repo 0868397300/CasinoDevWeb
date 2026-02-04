@@ -67,7 +67,15 @@
             <artifactId>mssql-jdbc</artifactId>
             <scope>runtime</scope>
         </dependency>
-
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jdbc</artifactId>
+		</dependency>
+		<dependency>
+    		<groupId>com.microsoft.sqlserver</groupId>
+    		<artifactId>mssql-jdbc</artifactId>
+    		<scope>compile</scope>
+		</dependency>
         <!-- Tomcat (WAR deploy) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
