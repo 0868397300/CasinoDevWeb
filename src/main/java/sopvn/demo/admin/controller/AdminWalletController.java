@@ -24,19 +24,26 @@ import sopvn.demo.admin.service.AdminWalletService;
 // @PreAuthorize("hasRole('ADMIN')") // Bạn sẽ bật cái này khi cấu hình Security
 public class AdminWalletController {
 
-	@Autowired
-    private  AdminWalletService adminWalletService;
+    @Autowired
+    private AdminWalletService adminWalletService;
 
-    // 1. Lấy danh sách ví (search + pagination)
+    // 1. Lấy danh sách ví (search + pagination + filter)
     @GetMapping
     public ResponseEntity<Page<WalletSummaryDto>> getWallets(
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String status,      // [MỚI] Filter theo trạng thái
+            @RequestParam(required = false) Long minBalance,    // [MỚI] Filter min
+            @RequestParam(required = false) Long maxBalance,    // [MỚI] Filter max
+            @RequestParam(required = false) Boolean hasHeldBalance,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "availableBalance") String sort) {
         
+        // Tạo Pageable với Sort
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, sort));
-        return ResponseEntity.ok(adminWalletService.getWallets(keyword, pageable));
+        
+        // Gọi Service với đầy đủ tham số mới
+        return ResponseEntity.ok(adminWalletService.getWallets(keyword, status, minBalance, maxBalance, hasHeldBalance, pageable));
     }
 
     // 2. Lấy chi tiết ví
@@ -59,7 +66,7 @@ public class AdminWalletController {
         return ResponseEntity.ok("Balance adjusted successfully");
     }
     
- // --- API MỚI: Xem lịch sử giao dịch của 1 ví ---
+    // --- API MỚI: Xem lịch sử giao dịch của 1 ví ---
     // GET /api/admin/wallets/{id}/ledger?page=0&size=20
     @GetMapping("/{id}/ledger")
     public ResponseEntity<Page<WalletLedgerDto>> getWalletLedger(
