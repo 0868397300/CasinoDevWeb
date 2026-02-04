@@ -12,6 +12,36 @@
 
     <div class="mdc-drawer__content">
       
+      <style>
+          .custom-sub-item {
+              display: block;
+              padding: 10px 15px 10px 58px; /* Căn lề thụt vào trong */
+              font-size: 0.9rem;
+              text-decoration: none !important;
+              color: rgba(255, 255, 255, 0.6); /* Màu chữ xám mờ */
+              transition: all 0.3s ease;
+              border-left: 3px solid transparent;
+              margin-bottom: 2px;
+          }
+
+          /* Hiệu ứng khi di chuột vào */
+          .custom-sub-item:hover {
+              color: #ffffff;
+              background-color: rgba(255, 255, 255, 0.05);
+              text-decoration: none;
+          }
+
+          /* TRẠNG THÁI ĐANG CHỌN (ACTIVE) */
+          .custom-sub-item.is-active {
+              color: #ffffff !important;        /* Chữ trắng sáng */
+              font-weight: bold;
+              background-color: rgba(255, 255, 255, 0.1); /* Nền sáng nhẹ */
+              border-left: 3px solid #ffffff;   /* Thanh kẻ dọc màu trắng đánh dấu */
+              border-top-right-radius: 20px;    /* Bo tròn nhẹ góc phải cho đẹp */
+              border-bottom-right-radius: 20px;
+          }
+      </style>
+
       <div class="user-info">
         <p class="name">Admin User</p>
         <p class="email">admin@sopvn.com</p>
@@ -36,14 +66,37 @@
             </a>
           </div>
 
-          <div class="mdc-list-item mdc-drawer-item"
-               th:classappend="${activeModule == 'WALLET'} ? 'mdc-drawer-item--activated' : ''">
-            <a class="mdc-drawer-link" href="/admin/wallets">
-              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">account_balance_wallet</i>
-              Wallet (Ví & Số dư)
+          <div class="mdc-list-item mdc-drawer-item">
+            
+            <a class="mdc-expansion-panel-link" href="#" data-toggle="expansionPanel" data-target="wallet-sub-menu">
+                <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">account_balance_wallet</i>
+                Wallet (Ví & Số dư)
+                <i class="mdc-drawer-arrow material-icons">chevron_right</i>
             </a>
-          </div>
 
+            <div class="mdc-expansion-panel" id="wallet-sub-menu" 
+                 th:style="${activeModule == 'WALLET'} ? 'display: block;' : ''">
+                
+                <div style="padding-bottom: 10px; padding-top: 5px;"> 
+                    
+                    <a href="/admin/wallets" class="custom-sub-item"
+                       th:classappend="${activeTab == 'WALLET_LIST'} ? 'is-active' : ''">
+                        Danh sách Ví
+                    </a>
+
+                    <a href="/admin/wallets/reconciliation" class="custom-sub-item"
+                       th:classappend="${activeTab == 'WALLET_RECON'} ? 'is-active' : ''">
+                        Đối soát (Snapshot)
+                    </a>
+
+                    <a href="/admin/wallets/holds" class="custom-sub-item"
+                       th:classappend="${activeTab == 'WALLET_HOLDS'} ? 'is-active' : ''">
+                        Quản lý Tiền Hold
+                    </a>
+
+                </div>
+            </div>
+          </div>
           <div class="mdc-list-item mdc-drawer-item"
                th:classappend="${activeModule == 'PAYMENT'} ? 'mdc-drawer-item--activated' : ''">
             <a class="mdc-drawer-link" href="/admin/payments">
@@ -85,22 +138,16 @@
           </div>
           
           <div class="mdc-list-item mdc-drawer-item">
-            <a class="mdc-drawer-link" href="https://www.bootstrapdash.com/demo/material-admin-free/jquery/documentation/documentation.html" target="_blank">
-              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">description</i>
-              Template Docs
+             <a class="mdc-drawer-link" href="/logout">
+              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">exit_to_app</i>
+              Logout
             </a>
           </div>
 
         </nav>
       </div>
-
-      <div class="profile-actions">
-        <a href="javascript:;">Settings</a>
-        <span class="divider"></span>
-        <a href="/logout">Logout</a>
-      </div>
-
     </div>
   </aside>
+
 </body>
 </html>

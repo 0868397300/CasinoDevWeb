@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{admin/layout/master}">
+<head>
+    <title>Đối soát Ví | Casino Admin</title>
+</head>
+<body>
+<div layout:fragment="content">
+    
+    <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+        <div class="mdc-card p-0">
+            
+            <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
+                <h6 class="card-title card-padding pb-0 mb-0" style="font-size: 1.1rem;">
+                    <i class="material-icons align-middle mr-1 text-primary">history</i> 
+                    Lịch sử Đối soát
+                </h6>
+                
+                <div class="d-flex align-items-center">
+                    
+                    <form action="/admin/wallets/reconciliation" method="get" class="d-flex align-items-center mr-3">
+                        <div class="mdc-text-field mdc-text-field--outlined mdc-text-field--dense mr-2" style="height: 40px;">
+                            <input type="date" class="mdc-text-field__input" name="date" th:value="${param.date}" style="padding-top: 8px;">
+                            <div class="mdc-notched-outline">
+                                <div class="mdc-notched-outline__leading"></div>
+                                <div class="mdc-notched-outline__trailing"></div>
+                            </div>
+                        </div>
+                        <button type="submit" class="mdc-button mdc-button--outlined mdc-button--dense" title="Lọc dữ liệu">
+                            <i class="material-icons mdc-button__icon">filter_list</i>
+                        </button>
+                        <a th:href="@{/admin/wallets/reconciliation}" 
+                           class="mdc-button mdc-button--outlined mdc-button--dense ml-2"
+                           style="border-color: #ff3d00; color: #ff3d00;"
+                           title="Xóa bộ lọc / Xem tất cả">
+                            <i class="material-icons mdc-button__icon">refresh</i>
+                        </a>
+                    </form>
+
+                    <a th:href="@{/admin/wallets/reconciliation/export(date=${param.date})}" 
+                       class="mdc-button mdc-button--raised filled-button--success mdc-button--dense mr-2">
+                        <i class="material-icons mdc-button__icon">get_app</i> Excel
+                    </a>
+
+                    <form action="/admin/wallets/reconciliation/trigger" method="post" 
+                          onsubmit="return confirm('Bạn có chắc muốn tạo Snapshot ngay bây giờ? Hành động này sẽ quét toàn bộ ví.')">
+                        <button type="submit" class="mdc-button mdc-button--raised filled-button--warning mdc-button--dense text-white">
+                            <i class="material-icons mdc-button__icon">camera_alt</i> Chụp ngay
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hoverable">
+                    <thead>
+                        <tr class="bg-light">
+                            <th class="font-weight-bold">ID</th>
+                            <th class="font-weight-bold">Người dùng</th>
+                            <th class="font-weight-bold">Ngày chốt</th>
+                            <th class="text-right font-weight-bold">Khả dụng</th>
+                            <th class="text-right font-weight-bold">Đang giữ</th>
+                            <th class="text-right font-weight-bold">Tổng thực tế</th>
+                            <th class="text-muted">Thời gian tạo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${snapshotPage == null or snapshotPage.isEmpty()}">
+                            <td colspan="7" class="text-center py-5">
+                                <i class="material-icons text-muted" style="font-size: 48px;">inbox</i>
+                                <p class="mt-2 text-muted">Chưa có dữ liệu đối soát nào.</p>
+                            </td>
+                        </tr>
+
+                        <tr th:each="item : ${snapshotPage}">
+                            <td th:text="'#' + ${item.id}">1</td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="mdc-typography--body2 font-weight-bold" th:text="${item.wallet.user.username}">User</div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge badge-outline-primary" th:text="${item.asOfDate}">2023-10-25</span>
+                            </td>
+                            <td class="text-right text-success font-weight-bold" 
+                                th:text="${#numbers.formatDecimal(item.availableBalance, 0, 'COMMA', 0, 'POINT')}">
+                            </td>
+                            <td class="text-right text-warning font-weight-bold" 
+                                th:text="${#numbers.formatDecimal(item.heldBalance, 0, 'COMMA', 0, 'POINT')}">
+                            </td>
+                            <td class="text-right font-weight-bold text-dark" 
+                                th:text="${#numbers.formatDecimal(item.availableBalance + item.heldBalance, 0, 'COMMA', 0, 'POINT')}"
+                                style="font-size: 1.05em;">
+                            </td>
+                            <td class="text-muted small" th:text="${#temporals.format(item.createdAt, 'HH:mm:ss dd/MM')}">
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center p-3 border-top" 
+                 th:if="${snapshotPage != null and snapshotPage.totalPages > 0}">
+                
+                <div class="text-muted small">
+                    Trang <span th:text="${snapshotPage.number + 1}" class="font-weight-bold text-dark"></span> 
+                    / <span th:text="${snapshotPage.totalPages}"></span>
+                </div>
+
+                <div class="d-flex">
+                    <a class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
+                       th:classappend="${snapshotPage.first} ? 'disabled'"
+                       th:style="${snapshotPage.first} ? 'pointer-events: none; opacity: 0.5;' : ''"
+                       th:href="@{/admin/wallets/reconciliation(page=${snapshotPage.number - 1}, size=${size}, date=${param.date})}">
+                        <i class="material-icons mdc-button__icon">chevron_left</i> Trước
+                    </a> 
+                    
+                    <a class="mdc-button mdc-button--raised mdc-button--dense"
+                       th:classappend="${snapshotPage.last} ? 'disabled'"
+                       th:style="${snapshotPage.last} ? 'pointer-events: none; opacity: 0.5;' : ''"
+                       th:href="@{/admin/wallets/reconciliation(page=${snapshotPage.number + 1}, size=${size}, date=${param.date})}">
+                        Sau <i class="material-icons mdc-button__icon">chevron_right</i>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+</body>
+</html>

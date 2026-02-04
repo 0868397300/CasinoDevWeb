@@ -133,6 +133,6 @@ public class WalletEntity {
 
     // Optimistic Locking
     @Version
-    @Column(name = "rv", insertable = false, updatable = false)
+    @Column(name = "rv", columnDefinition = "rowversion", insertable = false, updatable = false)
     private byte[] rv;
 }
