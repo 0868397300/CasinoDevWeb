@@ -37,7 +37,7 @@
 								</thead>
 
 								<tbody>
-									<tr th:each="item: ${gameTags}">
+									<tr th:each="item: ${list}">
 										<td class="text-center" th:text="${item.id}"></td>
 
 										<td><span class="font-weight-bold" th:text="${item.code}"></span>
@@ -56,41 +56,36 @@
 						<!-- Pagination -->
 						<div
 							class="d-flex justify-content-between align-items-center mt-4"
-							th:if="${pv.totalPage > 0}">
+							th:if="${totalPage > 0}">
 
-							<!-- Thông tin trang -->
 							<div class="text-muted small">
-								Trang <span th:text="${pv.pageCurrent + 1}"></span> / <span
-									th:text="${pv.totalPage}"></span>
+								Trang <span th:text="${currentPage + 1}"></span> / <span
+									th:text="${totalPage}"></span>
 							</div>
 
-							<!-- Nút điều hướng -->
 							<div class="d-flex">
 
-								<!-- Nút TRƯỚC -->
+								<!-- TRƯỚC -->
 								<a
 									class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
-									th:classappend="${pv.pageCurrent == 0} ? 'disabled'"
-									th:href="${pv.pageCurrent == 0}
-       								? '#'
-       								: @{/admin/gameTag(cp=${pv.pageCurrent})}">
+									th:classappend="${currentPage == 0} ? 'disabled'"
+									th:href="${currentPage == 0} ? '#'
+                : @{/admin/gameTag(page=${currentPage - 1})}">
 									<i class="material-icons mdc-button__icon">chevron_left</i>
 									Trước
 								</a>
 
-
-								<!-- Nút SAU -->
+								<!-- SAU -->
 								<a class="mdc-button mdc-button--raised mdc-button--dense"
-									th:classappend="${pv.pageCurrent == pv.totalPage - 1} ? 'disabled'"
-									th:href="${pv.pageCurrent == pv.totalPage - 1}
-       									? '#'
-       									: @{/admin/gameTag(cp=${pv.pageCurrent + 2})}">
+									th:classappend="${currentPage == totalPage - 1} ? 'disabled'"
+									th:href="${currentPage == totalPage - 1} ? '#'
+                : @{/admin/gameTag(page=${currentPage + 1})}">
 									Sau <i class="material-icons mdc-button__icon">chevron_right</i>
 								</a>
 
-
 							</div>
 						</div>
+
 					</div>
 				</div>
 
