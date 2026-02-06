@@ -3,7 +3,7 @@
 # Then edit the values below for your machine.
 
 # SQL Server example:
-spring.datasource.url=jdbc:sqlserver://localhost:1433;databaseName=Semester4;encrypt=true;trustServerCertificate=true
+spring.datasource.url=jdbc:sqlserver://localhost:1433;databaseName=CasinoSimPlatforms;encrypt=true;trustServerCertificate=true
 spring.datasource.username=sa
 spring.datasource.password=123456789
 

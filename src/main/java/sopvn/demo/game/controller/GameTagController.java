@@ -19,12 +19,11 @@ public class GameTagController {
 	private GameTagService gameTagService;
 	@GetMapping("/gameTag")
 	public String listGameTagPaging(
-			@RequestParam(defaultValue = "1") int page,
+			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "1") int size,
 			Model model) {
 		try {
-			int pageIndex = page - 1;
-			Page<GameTagEntity> pageData = gameTagService.getPaging(pageIndex, size);
+			Page<GameTagEntity> pageData = gameTagService.getPaging(page, size);
 			model.addAttribute("list", pageData.getContent());
 			model.addAttribute("currentPage", page);
 			model.addAttribute("totalPage", pageData.getTotalPages());
