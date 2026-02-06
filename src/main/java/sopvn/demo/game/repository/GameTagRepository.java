@@ -6,7 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 
 import sopvn.demo.game.entity.GameTagEntity;
 
-public interface GameTagRepository extends JpaRepository<GameTagEntity, Integer>{
+public interface GameTagRepository extends JpaRepository<GameTagEntity, Long>{
 	boolean existsByCodeIgnoreCase(String code);
 	boolean existsByNameIgnoreCase(String name);
 	@Query("SELECT g FROM GameTagEntity g ORDER BY g.id DESC")
