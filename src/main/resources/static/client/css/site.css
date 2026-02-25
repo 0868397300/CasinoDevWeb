@@ -63,7 +63,16 @@
 
 .app-body{ background: radial-gradient(1200px 500px at 20% 0%, rgba(34,197,94,.18), rgba(0,0,0,0) 60%), var(--bg); color: var(--text); }
 
-.app-header{ background: linear-gradient(180deg, rgba(10,30,20,.95), rgba(7,18,15,.92)); border-bottom: 1px solid var(--stroke); position: sticky; top: 0; z-index: 50; backdrop-filter: blur(10px); }
+/* ✅ Sticky header + z-index cao để dropdown không bị đè */
+.app-header{
+  background: linear-gradient(180deg, rgba(10,30,20,.95), rgba(7,18,15,.92));
+  border-bottom: 1px solid var(--stroke);
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  backdrop-filter: blur(10px);
+}
+
 .brand-mark{ width: 34px; height: 34px; display:inline-flex; align-items:center; justify-content:center; border-radius: 10px; background: var(--brand); color:#06110e; font-weight: 900; }
 .brand-name{ color: var(--text); font-weight: 900; letter-spacing:.2px; }
 
@@ -205,3 +214,92 @@ body.app-body > main{ flex: 1 1 auto; }
 /* khi vào trang Quyết Chiến: tắt padding main (bootstrap py-3) + chặn scroll */
 body.page-qc{ overflow: hidden; }
 main.main-qc{ padding: 0 !important; }
+
+/* ===== User dropdown (hover mới xổ, không tự xổ) ===== */
+.user-dd { position: relative; }
+
+.user-dd__trigger{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(255,255,255,.22);
+  background: rgba(0,0,0,.22);
+  color: #fff;
+  padding: 6px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.user-dd__avatar-letter{
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 13px;
+  background: rgba(255,255,255,.18);
+  border: 1px solid rgba(255,255,255,.25);
+  color: #fff;
+  line-height: 1;
+}
+
+.user-dd__name{
+  font-weight: 800;
+  font-size: 13px;
+  max-width: 140px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-dd__caret{ opacity: .85; font-size: 12px; }
+
+/* menu: ẩn mặc định, chỉ hiện khi hover/focus */
+.user-dd .user-dd__menu{
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 240px;
+  background: rgba(255,255,255,.96);
+  border: 1px solid rgba(0,0,0,.08);
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.18);
+  padding: 8px;
+
+  display: none !important;
+  z-index: 9999;
+}
+
+.user-dd:hover .user-dd__menu,
+.user-dd:focus-within .user-dd__menu{
+  display: block !important;
+}
+
+.user-dd__item{
+  display: block;
+  width: 100%;
+  text-decoration: none;
+  color: #1f2a37;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 10px 10px;
+  border-radius: 10px;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.user-dd__item:hover{ background: rgba(0,0,0,.06); }
+
+.user-dd__divider{
+  height: 1px;
+  background: rgba(0,0,0,.10);
+  margin: 6px 0;
+}
+
+.user-dd__item--danger{ color: #b00020; }
+.user-dd__item--danger:hover{ background: rgba(176,0,32,.08); }

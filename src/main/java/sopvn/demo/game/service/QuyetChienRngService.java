@@ -10,6 +10,7 @@ import sopvn.demo.game.dto.qc.QcSpinRequest;
 import sopvn.demo.game.dto.qc.QcSpinResponse;
 import sopvn.demo.game.repository.GameJdbcRepository;
 import sopvn.demo.wallet.exception.InsufficientChipsException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.*;
 
@@ -45,6 +46,8 @@ public class QuyetChienRngService {
     private final GameCatalogService gameCatalogService;
     private final GameJdbcRepository repo;
     private final WalletService walletService;
+
+    private final ObjectMapper mapper = new ObjectMapper();
 
     public QuyetChienRngService(GameCatalogService gameCatalogService, GameJdbcRepository repo, WalletService walletService) {
         this.gameCatalogService = gameCatalogService;
@@ -259,9 +262,37 @@ public class QuyetChienRngService {
             walletService.credit(walletId, "WIN", totalWinThisSpin, "ROUND", roundId, "QC_WIN_" + roundId);
         }
 
-        // settle bet
-        repo.createBetItem(betId, betUsed, totalWinThisSpin, totalWinThisSpin > 0 ? "WIN" : "LOSE");
-        repo.settleBetAndRound(betId, roundId, "{\"game\":\"QC_01\"}");
+        // settle bet (audit)
+        repo.createBetItemDetailed(
+                betId,
+                "SPIN",
+                purchaseSpin ? "BUY_FEATURE" : (inFs ? "FREE_SPIN" : "BASE_SPIN"),
+                betUsed,
+                1.000000,
+                totalWinThisSpin,
+                totalWinThisSpin > 0 ? "WIN" : "LOSE"
+        );
+
+        // richer outcome_json for history
+        String outcomeJson;
+        try {
+            Map<String, Object> outcome = new LinkedHashMap<>();
+            outcome.put("game", GAME_CODE);
+            outcome.put("bet", betUsed);
+            outcome.put("purchaseSpin", purchaseSpin);
+            outcome.put("inFreeSpinsBefore", inFs);
+            outcome.put("scatterInitial", scatterInitial);
+            outcome.put("totalWin", totalWinThisSpin);
+            outcome.put("freeSpinsRemaining", getInt(session, SKEY_FS_REMAIN, 0));
+            outcome.put("multiplier", getInt(session, SKEY_FS_MULT, 1));
+            outcome.put("grid", b.toStringGrid());
+            outcome.put("cascades", cascadesOut);
+            outcomeJson = mapper.writeValueAsString(outcome);
+        } catch (Exception ex) {
+            outcomeJson = "{\"game\":\"QC_01\"}";
+        }
+
+        repo.settleBetAndRound(betId, roundId, outcomeJson);
 
         long balanceAfter = walletService.getAvailableBalance(walletId);
 

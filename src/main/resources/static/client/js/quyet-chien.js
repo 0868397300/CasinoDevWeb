@@ -108,7 +108,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // ===== game config =====
   const REELS = 5;
-  const REEL_ROWS = [6, 6, 5, 5, 4]; // 3600 ways
+  const REEL_ROWS = [6, 5, 6, 5, 4]; // 3600 ways
   const MAX_ROWS = Math.max(...REEL_ROWS); // 6
   const MULTS = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024];
 
@@ -745,181 +745,115 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // ===== main flow =====
-  async function doSpin({ buyFs = false } = {}) {
+    async function doSpin({ buyFs = false } = {}) {
     if (state.spinning) return;
     AudioFx.ensure();
 
-    // Nếu user gõ bet nhưng chưa bấm ✓, vẫn phải lấy bet mới.
-    // (Trong Free Spins thì bet bị khóa nên không tự clamp theo input.)
+    // Khi không ở FreeSpins thì clamp bet theo input
     if (state.fsLeft <= 0) clampBet({ silent: true });
 
-    const clientSpinId = (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`);
-
-    if (buyFs) {
-      const cost = state.bet * 75;
-      if (state.balance < cost) {
-        showToast("Không đủ chip để mua FS");
-        return;
-      }
-      // debit on server (update wallet.wallet) then start FS locally for the UI
-      try {
-        await settleSpin({
-          bet: state.bet,
-          totalWin: 0,
-          inFreeSpins: false,
-          buyFeature: true,
-          clientSpinId,
-        });
-      } catch (e) {
-        showToast(e?.message || "Lỗi cập nhật ví");
-        return;
-      }
-      triggerFreeSpins();
-      syncUI();
-      return;
-    }
-
-    // pre-check client side (server will re-check)
-    if (state.fsLeft <= 0 && state.balance < state.bet) {
+    // pre-check client side (server sẽ re-check)
+    if (!buyFs && state.fsLeft <= 0 && state.balance < state.bet) {
       showToast("Không đủ chip");
       return;
     }
 
     lockControls(true);
 
-    // reset per spin
+    const wasFs = state.fsLeft > 0;
+
+    // reset per spin display
     state.lastSpinWin = 0;
-
-    const isFs = state.fsLeft > 0;
-
-    // total display:
-    // - normal: total = current spin total
-    // - FS: total = fsTotal (cộng dồn)
-    if (!isFs) state.spinTotal = 0;
+    if (!wasFs) state.spinTotal = 0;
     else state.spinTotal = state.fsTotal;
 
-    // reset multiplier for this spin
-    setBaseMultiplier(isFs);
-
+    setBaseMultiplier(wasFs);
     uiWays.textContent = "—";
     syncUI();
 
-    // final outcome for this spin
-    const finalGrid = Array.from({ length: REELS }, (_, c) =>
-      Array.from({ length: REEL_ROWS[c] }, () => randSymbol())
-    );
+    try {
+      const payload = { bet: state.bet, buyFeature: !!buyFs };
+      const r = await fetch("/api/games/QC_01/spin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload),
+      });
 
-    // visual spin
-    await reelSpinVisual(finalGrid, isFs);
-
-    // cascade loop
-    const maxSteps = isFs ? 9 : 6;
-    let totalGainThisSpin = 0;
-
-    for (let step = 1; step <= maxSteps; step++) {
-      const { spinWin, winners, scatterCount, scatterCells, waysText } = computeWaysAndWinners();
-      uiWays.textContent = waysText;
-
-      // scatter trigger (harder because weight low)
-      if (scatterCount >= SCATTER_TRIGGER && state.fsLeft <= 0 && !state.pendingFs) {
-        state.pendingFs = true;
-        markWinners(winners, scatterCells);
-        flashOverlay();
-        showToast(`SCATTER x${scatterCount} → FreeSpins`);
-        AudioFx.scatter();
-        await sleep(state.turbo ? 180 : 320);
-
-        // explode scatters (visual)
-        for (const [c, r] of scatterCells) {
-          const el = getCellEl(c, r);
-          if (el) el.classList.add("is-explode");
-          state.grid[c][r] = null;
+      if (!r.ok) {
+        let msg = "";
+        try {
+          const j = await r.json();
+          msg = j?.message || j?.error || "";
+        } catch (_) {
+          try { msg = await r.text(); } catch (_) {}
         }
-        await sleep(state.turbo ? 120 : 220);
-        await cascadeDrop();
+        throw new Error(msg || `Spin failed (${r.status})`);
       }
 
-      if (spinWin <= 0) {
-        break;
-      }
+      const j = await r.json();
 
-      const gain = Math.max(0, spinWin);
+      // Transform server grid [rows][cols] -> client grid [col][row]
+      const rows = Number(j?.rows) || 6;
+      const cols = Number(j?.cols) || 5;
+      const finalGrid = Array.from({ length: cols }, (_, c) => {
+        const col = [];
+        for (let r0 = 0; r0 < rows; r0++) {
+          const v = j?.grid?.[r0]?.[c];
+          if (v != null && String(v) !== "") col.push(String(v));
+        }
+        return col;
+      });
 
-      // cộng dồn nhưng vẫn giữ max theo yêu cầu
-      totalGainThisSpin = clamp(totalGainThisSpin + gain, 0, WIN_MAX);
-      state.lastSpinWin = clamp(state.lastSpinWin + gain, 0, WIN_MAX);
+      // Visual spin -> settle to server result
+      await reelSpinVisual(finalGrid, !!j?.inFreeSpins);
 
-      if (isFs) {
-        state.fsTotal = clamp(state.fsTotal + gain, 0, WIN_MAX);
+      const win = Math.max(0, Math.floor(Number(j?.totalWinThisSpin) || 0));
+      state.lastSpinWin = win;
+
+      // FS total display
+      if (wasFs) {
+        state.fsTotal = clamp(state.fsTotal + win, 0, WIN_MAX);
         state.spinTotal = state.fsTotal;
       } else {
-        state.spinTotal = totalGainThisSpin;
+        state.spinTotal = win;
       }
 
-      markWinners(winners, scatterCells);
-      flashOverlay();
-      AudioFx.win();
-      showWinPop(gain);
+      // Update FS state from server
+      state.fsLeft = Math.max(0, Number(j?.freeSpinsRemaining) || 0);
+      state.pendingFs = false;
 
-      // update numbers
+      // Update multiplier display (server authoritative)
+      setMultiplier(Math.max(1, Number(j?.multiplier) || 1));
+      setBaseMultiplier(state.fsLeft > 0);
+
+      // Update balance (server authoritative)
+      const b = Number(j?.balanceAfter);
+      if (Number.isFinite(b) && b >= 0) {
+        state.balance = b;
+        if (headerChipSpan) headerChipSpan.textContent = fmt(b);
+        if (app) app.dataset.balance = String(b);
+      }
+
+      // UI numbers
       if (uiWin) uiWin.textContent = fmt(state.lastSpinWin);
       if (uiWinTotal) uiWinTotal.textContent = fmt(state.spinTotal);
 
-      await sleep(state.turbo ? 120 : 220);
-
-      // explode + drop
-      await explodeWinners(winners);
-      await cascadeDrop();
-
-      // if next step still continues, advance multiplier (x1->x2->x4...)
-      // FS starts x8 then x16...
-      advanceMultiplier();
-
-      await sleep(state.turbo ? 60 : 110);
-    }
-
-    // settle wallet on server (debit bet if not FS, credit totalWin)
-    try {
-      await settleSpin({
-        bet: state.bet,
-        totalWin: Math.floor(totalGainThisSpin),
-        inFreeSpins: isFs,
-        buyFeature: false,
-        clientSpinId,
-      });
-    } catch (e) {
-      showToast(e?.message || "Lỗi cập nhật ví");
-    }
-
-    // consume FS
-    if (isFs) {
-      state.fsLeft--;
-      if (state.fsLeft <= 0) {
-        // FS finished => show summary and reset
+      // Show FS summary when server says FS ended and we were in FS before
+      if (wasFs && state.fsLeft <= 0) {
         showToast("Kết thúc FreeSpins");
         showFsSummary(state.fsTotal);
-        // reset fs total AFTER showing (still visible on panel)
-        // next normal spin starts x1
         state.fsTotal = 0;
-        state.spinTotal = totalGainThisSpin; // show last spin total on HUD (optional)
-        setBaseMultiplier(false);
       }
+
+      syncUI();
+    } catch (e) {
+      showToast(e?.message || "Lỗi quay");
+    } finally {
+      lockControls(false);
     }
-
-    // pending FS from scatter
-    if (state.pendingFs && state.fsLeft <= 0) {
-      state.pendingFs = false;
-      triggerFreeSpins();
-    }
-
-    // reset multiplier for next spin base
-    setBaseMultiplier(state.fsLeft > 0);
-
-    syncUI();
-    lockControls(false);
   }
 
-  // ===== auto spin (giống Slots MJ) =====
+  // ===== auto spin (giống Slots MJ) ===== (giống Slots MJ) =====
   function getAutoCount() {
     const n = Number.parseInt(String(autoCountInput?.value ?? "10"), 10);
     return clamp(Number.isFinite(n) ? n : 10, 1, 5000);
