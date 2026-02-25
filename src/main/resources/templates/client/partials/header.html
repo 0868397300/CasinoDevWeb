@@ -13,23 +13,49 @@
           </span>
         </a>
 
+        <!-- RIGHT SIDE -->
         <div class="topbar-actions">
-          <div class="kpi-chip d-none d-md-flex" th:if="${vm != null && vm.kpi != null}">
-            <div class="kpi-chip__label">Users</div>
-            <div class="kpi-chip__value" th:text="${vm.kpi.totalUsers}">0</div>
-          </div>
+          <!-- Đã đăng nhập -->
           <div th:if="${authUserId != null}" class="d-flex align-items-center gap-2">
-            <div class="badge text-bg-dark">
-              <span th:text="${authUsername}">user</span>
-            </div>
+            <!-- Nạp / Rút -->
+            <a class="btn btn-sm btn-warning fw-bold px-3" th:href="@{/wallet/deposit}">
+              NẠP TIỀN
+            </a>
+            <a class="btn btn-sm btn-light fw-bold px-3" th:href="@{/wallet/withdraw}">
+              RÚT TIỀN
+            </a>
+
+            <!-- Chip -->
             <div class="badge text-bg-success">
               CHIP: <span th:text="${#numbers.formatInteger(authChipBalance, 0, 'COMMA')}">0</span>
             </div>
-            <form th:action="@{/auth/logout}" method="post" class="m-0">
-              <button class="btn btn-sm btn-outline-light" type="submit">Đăng xuất</button>
-            </form>
+
+            <!-- User dropdown (hover mới xổ) -->
+            <div class="user-dd">
+              <button type="button" class="user-dd__trigger" aria-haspopup="true" aria-expanded="false">
+                <!-- Avatar chữ cái đầu -->
+                <span class="user-dd__avatar-letter"
+                      th:text="${#strings.toUpperCase(#strings.substring(authUsername, 0, 1))}">
+                  U
+                </span>
+
+                <span class="user-dd__name" th:text="${authUsername}">user</span>
+                <span class="user-dd__caret">▾</span>
+              </button>
+
+              <div class="user-dd__menu" aria-label="User menu">
+                <a class="user-dd__item" th:href="@{/history/transactions}">Lịch sử giao dịch</a>
+                <a class="user-dd__item" th:href="@{/history/bets}">Lịch sử đặt cược</a>
+                <div class="user-dd__divider"></div>
+
+                <form th:action="@{/auth/logout}" method="post" class="m-0">
+                  <button class="user-dd__item user-dd__item--danger" type="submit">Đăng xuất</button>
+                </form>
+              </div>
+            </div>
           </div>
 
+          <!-- Chưa đăng nhập -->
           <div th:unless="${authUserId != null}" class="d-flex align-items-center gap-2">
             <a class="btn btn-sm btn-outline-light" th:href="@{/auth/login}">Đăng nhập</a>
             <a class="btn btn-sm btn-success" th:href="@{/auth/register}">Đăng ký</a>
@@ -54,7 +80,8 @@
             <div class="mega-grid">
               <a class="lobby-pill" th:href="${'#cat-' + nc.category.id}" th:each="l : ${nc.lobbies}">
                 <div class="lobby-logo">
-                  <img th:src="${l.logoUrl != null ? l.logoUrl : '/client/img/placeholder-provider.svg'}" alt="" loading="lazy" />
+                  <img th:src="${l.logoUrl != null ? l.logoUrl : '/client/img/placeholder-provider.svg'}"
+                       alt="" loading="lazy" />
                 </div>
                 <div class="lobby-name" th:text="${l.name}">Lobby</div>
               </a>
