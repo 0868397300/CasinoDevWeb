@@ -97,6 +97,7 @@
           <div class="jt-track">
             <div class="jt-item"
                  th:each="j,iter : ${vm.jackpots}"
+                 th:if="${iter.index < 12}"
                  th:with="t=${j.thumbnailUrl},tp=${t != null ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : '/client/img/' + t) : null}">
               <div class="jt-badge">
                 <span class="jt-dot"></span>
@@ -109,6 +110,7 @@
             <!-- duplicate for smooth loop -->
             <div class="jt-item"
                  th:each="j,iter : ${vm.jackpots}"
+                 th:if="${iter.index < 12}"
                  th:with="t=${j.thumbnailUrl},tp=${t != null ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : '/client/img/' + t) : null}">
               <div class="jt-badge">
                 <span class="jt-dot"></span>

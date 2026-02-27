@@ -6,17 +6,20 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import sopvn.demo.auth.repository.AccountRepository;
 import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.core.service.WalletService;
-
+import sopvn.demo.promo.repository.*;
 @ControllerAdvice
 public class AuthModelAdvice {
 
     private final AccountRepository accountRepository;
     private final WalletService walletService;
-
-    public AuthModelAdvice(AccountRepository accountRepository, WalletService walletService) {
+    private final VipRepository vipRepository;
+    
+    public AuthModelAdvice(AccountRepository accountRepository, WalletService walletService, VipRepository vipRepository) {
         this.accountRepository = accountRepository;
         this.walletService = walletService;
+        this.vipRepository = vipRepository;
     }
+
 
     @ModelAttribute("authUserId")
     public Long authUserId(HttpSession session) {
@@ -36,5 +39,12 @@ public class AuthModelAdvice {
         if (uid == null) return null;
         long wid = walletService.ensureWallet(uid);
         return walletService.getAvailableBalance(wid);
+    }
+    
+    @ModelAttribute("authVipName")
+    public String authVipName(HttpSession session) {
+        Long uid = AuthSession.getUserId(session);
+        if (uid == null) return null;
+        return vipRepository.getVipTierName(uid);
     }
 }

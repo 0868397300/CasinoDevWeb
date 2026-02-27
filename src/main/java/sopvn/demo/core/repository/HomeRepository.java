@@ -298,6 +298,75 @@ public class HomeRepository {
     }
 
     /**
+     * Jackpot list for a given category code (e.g. SLOTS).
+     *
+     * Home "Jackpot" section should be able to show ALL games in the
+     * Slots (Nổ hũ) category, not only games that currently have a row in
+     * {@code game.jackpot_pools}. Therefore we LEFT JOIN jackpot_pools and
+     * COALESCE pool_balance to 0.
+     */
+    @Transactional(readOnly = true)
+    public List<JackpotDto> findJackpotsByCategoryCode(String categoryCode, int limit) {
+        String sql = """
+            SELECT
+                g.id AS game_id,
+                g.code AS game_code,
+                g.name AS game_name,
+                COALESCE(jp.pool_balance, 0) AS pool_balance,
+                jp.updated_at,
+                COALESCE(g.thumbnail_url, a.url) AS thumbnail_url
+            FROM game.games g
+            JOIN game.game_categories c ON c.id = g.category_id
+            LEFT JOIN game.jackpot_pools jp ON jp.game_id = g.id
+            OUTER APPLY (
+                SELECT TOP 1 url
+                FROM game.game_assets
+                WHERE game_id = g.id AND type = N'THUMBNAIL'
+                ORDER BY sort_order ASC, id ASC
+            ) a
+            WHERE g.status = N'ACTIVE'
+              AND c.is_active = 1
+              AND c.code = ?
+            ORDER BY COALESCE(jp.pool_balance, 0) DESC, g.id DESC
+        """;
+
+        try {
+            return mapJackpots(em.createNativeQuery(sql)
+                    .setParameter(1, categoryCode)
+                    .setMaxResults(limit)
+                    .getResultList(), true);
+        } catch (Exception ex) {
+            String sqlFallback = """
+                SELECT
+                    g.id AS game_id,
+                    g.code AS game_code,
+                    g.name AS game_name,
+                    COALESCE(jp.pool_balance, 0) AS pool_balance,
+                    jp.updated_at,
+                    a.url AS thumbnail_url
+                FROM game.games g
+                JOIN game.game_categories c ON c.id = g.category_id
+                LEFT JOIN game.jackpot_pools jp ON jp.game_id = g.id
+                OUTER APPLY (
+                    SELECT TOP 1 url
+                    FROM game.game_assets
+                    WHERE game_id = g.id AND type = N'THUMBNAIL'
+                    ORDER BY sort_order ASC, id ASC
+                ) a
+                WHERE g.status = N'ACTIVE'
+                  AND c.is_active = 1
+                  AND c.code = ?
+                ORDER BY COALESCE(jp.pool_balance, 0) DESC, g.id DESC
+            """;
+
+            return mapJackpots(em.createNativeQuery(sqlFallback)
+                    .setParameter(1, categoryCode)
+                    .setMaxResults(limit)
+                    .getResultList(), false);
+        }
+    }
+
+    /**
      * Provider "lobbies" per category, used for mega-menu + home lobby grid.
      * A provider is shown if it has at least 1 ACTIVE game in that category.
      */
