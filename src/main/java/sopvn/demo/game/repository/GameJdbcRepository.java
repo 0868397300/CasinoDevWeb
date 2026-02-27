@@ -179,6 +179,22 @@ public class GameJdbcRepository {
                 .executeUpdate();
     }
 
+
+    @Transactional
+    public void createBetItemDetailed(long betId, String betTypeCode, String selectionCode, long stake, double odds, long payout, String result) {
+        em.createNativeQuery(
+                        "INSERT INTO game.bet_items(bet_id, bet_type_code, selection_code, stake, odds, payout, result_status) " +
+                                "VALUES (?,?,?, ?, ?, ?, ?)")
+                .setParameter(1, betId)
+                .setParameter(2, betTypeCode)
+                .setParameter(3, selectionCode)
+                .setParameter(4, stake)
+                .setParameter(5, odds)
+                .setParameter(6, payout)
+                .setParameter(7, result)
+                .executeUpdate();
+    }
+
     @Transactional
     public void settleBetAndRound(long betId, long roundId, String outcomeJson) {
         em.createNativeQuery("UPDATE game.bets SET status=N'SETTLED', settled_at=SYSUTCDATETIME() WHERE id=?")
