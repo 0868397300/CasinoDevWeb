@@ -13,49 +13,93 @@
           </span>
         </a>
 
-        <!-- RIGHT SIDE -->
         <div class="topbar-actions">
-          <!-- Đã đăng nhập -->
-          <div th:if="${authUserId != null}" class="d-flex align-items-center gap-2">
-            <!-- Nạp / Rút -->
-            <a class="btn btn-sm btn-warning fw-bold px-3" th:href="@{/wallet/deposit}">
-              NẠP TIỀN
-            </a>
-            <a class="btn btn-sm btn-light fw-bold px-3" th:href="@{/wallet/withdraw}">
-              RÚT TIỀN
+          <!-- ĐÃ ĐĂNG NHẬP -->
+          <div th:if="${authUserId != null}" class="auth-right">
+            <a class="btn-act btn-act--deposit" th:href="@{/wallet/deposit}">
+              <span class="btn-act__txt">NẠP TIỀN</span>
             </a>
 
-            <!-- Chip -->
-            <div class="badge text-bg-success">
-              CHIP: <span th:text="${#numbers.formatInteger(authChipBalance, 0, 'COMMA')}">0</span>
+            <a class="btn-act btn-act--withdraw" th:href="@{/wallet/withdraw}">
+              <span class="btn-act__txt">RÚT TIỀN</span>
+            </a>
+
+            <div class="chip-pill" title="Số dư CHIP">
+              <span class="chip-pill__label">CHIP</span>
+              <span class="chip-pill__val" th:text="${#numbers.formatInteger(authChipBalance, 0, 'COMMA')}">0</span>
             </div>
 
-            <!-- User dropdown (hover mới xổ) -->
+            <!-- Hover vào vùng này => menu xổ & giữ được để click -->
             <div class="user-dd">
-              <button type="button" class="user-dd__trigger" aria-haspopup="true" aria-expanded="false">
-                <!-- Avatar chữ cái đầu -->
-                <span class="user-dd__avatar-letter"
-                      th:text="${#strings.toUpperCase(#strings.substring(authUsername, 0, 1))}">
-                  U
+              <a class="user-dd__trigger" th:href="@{/me/center}">
+                <span class="user-dd__avatar-wrap">
+                  <img class="user-dd__avatar-img"
+                       th:if="${authAvatarUrl != null}"
+                       th:src="${authAvatarUrl}"
+                       alt="avatar" />
+                  <span class="user-dd__avatar-letter"
+                        th:unless="${authAvatarUrl != null}"
+                        th:text="${#strings.toUpperCase(#strings.substring(authUsername, 0, 1))}">
+                    U
+                  </span>
                 </span>
-
-                <span class="user-dd__name" th:text="${authUsername}">user</span>
-                <span class="user-dd__caret">▾</span>
-              </button>
+                <span class="user-dd__name" th:text="${authUsername}">okzal2509</span>
+                <span class="user-dd__caret" aria-hidden="true"></span>
+              </a>
 
               <div class="user-dd__menu" aria-label="User menu">
-                <a class="user-dd__item" th:href="@{/history/transactions}">Lịch sử giao dịch</a>
-                <a class="user-dd__item" th:href="@{/history/bets}">Lịch sử đặt cược</a>
+                <div class="user-dd__head">
+                  <div class="user-dd__head-avatar">
+                    <img th:if="${authAvatarUrl != null}" th:src="${authAvatarUrl}" alt="avatar" />
+                    <div th:unless="${authAvatarUrl != null}"
+                         class="user-dd__head-letter"
+                         th:text="${#strings.toUpperCase(#strings.substring(authUsername, 0, 1))}">
+                      U
+                    </div>
+                  </div>
+
+                  <div class="user-dd__head-info">
+                    <div class="user-dd__head-name" th:text="${authUsername}">okzal2509</div>
+                    <div class="user-dd__head-vip"
+                         th:text="${authVipName != null ? authVipName : 'VIP'}">VIP2</div>
+                  </div>
+                </div>
+
+                <div class="user-dd__divider"></div>
+
+                <a class="user-dd__item" th:href="@{/history/bets}">
+                  <span class="user-dd__ico">⟳</span>
+                  <span>Lịch Sử Đặt Cược</span>
+                </a>
+
+                <a class="user-dd__item" th:href="@{/history/transactions}">
+                  <span class="user-dd__ico">👤</span>
+                  <span>Lịch sử giao dịch</span>
+                </a>
+
+                <a class="user-dd__item" th:href="@{/history/profitloss}">
+                  <span class="user-dd__ico">◷</span>
+                  <span>Lịch sử lãi lỗ</span>
+                </a>
+
+                <a class="user-dd__item" th:href="@{/help}">
+                  <span class="user-dd__ico">⚙</span>
+                  <span>Trung tâm trợ giúp</span>
+                </a>
+
                 <div class="user-dd__divider"></div>
 
                 <form th:action="@{/auth/logout}" method="post" class="m-0">
-                  <button class="user-dd__item user-dd__item--danger" type="submit">Đăng xuất</button>
+                  <button class="user-dd__item user-dd__item--danger" type="submit">
+                    <span class="user-dd__ico">⎋</span>
+                    <span>Đăng Xuất</span>
+                  </button>
                 </form>
               </div>
             </div>
           </div>
 
-          <!-- Chưa đăng nhập -->
+          <!-- CHƯA ĐĂNG NHẬP -->
           <div th:unless="${authUserId != null}" class="d-flex align-items-center gap-2">
             <a class="btn btn-sm btn-outline-light" th:href="@{/auth/login}">Đăng nhập</a>
             <a class="btn btn-sm btn-success" th:href="@{/auth/register}">Đăng ký</a>
@@ -72,19 +116,21 @@
 
         <div class="menu-item has-mega" th:each="nc : ${vm != null ? vm.navCategories : null}">
           <a class="menu-link" th:href="${'#cat-' + nc.category.id}" th:text="${nc.category.name}">Danh mục</a>
+
           <div class="mega" role="dialog" aria-label="Mega menu">
             <div class="mega-head">
               <div class="mega-title" th:text="${nc.category.name}">Danh mục</div>
               <div class="mega-sub">Các sảnh nổi bật trong danh mục</div>
             </div>
+
             <div class="mega-grid">
               <a class="lobby-pill" th:href="${'#cat-' + nc.category.id}" th:each="l : ${nc.lobbies}">
                 <div class="lobby-logo">
-                  <img th:src="${l.logoUrl != null ? l.logoUrl : '/client/img/placeholder-provider.svg'}"
-                       alt="" loading="lazy" />
+                  <img th:src="${l.logoUrl != null ? l.logoUrl : '/client/img/placeholder-provider.svg'}" alt="" loading="lazy" />
                 </div>
                 <div class="lobby-name" th:text="${l.name}">Lobby</div>
               </a>
+
               <div class="mega-empty" th:if="${nc.lobbies == null || #lists.isEmpty(nc.lobbies)}">
                 Đang cập nhật sảnh cho danh mục này.
               </div>

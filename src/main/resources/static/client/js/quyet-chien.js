@@ -160,7 +160,7 @@ document.addEventListener("DOMContentLoaded", () => {
     WILD: { 3: 30, 4: 80, 5: 160 },
   };
 
-  const WIN_MAX = 40_000_000;
+  const WIN_MAX = 9_999_999_999_999;
 
   const SCATTER_TRIGGER = 3;
   const FS_AWARD = 12;
@@ -498,11 +498,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function lockControls(lock) {
     state.spinning = lock;
+    // hardLock chỉ dùng để chặn SPIN/BUY trong lúc quay hoặc đang auto
     const hardLock = lock || state.autoRunning;
     if (btnSpin) btnSpin.disabled = hardLock;
     if (btnBuyFs) btnBuyFs.disabled = hardLock;
 
-    const lockBet = hardLock || state.fsLeft > 0;
+    // ✅ Bet chỉ bị khóa khi đang QUAY hoặc đang trong FreeSpins (scatter round).
+    // Auto chỉ khóa bet trong lúc đang quay; khi auto kết thúc sẽ mở lại ở startAuto().
+    const lockBet = lock || state.fsLeft > 0;
     if (btnMinus) btnMinus.disabled = lockBet;
     if (btnPlus) btnPlus.disabled = lockBet;
     if (betInput) betInput.disabled = lockBet;
@@ -892,6 +895,10 @@ document.addEventListener("DOMContentLoaded", () => {
     state.autoStopRequested = false;
     state.autoLeft = 0;
     refreshAutoUI();
+
+    // ✅ quan trọng: lượt quay cuối có thể đã khóa bet (autoRunning=true)
+    // nên cần mở lại khi auto đã dừng.
+    lockControls(false);
   }
 
   function stopAuto() {
@@ -936,7 +943,14 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   btnSpin?.addEventListener("click", () => doSpin());
-  btnBuyFs?.addEventListener("click", () => doSpin({ buyFs: true }));
+  // ✅ Buy Scatter/FreeSpins: hỏi xác nhận + giá = bet * 500
+  btnBuyFs?.addEventListener("click", async () => {
+    if (state.spinning || state.autoRunning) return;
+    const price = Math.max(0, Number(state.bet) || 0) * 500;
+    const ok = window.confirm(`Mua Scatters/FreeSpins giá: ${fmt(price)} CHIP\nBạn có muốn mua không?`);
+    if (!ok) return;
+    await doSpin({ buyFs: true });
+  });
 
   // modal
   btnMenu?.addEventListener("click", () => openQcModal("pay"));

@@ -75,7 +75,11 @@ public class HomeService {
         vm.setHotGames(hot);
 
         vm.setNewGames(repo.findNewGames(12));
-        vm.setJackpots(repo.findJackpotsTop(5));
+
+        // Jackpot section should show ALL games in Slots (Nổ hũ) category.
+        // Not just top pools (which would hide games without a pool row).
+        // Category code in DB: SLOTS.
+        vm.setJackpots(repo.findJackpotsByCategoryCode("SLOTS", 200));
 
         // total jackpot for the main card
         long total = 0L;

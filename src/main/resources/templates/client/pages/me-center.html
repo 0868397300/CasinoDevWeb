@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<section th:fragment="content" class="me-center">
+  <div class="container-xxl">
+    <div class="me-wrap">
+      <!-- Sidebar -->
+      <aside class="me-side">
+        <div class="me-side__title">Trung Tâm<br/>Của Tôi</div>
+        <nav class="me-nav">
+          <a class="me-nav__item" th:classappend="${mcSection=='account'} ? ' is-active'" th:href="@{/me/center}">
+            <span class="me-nav__ico">👤</span>
+            <span>Tài khoản của tôi</span>
+          </a>
+          <a class="me-nav__item" th:classappend="${mcSection=='deposit'} ? ' is-active'" th:href="@{/me/deposit}">
+            <span class="me-nav__ico">💳</span>
+            <span>Nạp tiền</span>
+          </a>
+          <a class="me-nav__item" th:classappend="${mcSection=='withdraw'} ? ' is-active'" th:href="@{/me/withdraw}">
+            <span class="me-nav__ico">🏧</span>
+            <span>Rút tiền</span>
+          </a>
+          <a class="me-nav__item" th:classappend="${mcSection=='bets'} ? ' is-active'" th:href="@{/me/bets}">
+            <span class="me-nav__ico">🧾</span>
+            <span>Lịch Sử Đặt Cược</span>
+          </a>
+          <a class="me-nav__item" th:classappend="${mcSection=='transactions'} ? ' is-active'" th:href="@{/me/transactions}">
+            <span class="me-nav__ico">📜</span>
+            <span>Lịch sử giao dịch</span>
+          </a>
+          <a class="me-nav__item" th:classappend="${mcSection=='profitloss'} ? ' is-active'" th:href="@{/me/profitloss}">
+            <span class="me-nav__ico">📈</span>
+            <span>Lịch sử lãi lỗ</span>
+          </a>
+          <a class="me-nav__item" th:classappend="${mcSection=='rewards'} ? ' is-active'" th:href="@{/me/rewards}">
+            <span class="me-nav__ico">🎁</span>
+            <span>Nhận thưởng</span>
+          </a>
+          <a class="me-nav__item" th:classappend="${mcSection=='referral'} ? ' is-active'" th:href="@{/me/referral}">
+            <span class="me-nav__ico">🤝</span>
+            <span>Giới thiệu nhận thưởng</span>
+          </a>
+          <a class="me-nav__item" th:classappend="${mcSection=='mailbox'} ? ' is-active'" th:href="@{/me/mailbox}">
+            <span class="me-nav__ico">✉️</span>
+            <span>Hộp thư</span>
+          </a>
+          <a class="me-nav__item" th:classappend="${mcSection=='cashback'} ? ' is-active'" th:href="@{/me/cashback}">
+            <span class="me-nav__ico">🔁</span>
+            <span>Tự hoàn tiền</span>
+          </a>
+        </nav>
+      </aside>
+
+      <!-- Main -->
+      <div class="me-main">
+        <!-- Section: account/dashboard -->
+        <div th:if="${mcSection=='account'}" class="me-grid">
+          <div class="me-card me-card--profile">
+            <div class="me-profile">
+              <div class="me-avatar" th:text="${#strings.toUpperCase(#strings.substring(mc.username,0,1))}">U</div>
+              <div class="me-profile__info">
+                <div class="me-profile__vip" th:text="${mc.vipName != null ? mc.vipName : 'VIP'}">VIP</div>
+                <div class="me-profile__sub" th:text="${mc.vipPoints != null ? 'Điểm VIP: ' + mc.vipPoints : ''}"></div>
+              </div>
+            </div>
+
+            <div class="me-userline">
+              <div class="me-user" th:text="${mc.username}">username</div>
+              <div class="me-balance">
+                <div class="me-balance__label">CHIP</div>
+                <div class="me-balance__val" th:text="${#numbers.formatInteger(mc.chipBalance,0,'COMMA')}">0</div>
+              </div>
+            </div>
+
+            <div class="me-mini">
+              <div class="me-mini__row">
+                <div class="me-mini__dot">💧</div>
+                <div class="me-mini__text">
+                  <div><b th:text="${mc.pendingDepositCount}">0</b> đang được xử lý nạp tiền</div>
+                </div>
+              </div>
+              <div class="me-mini__row">
+                <div class="me-mini__dot">💸</div>
+                <div class="me-mini__text">
+                  <div><b th:text="${mc.pendingWithdrawCount}">0</b> đang được xử lý rút tiền</div>
+                </div>
+              </div>
+              <div class="me-mini__hr"></div>
+              <div class="me-mini__meta">
+                <div>
+                  <span class="me-mini__k">Thời gian đăng nhập lần trước:</span>
+                  <span th:text="${mc.lastLoginAt}">-</span>
+                </div>
+                <div>
+                  <span class="me-mini__k">IP đăng nhập lần trước:</span>
+                  <span th:text="${mc.lastLoginIp}">-</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="me-card me-card--score">
+            <div class="me-score">
+              <div class="me-score__title">Đánh giá an toàn</div>
+              <div class="me-score__big">Trung</div>
+              <div class="me-score__sub">(Demo) Bạn có thể thay bằng logic thật sau</div>
+              <div class="me-score__line">Số điểm là <b>62</b> điểm</div>
+            </div>
+            <div class="me-score__suggest">Cách cài đặt được đề nghị</div>
+            <div class="me-score__actions">
+              <a th:href="@{/me/center}" class="me-pill">Liên kết ví điện tử</a>
+              <a th:href="@{/me/center}" class="me-pill">Tiền điện tử</a>
+            </div>
+          </div>
+
+          <div class="me-card me-card--tasks">
+            <div class="me-task">
+              <div class="me-task__ico">✓</div>
+              <div class="me-task__body">
+                <div class="me-task__t">Thông tin của tôi</div>
+                <div class="me-task__d">Điền vào hồ sơ để tăng mức độ bảo mật tài khoản.</div>
+              </div>
+            </div>
+            <div class="me-task">
+              <div class="me-task__ico">✓</div>
+              <div class="me-task__body">
+                <div class="me-task__t">Mật khẩu đăng nhập</div>
+                <div class="me-task__d">Khuyến nghị kết hợp chữ cái và số để tăng độ bảo mật.</div>
+              </div>
+            </div>
+            <div class="me-task">
+              <div class="me-task__ico">✓</div>
+              <div class="me-task__body">
+                <div class="me-task__t">Thêm thẻ ngân hàng</div>
+                <div class="me-task__d">Sử dụng thẻ ngân hàng chính chủ để nạp và rút tiền.</div>
+              </div>
+            </div>
+            <div class="me-task">
+              <div class="me-task__ico">!</div>
+              <div class="me-task__body">
+                <div class="me-task__t">Liên kết ví điện tử</div>
+                <div class="me-task__d">Liên kết ví điện tử để rút tiền nhanh hơn.</div>
+              </div>
+            </div>
+            <div class="me-task">
+              <div class="me-task__ico">!</div>
+              <div class="me-task__body">
+                <div class="me-task__t">Tiền điện tử</div>
+                <div class="me-task__d">Vui lòng sử dụng ví ảo/địa chỉ ví hợp lệ.</div>
+              </div>
+            </div>
+            <div class="me-task">
+              <div class="me-task__ico">✓</div>
+              <div class="me-task__body">
+                <div class="me-task__t">Mật khẩu rút tiền</div>
+                <div class="me-task__d">Cài đặt mật khẩu rút tiền để an toàn hơn.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Other sections (simple views) -->
+        <div th:if="${mcSection!='account'}" class="me-card me-card--plain">
+          <div class="me-plain__title" th:text="${
+            mcSection=='deposit' ? 'Nạp tiền' :
+            mcSection=='withdraw' ? 'Rút tiền' :
+            mcSection=='bets' ? 'Lịch sử đặt cược' :
+            mcSection=='transactions' ? 'Lịch sử giao dịch' :
+            mcSection=='profitloss' ? 'Lịch sử lãi lỗ' :
+            mcSection=='rewards' ? 'Nhận thưởng' :
+            mcSection=='referral' ? 'Giới thiệu nhận thưởng' :
+            mcSection=='mailbox' ? 'Hộp thư' :
+            mcSection=='cashback' ? 'Tự hoàn tiền' : 'Trung tâm của tôi'
+          }">Trang</div>
+
+          <div class="me-plain__sub">Trang này đã có route + layout. Bạn có thể nối dữ liệu thật theo SQL sau.</div>
+
+          <div class="me-plain__actions">
+            <a th:if="${mcSection=='deposit'}" class="btn btn-success" th:href="@{/wallet/deposit}">Đi tới Nạp tiền</a>
+            <a th:if="${mcSection=='withdraw'}" class="btn btn-success" th:href="@{/wallet/withdraw}">Đi tới Rút tiền</a>
+            <a th:if="${mcSection=='bets'}" class="btn btn-outline-secondary" th:href="@{/history/bets}">Đi tới History Bets</a>
+            <a th:if="${mcSection=='transactions'}" class="btn btn-outline-secondary" th:href="@{/history/transactions}">Đi tới History Transactions</a>
+            <a th:if="${mcSection=='profitloss'}" class="btn btn-outline-secondary" th:href="@{/history/profitloss}">Đi tới Profit/Loss</a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+</body>
+</html>
