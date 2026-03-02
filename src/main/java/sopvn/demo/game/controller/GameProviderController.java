@@ -26,6 +26,8 @@ public class GameProviderController {
 			model.addAttribute("list",pageData.getContent());
 			model.addAttribute("currentPage", page);
 			model.addAttribute("totalPage", pageData.getTotalPages());
+			model.addAttribute("activeModule", "GAME");
+			model.addAttribute("activeTab", "GAME_PROVIDER");
 			return "admin/game/gameProvider";
 		} catch (Exception e) {
 			e.printStackTrace();

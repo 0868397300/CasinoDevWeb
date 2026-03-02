@@ -18,12 +18,14 @@ public class GameCategoryController {
 	private GameCategoryService gameCategoryService;
 	@GetMapping("/gameCategory")
 	public String listGameCategory(@RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "1") int size, Model model) {
+			@RequestParam(defaultValue = "10") int size, Model model) {
 		try {
 			Page<GameCategoryEntity> pageData = gameCategoryService.getPaging(page, size);
 			model.addAttribute("list", pageData.getContent());
 			model.addAttribute("currentPage", page);
 			model.addAttribute("totalPage", pageData.getTotalPages());
+			model.addAttribute("activeModule", "GAME");
+			model.addAttribute("activeTab", "GAME_CATE");
 			return "admin/game/gameCategory";
 		} catch (Exception e) {
 			e.printStackTrace();
