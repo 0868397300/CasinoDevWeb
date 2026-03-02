@@ -10,5 +10,5 @@ public interface GameTagRepository extends JpaRepository<GameTagEntity, Long>{
 	boolean existsByCodeIgnoreCase(String code);
 	boolean existsByNameIgnoreCase(String name);
 	@Query("SELECT g FROM GameTagEntity g ORDER BY g.id DESC")
-	Page<GameTagEntity> findAllPaging(Pageable pageble);
+	Page<GameTagEntity> findAllPaging(Pageable pageable);
 }

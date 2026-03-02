@@ -58,12 +58,32 @@
             </a>
           </div>
 
-          <div class="mdc-list-item mdc-drawer-item"
-               th:classappend="${activeModule == 'GAMES'} ? 'mdc-drawer-item--activated' : ''">
-            <a class="mdc-drawer-link" href="/admin/gameTag">
-              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">casino</i>
-              Games Management
+          <div class="mdc-list-item mdc-drawer-item">
+              <a class="mdc-expansion-panel-link" href="#" data-toggle="expansionPanel" data-target="game-sub-menu">
+                <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">account_balance_wallet</i>
+                Game Management
+                <i class="mdc-drawer-arrow material-icons">chevron_right</i>
             </a>
+                <div class="mdc-expansion-panel" id="game-sub-menu" 
+                 th:style="${activeModule == 'GAME'} ? 'display: block;' : ''">
+                
+                <div style="padding-bottom: 10px; padding-top: 5px;"> 
+                    
+                    <a href="/admin/gameTag" class="custom-sub-item"
+                       th:classappend="${activeTab == 'GAME_TAG'} ? 'is-active' : ''">
+                        Game Tag
+                    </a>
+
+                    <a href="/admin/gameCategory" class="custom-sub-item"
+                       th:classappend="${activeTab == 'GAME_CATE'} ? 'is-active' : ''">
+                        Game Category
+                    </a>
+                     <a href="/admin/gameProvider" class="custom-sub-item"
+                       th:classappend="${activeTab == 'GAME_PROVIDER'} ? 'is-active' : ''">
+                        Game Provider
+                    </a>
+                </div>
+            </div>
           </div>
 
           <div class="mdc-list-item mdc-drawer-item">

@@ -20,7 +20,7 @@ public class GameTagController {
 	@GetMapping("/gameTag")
 	public String listGameTagPaging(
 			@RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "1") int size,
+			@RequestParam(defaultValue = "10") int size,
 			Model model) {
 		try {
 			Page<GameTagEntity> pageData = gameTagService.getPaging(page, size);
