@@ -28,9 +28,7 @@
 						<div class="card-inner">
 							<h5 class="card-title">Tổng Khả Dụng</h5>
 							<h5 class="font-weight-light pb-2 mb-1 border-bottom">
-								<span
-									th:text="${#numbers.formatDecimal(stats.totalAvailable, 0, 'COMMA', 0, 'POINT')}">0</span>
-								₫
+								<span th:text="${#numbers.formatDecimal(stats.totalAvailable, 0, 'COMMA', 0, 'POINT')}">0</span> <small class="text-muted" style="font-size: 14px;">CHIP</small>
 							</h5>
 							<p class="tx-12 text-muted">Tiền đang lưu thông</p>
 							<div class="card-icon-wrapper">
@@ -46,9 +44,7 @@
 						<div class="card-inner">
 							<h5 class="card-title">Đang bị Hold</h5>
 							<h5 class="font-weight-light pb-2 mb-1 border-bottom">
-								<span
-									th:text="${#numbers.formatDecimal(stats.totalHeld, 0, 'COMMA', 0, 'POINT')}">0</span>
-								₫
+								<span th:text="${#numbers.formatDecimal(stats.totalAvailable, 0, 'COMMA', 0, 'POINT')}">0</span> <small class="text-muted" style="font-size: 14px;">CHIP</small>
 							</h5>
 							<p class="tx-12 text-muted">Lệnh rút chờ duyệt</p>
 							<div class="card-icon-wrapper">
@@ -254,15 +250,15 @@
 											</div>
 										</td>
 										<td class="text-right font-weight-bold text-success"><span
-											th:text="${#numbers.formatDecimal(w.availableBalance, 0, 'COMMA', 0, 'POINT')}"></span>
+											th:text="${#numbers.formatDecimal(w.availableBalance, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span>
 										</td>
 										<td class="text-right"><span th:if="${w.heldBalance > 0}"
 											class="text-danger"> <i
 												class="material-icons tx-12 align-middle">lock</i> <span
-												th:text="${#numbers.formatDecimal(w.heldBalance, 0, 'COMMA', 0, 'POINT')}"></span>
+												th:text="${#numbers.formatDecimal(w.heldBalance, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span>
 										</span> <span th:unless="${w.heldBalance > 0}">-</span></td>
 										<td class="text-right text-muted"><span
-											th:text="${#numbers.formatDecimal(w.lifetimeEarned, 0, 'COMMA', 0, 'POINT')}"></span>
+											th:text="${#numbers.formatDecimal(w.lifetimeEarned, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span>
 										</td>
 										<td class="text-center"><span
 											th:if="${w.status == 'ACTIVE'}" class="badge badge-success">Active</span>

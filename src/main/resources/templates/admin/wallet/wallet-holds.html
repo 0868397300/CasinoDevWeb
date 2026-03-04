@@ -18,7 +18,7 @@
 							<h3 class="font-weight-light mb-0">
 								<span
 									th:text="${#numbers.formatDecimal(totalHeldAmount != null ? totalHeldAmount : 0, 0, 'COMMA', 0, 'POINT')}">0</span>
-								<small class="text-muted" style="font-size: 14px;">VND</small>
+								<small class="text-muted" style="font-size: 14px;">CHIP</small>
 							</h3>
 						</div>
 						<div class="ml-auto">
@@ -135,7 +135,7 @@
 										th:text="${hold.wallet.user.username}">User</span>
 								</a></td>
 								<td class="text-right font-weight-bold text-danger"><span
-									th:text="${#numbers.formatDecimal(hold.amount, 0, 'COMMA', 0, 'POINT')}"></span>
+									th:text="${#numbers.formatDecimal(hold.amount, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span>
 								</td>
 								<td><span class="badge badge-outline-dark"
 									th:text="${hold.holdType}">TYPE</span></td>
@@ -150,21 +150,24 @@
 								<td
 									th:text="${#temporals.format(hold.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
 								<td>
-									<form th:if="${hold.status == 'HELD'}"
+									<form
+										th:if="${hold.status == 'HELD' and hold.refType != 'WITHDRAW_REQUEST'}"
 										th:action="@{/admin/wallets/holds/{id}/release(id=${hold.id})}"
 										method="post"
-										onsubmit="return confirm('CẢNH BÁO: Bạn có chắc muốn hoàn trả số tiền này về ví khả dụng của khách không?');">
-
+										onsubmit="return confirm('Bạn chắc chắn muốn giải phóng (release) khoản tiền này về ví khả dụng choUser?');">
 										<button type="submit"
-											class="mdc-button mdc-button--dense mdc-button--outlined outlined-button--danger"
-											style="border-color: #ff3d00; color: #ff3d00;">
-											<i class="material-icons mdc-button__icon">lock_open</i>
+											class="mdc-button
+											mdc-button--dense mdc-button--outlined
+											outlined-button--danger"
+											style="border-color:#ff3d00; color:#ff3d00;">
+											<i class="material-iconsmdc-button__icon">lock_open</i>
 											Release
 										</button>
-									</form> <span th:if="${hold.status == 'RELEASED'}"
-									class="text-muted small"> <i
-										class="material-icons align-middle" style="font-size: 14px;">check_circle</i>
-										Đã xong
+									</form> <span
+									th:if="${hold.status == 'HELD' and hold.refType == 'WITHDRAW_REQUEST'}"
+									class="badge badge-warning text-white small"> <i
+										class="material-icons align-middle" style="font-size: 14px;">payment</i>
+										Payout Đang Xử Lý
 								</span>
 								</td>
 							</tr>

@@ -28,4 +28,7 @@ public interface WalletHoldRepository extends JpaRepository<WalletHoldEntity, Lo
  // [THÊM MỚI] Tính tổng tiền của tất cả các khoản đang giữ (Status = HELD)
     @Query("SELECT SUM(h.amount) FROM WalletHoldEntity h WHERE h.status = 'HELD'")
     Long sumTotalActiveHolds();
+    
+ // Thêm vào WalletHoldRepository.java của bạn
+    java.util.Optional<WalletHoldEntity> findByRefTypeAndRefId(String refType, Long refId);
 }

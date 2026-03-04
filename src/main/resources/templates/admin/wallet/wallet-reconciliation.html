@@ -84,13 +84,13 @@
                                 <span class="badge badge-outline-primary" th:text="${item.asOfDate}">2023-10-25</span>
                             </td>
                             <td class="text-right text-success font-weight-bold" 
-                                th:text="${#numbers.formatDecimal(item.availableBalance, 0, 'COMMA', 0, 'POINT')}">
+                                th:text="${#numbers.formatDecimal(item.availableBalance, 0, 'COMMA', 0, 'POINT')} + ' CHIP'">
                             </td>
                             <td class="text-right text-warning font-weight-bold" 
-                                th:text="${#numbers.formatDecimal(item.heldBalance, 0, 'COMMA', 0, 'POINT')}">
+                                th:text="${#numbers.formatDecimal(item.heldBalance, 0, 'COMMA', 0, 'POINT')} + ' CHIP'">
                             </td>
                             <td class="text-right font-weight-bold text-dark" 
-                                th:text="${#numbers.formatDecimal(item.availableBalance + item.heldBalance, 0, 'COMMA', 0, 'POINT')}"
+                                th:text="${#numbers.formatDecimal(item.availableBalance + item.heldBalance, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"
                                 style="font-size: 1.05em;">
                             </td>
                             <td class="text-muted small" th:text="${#temporals.format(item.createdAt, 'HH:mm:ss dd/MM')}">
