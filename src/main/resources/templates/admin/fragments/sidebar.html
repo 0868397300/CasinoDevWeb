@@ -97,13 +97,37 @@
                 </div>
             </div>
           </div>
-          <div class="mdc-list-item mdc-drawer-item"
-               th:classappend="${activeModule == 'PAYMENT'} ? 'mdc-drawer-item--activated' : ''">
-            <a class="mdc-drawer-link" href="/admin/payments">
-              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">payment</i>
-              Payment (Nạp/Rút)
+          <div class="mdc-list-item mdc-drawer-item">
+            
+            <a class="mdc-expansion-panel-link" href="#" data-toggle="expansionPanel" data-target="payment-sub-menu">
+                <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">payment</i>
+                Payment (Nạp/Rút)
+                <i class="mdc-drawer-arrow material-icons">chevron_right</i>
             </a>
-          </div>
+
+            <div class="mdc-expansion-panel" id="payment-sub-menu" 
+                 th:style="${activeModule == 'PAYMENT'} ? 'display: block;' : ''">
+                
+                <div style="padding-bottom: 10px; padding-top: 5px;"> 
+                    
+                    <a href="/admin/payments/deposits" class="custom-sub-item"
+                       th:classappend="${activeTab == 'PAYMENT_DEPOSIT'} ? 'is-active' : ''">
+                        Đơn Nạp (Deposit)
+                    </a>
+
+                    <a href="/admin/payments/withdraws" class="custom-sub-item"
+                       th:classappend="${activeTab == 'PAYMENT_WITHDRAW'} ? 'is-active' : ''">
+                        Lệnh Rút (Withdraw)
+                    </a>
+
+                    <a href="/admin/payments/configs" class="custom-sub-item"
+                       th:classappend="${activeTab == 'PAYMENT_CONFIG'} ? 'is-active' : ''">
+                        Cấu hình Cổng
+                    </a>
+
+                </div>
+            </div>
+        </div>
 
           <div class="mdc-list-item mdc-drawer-item"
                th:classappend="${activeModule == 'PROMOTION'} ? 'mdc-drawer-item--activated' : ''">

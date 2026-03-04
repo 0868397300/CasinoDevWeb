@@ -1,5 +1,7 @@
 package sopvn.demo.wallet.repository;
 
+import java.util.Optional;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -32,4 +34,7 @@ public interface WalletRepository extends JpaRepository<WalletEntity, Long> {
 
     @Query("SELECT SUM(w.heldBalance) FROM WalletEntity w")
     Long sumTotalHeld();
+    
+    // [THÊM MỚI] Lấy ví dựa vào ID của user
+    Optional<WalletEntity> findByUserId(Long userId);
 }

@@ -80,7 +80,7 @@
 								<h2 class="text-success font-weight-bold mb-0"
 									style="font-size: 2.5rem;">
 									<span
-										th:text="${#numbers.formatDecimal(wallet.availableBalance, 0, 'COMMA', 0, 'POINT')}"></span>
+										th:text="${#numbers.formatDecimal(wallet.availableBalance, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span>
 								</h2>
 								<span class="badge badge-light text-muted mt-1"
 									style="font-size: 0.8rem;">CHIP</span>
@@ -94,7 +94,7 @@
 										class="material-icons align-middle" style="font-size: 12px;">lock</i></small>
 									<h6 class="text-danger font-weight-bold mb-0"
 										style="font-size: 1.1rem;"
-										th:text="${#numbers.formatDecimal(wallet.heldBalance, 0, 'COMMA', 0, 'POINT')}">0</h6>
+										th:text="${#numbers.formatDecimal(wallet.heldBalance, 0, 'COMMA', 0, 'POINT')} + ' CHIP'">0</h6>
 								</div>
 
 								<div
@@ -102,7 +102,7 @@
 									<small class="text-muted d-block mb-1">Tổng thắng</small>
 									<h6 class="text-dark font-weight-bold mb-0"
 										style="font-size: 1.1rem;"
-										th:text="${#numbers.formatDecimal(wallet.lifetimeEarned, 0, 'COMMA', 0, 'POINT')}">0</h6>
+										th:text="${#numbers.formatDecimal(wallet.lifetimeEarned, 0, 'COMMA', 0, 'POINT')}+ ' CHIP'">0</h6>
 								</div>
 							</div>
 
@@ -178,7 +178,7 @@
 													<td th:text="${h.holdType}">WITHDRAW</td>
 
 													<td class="font-weight-bold"
-														th:text="${#numbers.formatDecimal(h.amount, 0, 'COMMA', 0, 'POINT')}"></td>
+														th:text="${#numbers.formatDecimal(h.amount, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></td>
 
 													<td><span class="badge small"
 														th:classappend="${wallet.heldBalance > 0} ? 'badge-light text-dark' : 'badge-secondary text-white'"
@@ -189,7 +189,8 @@
 														th:text="${#temporals.format(h.createdAt, 'dd/MM HH:mm')}"></td>
 
 													<td>
-														<form th:if="${h.status == 'HELD'}"
+														<form
+															th:if="${h.status == 'HELD' and h.refType != 'WITHDRAW_REQUEST'}"
 															th:action="@{/admin/wallets/holds/{id}/release(id=${h.id})}"
 															method="post"
 															onsubmit="return confirm('Bạn chắc chắn muốn Release khoản này?');">
@@ -201,11 +202,11 @@
 																class="mdc-button mdc-button--dense bg-white text-danger"
 																style="height: 28px; font-size: 11px; padding: 0 8px; border: 1px solid #ff3d00;">
 																Release</button>
-														</form> <span th:if="${h.status == 'RELEASED'}"
-														class="badge badge-success text-white small"
-														style="font-size: 10px;"> <i
+														</form> <span
+														th:if="${h.status == 'HELD' and h.refType == 'WITHDRAW_REQUEST'}"
+														class="text-warning small font-weight-bold"> <i
 															class="material-icons align-middle"
-															style="font-size: 12px;">check</i> Đã hoàn trả
+															style="font-size: 14px;">lock_clock</i> Xử lý ở Lệnh Rút
 													</span>
 													</td>
 												</tr>
@@ -355,10 +356,10 @@
 													<td class="text-right font-weight-bold"><span
 														th:if="${l.direction == 'CREDIT'}" class="text-success">
 															+<span
-															th:text="${#numbers.formatDecimal(l.amount, 0, 'COMMA', 0, 'POINT')}"></span>
+															th:text="${#numbers.formatDecimal(l.amount, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span>
 													</span> <span th:if="${l.direction == 'DEBIT'}"
 														class="text-danger"> -<span
-															th:text="${#numbers.formatDecimal(l.amount, 0, 'COMMA', 0, 'POINT')}"></span>
+															th:text="${#numbers.formatDecimal(l.amount, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span>
 													</span></td>
 
 													<td>
