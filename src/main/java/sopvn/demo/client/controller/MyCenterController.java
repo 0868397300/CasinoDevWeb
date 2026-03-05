@@ -4,16 +4,25 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import sopvn.demo.auth.session.AuthSession;
+import sopvn.demo.client.service.BetHistoryService;
 import sopvn.demo.client.service.MyCenterService;
+import sopvn.demo.client.service.VipCenterService;
 
 @Controller
 public class MyCenterController {
 
     private final MyCenterService myCenterService;
+    private final BetHistoryService betHistoryService;
+    private final VipCenterService vipCenterService;
 
-    public MyCenterController(MyCenterService myCenterService) {
+    public MyCenterController(MyCenterService myCenterService,
+                              BetHistoryService betHistoryService,
+                              VipCenterService vipCenterService) {
         this.myCenterService = myCenterService;
+        this.betHistoryService = betHistoryService;
+        this.vipCenterService = vipCenterService;
     }
 
     @GetMapping("/me/center")
@@ -42,8 +51,24 @@ public class MyCenterController {
     }
 
     @GetMapping("/me/bets")
-    public String bets(HttpSession session, Model model) {
+    public String bets(HttpSession session,
+                       Model model,
+                       @RequestParam(name = "range", required = false, defaultValue = "today") String range,
+                       @RequestParam(name = "from", required = false) String from,
+                       @RequestParam(name = "to", required = false) String to,
+                       @RequestParam(name = "provider", required = false) Long providerId,
+                       @RequestParam(name = "q", required = false) String q) {
+        model.addAttribute("bh_range", range);
+        model.addAttribute("bh_from", from);
+        model.addAttribute("bh_to", to);
+        model.addAttribute("bh_provider", providerId);
+        model.addAttribute("bh_q", q);
         return render(session, model, "bets");
+    }
+
+    @GetMapping("/me/vip")
+    public String vip(HttpSession session, Model model) {
+        return render(session, model, "vip");
     }
 
     @GetMapping("/me/transactions")
@@ -85,6 +110,14 @@ public class MyCenterController {
         model.addAttribute("contentFragment", "content");
         model.addAttribute("mcSection", section);
         model.addAttribute("mc", myCenterService.build(uid));
+
+        // Section specific
+        if ("bets".equals(section)) {
+            betHistoryService.enrichModel(uid, model);
+        }
+        if ("vip".equals(section)) {
+            model.addAttribute("vip", vipCenterService.build(uid));
+        }
         return "client/layout";
     }
 }

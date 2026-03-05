@@ -23,6 +23,10 @@ public class HomeRepository {
     @PersistenceContext
     private EntityManager em;
 
+    // History DB (rounds/bets/results)
+    @PersistenceContext(unitName = "history")
+    private EntityManager historyEm;
+
     @Transactional(readOnly = true)
     public List<CategoryDto> findActiveCategories() {
         // Prefer UI fields (icon_url/banner_url). If the user's DB is still the base script,
@@ -183,25 +187,47 @@ public class HomeRepository {
 
     @Transactional(readOnly = true)
     public List<GameCardDto> findHotGamesByStakeLast7Days(int limit) {
-        // Hot = sum(total_stake) in last 7 days (fallback to newest if empty)
-        String sql = """
-            WITH hot AS (
-                SELECT
+        // IMPORTANT: bets/rounds live in History DB, while games/catalog live in Core DB.
+        // So we first compute hot game_ids in History, then fetch card info from Core.
+        @SuppressWarnings("unchecked")
+        List<Object[]> hotRows = historyEm.createNativeQuery("""
+                SELECT TOP (?)
                     gr.game_id,
                     SUM(CAST(b.total_stake AS BIGINT)) AS stake_sum
                 FROM game.bets b
                 JOIN game.game_rounds gr ON gr.id = b.round_id
                 WHERE b.placed_at >= DATEADD(DAY, -7, SYSUTCDATETIME())
                 GROUP BY gr.game_id
-            )
+                ORDER BY stake_sum DESC
+                """)
+            .setParameter(1, limit)
+            .getResultList();
+
+        if (hotRows == null || hotRows.isEmpty()) {
+            // fallback: newest active games
+            return findNewestActiveGames(limit);
+        }
+
+        // Build ordered list of ids
+        List<Long> ids = new ArrayList<>();
+        for (Object[] r : hotRows) ids.add(((Number) r[0]).longValue());
+
+        // Preserve order using CASE
+        StringBuilder order = new StringBuilder();
+        order.append("CASE g.id ");
+        for (int i = 0; i < ids.size(); i++) {
+            order.append(" WHEN ").append(ids.get(i)).append(" THEN ").append(i);
+        }
+        order.append(" ELSE ").append(ids.size()).append(" END");
+
+        String sqlCards = """
             SELECT
                 g.id, g.code, g.name, g.status,
                 c.code AS category_code, c.name AS category_name,
                 p.code AS provider_code, p.name AS provider_name,
                 g.min_bet, g.max_bet,
                 COALESCE(g.thumbnail_url, a.url) AS thumbnail_url
-            FROM hot h
-            JOIN game.games g ON g.id = h.game_id
+            FROM game.games g
             JOIN game.game_categories c ON c.id = g.category_id
             JOIN game.game_providers p ON p.id = g.provider_id
             OUTER APPLY (
@@ -211,30 +237,23 @@ public class HomeRepository {
                 ORDER BY sort_order ASC, id ASC
             ) a
             WHERE g.status = N'ACTIVE'
-            ORDER BY h.stake_sum DESC, g.id DESC
-        """;
+              AND g.id IN (:ids)
+            ORDER BY """ + order;
+
         try {
-            return mapGameCards(em.createNativeQuery(sql).setMaxResults(limit).getResultList());
+            return mapGameCards(em.createNativeQuery(sqlCards)
+                    .setParameter("ids", ids)
+                    .getResultList());
         } catch (Exception ex) {
             // Fallback when column g.thumbnail_url does not exist yet
             String sqlFallback = """
-                WITH hot AS (
-                    SELECT
-                        gr.game_id,
-                        SUM(CAST(b.total_stake AS BIGINT)) AS stake_sum
-                    FROM game.bets b
-                    JOIN game.game_rounds gr ON gr.id = b.round_id
-                    WHERE b.placed_at >= DATEADD(DAY, -7, SYSUTCDATETIME())
-                    GROUP BY gr.game_id
-                )
                 SELECT
                     g.id, g.code, g.name, g.status,
                     c.code AS category_code, c.name AS category_name,
                     p.code AS provider_code, p.name AS provider_name,
                     g.min_bet, g.max_bet,
                     a.url AS thumbnail_url
-                FROM hot h
-                JOIN game.games g ON g.id = h.game_id
+                FROM game.games g
                 JOIN game.game_categories c ON c.id = g.category_id
                 JOIN game.game_providers p ON p.id = g.provider_id
                 OUTER APPLY (
@@ -244,7 +263,56 @@ public class HomeRepository {
                     ORDER BY sort_order ASC, id ASC
                 ) a
                 WHERE g.status = N'ACTIVE'
-                ORDER BY h.stake_sum DESC, g.id DESC
+                  AND g.id IN (:ids)
+                ORDER BY """ + order;
+            return mapGameCards(em.createNativeQuery(sqlFallback)
+                    .setParameter("ids", ids)
+                    .getResultList());
+        }
+    }
+
+    // Helper for hot-games fallback
+    private List<GameCardDto> findNewestActiveGames(int limit) {
+        String sql = """
+            SELECT
+                g.id, g.code, g.name, g.status,
+                c.code AS category_code, c.name AS category_name,
+                p.code AS provider_code, p.name AS provider_name,
+                g.min_bet, g.max_bet,
+                COALESCE(g.thumbnail_url, a.url) AS thumbnail_url
+            FROM game.games g
+            JOIN game.game_categories c ON c.id = g.category_id
+            JOIN game.game_providers p ON p.id = g.provider_id
+            OUTER APPLY (
+                SELECT TOP 1 url
+                FROM game.game_assets
+                WHERE game_id = g.id AND type = N'THUMBNAIL'
+                ORDER BY sort_order ASC, id ASC
+            ) a
+            WHERE g.status = N'ACTIVE'
+            ORDER BY g.created_at DESC, g.id DESC
+        """;
+        try {
+            return mapGameCards(em.createNativeQuery(sql).setMaxResults(limit).getResultList());
+        } catch (Exception ex) {
+            String sqlFallback = """
+                SELECT
+                    g.id, g.code, g.name, g.status,
+                    c.code AS category_code, c.name AS category_name,
+                    p.code AS provider_code, p.name AS provider_name,
+                    g.min_bet, g.max_bet,
+                    a.url AS thumbnail_url
+                FROM game.games g
+                JOIN game.game_categories c ON c.id = g.category_id
+                JOIN game.game_providers p ON p.id = g.provider_id
+                OUTER APPLY (
+                    SELECT TOP 1 url
+                    FROM game.game_assets
+                    WHERE game_id = g.id AND type = N'THUMBNAIL'
+                    ORDER BY sort_order ASC, id ASC
+                ) a
+                WHERE g.status = N'ACTIVE'
+                ORDER BY g.created_at DESC, g.id DESC
             """;
             return mapGameCards(em.createNativeQuery(sqlFallback).setMaxResults(limit).getResultList());
         }
@@ -476,15 +544,16 @@ public class HomeRepository {
 
         kpi.setTotalUsers(toLong(em.createNativeQuery("SELECT COUNT(1) FROM core.users").getSingleResult()));
 
-        kpi.setRoundsToday(toLong(em.createNativeQuery(
+        // rounds/bets live in History DB
+        kpi.setRoundsToday(toLong(historyEm.createNativeQuery(
                         "SELECT COUNT(1) FROM game.game_rounds WHERE CAST(opened_at AS DATE) = CAST(SYSUTCDATETIME() AS DATE)")
                 .getSingleResult()));
 
-        kpi.setBetCountToday(toLong(em.createNativeQuery(
+        kpi.setBetCountToday(toLong(historyEm.createNativeQuery(
                         "SELECT COUNT(1) FROM game.bets WHERE CAST(placed_at AS DATE) = CAST(SYSUTCDATETIME() AS DATE)")
                 .getSingleResult()));
 
-        kpi.setStakeSumToday(toLong(em.createNativeQuery(
+        kpi.setStakeSumToday(toLong(historyEm.createNativeQuery(
                         "SELECT COALESCE(SUM(CAST(total_stake AS BIGINT)),0) FROM game.bets WHERE CAST(placed_at AS DATE) = CAST(SYSUTCDATETIME() AS DATE)")
                 .getSingleResult()));
 
