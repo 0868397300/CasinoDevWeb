@@ -60,12 +60,17 @@
 
                   <div class="user-dd__head-info">
                     <div class="user-dd__head-name" th:text="${authUsername}">okzal2509</div>
-                    <div class="user-dd__head-vip"
-                         th:text="${authVipName != null ? authVipName : 'VIP'}">VIP2</div>
+                    <a class="user-dd__head-vip" th:href="@{/me/vip}"
+                       th:text="${authVipName != null ? authVipName : 'VIP'}">VIP2</a>
                   </div>
                 </div>
 
                 <div class="user-dd__divider"></div>
+
+                <a class="user-dd__item" th:href="@{/me/vip}">
+                  <span class="user-dd__ico">★</span>
+                  <span>VIP</span>
+                </a>
 
                 <a class="user-dd__item" th:href="@{/history/bets}">
                   <span class="user-dd__ico">⟳</span>

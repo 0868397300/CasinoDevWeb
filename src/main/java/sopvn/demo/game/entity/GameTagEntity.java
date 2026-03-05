@@ -13,11 +13,12 @@ public class GameTagEntity {
 		// TODO Auto-generated constructor stub
 	}
 
-	public GameTagEntity(Long id, String code, String name) {
+	public GameTagEntity(Long id, String code, String name, Integer active) {
 		super();
 		this.id = id;
 		this.code = code;
 		this.name = name;
+		this.active = active;
 	}
 
 	public Long getId() {
@@ -44,6 +45,14 @@ public class GameTagEntity {
 		this.name = name;
 	}
 
+	public Integer getActive() {
+		return active;
+	}
+
+	public void setActive(Integer active) {
+		this.active = active;
+	}
+
 	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
@@ -54,4 +63,7 @@ public class GameTagEntity {
 
     @Column(name = "name",nullable = false, length = 100)
     private String name;
+
+    @Column(name = "active", nullable = false)
+    private Integer active = 1;
 }

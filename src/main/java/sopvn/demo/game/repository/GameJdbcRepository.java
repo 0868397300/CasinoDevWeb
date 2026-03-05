@@ -5,8 +5,10 @@ import jakarta.persistence.NoResultException;
 import jakarta.persistence.ParameterMode;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.StoredProcedureQuery;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import sopvn.demo.game.dto.GameInfo;
 
 import java.math.BigDecimal;
@@ -21,6 +23,18 @@ public class GameJdbcRepository {
 
     @PersistenceContext
     private EntityManager em;
+
+    /**
+     * History DB entity manager (configured in HistoryDbConfig)
+     */
+    @PersistenceContext(unitName = "history")
+    private EntityManager historyEm;
+
+    private final TransactionTemplate historyTx;
+
+    public GameJdbcRepository(@Qualifier("historyTransactionManager") org.springframework.transaction.PlatformTransactionManager historyTm) {
+        this.historyTx = new TransactionTemplate(historyTm);
+    }
 
     @Transactional(readOnly = true)
     public GameInfo findGameByCode(String code) {
@@ -133,16 +147,16 @@ public class GameJdbcRepository {
         sp.execute();
     }
 
-    @Transactional
+    @Transactional(transactionManager = "historyTransactionManager")
     public long createRound(long gameId) {
         // Serialize round_no allocation
-        Object nextObj = em.createNativeQuery(
+        Object nextObj = historyEm.createNativeQuery(
                         "SELECT ISNULL(MAX(round_no),0)+1 FROM game.game_rounds WITH (UPDLOCK, HOLDLOCK) WHERE game_id=? AND room_id IS NULL")
                 .setParameter(1, gameId)
                 .getSingleResult();
         long nextNo = nextObj == null ? 1L : ((Number) nextObj).longValue();
 
-        Object idObj = em.createNativeQuery(
+        Object idObj = historyEm.createNativeQuery(
                         "INSERT INTO game.game_rounds(game_id, room_id, round_no, status) " +
                                 "OUTPUT INSERTED.id VALUES (?, NULL, ?, N'OPEN')")
                 .setParameter(1, gameId)
@@ -151,10 +165,10 @@ public class GameJdbcRepository {
         return ((Number) idObj).longValue();
     }
 
-    @Transactional
+    @Transactional(transactionManager = "historyTransactionManager")
     public long createBet(long roundId, long userId, long stake) {
         String clientReq = UUID.randomUUID().toString();
-        Object idObj = em.createNativeQuery(
+        Object idObj = historyEm.createNativeQuery(
                         "INSERT INTO game.bets(round_id, user_id, total_stake, status, client_request_id) " +
                                 "OUTPUT INSERTED.id VALUES (?,?,?,N'PLACED',?)")
                 .setParameter(1, roundId)
@@ -165,9 +179,9 @@ public class GameJdbcRepository {
         return ((Number) idObj).longValue();
     }
 
-    @Transactional
+    @Transactional(transactionManager = "historyTransactionManager")
     public void createBetItem(long betId, long stake, long payout, String result) {
-        em.createNativeQuery(
+        historyEm.createNativeQuery(
                         "INSERT INTO game.bet_items(bet_id, bet_type_code, selection_code, stake, odds, payout, result_status) " +
                                 "VALUES (?,?,?, ?, 1.000000, ?, ?)")
                 .setParameter(1, betId)
@@ -180,9 +194,9 @@ public class GameJdbcRepository {
     }
 
 
-    @Transactional
+    @Transactional(transactionManager = "historyTransactionManager")
     public void createBetItemDetailed(long betId, String betTypeCode, String selectionCode, long stake, double odds, long payout, String result) {
-        em.createNativeQuery(
+        historyEm.createNativeQuery(
                         "INSERT INTO game.bet_items(bet_id, bet_type_code, selection_code, stake, odds, payout, result_status) " +
                                 "VALUES (?,?,?, ?, ?, ?, ?)")
                 .setParameter(1, betId)
@@ -195,12 +209,12 @@ public class GameJdbcRepository {
                 .executeUpdate();
     }
 
-    @Transactional
+    @Transactional(transactionManager = "historyTransactionManager")
     public void settleBetAndRound(long betId, long roundId, String outcomeJson) {
-        em.createNativeQuery("UPDATE game.bets SET status=N'SETTLED', settled_at=SYSUTCDATETIME() WHERE id=?")
+        historyEm.createNativeQuery("UPDATE game.bets SET status=N'SETTLED', settled_at=SYSUTCDATETIME() WHERE id=?")
                 .setParameter(1, betId)
                 .executeUpdate();
-        em.createNativeQuery("UPDATE game.game_rounds SET status=N'SETTLED', settled_at=SYSUTCDATETIME(), outcome_json=? WHERE id=?")
+        historyEm.createNativeQuery("UPDATE game.game_rounds SET status=N'SETTLED', settled_at=SYSUTCDATETIME(), outcome_json=? WHERE id=?")
                 .setParameter(1, outcomeJson)
                 .setParameter(2, roundId)
                 .executeUpdate();
@@ -235,11 +249,15 @@ public class GameJdbcRepository {
 
     @Transactional
     public void jackpotWinAndCarryOver(long gameId, long roundId, long userId, long winAmount, long carryOver) {
-        em.createNativeQuery("INSERT INTO game.jackpot_wins(round_id, user_id, amount) VALUES (?,?,?)")
+        // Insert into HISTORY DB (separate transaction manager)
+        historyTx.executeWithoutResult(status -> historyEm.createNativeQuery(
+                        "INSERT INTO game.jackpot_wins(round_id, user_id, amount) VALUES (?,?,?)")
                 .setParameter(1, roundId)
                 .setParameter(2, userId)
                 .setParameter(3, winAmount)
-                .executeUpdate();
+                .executeUpdate());
+
+        // Update the aggregated jackpot pool in CORE DB
         em.createNativeQuery(
                         "UPDATE game.jackpot_pools SET pool_balance=?, last_won_at=SYSUTCDATETIME(), updated_at=SYSUTCDATETIME() WHERE game_id=?")
                 .setParameter(1, carryOver)

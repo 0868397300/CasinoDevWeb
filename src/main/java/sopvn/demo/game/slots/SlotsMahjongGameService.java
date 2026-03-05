@@ -18,7 +18,8 @@ import java.util.*;
 @Service
 public class SlotsMahjongGameService {
 
-    @PersistenceContext
+    // rounds/bets live in History DB
+    @PersistenceContext(unitName = "history")
     private EntityManager em;
     private final GameRepository gameRepo;
     private final PlayerSessionService playerSession;

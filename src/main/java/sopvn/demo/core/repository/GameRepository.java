@@ -10,8 +10,11 @@ import sopvn.demo.core.dto.GameDetailDto;
 @Repository
 public class GameRepository {
 
-    @PersistenceContext
-    private EntityManager em;
+    @PersistenceContext(unitName = "core")
+    private EntityManager coreEm;
+
+    @PersistenceContext(unitName = "history")
+    private EntityManager historyEm;
 
     @Transactional(readOnly = true)
     public GameDetailDto findActiveGameByCode(String code) {
@@ -31,7 +34,7 @@ public class GameRepository {
         """;
 
         try {
-            Object[] r = (Object[]) em.createNativeQuery(sql)
+            Object[] r = (Object[]) coreEm.createNativeQuery(sql)
                     .setParameter(1, code)
                     .getSingleResult();
             GameDetailDto d = new GameDetailDto();
@@ -56,7 +59,7 @@ public class GameRepository {
             FROM game.game_rounds WITH (UPDLOCK, HOLDLOCK)
             WHERE game_id = ? AND room_id IS NULL
         """;
-        Object v = em.createNativeQuery(sql)
+        Object v = historyEm.createNativeQuery(sql)
                 .setParameter(1, gameId)
                 .getSingleResult();
         return v == null ? 1L : ((Number) v).longValue();
