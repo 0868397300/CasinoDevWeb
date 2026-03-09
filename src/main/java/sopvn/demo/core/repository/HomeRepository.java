@@ -220,6 +220,10 @@ public class HomeRepository {
         }
         order.append(" ELSE ").append(ids.size()).append(" END");
 
+        // NOTE: Hibernate does NOT reliably expand collection parameters for native SQL IN (:ids).
+        // Build positional placeholders (?, ?, ...) to avoid "IN (?)" and keep SQL Server happy.
+        String inPlaceholders = String.join(",", java.util.Collections.nCopies(ids.size(), "?"));
+
         String sqlCards = """
             SELECT
                 g.id, g.code, g.name, g.status,
@@ -237,13 +241,15 @@ public class HomeRepository {
                 ORDER BY sort_order ASC, id ASC
             ) a
             WHERE g.status = N'ACTIVE'
-              AND g.id IN (:ids)
-            ORDER BY """ + order;
+              AND g.id IN (""" + inPlaceholders + ")\n" +
+            " ORDER BY " + order;
 
         try {
-            return mapGameCards(em.createNativeQuery(sqlCards)
-                    .setParameter("ids", ids)
-                    .getResultList());
+            var q = em.createNativeQuery(sqlCards);
+            for (int i = 0; i < ids.size(); i++) {
+                q.setParameter(i + 1, ids.get(i));
+            }
+            return mapGameCards(q.getResultList());
         } catch (Exception ex) {
             // Fallback when column g.thumbnail_url does not exist yet
             String sqlFallback = """
@@ -263,11 +269,13 @@ public class HomeRepository {
                     ORDER BY sort_order ASC, id ASC
                 ) a
                 WHERE g.status = N'ACTIVE'
-                  AND g.id IN (:ids)
-                ORDER BY """ + order;
-            return mapGameCards(em.createNativeQuery(sqlFallback)
-                    .setParameter("ids", ids)
-                    .getResultList());
+                  AND g.id IN (""" + inPlaceholders + ")\n" +
+                " ORDER BY " + order;
+            var q2 = em.createNativeQuery(sqlFallback);
+            for (int i = 0; i < ids.size(); i++) {
+                q2.setParameter(i + 1, ids.get(i));
+            }
+            return mapGameCards(q2.getResultList());
         }
     }
 
