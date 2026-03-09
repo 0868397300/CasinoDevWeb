@@ -22,6 +22,7 @@ public class BetHistoryService {
         String range = (String) model.getAttribute("bh_range");
         String fromStr = (String) model.getAttribute("bh_from");
         String toStr = (String) model.getAttribute("bh_to");
+        String cat = (String) model.getAttribute("bh_cat");
         Long providerId = (Long) model.getAttribute("bh_provider");
         String q = (String) model.getAttribute("bh_q");
 
@@ -30,7 +31,7 @@ public class BetHistoryService {
         LocalDateTime to;
 
         LocalDate today = LocalDate.now();
-        if (range == null) range = "today";
+        if (range == null) range = "7d";
 
         switch (range) {
             case "yesterday" -> {
@@ -56,7 +57,13 @@ public class BetHistoryService {
             }
         }
 
-        List<BetHistoryRowVm> rows = repo.findBetHistory(userId, from, to, providerId, q, 200);
+        // Categories are from Core DB (game.game_categories)
+        var categories = repo.listActiveCategories();
+        model.addAttribute("betCategories", categories);
+
+        // IMPORTANT: when cat is null/blank => show ALL categories (do not auto-pick)
+
+        List<BetHistoryRowVm> rows = repo.findBetHistory(userId, from, to, cat, providerId, q, 200);
         model.addAttribute("betHistoryRows", rows);
         model.addAttribute("betProviders", repo.listProvidersForBets());
 

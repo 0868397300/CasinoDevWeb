@@ -53,11 +53,14 @@ public class MyCenterController {
     @GetMapping("/me/bets")
     public String bets(HttpSession session,
                        Model model,
-                       @RequestParam(name = "range", required = false, defaultValue = "today") String range,
+                       @RequestParam(name = "cat", required = false) String cat,
+                       // Default to 7d so users can actually see data on first visit
+                       @RequestParam(name = "range", required = false, defaultValue = "7d") String range,
                        @RequestParam(name = "from", required = false) String from,
                        @RequestParam(name = "to", required = false) String to,
                        @RequestParam(name = "provider", required = false) Long providerId,
                        @RequestParam(name = "q", required = false) String q) {
+        model.addAttribute("bh_cat", cat);
         model.addAttribute("bh_range", range);
         model.addAttribute("bh_from", from);
         model.addAttribute("bh_to", to);

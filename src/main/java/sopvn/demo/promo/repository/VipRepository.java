@@ -41,4 +41,17 @@ public class VipRepository {
             return null;
         }
     }
+
+    @Transactional(readOnly = true)
+    public Long getVipTierId(Long userId) {
+        if (userId == null) return null;
+        try {
+            Object v = em.createNativeQuery("SELECT vip_tier_id FROM promo.user_vip WHERE user_id = ?")
+                    .setParameter(1, userId)
+                    .getSingleResult();
+            return v == null ? null : ((Number) v).longValue();
+        } catch (NoResultException e) {
+            return null;
+        }
+    }
 }

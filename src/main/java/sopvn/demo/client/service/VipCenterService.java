@@ -25,6 +25,7 @@ public class VipCenterService {
     public VipCenterVm build(long userId) {
         VipCenterVm vm = new VipCenterVm();
         vm.currentVipName = vipRepository.getVipTierName(userId);
+        vm.currentVipTierId = vipRepository.getVipTierId(userId);
         Long pts = vipRepository.getVipPoints(userId);
         vm.vipPoints = pts == null ? 0 : pts;
 
@@ -54,6 +55,16 @@ public class VipCenterService {
             }
         }
         vm.tiers = tiers;
+
+        // Resolve current display code (VIP0..VIPn) for UI highlight
+        if (vm.currentVipTierId != null) {
+            for (VipTierVm t : tiers) {
+                if (t.id == vm.currentVipTierId) {
+                    vm.currentVipDisplayCode = t.displayCode;
+                    break;
+                }
+            }
+        }
 
         return vm;
     }
