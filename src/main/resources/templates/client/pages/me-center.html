@@ -180,8 +180,10 @@
                 <div class="vip-avatar" th:text="${#strings.toUpperCase(#strings.substring(mc.username,0,1))}">U</div>
                 <div class="vip-info">
                   <div class="vip-name" th:text="${mc.username}">username</div>
-                  <a class="vip-level" th:href="@{/me/vip}"
-                     th:text="${vip != null && vip.currentVipName != null ? vip.currentVipName : (mc.vipName != null ? mc.vipName : 'VIP')}">VIP</a>
+                  <a class="vip-level" th:href="@{/me/vip}">
+                    <span class="vip-level__code" th:text="${vip != null && vip.currentVipDisplayCode != null ? vip.currentVipDisplayCode : ''}">VIP0</span>
+                    <span class="vip-level__name" th:text="${vip != null && vip.currentVipName != null ? vip.currentVipName : (mc.vipName != null ? mc.vipName : 'VIP')}">VIP</span>
+                  </a>
                   <div class="vip-sub" th:text="${vip != null ? ('Điểm VIP: ' + vip.vipPoints) : ''}"></div>
                 </div>
               </div>
@@ -201,7 +203,9 @@
               <div class="vip-subtitle">Để lên cấp, tất cả điều kiện phải được đáp ứng</div>
 
               <div class="vip-tiers" th:if="${vip != null && vip.tiers != null}">
-                <div class="vip-tier" th:each="t,iter : ${vip.tiers}">
+                <div class="vip-tier"
+                     th:each="t,iter : ${vip.tiers}"
+                     th:classappend="${vip.currentVipTierId != null and vip.currentVipTierId == t.id} ? ' is-current'">
                   <div class="vip-tier__head">
                     <div class="vip-tier__badge" th:text="${t.displayCode}">VIP0</div>
                     <div class="vip-tier__name" th:text="${t.name}">Tier</div>
@@ -215,7 +219,8 @@
                       <span th:text="${#numbers.formatInteger(t.minDeposit,0,'COMMA')}">0</span>
                     </div>
                     <div class="vip-bar">
-                      <div class="vip-bar__fill" th:style="'width:' + ${T(java.lang.Math).min(100, (vip.totalDeposit*100)/t.minDeposit)} + '%'"></div>
+                      <div class="vip-bar__fill"
+                           th:style="'width:' + ${T(java.lang.Math).min(100.0, (t.minDeposit == 0 ? 0.0 : (vip.totalDeposit * 100.0) / t.minDeposit))} + '%'"></div>
                     </div>
                   </div>
 
@@ -227,7 +232,8 @@
                       <span th:text="${#numbers.formatInteger(t.minBet,0,'COMMA')}">0</span>
                     </div>
                     <div class="vip-bar">
-                      <div class="vip-bar__fill" th:style="'width:' + ${T(java.lang.Math).min(100, (vip.totalBet*100)/t.minBet)} + '%'"></div>
+                      <div class="vip-bar__fill"
+                           th:style="'width:' + ${T(java.lang.Math).min(100.0, (t.minBet == 0 ? 0.0 : (vip.totalBet * 100.0) / t.minBet))} + '%'"></div>
                     </div>
                   </div>
                 </div>
@@ -249,17 +255,20 @@
         <div th:if="${mcSection=='bets'}" class="me-card me-card--bets">
           <div class="bets-head">
             <div class="bets-tabs">
-              <div class="bets-tab is-active">Casino</div>
-              <div class="bets-tab">Nổ hũ</div>
-              <div class="bets-tab">Bắn cá</div>
-              <div class="bets-tab">Thể thao</div>
-              <div class="bets-tab">Game bài</div>
-              <div class="bets-tab">Xổ số</div>
+              <a class="bets-tab"
+                 th:classappend="${bh_cat==null or #strings.isEmpty(bh_cat)} ? ' is-active'"
+                 th:href="@{/me/bets(range=${bh_range}, from=${bh_from}, to=${bh_to}, provider=${bh_provider}, q=${bh_q})}">Tất cả</a>
+              <a class="bets-tab"
+                 th:each="c : ${betCategories}"
+                 th:classappend="${bh_cat!=null and #strings.equalsIgnoreCase(bh_cat, c.code)} ? ' is-active'"
+                 th:href="@{/me/bets(cat=${c.code}, range=${bh_range}, from=${bh_from}, to=${bh_to}, provider=${bh_provider}, q=${bh_q})}"
+                 th:text="${c.name}">Category</a>
             </div>
             <a class="bets-chip" th:href="@{/me/bets}">Danh sách doanh thu bị loại trừ</a>
           </div>
 
           <form class="bets-filters" method="get" th:action="@{/me/bets}">
+            <input type="hidden" name="cat" th:value="${bh_cat}" />
             <label class="bf-opt">
               <input type="radio" name="range" value="today" th:checked="${bh_range=='today'}" />
               <span>Hôm nay</span>
@@ -283,7 +292,7 @@
             <div class="bf-right">
               <label class="bf-label">Nhà cung ứng:</label>
               <select class="bf-select" name="provider">
-                <option th:value="" th:selected="${bh_provider==null}">Tất cả</option>
+                <option value="" th:selected="${bh_provider==null}">Tất cả</option>
                 <option th:each="p : ${betProviders}" th:value="${p.id}" th:selected="${bh_provider!=null && bh_provider==p.id}" th:text="${p.name}">Provider</option>
               </select>
 
@@ -320,6 +329,12 @@
                     <span class="bets-game__code" th:text="${r.gameCode}">CODE</span>
                     <span class="bets-game__dot">•</span>
                     <span class="bets-game__provider" th:text="${r.providerName}">Provider</span>
+                    <span class="bets-game__dot">•</span>
+                    <span class="bets-game__id" th:text="'Bet#' + ${r.betId}">Bet#0</span>
+                    <span class="bets-game__dot">•</span>
+                    <span class="bets-game__round" th:text="'Vòng ' + ${r.roundNo}">Vòng 0</span>
+                    <span class="bets-game__dot">•</span>
+                    <span class="bets-game__status" th:text="${r.betStatus}">PLACED</span>
                   </div>
                 </td>
               </tr>

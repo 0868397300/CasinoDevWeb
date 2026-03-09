@@ -926,7 +926,18 @@ main.main-qc{ padding: 0 !important; }
 }
 .vip-info{ display:flex; flex-direction:column; gap: 4px; }
 .vip-name{ font-weight: 1000; color: rgba(0,0,0,.70); }
-.vip-level{ font-size: 44px; font-weight: 1000; color: rgba(0,0,0,.55); line-height: 1.0; }
+.vip-level{ display:flex; align-items:center; gap: 10px; text-decoration:none; }
+.vip-level__code{
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(31,191,117,.95), rgba(14,139,84,.95));
+  color:#fff;
+  font-weight: 1000;
+  letter-spacing: .5px;
+  font-size: 14px;
+  line-height: 1;
+}
+.vip-level__name{ font-weight: 1000; color: rgba(0,0,0,.70); font-size: 16px; }
 .vip-sub{ font-size: 12px; color: rgba(0,0,0,.55); }
 .vip-stat{ margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.82); border: 1px solid rgba(0,0,0,.06); }
 .vip-stat__label{ font-size: 12px; color: rgba(0,0,0,.55); }
@@ -935,8 +946,16 @@ main.main-qc{ padding: 0 !important; }
 .vip-right{ padding: 18px; background: rgba(255,255,255,.92); }
 .vip-title{ font-weight: 1000; color: rgba(0,0,0,.75); }
 .vip-subtitle{ font-size: 12px; color: rgba(0,0,0,.55); margin-top: 4px; }
-.vip-tiers{ margin-top: 14px; display:grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; }
-.vip-tier{ border-radius: 16px; border: 1px solid rgba(0,0,0,.06); background: rgba(255,255,255,.75); padding: 12px; }
+.vip-tiers{ margin-top: 14px; display:flex; gap: 12px; overflow-x:auto; padding-bottom: 8px; }
+.vip-tiers::-webkit-scrollbar{ height: 8px; }
+.vip-tier{ min-width: 240px; border-radius: 16px; border: 1px solid rgba(0,0,0,.06); background: rgba(255,255,255,.75); padding: 12px; }
+.vip-tier.is-current{
+  border-color: rgba(31,191,117,.55);
+  box-shadow: 0 0 0 4px rgba(31,191,117,.15);
+}
+.vip-tier.is-current .vip-tier__badge{
+  color: rgba(14,139,84,.95);
+}
 .vip-tier__head{ display:flex; align-items:center; justify-content:space-between; gap: 8px; margin-bottom: 10px; }
 .vip-tier__badge{ font-weight: 1000; color: rgba(0,0,0,.55); }
 .vip-tier__name{ font-weight: 1000; color: rgba(0,0,0,.70); font-size: 12px; }
@@ -951,10 +970,10 @@ main.main-qc{ padding: 0 !important; }
 
 @media (max-width: 1200px){
   .vip-wrap{ grid-template-columns: 1fr; }
-  .vip-tiers{ grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .vip-tier{ min-width: 220px; }
 }
 @media (max-width: 768px){
-  .vip-tiers{ grid-template-columns: 1fr; }
+  .vip-tier{ min-width: 200px; }
 }
 
 /* =========================================================
@@ -963,7 +982,8 @@ main.main-qc{ padding: 0 !important; }
 .me-card--bets{ padding: 14px; }
 .bets-head{ display:flex; align-items:center; justify-content:space-between; gap: 12px; }
 .bets-tabs{ display:flex; gap: 18px; flex-wrap: wrap; }
-.bets-tab{ color: rgba(234,247,242,.75); font-weight: 900; padding: 6px 0; border-bottom: 2px solid transparent; }
+.bets-tab{ color: rgba(234,247,242,.75); font-weight: 900; padding: 6px 0; border-bottom: 2px solid transparent; text-decoration:none; cursor:pointer; }
+.bets-tab:hover{ color: rgba(234,247,242,.95); }
 .bets-tab.is-active{ color: #ff5252; border-bottom-color: #ff5252; }
 .bets-chip{ text-decoration:none; font-weight: 900; font-size: 12px; padding: 8px 12px; border-radius: 999px; background: rgba(255,82,82,.14); border: 1px solid rgba(255,82,82,.25); color: #ffd1d1; }
 
