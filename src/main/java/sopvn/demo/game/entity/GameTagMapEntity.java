@@ -1,63 +1,39 @@
 package sopvn.demo.game.entity;
 
-import java.io.Serializable;
-
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import sopvn.demo.game.entity.UserRecentGameEntity.UserRecentGameId;
+import lombok.*;
+
+import java.io.Serializable;
 
 @Entity
 @Table(name = "game_tag_map", schema = "game")
 @Data
 public class GameTagMapEntity {
 
-	public GameTagMapEntity() {
-		
-	}
+    @EmbeddedId
+    private GameTagMapId id;
 
-    public GameTagMapEntity(GameTagEntity gameTag, GameEntity game) {
-		super();
-		this.gameTag = gameTag;
-		this.game = game;
-	}
+    @ManyToOne(fetch = FetchType.LAZY)
+    @MapsId("gameId")
+    @JoinColumn(name = "game_id", nullable = false)
+    private GameEntity game;
 
-	public GameTagEntity getGameTag() {
-		return gameTag;
-	}
-
-	public void setGameTag(GameTagEntity gameTag) {
-		this.gameTag = gameTag;
-	}
-
-	public GameEntity getGame() {
-		return game;
-	}
-
-	public void setGame(GameEntity game) {
-		this.game = game;
-	}
-	@EmbeddedId
-    private gameTagMapId id;
-	@ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @MapsId("tagId")
-    @JoinColumn(name = "tag_id")
+    @JoinColumn(name = "tag_id", nullable = false)
     private GameTagEntity gameTag;
 
-    @ManyToOne
-    @MapsId("gameId")
-    @JoinColumn(name = "game_id")
-    private GameEntity game;
+    // ----- ID class -----
     @Embeddable
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
-    public static class gameTagMapId implements Serializable {
-        @Column(name = "tag_id")
-        private Long tagId;
-        
+    public static class GameTagMapId implements Serializable {
+
         @Column(name = "game_id")
         private Long gameId;
+
+        @Column(name = "tag_id")
+        private Long tagId;
     }
 }

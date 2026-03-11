@@ -57,8 +57,13 @@ public class GameTypeController {
 				rdra.addFlashAttribute("message", "Delete gameType Success !");
 				rdra.addFlashAttribute("type", "success");
 				return "redirect:/admin/gameType";
-			} else {
+			}if(result == 2) {
 				rdra.addFlashAttribute("message", "Game type already used, cannot delete");
+				rdra.addFlashAttribute("type", "error");
+				return "redirect:/admin/gameType";
+			}
+			else {
+				rdra.addFlashAttribute("message", "Delete fail");
 				rdra.addFlashAttribute("type", "error");
 				return "redirect:/admin/gameType";
 			}

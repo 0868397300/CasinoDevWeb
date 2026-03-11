@@ -1,6 +1,7 @@
 package sopvn.demo.game.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -29,17 +30,19 @@ public class GameTypeService {
 			return Page.empty();
 		}
 	}
-	//add
+
+	// add
 	public int add(GameTypeEntity item) {
 		try {
 			String code = item.getCode().trim().replaceAll("\\s+", " ");
 			String name = item.getName().trim().replaceAll("\\s+", " ");
 			item.setCode(code);
 			item.setName(name);
-			if(gameTypeRepository.existsCodeIgnoreSpace(code)) {
+			if (gameTypeRepository.existsCodeIgnoreSpace(code)) {
 				return 3;
-			};
-			if(gameTypeRepository.existsNameIgnoreSpace(name)) {
+			}
+			;
+			if (gameTypeRepository.existsNameIgnoreSpace(name)) {
 				return 4;
 			}
 			gameTypeRepository.save(item);
@@ -49,18 +52,19 @@ public class GameTypeService {
 			return 0;
 		}
 	}
-	//update
+
+	// update
 	public int update(GameTypeEntity item) {
 		try {
 			String code = item.getCode().trim().replaceAll("\\s+", " ");
 			String name = item.getName().trim().replaceAll("\\s+", " ");
-			if(!gameTypeRepository.existsById(item.getId())) {
+			if (!gameTypeRepository.existsById(item.getId())) {
 				return 0;
 			}
-			if(gameTypeRepository.existsCodeIgnoreSpaceAndIdNot(code, item.getId())) {
+			if (gameTypeRepository.existsCodeIgnoreSpaceAndIdNot(code, item.getId())) {
 				return 3;
 			}
-			if(gameTypeRepository.existsNameIgnoreSpaceAndIdNot(name, item.getId())) {
+			if (gameTypeRepository.existsNameIgnoreSpaceAndIdNot(name, item.getId())) {
 				return 4;
 			}
 			gameTypeRepository.save(item);
@@ -69,7 +73,8 @@ public class GameTypeService {
 			e.printStackTrace();
 			return 0;
 		}
-	}	
+	}
+
 	public int delete(long id) {
 		try {
 			if (!gameTypeRepository.existsById(id)) {
@@ -77,11 +82,15 @@ public class GameTypeService {
 			}
 			gameTypeRepository.deleteById(id);
 			return 1;
-		} catch (Exception e) {
+		}catch(DataIntegrityViolationException e){
+			return 2;
+		}
+		catch (Exception e) {
 			e.printStackTrace();
 			return 0;
 		}
 	}
+
 	// GetById
 	public GameTypeEntity getGameTypeById(long id) {
 		try {
