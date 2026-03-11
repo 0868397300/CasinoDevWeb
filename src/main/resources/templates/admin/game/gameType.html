@@ -19,17 +19,20 @@
 							class="d-flex justify-content-between align-items-center mb-4">
 							<h4 class="card-title mb-0">Quản lý Game Type</h4>
 
-							<a href="/admin/game-tags/create"
+							<a href="/admin/addGameType"
 								class="mdc-button mdc-button--raised filled-button--primary">
 								<i class="material-icons mdc-button__icon">add</i> Thêm mới
 							</a>
 						</div>
-
+						<div th:if="${message}">
+							<p th:text="${message}"
+								th:style="${type == 'success'} ? 'color:green' : 'color:red'"></p>
+						</div>
 						<div class="table-responsive">
 							<table class="table table-hoverable">
 								<thead>
 									<tr>
-										<th class="text-center" style="width: 80px;">ID</th>
+										<th class="text-center" style="width: 80px;">No</th>
 										<th style="width: 100px;">Code</th>
 										<th style="width: 100px">Name</th>
 										<th style="width: 100px">Active</th>
@@ -38,8 +41,8 @@
 								</thead>
 
 								<tbody>
-									<tr th:each="item: ${list}">
-										<td class="text-center" th:text="${item.id}"></td>
+									<tr th:each="item, stat: ${list}">
+										<td class="text-center" th:text="${stat.index + 1 + (currentPage * pageSize)}"></td>
 
 										<td><span class="font-weight-bold" th:text="${item.code}"></span>
 										</td>
@@ -49,7 +52,17 @@
 											th:text="${item.isActive ? 'Active' : 'Inactive'}"
 											th:classappend="${item.isActive} ? 'text-success fw-bold' : 'text-danger fw-bold'">
 										</span></td>
-										<td class="text-center"></td>
+										<td class="text-center"><a
+											th:href="@{/admin/gameType/{id}(id=${item.id})}"
+											class="mdc-button mdc-button--outlined outlined-button--primary mdc-button--dense">
+												<i class="material-icons mdc-button__icon">visibility</i>
+												Detail
+										</a> <a th:href="@{/admin/deleteGameType(id=${item.id})}"
+											class="mdc-button mdc-button--outlined mdc-button--dense"
+											style="color: red; border-color: red;"
+											onclick="return confirm('Are you sure to delete this item ?');">
+												<i class="material-icons mdc-button__icon">delete</i> Delete
+										</a></td>
 									</tr>
 
 
