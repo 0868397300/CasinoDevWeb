@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import sopvn.demo.admin.dto.BalanceAdjustmentRequest;
 import sopvn.demo.payment.entity.*;
 import sopvn.demo.payment.repository.*;
+import sopvn.demo.promo.service.PromotionRewardService;
 import sopvn.demo.wallet.entity.WalletEntity;
 import sopvn.demo.wallet.entity.WalletHoldEntity;
 import sopvn.demo.wallet.entity.WalletLedgerEntryEntity;
@@ -31,6 +32,7 @@ public class AdminPaymentService {
     @Autowired private WalletRepository walletRepository;
     @Autowired private WalletLedgerEntryRepository ledgerRepository;
     @Autowired private PaymentGatewayConfigRepository configRepository;
+    @Autowired private PromotionRewardService promotionRewardService;
 
     // ==========================================
     // MODULE: DEPOSIT (NẠP)
@@ -93,6 +95,12 @@ public class AdminPaymentService {
         ledger.setIdempotencyKey("DEP_SYNC_" + order.getOrderCode() + "_" + System.currentTimeMillis());
         ledger.setCreatedAt(LocalDateTime.now());
         ledgerRepository.save(ledger);
+
+        // 5. Áp dụng khuyến mãi nạp tự động (nạp đầu, nạp mỗi ngày, cuối tuần, nạp lớn...)
+        long promoChip = promotionRewardService.applyDepositPromotions(order, wallet);
+        if (promoChip > 0) {
+            walletRepository.save(wallet);
+        }
     }
 
     // ==========================================

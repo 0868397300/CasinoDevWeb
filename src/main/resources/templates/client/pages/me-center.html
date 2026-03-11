@@ -375,28 +375,124 @@
           </div>
         </div>
 
+        <!-- Section: DEPOSIT -->
+        <div th:if="${mcSection=='deposit'}" class="me-card me-card--promo-lobby">
+          <div class="promo-lobby-hero">
+            <div>
+              <div class="promo-lobby-hero__tag">NẠP TIỀN - KHUYẾN MÃI</div>
+              <div class="promo-lobby-hero__title">Nạp đầu từ 100K nhận thêm thưởng tự động</div>
+              <div class="promo-lobby-hero__sub">Giao diện làm theo vibe QQ88/6623: nổi bật, dễ đọc, tập trung ưu đãi nạp và combo thưởng.</div>
+            </div>
+            <div class="promo-lobby-hero__aside">
+              <div class="promo-lobby-kpi">
+                <span>Ví hiện tại</span>
+                <strong th:text="${#numbers.formatInteger(mc.chipBalance,0,'COMMA') + ' CHIP'}">0 CHIP</strong>
+              </div>
+              <a class="btn btn-success" th:href="@{/promotions}">Trung tâm khuyến mãi</a>
+            </div>
+          </div>
+
+          <div class="promo-pack-grid mt-3">
+            <div class="promo-pack-card" th:each="pkg : ${depositPackages}">
+              <div class="promo-pack-card__head" th:text="${pkg.name}">Gói nạp</div>
+              <div class="promo-pack-card__price" th:text="${#numbers.formatDecimal(pkg.priceAmount,0,'COMMA',0,'POINT') + 'đ'}">100.000đ</div>
+              <div class="promo-pack-card__chip">Nhận <b th:text="${#numbers.formatInteger(pkg.chipAmount,0,'COMMA')}">0</b> CHIP</div>
+              <div class="promo-pack-card__bonus">Bonus gói <span th:text="${#numbers.formatInteger(pkg.bonusChip,0,'COMMA')}">0</span> CHIP</div>
+            </div>
+          </div>
+
+          <div class="promo-center-grid promo-center-grid--compact mt-4">
+            <a class="promo-center-card"
+               th:each="p : ${promoCards}"
+               th:href="@{'/promotions/' + ${p.code}}"
+               th:classappend="' ' + ${p.accentClass}">
+              <div class="promo-center-card__thumb" th:style="${p.thumbnailUrl != null ? 'background-image:url(' + p.thumbnailUrl + ')' : ''}">
+                <span class="promo-center-card__badge" th:text="${p.badge}">HOT</span>
+              </div>
+              <div class="promo-center-card__body">
+                <div class="promo-center-card__title" th:text="${p.name}">Khuyến mãi</div>
+                <div class="promo-center-card__reward" th:text="${p.rewardText}">Thưởng</div>
+                <div class="promo-center-card__cond" th:text="${p.conditionText}">Điều kiện</div>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Section: WITHDRAW -->
+        <div th:if="${mcSection=='withdraw'}" class="me-card me-card--plain">
+          <div class="me-plain__title">Rút tiền</div>
+          <div class="me-plain__sub">Bạn đang giữ giao diện trong khu cá nhân. Sau này chỉ cần nối thêm bảng tài khoản ngân hàng và lịch sử rút là dùng được ngay.</div>
+          <div class="promo-lobby-guide mt-3">
+            <div class="promo-lobby-guide__item"><b>Bước 1:</b> Thêm ngân hàng chính chủ.</div>
+            <div class="promo-lobby-guide__item"><b>Bước 2:</b> Cài mật khẩu rút tiền.</div>
+            <div class="promo-lobby-guide__item"><b>Bước 3:</b> Chỉ rút khi tài khoản không còn đơn chờ và đáp ứng điều kiện rủi ro.</div>
+          </div>
+        </div>
+
+        <!-- Section: REWARDS -->
+        <div th:if="${mcSection=='rewards'}" class="me-card me-card--promo-lobby">
+          <div class="me-plain__title">Nhận thưởng</div>
+          <div class="me-plain__sub">Các chương trình đang mở. Với khuyến mãi nạp tự động, hệ thống sẽ cộng thưởng ngay sau khi đơn nạp thành công.</div>
+          <div class="promo-center-grid promo-center-grid--compact mt-3">
+            <a class="promo-center-card"
+               th:each="p : ${promoCards}"
+               th:href="@{'/promotions/' + ${p.code}}"
+               th:classappend="' ' + ${p.accentClass}">
+              <div class="promo-center-card__thumb" th:style="${p.thumbnailUrl != null ? 'background-image:url(' + p.thumbnailUrl + ')' : ''}">
+                <span class="promo-center-card__badge" th:text="${p.badge}">HOT</span>
+              </div>
+              <div class="promo-center-card__body">
+                <div class="promo-center-card__title" th:text="${p.name}">Khuyến mãi</div>
+                <div class="promo-center-card__reward" th:text="${p.rewardText}">Thưởng</div>
+                <div class="promo-center-card__cond" th:text="${p.conditionText}">Điều kiện</div>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Section: REFERRAL -->
+        <div th:if="${mcSection=='referral'}" class="me-card me-card--plain">
+          <div class="me-plain__title">Giới thiệu nhận thưởng</div>
+          <div class="me-plain__sub">Bạn có thể nối thêm bảng referral sau. Layout đã sẵn để đẩy doanh thu mảng affiliate.</div>
+          <div class="promo-lobby-guide mt-3">
+            <div class="promo-lobby-guide__item">Mời bạn bè đăng ký bằng mã giới thiệu cá nhân.</div>
+            <div class="promo-lobby-guide__item">Khi bạn bè nạp thành công, hệ thống có thể cộng thưởng theo mốc.</div>
+            <div class="promo-lobby-guide__item">Có thể mở thêm bảng thống kê F1/F2 và doanh thu giới thiệu.</div>
+          </div>
+        </div>
+
+        <!-- Section: CASHBACK -->
+        <div th:if="${mcSection=='cashback'}" class="me-card me-card--plain">
+          <div class="me-plain__title">Tự hoàn tiền</div>
+          <div class="me-plain__sub">Khu này giữ chỗ cho cashback theo ngày/tuần. Bạn có thể nối thêm từ bảng cược lịch sử.</div>
+          <div class="promo-lobby-guide mt-3">
+            <div class="promo-lobby-guide__item">Gợi ý rule: hoàn 0.3% tổng cược hợp lệ theo ngày.</div>
+            <div class="promo-lobby-guide__item">Gợi ý rule: hoàn 1% cho người chơi VIP vào cuối tuần.</div>
+            <div class="promo-lobby-guide__item">Có thể chuyển cashback sang bảng promo.missions hoặc wallet bonus.</div>
+          </div>
+        </div>
+
         <!-- Other sections -->
-        <div th:if="${mcSection!='account' and mcSection!='bets' and mcSection!='vip'}" class="me-card me-card--plain">
+        <div th:if="${mcSection!='account'
+                     and mcSection!='bets'
+                     and mcSection!='vip'
+                     and mcSection!='deposit'
+                     and mcSection!='withdraw'
+                     and mcSection!='rewards'
+                     and mcSection!='referral'
+                     and mcSection!='cashback'}"
+             class="me-card me-card--plain">
           <div class="me-plain__title" th:text="${
-            mcSection=='deposit' ? 'Nạp tiền' :
-            mcSection=='withdraw' ? 'Rút tiền' :
-            mcSection=='bets' ? 'Lịch sử đặt cược' :
             mcSection=='transactions' ? 'Lịch sử giao dịch' :
             mcSection=='profitloss' ? 'Lịch sử lãi lỗ' :
-            mcSection=='rewards' ? 'Nhận thưởng' :
-            mcSection=='referral' ? 'Giới thiệu nhận thưởng' :
-            mcSection=='mailbox' ? 'Hộp thư' :
-            mcSection=='cashback' ? 'Tự hoàn tiền' : 'Trung tâm của tôi'
+            mcSection=='mailbox' ? 'Hộp thư' : 'Trung tâm của tôi'
           }">Trang</div>
 
           <div class="me-plain__sub">Trang này đã có route + layout. Bạn có thể nối dữ liệu thật theo SQL sau.</div>
 
           <div class="me-plain__actions">
-            <a th:if="${mcSection=='deposit'}" class="btn btn-success" th:href="@{/wallet/deposit}">Đi tới Nạp tiền</a>
-            <a th:if="${mcSection=='withdraw'}" class="btn btn-success" th:href="@{/wallet/withdraw}">Đi tới Rút tiền</a>
-            <a th:if="${mcSection=='bets'}" class="btn btn-outline-secondary" th:href="@{/history/bets}">Đi tới History Bets</a>
-            <a th:if="${mcSection=='transactions'}" class="btn btn-outline-secondary" th:href="@{/history/transactions}">Đi tới History Transactions</a>
-            <a th:if="${mcSection=='profitloss'}" class="btn btn-outline-secondary" th:href="@{/history/profitloss}">Đi tới Profit/Loss</a>
+            <a th:if="${mcSection=='transactions'}" class="btn btn-outline-secondary" th:href="@{/me/transactions}">Tải dữ liệu giao dịch</a>
+            <a th:if="${mcSection=='profitloss'}" class="btn btn-outline-secondary" th:href="@{/me/profitloss}">Xem lãi/lỗ</a>
           </div>
         </div>
       </div>
@@ -446,7 +542,7 @@
       });
     }
   });
-</script>
+  </script>
 </section>
 </body>
 </html>

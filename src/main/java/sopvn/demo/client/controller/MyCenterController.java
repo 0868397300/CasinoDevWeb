@@ -9,6 +9,7 @@ import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.client.service.BetHistoryService;
 import sopvn.demo.client.service.MyCenterService;
 import sopvn.demo.client.service.VipCenterService;
+import sopvn.demo.promo.service.PromotionPageService;
 
 @Controller
 public class MyCenterController {
@@ -16,13 +17,16 @@ public class MyCenterController {
     private final MyCenterService myCenterService;
     private final BetHistoryService betHistoryService;
     private final VipCenterService vipCenterService;
+    private final PromotionPageService promotionPageService;
 
     public MyCenterController(MyCenterService myCenterService,
                               BetHistoryService betHistoryService,
-                              VipCenterService vipCenterService) {
+                              VipCenterService vipCenterService,
+                              PromotionPageService promotionPageService) {
         this.myCenterService = myCenterService;
         this.betHistoryService = betHistoryService;
         this.vipCenterService = vipCenterService;
+        this.promotionPageService = promotionPageService;
     }
 
     @GetMapping("/me/center")
@@ -126,6 +130,12 @@ public class MyCenterController {
         }
         if ("vip".equals(section)) {
             model.addAttribute("vip", vipCenterService.build(uid));
+        }
+        if ("deposit".equals(section) || "rewards".equals(section) || "cashback".equals(section) || "referral".equals(section)) {
+            model.addAttribute("promoCards", promotionPageService.getActivePromotionCards());
+        }
+        if ("deposit".equals(section)) {
+            model.addAttribute("depositPackages", promotionPageService.getActiveDepositPackages());
         }
         return "client/layout";
     }
