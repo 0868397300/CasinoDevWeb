@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+  <defs>
+    <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#107b3e"/>
+      <stop offset="100%" stop-color="#1d4d2b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" rx="36" fill="url(#g2)"/>
+  <rect x="0" y="0" width="1200" height="675" fill="#ffffff" fill-opacity="0.05"/>
+  <rect x="56" y="64" width="280" height="66" rx="33" fill="#facc15"/>
+  <text x="196" y="108" text-anchor="middle" font-size="34" font-family="Arial" font-weight="700" fill="#0f381d">DAILY1888</text>
+  <text x="70" y="210" font-size="70" font-family="Arial" font-weight="800" fill="#ffffff">NẠP ĐẦU MỖI NGÀY</text>
+  <text x="70" y="298" font-size="58" font-family="Arial" font-weight="800" fill="#facc15">TỪ 200K NHẬN 1.888 CHIP</text>
+  <text x="70" y="385" font-size="32" font-family="Arial" font-weight="700" fill="#d1fae5">Chỉ tính đơn nạp thành công đầu tiên trong ngày</text>
+  <text x="70" y="440" font-size="32" font-family="Arial" font-weight="700" fill="#d1fae5">Phù hợp giữ chân người chơi quay lại mỗi ngày</text>
+  <circle cx="955" cy="285" r="155" fill="#facc15" fill-opacity="0.18"/>
+  <circle cx="955" cy="285" r="110" fill="#ffffff" fill-opacity="0.10"/>
+  <text x="955" y="305" text-anchor="middle" font-size="82" font-family="Arial" font-weight="800" fill="#ffffff">1888</text>
+</svg>
