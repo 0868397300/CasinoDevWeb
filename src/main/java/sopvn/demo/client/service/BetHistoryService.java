@@ -6,8 +6,8 @@ import sopvn.demo.client.viewmodel.BetHistoryRowVm;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class BetHistoryService {
@@ -19,64 +19,164 @@ public class BetHistoryService {
     }
 
     public void enrichModel(long userId, Model model) {
-        String range = (String) model.getAttribute("bh_range");
-        String fromStr = (String) model.getAttribute("bh_from");
-        String toStr = (String) model.getAttribute("bh_to");
-        Long providerId = (Long) model.getAttribute("bh_provider");
-        String q = (String) model.getAttribute("bh_q");
+        Map<String, Object> attrs = model.asMap();
 
-        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-        LocalDateTime from;
-        LocalDateTime to;
+        String range = readString(attrs, "bh_range", "7d");
+        String fromStr = readString(attrs, "bh_from", null);
+        String toStr = readString(attrs, "bh_to", null);
+        String cat = readString(attrs, "bh_cat", null);
+        String q = readString(attrs, "bh_q", null);
+        Long providerId = readLong(attrs, "bh_provider");
+        int page = normalizePage(readInt(attrs, "bh_page", 1));
+        int size = normalizeSize(readInt(attrs, "bh_size", 20));
 
-        LocalDate today = LocalDate.now();
-        if (range == null) range = "today";
+        DateRange dateRange = resolveDateRange(range, fromStr, toStr);
 
-        switch (range) {
-            case "yesterday" -> {
-                LocalDate d = today.minusDays(1);
-                from = d.atStartOfDay();
-                to = d.plusDays(1).atStartOfDay();
-            }
-            case "7d" -> {
-                from = today.minusDays(6).atStartOfDay();
-                to = today.plusDays(1).atStartOfDay();
-            }
-            case "custom" -> {
-                // Expect yyyy-MM-dd
-                LocalDate fd = (fromStr == null || fromStr.isBlank()) ? today : LocalDate.parse(fromStr, fmt);
-                LocalDate td = (toStr == null || toStr.isBlank()) ? today : LocalDate.parse(toStr, fmt);
-                from = fd.atStartOfDay();
-                to = td.plusDays(1).atStartOfDay();
-            }
-            default -> {
-                // today
-                from = today.atStartOfDay();
-                to = today.plusDays(1).atStartOfDay();
-            }
+        long totalRows = repo.countBetHistory(
+                userId,
+                dateRange.from,
+                dateRange.toExclusive,
+                cat,
+                providerId,
+                q
+        );
+
+        int totalPages = totalRows <= 0 ? 1 : (int) Math.ceil(totalRows / (double) size);
+        if (page > totalPages) {
+            page = totalPages;
         }
 
-        List<BetHistoryRowVm> rows = repo.findBetHistory(userId, from, to, providerId, q, 200);
-        model.addAttribute("betHistoryRows", rows);
+        int offset = (page - 1) * size;
+
+        List<BetHistoryRowVm> rows = repo.findBetHistory(
+                userId,
+                dateRange.from,
+                dateRange.toExclusive,
+                cat,
+                providerId,
+                q,
+                offset,
+                size
+        );
+
+        BetHistoryRepository.BetHistorySummary summary = repo.summarizeBetHistory(
+                userId,
+                dateRange.from,
+                dateRange.toExclusive,
+                cat,
+                providerId,
+                q
+        );
+
+        model.addAttribute("betCategories", repo.listActiveCategories());
         model.addAttribute("betProviders", repo.listProvidersForBets());
+        model.addAttribute("betHistoryRows", rows);
 
-        // Totals (để hiển thị dòng "Tổng cộng" giống UI tham chiếu)
-        long totalStake = 0;
-        long totalPayout = 0;
-        long totalValidStake = 0;
-        long totalProfit = 0;
-        if (rows != null) {
-            for (BetHistoryRowVm r : rows) {
-                totalStake += r.totalStake;
-                totalPayout += r.payout;
-                totalValidStake += r.validStake;
-                totalProfit += r.profit;
-            }
+        model.addAttribute("bh_totalStake", summary.totalStake);
+        model.addAttribute("bh_totalPayout", summary.totalPayout);
+        model.addAttribute("bh_totalValidStake", summary.totalValidStake);
+        model.addAttribute("bh_totalProfit", summary.totalProfit);
+        model.addAttribute("bh_rowCount", totalRows);
+
+        model.addAttribute("bh_page", page);
+        model.addAttribute("bh_size", size);
+        model.addAttribute("bh_totalRows", totalRows);
+        model.addAttribute("bh_totalPages", totalPages);
+        model.addAttribute("bh_hasPrev", page > 1);
+        model.addAttribute("bh_hasNext", page < totalPages);
+    }
+
+    private DateRange resolveDateRange(String range, String fromStr, String toStr) {
+        LocalDate today = LocalDate.now();
+        LocalDate fromDate;
+        LocalDate toDate;
+
+        if ("yesterday".equalsIgnoreCase(range)) {
+            fromDate = today.minusDays(1);
+            toDate = fromDate;
+        } else if ("7d".equalsIgnoreCase(range)) {
+            fromDate = today.minusDays(6);
+            toDate = today;
+        } else if ("custom".equalsIgnoreCase(range)) {
+            fromDate = parseDate(fromStr, today.minusDays(6));
+            toDate = parseDate(toStr, today);
+        } else {
+            fromDate = today;
+            toDate = today;
         }
-        model.addAttribute("bh_totalStake", totalStake);
-        model.addAttribute("bh_totalPayout", totalPayout);
-        model.addAttribute("bh_totalValidStake", totalValidStake);
-        model.addAttribute("bh_totalProfit", totalProfit);
-        model.addAttribute("bh_rowCount", rows == null ? 0 : rows.size());
+
+        if (fromDate.isAfter(toDate)) {
+            LocalDate tmp = fromDate;
+            fromDate = toDate;
+            toDate = tmp;
+        }
+
+        DateRange dr = new DateRange();
+        dr.from = fromDate.atStartOfDay();
+        dr.toExclusive = toDate.plusDays(1).atStartOfDay();
+        return dr;
+    }
+
+    private LocalDate parseDate(String text, LocalDate fallback) {
+        if (text == null || text.isBlank()) {
+            return fallback;
+        }
+        try {
+            return LocalDate.parse(text.trim());
+        } catch (Exception ex) {
+            return fallback;
+        }
+    }
+
+    private String readString(Map<String, Object> attrs, String key, String defaultValue) {
+        Object value = attrs.get(key);
+        return value == null ? defaultValue : String.valueOf(value);
+    }
+
+    private Long readLong(Map<String, Object> attrs, String key) {
+        Object value = attrs.get(key);
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        try {
+            String text = String.valueOf(value).trim();
+            return text.isEmpty() ? null : Long.parseLong(text);
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    private int readInt(Map<String, Object> attrs, String key, int defaultValue) {
+        Object value = attrs.get(key);
+        if (value == null) {
+            return defaultValue;
+        }
+        if (value instanceof Number number) {
+            return number.intValue();
+        }
+        try {
+            return Integer.parseInt(String.valueOf(value).trim());
+        } catch (Exception ex) {
+            return defaultValue;
+        }
+    }
+
+    private int normalizePage(int page) {
+        return Math.max(page, 1);
+    }
+
+    private int normalizeSize(int size) {
+        if (size <= 0) {
+            return 20;
+        }
+        return Math.min(size, 200);
+    }
+
+    private static class DateRange {
+        private LocalDateTime from;
+        private LocalDateTime toExclusive;
     }
 }

@@ -6,13 +6,16 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import sopvn.demo.game.entity.GameTagEntity;
+import sopvn.demo.game.entity.GameTypeEntity;
+import sopvn.demo.game.repository.GameTagMapRepository;
 import sopvn.demo.game.repository.GameTagRepository;
 
 @Service
 public class GameTagService {
 	@Autowired
 	private GameTagRepository gameTagRepo;
-
+	@Autowired
+	private GameTagMapRepository gameTagMapRepo;
 	// Paging
 	public Page<GameTagEntity> getPaging(int page, int size) {
 		try {
@@ -27,58 +30,70 @@ public class GameTagService {
 		}
 	}
 
-	// Add
-	public int add(GameTagEntity item) {
-		try {
-			if (gameTagRepo.existsByCodeIgnoreCase(item.getCode())) {
-				return 3;
-			}
-			if (gameTagRepo.existsByNameIgnoreCase(item.getName())) {
-				return 3;
-			}
-			gameTagRepo.save(item);
-			return 1;
-		} catch (Exception e) {
-			e.printStackTrace();
-			return 0;
-		}
-	}
-
-	// Update
-	public int update(GameTagEntity item) {
-		try {
-			if(!gameTagRepo.existsById(item.getId())) {
-				return 0;
-			};
-			gameTagRepo.save(item);
-			return 1;
-		} catch (Exception e) {
-			e.printStackTrace();
-			return 0;
-		}
-	}
-
-	// Delete
-	public int delete(long id) {
-		try {
-			if (!gameTagRepo.existsById(id)) {
+	//add
+		public int add(GameTagEntity item) {
+			try {
+				String code = item.getCode().trim().replaceAll("\\s+", " ");
+				String name = item.getName().trim().replaceAll("\\s+", " ");
+				item.setCode(code);
+				item.setName(name);
+				if(gameTagRepo.existsCodeIgnoreSpace(code)) {
+					return 3;
+				};
+				if(gameTagRepo.existsNameIgnoreSpace(name)) {
+					return 4;
+				}
+				gameTagRepo.save(item);
+				return 1;
+			} catch (Exception e) {
+				e.printStackTrace();
 				return 0;
 			}
-			gameTagRepo.deleteById(id);
-			return 1;
-		} catch (Exception e) {
-			e.printStackTrace();
-			return 0;
 		}
-	}
-
-	//GetById
-	public GameTagEntity getGameTagById(long id) {
-	    try {
-	        return gameTagRepo.findById(id).orElse(null);
-	    } catch (Exception e) {
-	        e.printStackTrace();
-	        return null;
-	    }
-	}
+		//update
+		public int update(GameTagEntity item) {
+			try {
+				String code = item.getCode().trim().replaceAll("\\s+", " ");
+				String name = item.getName().trim().replaceAll("\\s+", " ");
+				if(!gameTagRepo.existsById(item.getId())) {
+					return 0;
+				}
+				if(gameTagRepo.existsCodeIgnoreSpaceAndIdNot(code, item.getId())) {
+					return 3;
+				}
+				if(gameTagRepo.existsNameIgnoreSpaceAndIdNot(name, item.getId())) {
+					return 4;
+				}
+				gameTagRepo.save(item);
+				return 1;
+			} catch (Exception e) {
+				e.printStackTrace();
+				return 0;
+			}
+		}	
+		public int delete(long id) {
+			try {
+				if (!gameTagRepo.existsById(id)) {
+					return 0;
+				}
+				if(gameTagMapRepo.existsByGameTag_Id(id)){
+				    return 2;
+				}
+				gameTagRepo.deleteById(id);
+				return 1;
+			} catch (Exception e) {
+				e.printStackTrace();
+				return 0;
+			}
+		}
+		// GetById
+		public GameTagEntity getGameTagById(long id) {
+			try {
+				return gameTagRepo.findById(id).orElse(null);
+			} catch (Exception e) {
+				e.printStackTrace();
+				return null;
+			}
+		}
+		
 }
