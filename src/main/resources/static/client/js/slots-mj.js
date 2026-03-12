@@ -37,6 +37,13 @@
 
   const betMinus = document.getElementById('sjBetMinus');
   const betPlus = document.getElementById('sjBetPlus');
+  const sjConfirm = document.getElementById('sjConfirm');
+  const sjConfirmBadge = document.getElementById('sjConfirmBadge');
+  const sjConfirmTitle = document.getElementById('sjConfirmTitle');
+  const sjConfirmMessage = document.getElementById('sjConfirmMessage');
+  const sjConfirmPrice = document.getElementById('sjConfirmPrice');
+  const sjConfirmCancel = document.getElementById('sjConfirmCancel');
+  const sjConfirmOk = document.getElementById('sjConfirmOk');
 
   const REELS = 5;
   const ROWS = 5;
@@ -291,6 +298,35 @@ function fmt(n){
     el.setAttribute('aria-hidden','true');
   }
 
+  function showBuyConfirm({ badge='MUA TÍNH NĂNG', title='Xác nhận mua', message='', priceText='0 CHIP', okText='MUA NGAY' } = {}){
+    if(!sjConfirm) return Promise.resolve(window.confirm(`${title}
+${message}
+${priceText}`));
+    sjConfirmBadge.textContent = badge;
+    sjConfirmTitle.textContent = title;
+    sjConfirmMessage.textContent = message;
+    sjConfirmPrice.textContent = priceText;
+    sjConfirmOk.textContent = okText;
+    sjConfirm.classList.add('is-show');
+    sjConfirm.setAttribute('aria-hidden','false');
+    return new Promise((resolve)=>{
+      const close = (ans)=>{
+        sjConfirm.classList.remove('is-show');
+        sjConfirm.setAttribute('aria-hidden','true');
+        sjConfirmOk.removeEventListener('click', onOk);
+        sjConfirmCancel.removeEventListener('click', onCancel);
+        sjConfirm.removeEventListener('click', onBackdrop);
+        resolve(ans);
+      };
+      const onOk = ()=>close(true);
+      const onCancel = ()=>close(false);
+      const onBackdrop = (e)=>{ if(e.target === sjConfirm || e.target.classList.contains('sjconfirm__backdrop')) close(false); };
+      sjConfirmOk.addEventListener('click', onOk, { once:true });
+      sjConfirmCancel.addEventListener('click', onCancel, { once:true });
+      sjConfirm.addEventListener('click', onBackdrop);
+    });
+  }
+
   document.addEventListener('click',(e)=>{
     const btn = e.target.closest('[data-close]');
     if(!btn) return;
@@ -369,8 +405,10 @@ function fmt(n){
   }
 
   function paintCell(cell, sym, gold, isDrop){
+    cell.dataset.sym = sym || '';
     cell.classList.toggle('is-gold', !!gold);
     cell.classList.toggle('is-drop', !!isDrop);
+    cell.classList.toggle('is-scatter', sym === 'SCATTER');
     cell.classList.remove('is-win','is-explode');
 
     const img = cell.querySelector('img');
@@ -415,16 +453,51 @@ function fmt(n){
   }
   function explode(posList){
     if(!posList || !posList.length) return;
-    // Sound effect for explosions
     boom(posList.length);
     posList.forEach(p=>{
       const r=p[0], y=p[1];
       const cell = reelsEl.querySelector(`.cell[data-pos="${r},${y}"]`);
-      if(cell) cell.classList.add('is-explode');
+      if(cell) cell.classList.add('is-crack');
     });
+    setTimeout(()=>{
+      posList.forEach(p=>{
+        const r=p[0], y=p[1];
+        const cell = reelsEl.querySelector(`.cell[data-pos="${r},${y}"]`);
+        if(cell){
+          spawnCoins(cell, 8);
+          cell.classList.add('is-explode');
+        }
+      });
+    }, 120);
+  }
+  function spawnCoins(cell, count){
+    if(!cell) return;
+    const n = Math.max(4, Math.min(12, Number(count||8)));
+    cell.querySelectorAll('.sjCoin').forEach(x=>x.remove());
+    for(let i=0;i<n;i++){
+      const coin = document.createElement('span');
+      coin.className = 'sjCoin';
+      const angle = Math.round((360 / n) * i + (Math.random() * 26 - 13));
+      const distX = 12 + Math.random() * 22;
+      const distY = 20 + Math.random() * 34;
+      const tx = Math.cos(angle * Math.PI / 180) * distX;
+      const ty = Math.abs(Math.sin(angle * Math.PI / 180)) * distY + 14;
+      coin.style.setProperty('--rot', `${angle}deg`);
+      coin.style.setProperty('--tx', `${tx.toFixed(1)}px`);
+      coin.style.setProperty('--ty', `${ty.toFixed(1)}px`);
+      const size = 8 + Math.random() * 8;
+      coin.style.width = `${size}px`;
+      coin.style.height = `${size}px`;
+      coin.style.animationDuration = `${260 + Math.random() * 180}ms`;
+      cell.appendChild(coin);
+      coin.addEventListener('animationend', ()=>coin.remove(), { once:true });
+    }
   }
   function clearExplode(){
-    reelsEl.querySelectorAll('.cell.is-explode').forEach(el=>el.classList.remove('is-explode'));
+    reelsEl.querySelectorAll('.cell').forEach(el=>{
+      el.classList.remove('is-explode','is-crack');
+      el.querySelectorAll('.sjCoin').forEach(x=>x.remove());
+    });
   }
 
   // Multiplier ladder differs between base and Scatter (Free Spins) modes.
@@ -528,10 +601,11 @@ function resetResult(){
       const cells = Array.from(reel.querySelectorAll('.cell'));
       const t = setInterval(()=>{
         for(const cell of cells){
-          const img = cell.querySelector('img');
-          if(!img) continue;
           const sym = syms[Math.floor(Math.random()*syms.length)];
-          setSprite(img, sym);
+          // IMPORTANT: during rolling we must repaint the whole cell,
+          // not only the image, otherwise scatter frame/glow gets stuck
+          // on the previous position until the reel fully stops.
+          paintCell(cell, sym, false, false);
         }
       }, 45 + (rIdx*3)); // slight per-reel skew
       intervals.push(t);
@@ -554,8 +628,9 @@ function resetResult(){
         const cells = Array.from(reel.querySelectorAll('.cell'));
         for(let y=0;y<cells.length;y++){
           const sym = (grid2d && grid2d[r] && grid2d[r][y]) ? grid2d[r][y] : syms[Math.floor(Math.random()*syms.length)];
-          const img = cells[y].querySelector('img');
-          if(img) setSprite(img, sym);
+          // Repaint full cell so scatter/gold/drop classes follow the
+          // currently visible symbol while the reel is stopping.
+          paintCell(cells[y], sym, false, false);
           await new Promise(rr=>setTimeout(rr, 35));
         }
 
@@ -1006,8 +1081,18 @@ function resetResult(){
   }
 
   if(btnSpin) btnSpin.addEventListener('click', spinOnce);
-  if(buyScatterBtn) buyScatterBtn.addEventListener('click', ()=>{
-    if(autoRunning) return;
+  if(buyScatterBtn) buyScatterBtn.addEventListener('click', async ()=>{
+    if(autoRunning || isBusy) return;
+    const bet = clampBet(betInput ? betInput.value : 2);
+    const price = bet * 75;
+    const ok = await showBuyConfirm({
+      badge:'MUA SCATTER',
+      title:'Mua nhanh vòng Scatter',
+      message:'Bạn sắp dùng chip để mua nhanh vòng quay miễn phí của Đường Mạt Chược. Chip sẽ bị trừ ngay sau khi xác nhận.',
+      priceText:`${fmt(price)} CHIP`,
+      okText:'MUA NGAY'
+    });
+    if(!ok) return;
     spinOnce({buyScatter:true});
   });
   if(autoStartBtn) autoStartBtn.addEventListener('click', ()=>{ clickSfx(); startAuto(); });

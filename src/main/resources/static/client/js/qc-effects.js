@@ -7,9 +7,13 @@
     style.id = STYLE_ID;
     style.textContent = `
 .qcCell.is-win{
-  outline:2px solid rgba(255,220,120,.95);
-  box-shadow:0 0 0 1px rgba(255,220,120,.32) inset, 0 0 18px rgba(255,215,120,.22), 0 0 30px rgba(255,170,60,.18);
+  outline:2px solid rgba(255,220,120,.98);
+  box-shadow:0 0 0 1px rgba(255,220,120,.42) inset, 0 0 24px rgba(255,215,120,.30), 0 0 38px rgba(255,170,60,.22);
   animation: qcGoldRing 420ms ease-out, qcGoldPulse 920ms ease-in-out infinite;
+}
+.qcCell.is-win .qcCell__inner{
+  background:radial-gradient(circle at 50% 36%, rgba(255,244,200,.36), rgba(255,184,72,.18) 58%, transparent 76%);
+  filter:saturate(1.55) brightness(1.34) hue-rotate(-12deg);
 }
 .qcCell.is-win::before,
 .qcCell.is-crack::before{
@@ -20,6 +24,9 @@
   border:2px solid rgba(255,224,136,.92);
   box-shadow:0 0 8px rgba(255,237,167,.66), inset 0 0 10px rgba(255,214,115,.28);
   pointer-events:none;
+}
+.qcCell.is-crack .qcCell__inner{
+  filter:saturate(1.7) brightness(1.45) hue-rotate(-18deg);
 }
 .qcCell.is-crack::after{
   content:"";
@@ -40,17 +47,18 @@
 .qcCell.is-explode{
   animation: qcExplode 300ms cubic-bezier(.18,.82,.32,1) forwards;
 }
-.qcShard{
+.qcCoin{
   position:absolute;
   left:50%;
   top:50%;
   width:16px;
   height:6px;
   border-radius:999px;
-  background:linear-gradient(90deg, rgba(255,246,200,.98), rgba(255,196,84,.92));
-  box-shadow:0 0 10px rgba(255,215,120,.45);
+  background:radial-gradient(circle at 32% 30%, rgba(255,250,221,.98) 0 22%, rgba(255,219,120,.96) 23% 52%, rgba(235,160,32,.96) 53% 100%);
+  border:1px solid rgba(170,98,10,.68);
+  box-shadow:0 0 10px rgba(255,215,120,.45), inset 0 0 3px rgba(255,255,255,.35);
   transform:translate(-50%,-50%) rotate(var(--rot,0deg));
-  animation: qcShardBurst 360ms cubic-bezier(.18,.82,.32,1) forwards;
+  animation: qcCoinBurst 460ms cubic-bezier(.18,.82,.32,1) forwards;
   pointer-events:none;
   z-index:3;
 }
@@ -72,7 +80,7 @@
   40%{ transform:scale(1.08); opacity:1; filter:brightness(1.35); }
   100%{ transform:scale(.72); opacity:.02; filter:blur(4px) brightness(1.5); }
 }
-@keyframes qcShardBurst{
+@keyframes qcCoinBurst{
   0%{ opacity:0; transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(.4); }
   20%{ opacity:1; }
   100%{ opacity:0; transform:translate(calc(-50% + var(--tx,0px)), calc(-50% + var(--ty,0px))) rotate(calc(var(--rot,0deg) + 120deg)) scale(1.1); }
@@ -83,7 +91,7 @@
 
   function clearCell(cell) {
     if (!cell) return;
-    cell.querySelectorAll('.qcShard').forEach((n) => n.remove());
+    cell.querySelectorAll('.qcCoin').forEach((n) => n.remove());
   }
 
   function shatterCell(cell, opts = {}) {
@@ -93,16 +101,19 @@
     const count = Math.max(4, Math.min(12, Number(opts.count || 8)));
     for (let i = 0; i < count; i++) {
       const shard = document.createElement('span');
-      shard.className = 'qcShard';
+      shard.className = 'qcCoin';
       const angle = Math.round((360 / count) * i + (Math.random() * 26 - 13));
-      const dist = 18 + Math.random() * 26;
-      const tx = Math.cos(angle * Math.PI / 180) * dist;
-      const ty = Math.sin(angle * Math.PI / 180) * dist;
+      const distX = 12 + Math.random() * 22;
+      const distY = 20 + Math.random() * 34;
+      const tx = Math.cos(angle * Math.PI / 180) * distX;
+      const ty = Math.abs(Math.sin(angle * Math.PI / 180)) * distY + 14;
       shard.style.setProperty('--rot', `${angle}deg`);
       shard.style.setProperty('--tx', `${tx.toFixed(1)}px`);
       shard.style.setProperty('--ty', `${ty.toFixed(1)}px`);
-      shard.style.width = `${8 + Math.random() * 14}px`;
-      shard.style.height = `${3 + Math.random() * 5}px`;
+      const size = 8 + Math.random() * 8;
+      shard.style.width = `${size}px`;
+      shard.style.height = `${size}px`;
+      shard.style.borderRadius = '50%';
       shard.style.animationDuration = `${260 + Math.random() * 180}ms`;
       cell.appendChild(shard);
       shard.addEventListener('animationend', () => shard.remove(), { once: true });

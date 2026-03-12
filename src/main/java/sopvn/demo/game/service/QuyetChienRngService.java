@@ -340,7 +340,7 @@ public class QuyetChienRngService {
         Board b = new Board(ROWS, COLS, COL_HEIGHTS);
         b.fillRandom(rng);
 
-        int scatterInitial = b.count(Sym.SCATTER);
+        int scatterSeen = b.count(Sym.SCATTER);
         int mult = purchaseSpin ? 1 : (inFs ? 8 : 1);
 
         List<Map<String, Object>> cascadesOut = new ArrayList<>();
@@ -359,6 +359,7 @@ public class QuyetChienRngService {
 
             b.remove(er.removedSet);
             b.dropAndRefill(rng);
+            scatterSeen = Math.max(scatterSeen, b.count(Sym.SCATTER));
             String[][] gridAfter = b.toStringGrid();
 
             Map<String, Object> c = new LinkedHashMap<>();
@@ -380,8 +381,9 @@ public class QuyetChienRngService {
             }
         }
 
+        scatterSeen = Math.max(scatterSeen, b.count(Sym.SCATTER));
         boolean jackpotCandidate = rng.nextDouble() < 0.00025;
-        return new SpinAttempt(totalWinThisSpin, scatterInitial, b.toStringGrid(), cascadesOut, jackpotCandidate);
+        return new SpinAttempt(totalWinThisSpin, scatterSeen, b.toStringGrid(), cascadesOut, jackpotCandidate);
     }
 
     private static int awardByScatter(int scatter) {
