@@ -27,6 +27,17 @@
       </div>
 
       <div class="slotsmj__board">
+        <div class="sjFsAura" aria-hidden="true">
+          <div class="sjFsAura__glow"></div>
+          <div class="sjDragon sjDragon--left"></div>
+          <div class="sjDragon sjDragon--right"></div>
+          <span class="sjSpark sjSpark--1"></span>
+          <span class="sjSpark sjSpark--2"></span>
+          <span class="sjSpark sjSpark--3"></span>
+          <span class="sjSpark sjSpark--4"></span>
+          <span class="sjSpark sjSpark--5"></span>
+          <span class="sjSpark sjSpark--6"></span>
+        </div>
         <div class="slotsmj__reels" id="sjReels" aria-label="Mahjong ways grid"></div>
 
         <div class="sjmult" id="sjMultBar" aria-label="Bậc nhân thưởng">
@@ -106,67 +117,67 @@
         <div class="ptgrid">
           <div class="ptitem" data-sym="SCATTER">
             <div class="ptitem__icon"></div>
-            <div class="ptitem__name">Scatter</div>
-            <div class="ptitem__pay">3+: Kích hoạt Free Spins</div>
+            <div class="ptitem__name">Bảo Hũ</div>
+            <div class="ptitem__pay">3+: Kích hoạt vòng quay miễn phí</div>
           </div>
 
           <div class="ptitem" data-sym="WILD">
             <div class="ptitem__icon"></div>
-            <div class="ptitem__name">Wild</div>
+            <div class="ptitem__name">Kim Long</div>
             <div class="ptitem__pay">5: 100 • 4: 50 • 3: 20</div>
           </div>
 
           <div class="ptitem" data-sym="FA">
             <div class="ptitem__icon"></div>
-            <div class="ptitem__name">Phát</div>
+            <div class="ptitem__name">Lá Ngọc</div>
             <div class="ptitem__pay">5: 50 • 4: 25 • 3: 10</div>
           </div>
 
           <div class="ptitem" data-sym="FRAME">
             <div class="ptitem__icon"></div>
-            <div class="ptitem__name">Khung</div>
+            <div class="ptitem__name">Bảo Ấn</div>
             <div class="ptitem__pay">5: 30 • 4: 15 • 3: 6</div>
           </div>
 
           <div class="ptitem" data-sym="ZH">
             <div class="ptitem__icon"></div>
-            <div class="ptitem__name">Trung</div>
+            <div class="ptitem__name">Hồng Châu</div>
             <div class="ptitem__pay">5: 40 • 4: 20 • 3: 8</div>
           </div>
 
           <div class="ptitem" data-sym="DOT5">
             <div class="ptitem__icon"></div>
-            <div class="ptitem__name">Ngũ</div>
+            <div class="ptitem__name">Ngũ Tinh</div>
             <div class="ptitem__pay">5: 12 • 4: 5 • 3: 3</div>
           </div>
 
           <div class="ptitem" data-sym="WAN">
             <div class="ptitem__icon"></div>
-            <div class="ptitem__name">Vạn</div>
+            <div class="ptitem__name">Mây Ngọc</div>
             <div class="ptitem__pay">5: 15 • 4: 10 • 3: 5</div>
           </div>
 
           <div class="ptitem" data-sym="DOT3">
             <div class="ptitem__icon"></div>
-            <div class="ptitem__name">Tam</div>
+            <div class="ptitem__name">Tam Nguyệt</div>
             <div class="ptitem__pay">5: 10 • 4: 4 • 3: 2</div>
           </div>
 
           <div class="ptitem" data-sym="BAM3">
             <div class="ptitem__icon"></div>
-            <div class="ptitem__name">Trúc</div>
+            <div class="ptitem__name">Trúc Vàng</div>
             <div class="ptitem__pay">5: 12 • 4: 5 • 3: 3</div>
           </div>
 
           <div class="ptitem" data-sym="DOT2">
             <div class="ptitem__icon"></div>
-            <div class="ptitem__name">Nhị</div>
+            <div class="ptitem__name">Song Châu</div>
             <div class="ptitem__pay">5: 6 • 4: 3 • 3: 1</div>
           </div>
 
           <div class="ptitem" data-sym="BAM1">
             <div class="ptitem__icon"></div>
-            <div class="ptitem__name">Nhất</div>
+            <div class="ptitem__name">Mầm Xuân</div>
             <div class="ptitem__pay">5: 6 • 4: 3 • 3: 1</div>
           </div>
         </div>
@@ -194,27 +205,15 @@
         <div class="rules">
           <h4>Đường Mạt Chược</h4>
           <ul>
-            <li><b>Bàn chơi:</b> 5 guồng × 5 hàng (5×5), tương đương <b>3,125 ways</b>. Bet hợp lệ: 1 → 40,000 chip (1 chip = 1.000đ). Auto tối đa 5,000 lượt.</li>
-            <li><b>Thắng theo ways:</b> 3+ biểu tượng giống nhau (hoặc Wild thay thế) xuất hiện liên tiếp từ guồng 1 sang phải. Scatter không được Wild thay thế.</li>
-            <li><b>Công thức trả thưởng:</b> <b>Win = bet × (hệ số mốc 3/4/5) × (multiplier) ÷ 200</b>. (Hệ số mốc nằm trong “Bảng trả thưởng”.)</li>
-            <li><b>Cascading:</b> Khi có thắng, các ô thắng sẽ <b>nổ</b>, biểu tượng mới rơi xuống và tiếp tục tính thắng. Tối đa 20 tầng nổ trong 1 lượt.</li>
-            <li><b>Multiplier bậc thang:</b>
-              <ul>
-                <li>Base game: x1 → x2 → x3 → x5 (mỗi tầng nổ tăng 1 bậc).</li>
-                <li>Free Spins: x2 → x4 → x6 → x10.</li>
-              </ul>
-            </li>
-            <li><b>Ô vàng (Gold):</b> Ở Base game, ngẫu nhiên xuất hiện trên guồng 2..4. Nếu một ô vàng tham gia bất kỳ thắng nào, nó chuyển sang “<b>khóa Wild</b>” (lần rơi tiếp theo tại vị trí đó sẽ thành Wild, trừ khi là Scatter). Trong Free Spins, <b>guồng 3 luôn là Gold</b>.</li>
-            <li><b>Scatter & Free Spins:</b>
-              <ul>
-                <li>3+ Scatter kích hoạt Free Spins: <b>10 + 2×(scatter-3)</b> vòng (Base game).</li>
-                <li>Tái kích hoạt trong Free Spins: <b>5 + 2×(scatter-3)</b> vòng.</li>
-                <li><b>Mua Scatter</b>: giá = <b>bet × 75</b> để vào Free Spins (sau một lượt “entry spin”).</li>
-                <li><b>Trong toàn bộ vòng Scatter/Free Spins, tiền cược bị khóa</b> (không thể chỉnh) để đảm bảo công bằng.</li>
-              </ul>
-            </li>
-            <li><b>Jackpot:</b> Chỉ Base spin có cược mới đóng góp vào quỹ (theo contribution_rate). Jackpot nổ rất hiếm và trả từ pool (có carry-over).</li>
-            <li><b>Lưu ý:</b> Đây là game phục vụ đồ án, không phải game tiền thật.</li>
+            <li><b>Bàn chơi:</b> 5 guồng × 5 hàng, tương đương <b>3.125 ways</b>. Bet hợp lệ từ <b>1 → 40.000 chip</b> (1 chip = 1.000đ).</li>
+            <li><b>Biểu tượng:</b> bộ ảnh được thiết kế riêng theo phong cách quân bài ngọc: <b>Lá Ngọc, Hồng Châu, Mây Ngọc, Trúc Vàng, Song Châu, Bảo Ấn, Ngũ Tinh, Tam Nguyệt, Mầm Xuân</b>, cùng <b>Kim Long (Wild)</b> và <b>Bảo Hũ (Scatter)</b>.</li>
+            <li><b>Điều kiện thắng:</b> cần có <b>3 biểu tượng trở lên</b> liên tiếp từ guồng 1 sang phải. Wild thay cho toàn bộ biểu tượng thường, nhưng không thay Scatter.</li>
+            <li><b>Nổ dây chuyền:</b> các ô thắng sẽ phát sáng, nứt vỡ rồi biến thành các xu vàng nhỏ. Biểu tượng mới rơi xuống để tiếp tục tính lượt nổ tiếp theo.</li>
+            <li><b>Hệ số nhân:</b> game thường đi theo bậc <b>x1 → x2 → x3 → x5</b>. Trong vòng quay miễn phí, bậc nhân mạnh hơn và đi theo <b>x2 → x4 → x6 → x10</b>.</li>
+            <li><b>Biểu tượng vàng:</b> ở game thường, một số ô có thể phát sáng vàng; nếu chúng tham gia chiến thắng, lượt rơi kế tiếp ở vị trí đó sẽ mạnh hơn và có thể chuyển thành Wild.</li>
+            <li><b>Scatter / Free Spins:</b> từ <b>3 Bảo Hũ</b> trở lên sẽ kích hoạt vòng quay miễn phí. Khi đã vào Free Spins, tiền cược bị khóa cho tới khi kết thúc vòng.</li>
+            <li><b>Mua tính năng:</b> có thể mua nhanh vòng Scatter với giá <b>bet × 75</b>. Game sẽ hiển thị hộp xác nhận đẹp hơn trước khi trừ chip.</li>
+            <li><b>Jackpot:</b> chỉ các lượt quay thường có cược mới cộng vào quỹ hũ và jackpot nổ với xác suất hiếm.</li>
           </ul>
         </div>
       </div>
@@ -222,17 +221,31 @@
   </div>
 
 
+  <div class="sjconfirm" id="sjConfirm" aria-hidden="true">
+    <div class="sjconfirm__backdrop"></div>
+    <div class="sjconfirm__panel" role="dialog" aria-modal="true" aria-label="Xác nhận mua tính năng">
+      <div class="sjconfirm__badge" id="sjConfirmBadge">MUA TÍNH NĂNG</div>
+      <h3 class="sjconfirm__title" id="sjConfirmTitle">Xác nhận mua</h3>
+      <p class="sjconfirm__message" id="sjConfirmMessage">Bạn có muốn dùng chip để mua nhanh tính năng này không?</p>
+      <div class="sjconfirm__price" id="sjConfirmPrice">0 CHIP</div>
+      <div class="sjconfirm__actions">
+        <button class="sjconfirm__btn sjconfirm__btn--ghost" id="sjConfirmCancel" type="button">HỦY</button>
+        <button class="sjconfirm__btn sjconfirm__btn--solid" id="sjConfirmOk" type="button">MUA NGAY</button>
+      </div>
+    </div>
+  </div>
+
   <!-- FREE SPINS SUMMARY MODAL -->
   <div class="sjmodal" id="sjFsSummary" aria-hidden="true">
     <div class="sjmodal__card">
       <div class="sjmodal__head">
-        <div class="sjmodal__title">Kết quả vòng Scatter</div>
+        <div class="sjmodal__title">Kết quả vòng Bảo Hũ</div>
         <button class="sjmodal__close" data-close="sjFsSummary">×</button>
       </div>
 
       <div class="sjmodal__body">
         <div class="fssum">
-          <div class="fssum__label">Tổng thắng trong vòng Scatter</div>
+          <div class="fssum__label">Tổng thắng trong vòng Bảo Hũ</div>
           <div class="fssum__value" id="sjFsTotalWin">0</div>
           <div class="fssum__hint">Kết thúc Free Spins. Bạn có thể tiếp tục quay bình thường hoặc mua Scatter mới.</div>
         </div>

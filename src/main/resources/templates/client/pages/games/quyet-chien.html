@@ -37,6 +37,20 @@
           <div class="qcCapText qcCapText--right">3600 ĐƯỜNG</div>
         </div>
 
+        <div class="qcFsAura" aria-hidden="true">
+          <div class="qcFsAura__glow"></div>
+          <div class="qcDragon qcDragon--left" aria-hidden="true"></div>
+          <div class="qcDragon qcDragon--right" aria-hidden="true"></div>
+          <span class="qcSpark qcSpark--1"></span>
+          <span class="qcSpark qcSpark--2"></span>
+          <span class="qcSpark qcSpark--3"></span>
+          <span class="qcSpark qcSpark--4"></span>
+          <span class="qcSpark qcSpark--5"></span>
+          <span class="qcSpark qcSpark--6"></span>
+          <span class="qcSpark qcSpark--7"></span>
+          <span class="qcSpark qcSpark--8"></span>
+        </div>
+
         <div class="qcBoard__glass">
           <div class="qcWays" id="uiWays">—</div>
           <div class="qcGrid" id="grid" role="grid" aria-label="Grid 3600 ways"></div>
@@ -253,20 +267,51 @@
 
           <!-- Rules -->
           <div class="qcTab" id="qcTabRules" role="tabpanel">
-            <h4 class="qcRulesTitle">Quyết Chiến</h4>
+            <h4 class="qcRulesTitle">Luật chơi Quyết Chiến</h4>
             <ul class="qcRules">
-              <li><b>Bàn chơi:</b> 5 guồng với số hàng <b>6-5-6-5-4</b> (tổng <b>3,600 ways</b>).</li>
-              <li><b>Thắng theo ways:</b> phải có <b>ít nhất 3 cột liên tiếp từ trái sang phải</b> chứa cùng biểu tượng (hoặc Wild thay thế), giống quy tắc của Đường Mạt Chược.</li>
-              <li><b>Wild (★):</b> thay thế mọi biểu tượng (trừ Scatter).</li>
-              <li><b>Scatter (✦):</b> 3+ Scatter kích hoạt Free Spins. Trong Free Spins, multiplier bắt đầu x8.</li>
-              <li><b>Nhân bậc:</b> Base game: x1→x2→x4→... khi nổ liên tiếp. Free Spins: bắt đầu x8 và tăng tương tự.</li>
-              <li><b>Mua tính năng:</b> bet × 75 để vào Free Spins (qua 1 lượt “entry spin"). 1 chip = 1.000đ.</li>
+              <li><b>Bàn chơi:</b> 5 cột với số hàng <b>6-5-6-5-4</b>, tương đương <b>3.600 ways</b>.</li>
+              <li><b>Điều kiện thắng:</b> cần có <b>ít nhất 3 cột liên tiếp từ trái sang phải</b> chứa cùng một biểu tượng. Wild có thể thay thế hầu hết biểu tượng thường.</li>
+              <li><b>Nổ dây chuyền:</b> sau khi trúng, các ô thắng sẽ phát sáng, nứt vỡ rồi biến thành xu vàng nhỏ. Biểu tượng mới rơi xuống và tiếp tục tính lượt nổ kế tiếp.</li>
+              <li><b>Hệ số nhân:</b> game thường bắt đầu ở <b>x1</b>; nếu nổ liên tục thì nhảy <b>x2 → x4 → x8...</b>. Trong Free Spins, hệ số bắt đầu từ <b>x8</b> rồi tăng <b>x16 → x32 → x64...</b>.</li>
+              <li><b>Scatter:</b> xuất hiện từ <b>3 biểu tượng Scatter trở lên</b> sẽ kích hoạt màn <b>SCATTER TRIGGER</b> và đưa người chơi vào vòng quay miễn phí.</li>
+              <li><b>Free Spins:</b> khi bắt đầu vòng miễn phí, bạn sẽ thấy màn <b>FREE SPINS START</b> kèm tổng số lượt miễn phí được nhận.</li>
+              <li><b>Mua tính năng:</b> có thể mua nhanh vòng miễn phí bằng nút <b>TÍNH NĂNG MUA</b>. Game sẽ hiển thị hộp xác nhận đẹp hơn trước khi trừ chip.</li>
+              <li><b>Công thức trả thưởng:</b> tiền thắng được tính theo <b>ways × bet × mốc ÷ 200 × multiplier</b>.</li>
+              <li><b>Jackpot:</b> hũ chỉ cộng từ các spin thường có cược và nổ với xác suất rất hiếm.</li>
             </ul>
           </div>
         </div>
       </div>
     </div>
   </div>
+    <!-- Scatter Trigger / Free Spins Start -->
+    <div class="qcConfirm" id="qcConfirm" aria-hidden="true">
+      <div class="qcConfirm__backdrop"></div>
+      <div class="qcConfirm__panel" role="dialog" aria-modal="true" aria-label="Xác nhận mua tính năng">
+        <div class="qcConfirm__badge" id="qcConfirmBadge">MUA TÍNH NĂNG</div>
+        <h3 class="qcConfirm__title" id="qcConfirmTitle">Xác nhận mua</h3>
+        <p class="qcConfirm__message" id="qcConfirmMessage">Bạn có muốn sử dụng chip để mua nhanh tính năng này không?</p>
+        <div class="qcConfirm__price" id="qcConfirmPrice">0 CHIP</div>
+        <div class="qcConfirm__actions">
+          <button class="qcConfirm__btn qcConfirm__btn--ghost" id="qcConfirmCancel" type="button">HỦY</button>
+          <button class="qcConfirm__btn qcConfirm__btn--solid" id="qcConfirmOk" type="button">MUA NGAY</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="qcFsIntro" id="qcFsIntro" aria-hidden="true">
+      <div class="qcFsIntro__back">
+        <div class="qcFsIntro__ring"></div>
+      </div>
+      <div class="qcFsIntro__panel" role="dialog" aria-modal="true" aria-label="Bắt đầu vòng quay miễn phí">
+        <div class="qcFsIntro__badge">SCATTER TRIGGER</div>
+        <h2 class="qcFsIntro__title">FREE SPINS START</h2>
+        <p class="qcFsIntro__sub" id="qcFsIntroSub">3+ SCATTER KÍCH HOẠT VÒNG QUAY MIỄN PHÍ</p>
+        <div class="qcFsIntro__count" id="qcFsIntroCount">10 <span>LƯỢT MIỄN PHÍ</span></div>
+        <button class="qcFsIntro__btn" id="qcFsIntroBtn" type="button">BẮT ĐẦU</button>
+      </div>
+    </div>
+
 
   <script th:src="@{/client/js/qc-effects.js}" src="/client/js/qc-effects.js"></script>
   <script th:src="@{/client/js/quyet-chien.js}" src="/client/js/quyet-chien.js"></script>

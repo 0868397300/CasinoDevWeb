@@ -51,11 +51,53 @@ document.addEventListener("DOMContentLoaded", () => {
   const fsSummaryValue = $("#fsSummaryValue");
   const btnFsSummaryClose = $("#btnFsSummaryClose");
 
+  const fsIntro = $("#qcFsIntro");
+  const fsIntroSub = $("#qcFsIntroSub");
+  const fsIntroCount = $("#qcFsIntroCount");
+  const fsIntroBtn = $("#qcFsIntroBtn");
+
   const qcModal = $("#qcModal");
   const btnQcModalClose = $("#btnQcModalClose");
   const qcTabBtnPay = $("#qcTabBtnPay");
   const qcTabBtnRules = $("#qcTabBtnRules");
   const qcTabPay = $("#qcTabPay");
+  const qcConfirm = $("#qcConfirm");
+  const qcConfirmBadge = $("#qcConfirmBadge");
+  const qcConfirmTitle = $("#qcConfirmTitle");
+  const qcConfirmMessage = $("#qcConfirmMessage");
+  const qcConfirmPrice = $("#qcConfirmPrice");
+  const qcConfirmCancel = $("#qcConfirmCancel");
+  const qcConfirmOk = $("#qcConfirmOk");
+
+  function showQcConfirm({ badge = "MUA TÍNH NĂNG", title = "Xác nhận mua", message = "", priceText = "0 CHIP", okText = "MUA NGAY" } = {}) {
+    if (!qcConfirm) return Promise.resolve(window.confirm(`${title}
+${message}
+${priceText}`));
+    qcConfirmBadge.textContent = badge;
+    qcConfirmTitle.textContent = title;
+    qcConfirmMessage.textContent = message;
+    qcConfirmPrice.textContent = priceText;
+    qcConfirmOk.textContent = okText;
+    qcConfirm.classList.add('is-show');
+    qcConfirm.setAttribute('aria-hidden', 'false');
+    return new Promise((resolve) => {
+      const close = (ans) => {
+        qcConfirm.classList.remove('is-show');
+        qcConfirm.setAttribute('aria-hidden', 'true');
+        qcConfirmOk.removeEventListener('click', onOk);
+        qcConfirmCancel.removeEventListener('click', onCancel);
+        qcConfirm.removeEventListener('click', onBackdrop);
+        resolve(ans);
+      };
+      const onOk = () => close(true);
+      const onCancel = () => close(false);
+      const onBackdrop = (e) => { if (e.target === qcConfirm || e.target.classList.contains('qcConfirm__backdrop')) close(false); };
+      qcConfirmOk.addEventListener('click', onOk, { once: true });
+      qcConfirmCancel.addEventListener('click', onCancel, { once: true });
+      qcConfirm.addEventListener('click', onBackdrop);
+    });
+  }
+
   const qcTabRules = $("#qcTabRules");
 
   if (!app || !gridEl) return;
@@ -273,6 +315,14 @@ document.addEventListener("DOMContentLoaded", () => {
   function setBaseMultiplier(isFs) {
     state.baseMul = isFs ? 8 : 1;
     setMultiplier(state.baseMul);
+  }
+
+  function applyCascadeMultiplier(mult) {
+    const next = Math.max(1, Number(mult) || 1);
+    if (next > state.cascadeMul) {
+      AudioFx.mulUp();
+    }
+    setMultiplier(next);
   }
 
   function initGrid() {
@@ -552,6 +602,73 @@ document.addEventListener("DOMContentLoaded", () => {
     fsSummary.setAttribute("aria-hidden", "true");
   }
 
+  function getScatterCells(gridLike) {
+    const out = [];
+    const src = gridLike || state.grid;
+    for (let c = 0; c < REELS; c++) {
+      const col = src[c] || [];
+      for (let r = 0; r < col.length; r++) {
+        if (col[r] === "SCATTER") out.push([c, r]);
+      }
+    }
+    return out;
+  }
+
+  async function showFreeSpinsIntro({ awarded, source = "scatter" }) {
+    if (!fsIntro || !fsIntroBtn || !fsIntroCount || !fsIntroSub) return;
+
+    const spins = Math.max(1, Number(awarded) || 10);
+    fsIntroCount.innerHTML = `${fmt(spins)} <span>LƯỢT MIỄN PHÍ</span>`;
+    fsIntroSub.textContent =
+      source === "buy"
+        ? "BẠN ĐÃ MUA THÀNH CÔNG VÒNG QUAY MIỄN PHÍ"
+        : `3+ SCATTER KÍCH HOẠT ${fmt(spins)} FREE SPINS`;
+
+    fsIntro.classList.remove("is-enter");
+    fsIntro.classList.add("is-show");
+    fsIntro.setAttribute("aria-hidden", "false");
+
+    AudioFx.scatter();
+
+    await new Promise((resolve) => {
+      const onStart = async () => {
+        fsIntroBtn.removeEventListener("click", onStart);
+        fsIntro.classList.add("is-enter");
+        app.classList.add("is-fs-entering");
+        AudioFx.fsStart();
+        await sleep(state.turbo ? 520 : 980);
+        fsIntro.classList.remove("is-show", "is-enter");
+        fsIntro.setAttribute("aria-hidden", "true");
+        app.classList.remove("is-fs-entering");
+        resolve();
+      };
+      fsIntroBtn.addEventListener("click", onStart, { once: true });
+    });
+  }
+
+  function pickScatterShowGrid(firstVisualGrid, cascades, finalGrid) {
+    const candidates = [];
+    if (Array.isArray(firstVisualGrid)) candidates.push(firstVisualGrid);
+    (Array.isArray(cascades) ? cascades : []).forEach((step) => {
+      const before = serverGridToClientGrid(step?.gridBefore, MAX_ROWS, REELS);
+      const after = serverGridToClientGrid(step?.gridAfter, MAX_ROWS, REELS);
+      candidates.push(before, after);
+    });
+    if (Array.isArray(finalGrid)) candidates.push(finalGrid);
+
+    let best = Array.isArray(finalGrid) ? finalGrid : state.grid;
+    let bestCount = -1;
+    for (const g of candidates) {
+      if (!Array.isArray(g)) continue;
+      const ct = getScatterCells(g).length;
+      if (ct > bestCount) {
+        bestCount = ct;
+        best = g;
+      }
+    }
+    return best;
+  }
+
   async function animateServerCascades(cascades, isFs) {
     const list = Array.isArray(cascades) ? cascades : [];
     let runningTotal = 0;
@@ -567,6 +684,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const before = serverGridToClientGrid(step?.gridBefore, MAX_ROWS, REELS);
       const after = serverGridToClientGrid(step?.gridAfter, MAX_ROWS, REELS);
       const stepWin = Math.max(0, Math.floor(Number(step?.win) || 0));
+      const stepMultiplier = Math.max(1, Number(step?.multiplier) || state.cascadeMul || 1);
 
       state.grid = before.map((col) => col.slice());
       renderGrid();
@@ -579,6 +697,7 @@ document.addEventListener("DOMContentLoaded", () => {
       );
 
       markWinners(keys, []);
+      applyCascadeMultiplier(stepMultiplier);
 
       state.lastSpinWin = stepWin;
       runningTotal += stepWin;
@@ -686,8 +805,10 @@ document.addEventListener("DOMContentLoaded", () => {
       state.fsLeft = Math.max(0, Number(j?.freeSpinsRemaining) || 0);
       state.pendingFs = false;
 
-      setMultiplier(Math.max(1, Number(j?.multiplier) || 1));
-      setBaseMultiplier(state.fsLeft > 0);
+      if (!serverCascades.length) {
+        const idleMul = wasFs || state.fsLeft > 0 ? 8 : 1;
+        setMultiplier(idleMul);
+      }
 
       const b = Number(j?.balanceAfter);
       if (Number.isFinite(b) && b >= 0) {
@@ -697,6 +818,25 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       syncUI();
+
+      const justEnteredFs = !wasFs && state.fsLeft > 0;
+      if (justEnteredFs) {
+        const scatterShowGrid = pickScatterShowGrid(firstVisualGrid, serverCascades, finalGrid);
+        const scatterCells = getScatterCells(scatterShowGrid);
+        state.grid = scatterShowGrid.map((col) => col.slice());
+        renderGrid();
+        markWinners(new Set(), scatterCells);
+        setMultiplier(8);
+        await sleep(state.turbo ? 180 : 380);
+        await showFreeSpinsIntro({
+          awarded: state.fsLeft,
+          source: buyFs ? "buy" : "scatter",
+        });
+        clearAllMarks();
+        state.grid = finalGrid.map((col) => col.slice());
+        renderGrid();
+        syncUI();
+      }
 
       if (wasFs && state.fsLeft <= 0) {
         showToast("Kết thúc FreeSpins");
@@ -793,7 +933,13 @@ document.addEventListener("DOMContentLoaded", () => {
   btnBuyFs?.addEventListener("click", async () => {
     if (state.spinning || state.autoRunning) return;
     const price = Math.max(0, Number(state.bet) || 0) * 500;
-    const ok = window.confirm(`Mua Scatters/FreeSpins giá: ${fmt(price)} CHIP\nBạn có muốn mua không?`);
+    const ok = await showQcConfirm({
+      badge: "MUA TÍNH NĂNG",
+      title: "Mua Free Spins",
+      message: "Bạn có muốn dùng chip để mua nhanh vòng quay miễn phí không?",
+      priceText: `${fmt(price)} CHIP`,
+      okText: "MUA NGAY"
+    });
     if (!ok) return;
     await doSpin({ buyFs: true });
   });
