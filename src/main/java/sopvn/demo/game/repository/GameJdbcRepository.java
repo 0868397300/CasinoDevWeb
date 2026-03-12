@@ -193,7 +193,6 @@ public class GameJdbcRepository {
                 .executeUpdate();
     }
 
-
     @Transactional(transactionManager = "historyTransactionManager")
     public void createBetItemDetailed(long betId, String betTypeCode, String selectionCode, long stake, double odds, long payout, String result) {
         historyEm.createNativeQuery(
@@ -220,16 +219,41 @@ public class GameJdbcRepository {
                 .executeUpdate();
     }
 
+    @Transactional
+    public void ensureJackpotPool(long gameId) {
+        em.createNativeQuery(
+                        "IF NOT EXISTS (SELECT 1 FROM game.jackpot_pools WHERE game_id=?) " +
+                                "INSERT INTO game.jackpot_pools(game_id, pool_balance, contribution_rate) VALUES (?, 0, 0.010000)")
+                .setParameter(1, gameId)
+                .setParameter(2, gameId)
+                .executeUpdate();
+    }
+
     @Transactional(readOnly = true)
+    public Long findPrimaryRoleId(long userId) {
+        try {
+            Object v = em.createNativeQuery(
+                            "SELECT TOP 1 role_id FROM core.user_roles WHERE user_id=? ORDER BY role_id ASC")
+                    .setParameter(1, userId)
+                    .getSingleResult();
+            return v == null ? null : ((Number) v).longValue();
+        } catch (NoResultException ex) {
+            return null;
+        }
+    }
+
+    @Transactional
     public long getJackpotPool(long gameId) {
+        ensureJackpotPool(gameId);
         Object v = em.createNativeQuery("SELECT pool_balance FROM game.jackpot_pools WHERE game_id=?")
                 .setParameter(1, gameId)
                 .getSingleResult();
         return v == null ? 0L : ((Number) v).longValue();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public double getJackpotRate(long gameId) {
+        ensureJackpotPool(gameId);
         Object v = em.createNativeQuery("SELECT contribution_rate FROM game.jackpot_pools WHERE game_id=?")
                 .setParameter(1, gameId)
                 .getSingleResult();
@@ -240,6 +264,7 @@ public class GameJdbcRepository {
 
     @Transactional
     public void addJackpotContribution(long gameId, long amount) {
+        ensureJackpotPool(gameId);
         em.createNativeQuery(
                         "UPDATE game.jackpot_pools SET pool_balance = pool_balance + ?, updated_at = SYSUTCDATETIME() WHERE game_id=?")
                 .setParameter(1, amount)
@@ -249,6 +274,7 @@ public class GameJdbcRepository {
 
     @Transactional
     public void jackpotWinAndCarryOver(long gameId, long roundId, long userId, long winAmount, long carryOver) {
+        ensureJackpotPool(gameId);
         // Insert into HISTORY DB (separate transaction manager)
         historyTx.executeWithoutResult(status -> historyEm.createNativeQuery(
                         "INSERT INTO game.jackpot_wins(round_id, user_id, amount) VALUES (?,?,?)")

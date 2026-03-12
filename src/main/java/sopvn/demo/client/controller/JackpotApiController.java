@@ -23,7 +23,7 @@ public class JackpotApiController {
     public Map<String, Object> jackpots() {
         var res = new HashMap<String, Object>();
 
-        List<?> jackpots = repo.findJackpotsTop(12); // bạn đổi số lượng tùy UI
+        List<?> jackpots = repo.findJackpotsByCategoryCode("SLOTS", 12);
         res.put("jackpots", jackpots);
 
         long total = 0L;
