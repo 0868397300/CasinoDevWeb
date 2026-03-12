@@ -22,9 +22,9 @@ public class SlotsMahjongService {
     private static final String FS_BET = "SLOTS_MJ_FS_BET";
     private static final int BUY_SCATTER_FS = 10;
 
-    // Requested bet limits for this capstone simulation
-    private static final long MIN_BET = 400L;
-    private static final long MAX_BET = 40_000_000L;
+    // 1 chip = 1.000 VND -> bet range is scaled down compared to the old 1:1 setup
+    private static final long MIN_BET = 1L;
+    private static final long MAX_BET = 40_000L;
 
     private final GameCatalogService gameCatalogService;
     private final GameJdbcRepository repo;
@@ -38,7 +38,6 @@ public class SlotsMahjongService {
         this.repo = repo;
         this.walletService = walletService;
     }
-
 
     @Transactional
     public SlotsSpinResponse spin(String gameCode, long bet, boolean buyScatter, HttpSession session) {
@@ -129,8 +128,12 @@ public class SlotsMahjongService {
             if (contrib > 0) repo.addJackpotContribution(game.id(), contrib);
         }
 
-        // Run engine
-        SlotsMahjongEngine.SpinResult r = engine.spin(bet, inFreeSpin, isPurchaseSpin);
+        OddsBias bias = resolveBias(repo.findPrimaryRoleId(userId));
+
+        // Run engine with a small role-based bias:
+        // - role_id = 1  => harder (pick the weaker of 2 candidates)
+        // - role_id = 4  => easier (pick the stronger of 2 candidates)
+        SlotsMahjongEngine.SpinResult r = spinWithBias(bet, inFreeSpin, isPurchaseSpin, bias);
 
         // Handle Free Spins
         int freeAwarded = 0;
@@ -166,7 +169,7 @@ public class SlotsMahjongService {
         long jackpotWin = 0;
 
         // Jackpot win rule: very rare probability from the engine (base spins only)
-        if (!inFreeSpin && !isPurchaseSpin && r.jackpotHit()) {
+        if (!inFreeSpin && !isPurchaseSpin && allowJackpot(r.jackpotHit(), bias)) {
             long carry = Math.max(0, (long) Math.floor(jackpotPool * 0.10));
             jackpotWin = Math.max(0, jackpotPool - carry);
             if (jackpotWin > 0) {
@@ -206,6 +209,46 @@ public class SlotsMahjongService {
         );
     }
 
+    private enum OddsBias { HARD, NORMAL, EASY }
+
+    private OddsBias resolveBias(Long roleId) {
+        if (roleId == null) return OddsBias.NORMAL;
+        if (roleId == 1L) return OddsBias.HARD;
+        if (roleId == 4L) return OddsBias.EASY;
+        return OddsBias.NORMAL;
+    }
+
+    private SlotsMahjongEngine.SpinResult spinWithBias(long bet, boolean inFreeSpin, boolean isPurchaseSpin, OddsBias bias) {
+        SlotsMahjongEngine.SpinResult first = engine.spin(bet, inFreeSpin, isPurchaseSpin);
+        if (bias == OddsBias.NORMAL) return first;
+
+        SlotsMahjongEngine.SpinResult second = engine.spin(bet, inFreeSpin, isPurchaseSpin);
+        long s1 = score(first, bet);
+        long s2 = score(second, bet);
+
+        return switch (bias) {
+            case HARD -> (s1 <= s2) ? first : second;
+            case EASY -> (s1 >= s2) ? first : second;
+            default -> first;
+        };
+    }
+
+    private long score(SlotsMahjongEngine.SpinResult r, long bet) {
+        long score = Math.max(0L, r.totalWin());
+        score += Math.max(0L, r.freeSpinsAwarded()) * Math.max(1L, bet) * 4L;
+        if (r.jackpotHit()) score += Math.max(1L, bet) * 500L;
+        return score;
+    }
+
+    private boolean allowJackpot(boolean engineJackpotHit, OddsBias bias) {
+        if (!engineJackpotHit) return false;
+        double gate = switch (bias) {
+            case HARD -> 0.55d;
+            case EASY -> 1.00d;
+            default -> 0.85d;
+        };
+        return Math.random() < gate;
+    }
 
     private String safeJson(Map<String, Object> data) {
         try {

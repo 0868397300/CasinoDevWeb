@@ -307,11 +307,10 @@ function fmt(n){
 
   function clampBet(v){
     v = Number(v||0);
-    if(!Number.isFinite(v)) v = 2000;
-    if(v < 400) v = 400;
-    if(v > 40000000) v = 40000000;
-    // round to the nearest 400 (min step)
-    v = Math.round(v/400) * 400;
+    if(!Number.isFinite(v)) v = 2;
+    v = Math.floor(v);
+    if(v < 1) v = 1;
+    if(v > 40000) v = 40000;
     return v;
   }
   function bumpBet(delta){
@@ -324,8 +323,8 @@ function fmt(n){
     betInput.value = clampBet(Number(betInput.value)+delta);
     updatePaytable();
   }
-  if(betMinus) betMinus.addEventListener('click', ()=>{ clickSfx(); bumpBet(-400); });
-  if(betPlus) betPlus.addEventListener('click', ()=>{ clickSfx(); bumpBet(400); });
+  if(betMinus) betMinus.addEventListener('click', ()=>{ clickSfx(); bumpBet(-1); });
+  if(betPlus) betPlus.addEventListener('click', ()=>{ clickSfx(); bumpBet(1); });
   if(betInput) betInput.addEventListener('change', ()=>{
     if(betLocked){
       toast('Đang ở vòng Scatter: không thể đổi tiền cược');
@@ -473,7 +472,7 @@ function fmt(n){
 
   
   function updatePaytable(){
-    const bet = clampBet(betInput ? betInput.value : 2000);
+    const bet = clampBet(betInput ? betInput.value : 2);
     if(betInput) betInput.value = bet;
 
     // Update Buy Scatter cost (bet * 75)
@@ -741,7 +740,7 @@ function resetResult(){
 
       // Lock bet as soon as we enter Scatter / Free Spins.
       if(newFs > 0){
-        const cur = clampBet(betInput ? betInput.value : 2000);
+        const cur = clampBet(betInput ? betInput.value : 2);
         // keep the first bet that triggered Scatter
         setBetLocked(true, betLockedValue != null ? betLockedValue : cur);
       }else{
@@ -956,7 +955,7 @@ function resetResult(){
           setBetLocked(true, clampBet(lockedBet));
         } else {
           // fallback: lock to current UI bet
-          const cur = clampBet(betInput ? betInput.value : 2000);
+          const cur = clampBet(betInput ? betInput.value : 2);
           setBetLocked(true, cur);
         }
 

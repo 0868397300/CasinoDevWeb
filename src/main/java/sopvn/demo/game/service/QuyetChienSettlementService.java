@@ -24,7 +24,7 @@ import java.util.UUID;
 public class QuyetChienSettlementService {
 
     private static final String GAME_CODE = "QC_01";
-    private static final int BUY_COST_X = 80;
+    private static final int BUY_COST_X = 75;
 
     private final GameCatalogService gameCatalogService;
     private final GameJdbcRepository repo;

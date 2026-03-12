@@ -68,7 +68,7 @@
           <div class="qcStat__label">BET</div>
           <div class="qcStat__value qcStat__value--bet">
             <button class="qcIconBtn" id="btnMinus" type="button">−</button>
-            <input class="qcBetInput" id="betInput" type="number" value="2000" min="400" max="40000000" step="400" />
+            <input class="qcBetInput" id="betInput" type="number" value="2" min="1" max="40000" step="1" />
             <button class="qcIconBtn" id="btnBetOk" type="button">✓</button>
             <button class="qcIconBtn" id="btnPlus" type="button">+</button>
           </div>
@@ -170,9 +170,9 @@
                   <div><span class="qcPtN">5</span> <span class="qcPtV" data-len="5">0</span></div>
                 </div>
               </div>
-              <div class="qcPtItem" data-sym="GUN">
+              <div class="qcPtItem" data-sym="PISTOL">
                 <div class="qcPtIcon">🔫</div>
-                <div class="qcPtName">GUN</div>
+                <div class="qcPtName">PISTOL</div>
                 <div class="qcPtVals">
                   <div><span class="qcPtN">3</span> <span class="qcPtV" data-len="3">0</span></div>
                   <div><span class="qcPtN">4</span> <span class="qcPtV" data-len="4">0</span></div>
@@ -247,7 +247,7 @@
             </div>
 
             <div class="qcModalHint qcModalHint--small">
-              Giá trị trong bảng là tiền trả <b>cho 1 ways</b> ở mức bet hiện tại. Tổng tiền thắng còn nhân thêm <b>ways</b> và <b>multiplier</b>.
+              Giá trị trong bảng là tiền trả <b>cho 1 ways</b> ở mức bet hiện tại. Tổng tiền thắng còn nhân thêm <b>ways</b> và <b>multiplier</b>. 1 chip = 1.000đ.
             </div>
           </div>
 
@@ -255,12 +255,12 @@
           <div class="qcTab" id="qcTabRules" role="tabpanel">
             <h4 class="qcRulesTitle">Quyết Chiến</h4>
             <ul class="qcRules">
-              <li><b>Bàn chơi:</b> 5 guồng với số hàng <b>6-6-5-5-4</b> (tổng <b>3,600 ways</b>).</li>
-              <li><b>Thắng theo ways:</b> 3+ biểu tượng giống nhau (hoặc Wild thay thế) xuất hiện liên tiếp từ guồng 1 sang phải.</li>
+              <li><b>Bàn chơi:</b> 5 guồng với số hàng <b>6-5-6-5-4</b> (tổng <b>3,600 ways</b>).</li>
+              <li><b>Thắng theo ways:</b> phải có <b>ít nhất 3 cột liên tiếp từ trái sang phải</b> chứa cùng biểu tượng (hoặc Wild thay thế), giống quy tắc của Đường Mạt Chược.</li>
               <li><b>Wild (★):</b> thay thế mọi biểu tượng (trừ Scatter).</li>
               <li><b>Scatter (✦):</b> 3+ Scatter kích hoạt Free Spins. Trong Free Spins, multiplier bắt đầu x8.</li>
               <li><b>Nhân bậc:</b> Base game: x1→x2→x4→... khi nổ liên tiếp. Free Spins: bắt đầu x8 và tăng tương tự.</li>
-              <li><b>Mua tính năng:</b> bet × 75 để vào Free Spins (qua 1 lượt “entry spin”).</li>
+              <li><b>Mua tính năng:</b> bet × 75 để vào Free Spins (qua 1 lượt “entry spin"). 1 chip = 1.000đ.</li>
             </ul>
           </div>
         </div>
@@ -268,5 +268,6 @@
     </div>
   </div>
 
+  <script th:src="@{/client/js/qc-effects.js}" src="/client/js/qc-effects.js"></script>
   <script th:src="@{/client/js/quyet-chien.js}" src="/client/js/quyet-chien.js"></script>
 </div>
