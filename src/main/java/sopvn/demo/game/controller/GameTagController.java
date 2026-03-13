@@ -29,8 +29,6 @@ public class GameTagController {
 			model.addAttribute("currentPage", page);
 			model.addAttribute("pageSize", size);
 			model.addAttribute("totalPage", pageData.getTotalPages());
-			model.addAttribute("activeModule", "GAME");
-			model.addAttribute("activeTab", "GAME_TAG");
 			return "admin/game/gameTag";
 		} catch (Exception e) {
 			e.printStackTrace();

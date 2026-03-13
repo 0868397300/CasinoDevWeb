@@ -95,5 +95,4 @@ public class GameTagService {
 				return null;
 			}
 		}
-		
 }
