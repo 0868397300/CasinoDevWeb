@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
+
+<head>
+<title>Danh sách Ví</title>
+<style>
+/* Chỉ thêm một chút để chỉnh khoảng cách nếu cần thiết */
+.filter-section {
+	margin-bottom: 20px;
+}
+
+.table-responsive {
+	overflow-x: auto;
+}
+</style>
+</head>
+
+<body>
+	<div layout:fragment="content">
+		<div class="mdc-layout-grid">
+			<div class="mdc-layout-grid__inner">
+
+				<div
+					class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-4-desktop mdc-layout-grid__cell--span-4-tablet">
+					<div class="mdc-card info-card info-card--success">
+						<div class="card-inner">
+							<h5 class="card-title">Tổng Khả Dụng</h5>
+							<h5 class="font-weight-light pb-2 mb-1 border-bottom">
+								<span th:text="${#numbers.formatDecimal(stats.totalAvailable, 0, 'COMMA', 0, 'POINT')}">0</span> <small class="text-muted" style="font-size: 14px;">CHIP</small>
+							</h5>
+							<p class="tx-12 text-muted">Tiền đang lưu thông</p>
+							<div class="card-icon-wrapper">
+								<i class="material-icons">account_balance_wallet</i>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<div
+					class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-4-desktop mdc-layout-grid__cell--span-4-tablet">
+					<div class="mdc-card info-card info-card--danger">
+						<div class="card-inner">
+							<h5 class="card-title">Đang bị Hold</h5>
+							<h5 class="font-weight-light pb-2 mb-1 border-bottom">
+								<span th:text="${#numbers.formatDecimal(stats.totalAvailable, 0, 'COMMA', 0, 'POINT')}">0</span> <small class="text-muted" style="font-size: 14px;">CHIP</small>
+							</h5>
+							<p class="tx-12 text-muted">Lệnh rút chờ duyệt</p>
+							<div class="card-icon-wrapper">
+								<i class="material-icons">lock</i>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<div
+					class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-4-desktop mdc-layout-grid__cell--span-4-tablet">
+					<div class="mdc-card info-card info-card--primary">
+						<div class="card-inner">
+							<h5 class="card-title">Tổng Ví Active</h5>
+							<h5 class="font-weight-light pb-2 mb-1 border-bottom">
+								<span th:text="${stats.totalWallets}">0</span>
+							</h5>
+							<p class="tx-12 text-muted">User thực tế</p>
+							<div class="card-icon-wrapper">
+								<i class="material-icons">people</i>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<div
+					class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+					<div class="mdc-card">
+
+						<div
+							class="d-flex justify-content-between align-items-center mb-4">
+							<h4 class="card-title mb-0">Quản lý Ví Người Chơi</h4>
+							<button
+								class="mdc-button mdc-button--outlined outlined-button--secondary mdc-ripple-upgraded"
+								onclick="toggleFilter()">
+								<i class="material-icons mdc-button__icon">filter_list</i> <span
+									class="mdc-button__label">Bộ lọc</span>
+							</button>
+						</div>
+
+						<form action="/admin/wallets" method="get" id="filterForm">
+							<input type="hidden" name="size" th:value="${size}">
+
+							<div id="filterPanel" class="filter-section"
+								style="display: none;">
+								<div class="mdc-layout-grid__inner align-items-center">
+
+									<div
+										class="mdc-layout-grid__cell mdc-layout-grid__cell--span-3-desktop">
+										<div class="mdc-text-field mdc-text-field--outlined w-100">
+											<input class="mdc-text-field__input" name="keyword"
+												th:value="${keyword}">
+											<div class="mdc-notched-outline">
+												<div class="mdc-notched-outline__leading"></div>
+												<div class="mdc-notched-outline__notch">
+													<label class="mdc-floating-label">Tìm kiếm
+														(Email/User)</label>
+												</div>
+												<div class="mdc-notched-outline__trailing"></div>
+											</div>
+										</div>
+									</div>
+
+									<div
+										class="mdc-layout-grid__cell mdc-layout-grid__cell--span-2-desktop">
+										<div class="mdc-text-field mdc-text-field--outlined w-100">
+											<select class="mdc-text-field__input custom-select-arrow"
+												id="status-select" name="status" style="padding: 12px 10px;">
+												<option value=""
+													th:selected="${status == null || status == ''}">Tất
+													cả</option>
+												<option value="ACTIVE" th:selected="${status == 'ACTIVE'}">✅
+													Active</option>
+												<option value="LOCKED" th:selected="${status == 'LOCKED'}">🔒
+													Locked</option>
+												<option value="BANNED" th:selected="${status == 'BANNED'}">🚫
+													Banned</option>
+											</select>
+
+											<div class="mdc-notched-outline mdc-notched-outline--notched">
+												<div class="mdc-notched-outline__leading"></div>
+												<div class="mdc-notched-outline__notch">
+													<label for="status-select"
+														class="mdc-floating-label mdc-floating-label--float-above">Trạng
+														thái</label>
+												</div>
+												<div class="mdc-notched-outline__trailing"></div>
+											</div>
+										</div>
+									</div>
+
+									<div
+										class="mdc-layout-grid__cell mdc-layout-grid__cell--span-2-desktop">
+										<div class="mdc-text-field mdc-text-field--outlined w-100">
+											<input type="number" class="mdc-text-field__input"
+												name="minBalance" th:value="${minBalance}" placeholder="0">
+											<div class="mdc-notched-outline">
+												<div class="mdc-notched-outline__leading"></div>
+												<div class="mdc-notched-outline__notch">
+													<label class="mdc-floating-label">Số dư từ</label>
+												</div>
+												<div class="mdc-notched-outline__trailing"></div>
+											</div>
+										</div>
+									</div>
+
+									<div
+										class="mdc-layout-grid__cell mdc-layout-grid__cell--span-2-desktop">
+										<div class="mdc-text-field mdc-text-field--outlined w-100">
+											<input type="number" class="mdc-text-field__input"
+												name="maxBalance" th:value="${maxBalance}" placeholder="Max">
+											<div class="mdc-notched-outline">
+												<div class="mdc-notched-outline__leading"></div>
+												<div class="mdc-notched-outline__notch">
+													<label class="mdc-floating-label">Đến</label>
+												</div>
+												<div class="mdc-notched-outline__trailing"></div>
+											</div>
+										</div>
+									</div>
+
+									<div
+										class="mdc-layout-grid__cell mdc-layout-grid__cell--span-3-desktop d-flex align-items-center justify-content-between">
+
+										<div class="mdc-form-field">
+											<div class="mdc-checkbox">
+												<input type="checkbox" class="mdc-checkbox__native-control"
+													id="heldCheck" name="hasHeldBalance"
+													th:checked="${hasHeldBalance}" value="true" />
+												<div class="mdc-checkbox__background">
+													<svg class="mdc-checkbox__checkmark" viewBox="0 0 24 24">
+                                <path
+															class="mdc-checkbox__checkmark-path" fill="none"
+															d="M1.73,12.91 8.1,19.28 22.79,4.59" />
+                            </svg>
+													<div class="mdc-checkbox__mixedmark"></div>
+												</div>
+											</div>
+											<label for="heldCheck"
+												class="text-danger small font-weight-bold"
+												style="cursor: pointer; margin-bottom: 0;">Đang bị
+												Hold</label>
+										</div>
+
+										<div class="d-flex align-items-center">
+
+											<button type="submit"
+												class="mdc-button mdc-button--raised filled-button--primary mdc-button--dense"
+												style="min-width: 36px; padding: 0 10px; margin-right: 5px;">
+												<i class="material-icons mdc-button__icon"
+													style="margin: 0;">search</i>
+											</button>
+
+											<a href="/admin/wallets"
+												class="mdc-button mdc-button--outlined mdc-button--dense"
+												title="Xóa lọc"
+												style="min-width: 36px; padding: 0 10px; border-color: #d1d1d1;">
+												<i class="material-icons mdc-button__icon"
+												style="margin: 0; color: #666;">refresh</i>
+											</a>
+
+										</div>
+									</div>
+								</div>
+							</div>
+						</form>
+
+						<div class="table-responsive">
+							<table class="table table-hoverable">
+								<thead>
+									<tr>
+										<th class="text-left">User Info</th>
+										<th class="text-right"><a
+											th:href="@{/admin/wallets(page=0, size=${size}, keyword=${keyword}, status=${status}, minBalance=${minBalance}, maxBalance=${maxBalance}, sort=${sort == 'balance_asc' ? 'balance_desc' : 'balance_asc'})}"
+											class="text-dark"
+											style="text-decoration: none; display: inline-flex; align-items: center;">
+												Số dư <i class="material-icons tx-12 ml-1"
+												th:if="${sort == 'balance_desc'}">arrow_downward</i> <i
+												class="material-icons tx-12 ml-1"
+												th:if="${sort == 'balance_asc'}">arrow_upward</i>
+										</a></th>
+										<th class="text-right">Hold</th>
+										<th class="text-right">Tổng thắng</th>
+										<th class="text-center">Trạng thái</th>
+										<th class="text-center">Thao tác</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr th:each="w : ${walletPage.content}">
+										<td class="text-left">
+											<div class="d-flex align-items-center">
+												<div
+													class="mdc-button mdc-button--raised icon-button filled-button--secondary rounded-circle mr-3"
+													style="width: 35px; height: 35px; min-width: 35px; padding: 0;">
+													<span
+														th:text="${#strings.substring(w.username,0,1).toUpperCase()}"
+														style="font-size: 16px;">U</span>
+												</div>
+												<div>
+													<h6 class="mb-0 font-weight-bold" th:text="${w.username}">User</h6>
+													<small class="text-muted" th:text="${w.email}">email</small>
+												</div>
+											</div>
+										</td>
+										<td class="text-right font-weight-bold text-success"><span
+											th:text="${#numbers.formatDecimal(w.availableBalance, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span>
+										</td>
+										<td class="text-right"><span th:if="${w.heldBalance > 0}"
+											class="text-danger"> <i
+												class="material-icons tx-12 align-middle">lock</i> <span
+												th:text="${#numbers.formatDecimal(w.heldBalance, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span>
+										</span> <span th:unless="${w.heldBalance > 0}">-</span></td>
+										<td class="text-right text-muted"><span
+											th:text="${#numbers.formatDecimal(w.lifetimeEarned, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span>
+										</td>
+										<td class="text-center"><span
+											th:if="${w.status == 'ACTIVE'}" class="badge badge-success">Active</span>
+
+											<span th:if="${w.status == 'LOCKED'}"
+											class="badge badge-danger">Locked</span> <span
+											th:if="${w.status == 'BANNED'}" class="badge badge-dark">Banned</span>
+
+											<span
+											th:if="${w.status != 'ACTIVE' and w.status != 'LOCKED' and w.status != 'BANNED'}"
+											class="badge badge-secondary" th:text="${w.status}">Unknown</span>
+										</td>
+										<td class="text-center"><a
+											th:href="@{/admin/wallets/{id}(id=${w.walletId})}"
+											class="mdc-button mdc-button--outlined outlined-button--primary mdc-button--dense">
+												<i class="material-icons mdc-button__icon">visibility</i>
+												Chi tiết
+										</a></td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+
+						<div
+							class="d-flex justify-content-between align-items-center mt-4"
+							th:if="${walletPage.totalPages > 0}">
+
+							<div class="text-muted small">
+								Trang <span th:text="${walletPage.number + 1}"></span> / <span
+									th:text="${walletPage.totalPages}"></span>
+							</div>
+
+							<div class="d-flex">
+								<a
+									class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
+									th:classappend="${walletPage.first} ? 'disabled'"
+									th:style="${walletPage.first} ? 'pointer-events: none; opacity: 0.5;' : ''"
+									th:href="@{/admin/wallets(page=${walletPage.number - 1}, size=${size}, keyword=${keyword}, status=${status}, minBalance=${minBalance}, maxBalance=${maxBalance}, hasHeldBalance=${hasHeldBalance}, sort=${sort})}">
+									<i class="material-icons mdc-button__icon">chevron_left</i>
+									Trước
+								</a> <a class="mdc-button mdc-button--raised mdc-button--dense"
+									th:classappend="${walletPage.last} ? 'disabled'"
+									th:style="${walletPage.last} ? 'pointer-events: none; opacity: 0.5;' : ''"
+									th:href="@{/admin/wallets(page=${walletPage.number + 1}, size=${size}, keyword=${keyword}, status=${status}, minBalance=${minBalance}, maxBalance=${maxBalance}, hasHeldBalance=${hasHeldBalance}, sort=${sort})}">
+									Sau <i class="material-icons mdc-button__icon">chevron_right</i>
+								</a>
+							</div>
+						</div>
+
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<th:block layout:fragment="script">
+		<script>
+			// Hàm Toggle Filter đơn giản
+			function toggleFilter() {
+				var panel = document.getElementById("filterPanel");
+				if (panel.style.display === "none") {
+					panel.style.display = "block";
+				} else {
+					panel.style.display = "none";
+				}
+			}
+
+			// Tự động mở filter nếu đang có tham số tìm kiếm
+			document
+					.addEventListener(
+							"DOMContentLoaded",
+							function() {
+								// Material Auto Init (Kích hoạt hiệu ứng của template)
+								if (window.mdc) {
+									window.mdc.autoInit();
+								}
+
+								const urlParams = new URLSearchParams(
+										window.location.search);
+								if (urlParams.has('keyword')
+										|| urlParams.has('minBalance')) {
+									document.getElementById("filterPanel").style.display = "block";
+								}
+							});
+		</script>
+	</th:block>
+
+</body>
+</html>
