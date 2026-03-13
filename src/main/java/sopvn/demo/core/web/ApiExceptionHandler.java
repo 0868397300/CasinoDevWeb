@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import sopvn.demo.wallet.exception.InsufficientChipsException;
 
 @RestControllerAdvice
@@ -25,7 +26,6 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ApiError> handleIllegalState(IllegalStateException ex) {
-        // convention used in services
         if ("UNAUTHENTICATED".equalsIgnoreCase(ex.getMessage())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(new ApiError("UNAUTHENTICATED", "Bạn cần đăng nhập để chơi"));
@@ -33,6 +33,11 @@ public class ApiExceptionHandler {
         String msg = ex.getMessage() == null ? "Hệ thống đang bận" : ex.getMessage();
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new ApiError("SERVER_ERROR", msg));
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<Void> handleNoResource(NoResourceFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     }
 
     @ExceptionHandler(Exception.class)

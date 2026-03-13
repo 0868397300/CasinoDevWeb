@@ -77,22 +77,22 @@
     WILD: 'WILD.png',
     SCATTER: 'SCATTER.png'
   };
-  // Paytable coefficients (mốc) used by the backend formula:
-  // Win ≈ bet × coefficient × multiplier ÷ 200
+  // Paytable coefficients in tenths-of-bet.
+  // Example: 4 = 0.4x bet. If matched symbols > 5, each extra symbol adds +1.0x bet.
   const PAYTABLE = {
-    FA:    {3:10, 4:25, 5:50},
-    ZH:    {3:8,  4:20, 5:40},
-    WAN:   {3:5,  4:10, 5:15},
-    BAM3:  {3:3,  4:5,  5:12},
-    DOT2:  {3:1,  4:3,  5:6},
-    FRAME: {3:6,  4:15, 5:30},
-    DOT5:  {3:3,  4:5,  5:12},
-    DOT3:  {3:2,  4:4,  5:10},
-    BAM1:  {3:1,  4:3,  5:6},
-    WILD:  {3:20, 4:50, 5:100}
+    FA:    {3:9,  4:14, 5:20},
+    ZH:    {3:8,  4:12, 5:17},
+    WAN:   {3:5,  4:8,  5:12},
+    BAM3:  {3:4,  4:7,  5:11},
+    DOT2:  {3:1,  4:2,  5:4},
+    FRAME: {3:7,  4:11, 5:16},
+    DOT5:  {3:4,  4:6,  5:10},
+    DOT3:  {3:3,  4:5,  5:8},
+    BAM1:  {3:2,  4:3,  5:5},
+    WILD:  {3:10, 4:16, 5:24}
   };
-  const SCATTER_PAY = {3:2, 4:10, 5:50};
-  const PAY_DIV = 200;
+  const SCATTER_PAY = {3:4, 4:10, 5:20};
+  const PAY_DIV = 10;
 
   // --- External audio assets (loop BGM + lively SFX, no synthetic "è è") ---
 // Files live here:
@@ -343,7 +343,7 @@ ${priceText}`));
 
   function clampBet(v){
     v = Number(v||0);
-    if(!Number.isFinite(v)) v = 2;
+    if(!Number.isFinite(v)) v = 1;
     v = Math.floor(v);
     if(v < 1) v = 1;
     if(v > 40000) v = 40000;
@@ -559,19 +559,19 @@ ${priceText}`));
       if(!payEl) return;
 
       if(sym === 'SCATTER'){
-        const s3 = Math.floor(bet * SCATTER_PAY[3] / PAY_DIV);
-        const s4 = Math.floor(bet * SCATTER_PAY[4] / PAY_DIV);
-        const s5 = Math.floor(bet * SCATTER_PAY[5] / PAY_DIV);
-        payEl.textContent = `5+: ${fmt(s5)}+ • 4: ${fmt(s4)} • 3: ${fmt(s3)} (kèm Free Spins, có áp dụng số nhân)`;
+        const s3 = Math.max(1, Math.floor(bet * SCATTER_PAY[3] / PAY_DIV));
+        const s4 = Math.max(1, Math.floor(bet * SCATTER_PAY[4] / PAY_DIV));
+        const s5 = Math.max(1, Math.floor(bet * SCATTER_PAY[5] / PAY_DIV));
+        payEl.textContent = `3: ${fmt(s3)} • 4: ${fmt(s4)} • 5: ${fmt(s5)} (+1.0x bet mỗi Scatter vượt 5, kèm Free Spins)`;
         return;
       }
 
       const base = PAYTABLE[sym];
       if(!base) return;
-      const v3 = Math.floor(bet * base[3] / PAY_DIV);
-      const v4 = Math.floor(bet * base[4] / PAY_DIV);
-      const v5 = Math.floor(bet * base[5] / PAY_DIV);
-      payEl.textContent = `5: ${fmt(v5)} • 4: ${fmt(v4)} • 3: ${fmt(v3)} (theo bet × mốc ÷ 200)`;
+      const v3 = Math.max(1, Math.floor(bet * base[3] / PAY_DIV));
+      const v4 = Math.max(1, Math.floor(bet * base[4] / PAY_DIV));
+      const v5 = Math.max(1, Math.floor(bet * base[5] / PAY_DIV));
+      payEl.textContent = `3: ${fmt(v3)} • 4: ${fmt(v4)} • 5: ${fmt(v5)} (+1.0x bet mỗi ô vượt 5)`;
     });
   }
 
@@ -602,9 +602,6 @@ function resetResult(){
       const t = setInterval(()=>{
         for(const cell of cells){
           const sym = syms[Math.floor(Math.random()*syms.length)];
-          // IMPORTANT: during rolling we must repaint the whole cell,
-          // not only the image, otherwise scatter frame/glow gets stuck
-          // on the previous position until the reel fully stops.
           paintCell(cell, sym, false, false);
         }
       }, 45 + (rIdx*3)); // slight per-reel skew
@@ -628,8 +625,6 @@ function resetResult(){
         const cells = Array.from(reel.querySelectorAll('.cell'));
         for(let y=0;y<cells.length;y++){
           const sym = (grid2d && grid2d[r] && grid2d[r][y]) ? grid2d[r][y] : syms[Math.floor(Math.random()*syms.length)];
-          // Repaint full cell so scatter/gold/drop classes follow the
-          // currently visible symbol while the reel is stopping.
           paintCell(cells[y], sym, false, false);
           await new Promise(rr=>setTimeout(rr, 35));
         }

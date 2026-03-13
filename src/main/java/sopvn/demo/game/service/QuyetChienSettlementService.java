@@ -24,7 +24,9 @@ import java.util.UUID;
 public class QuyetChienSettlementService {
 
     private static final String GAME_CODE = "QC_01";
-    private static final int BUY_COST_X = 75;
+    private static final int BUY_COST_X = 50;
+    private static final long MIN_BET = 1L;
+    private static final long MAX_BET = 40_000L;
 
     private final GameCatalogService gameCatalogService;
     private final GameJdbcRepository repo;
@@ -59,9 +61,9 @@ public class QuyetChienSettlementService {
         GameInfo game = gameCatalogService.findByCode(GAME_CODE);
         if (game == null) throw new IllegalArgumentException("Game not found: " + GAME_CODE);
 
-        long betUsed = req.bet();
-        if (betUsed < game.minBet() || betUsed > game.maxBet()) {
-            throw new IllegalArgumentException("Bet must be in [" + game.minBet() + ", " + game.maxBet() + "]");
+        long betUsed = Math.max(MIN_BET, Math.min(MAX_BET, req.bet()));
+        if (betUsed < MIN_BET || betUsed > MAX_BET) {
+            throw new IllegalArgumentException("Bet must be in [" + MIN_BET + ", " + MAX_BET + "]");
         }
 
         String spinId = (req.clientSpinId() == null || req.clientSpinId().isBlank())

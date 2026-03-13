@@ -1,5 +1,6 @@
 package sopvn.demo.game.service;
 
+
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,12 +34,14 @@ public class QuyetChienRngService {
 
     // Session keys
     private static final String SKEY_FS_REMAIN = "QC_FS_REMAIN";
-    private static final String SKEY_FS_BET = "QC_FS_BET"; // locked bet
+    private static final String SKEY_FS_BET = "QC_FS_BET";   // locked bet
     private static final String SKEY_FS_MULT = "QC_FS_MULT"; // current displayed multiplier
 
     // Feature rules
-    private static final int BUY_COST_X = 75;
-    private static final int PAY_DIV = 200;
+    private static final int BUY_COST_X = 50;
+    private static final long MIN_BET = 1L;
+    private static final long MAX_BET = 40_000L;
+    private static final int PAY_DIV = 10;
     private static final int FS_AWARD_3 = 10;
     private static final int FS_AWARD_4 = 15;
     private static final int FS_AWARD_5 = 20;
@@ -52,7 +55,9 @@ public class QuyetChienRngService {
 
     private final ObjectMapper mapper = new ObjectMapper();
 
-    public QuyetChienRngService(GameCatalogService gameCatalogService, GameJdbcRepository repo, WalletService walletService) {
+    public QuyetChienRngService(GameCatalogService gameCatalogService,
+                                GameJdbcRepository repo,
+                                WalletService walletService) {
         this.gameCatalogService = gameCatalogService;
         this.repo = repo;
         this.walletService = walletService;
@@ -60,18 +65,21 @@ public class QuyetChienRngService {
 
     private enum OddsBias { HARD, NORMAL, EASY }
 
-    // --- Symbols (text-only placeholders)
+    // --- Symbols
     private enum Sym {
         A, K, Q, J,
         BANDIT, PISTOL, HAT, WHISKEY,
+        GOLD, GEM, CACTUS, HORSE,
         WILD,
         SCATTER
     }
 
     private static final List<Sym> BASE_STRIP = buildStrip();
+
     private static final List<Sym> PAY_ORDER = List.of(
-            Sym.BANDIT, Sym.PISTOL, Sym.HAT, Sym.WHISKEY,
-            Sym.A, Sym.K, Sym.Q, Sym.J
+            Sym.GEM, Sym.BANDIT, Sym.GOLD, Sym.PISTOL, Sym.HORSE,
+            Sym.HAT, Sym.WHISKEY, Sym.CACTUS,
+            Sym.K, Sym.A, Sym.Q, Sym.J
     );
 
     private static List<Sym> buildStrip() {
@@ -84,6 +92,10 @@ public class QuyetChienRngService {
         add(s, Sym.WHISKEY, 10);
         add(s, Sym.PISTOL, 8);
         add(s, Sym.BANDIT, 8);
+        add(s, Sym.GOLD, 8);
+        add(s, Sym.GEM, 7);
+        add(s, Sym.CACTUS, 10);
+        add(s, Sym.HORSE, 8);
         add(s, Sym.WILD, 4);
         add(s, Sym.SCATTER, 3);
         return s;
@@ -94,19 +106,35 @@ public class QuyetChienRngService {
     }
 
     /**
-     * Coefficient table for 3/4/5 matching columns from left to right.
-     * Final win = ways * bet * coefficient / 200 * multiplier.
+     * Coefficient table in tenths-of-bet for 3/4/5 matching columns.
+     * If total matched symbols > 5, each extra symbol adds +1.0x bet.
+     *
+     * index:
+     * 0 unused
+     * 1 unused
+     * 2 unused
+     * 3 => mốc 3
+     * 4 => mốc 4
+     * 5 => mốc 5
      */
-    private static final Map<Sym, int[]> PAY = Map.of(
-            Sym.BANDIT, new int[]{0, 0, 8, 20, 30},
-            Sym.PISTOL, new int[]{0, 0, 5, 15, 20},
-            Sym.HAT, new int[]{0, 0, 3, 10, 15},
-            Sym.WHISKEY, new int[]{0, 0, 3, 10, 15},
-            Sym.A, new int[]{0, 0, 2, 4, 6},
-            Sym.K, new int[]{0, 0, 2, 4, 6},
-            Sym.Q, new int[]{0, 0, 1, 2, 4},
-            Sym.J, new int[]{0, 0, 1, 2, 4}
-    );
+    private static final Map<Sym, int[]> PAY = buildPayMap();
+
+    private static Map<Sym, int[]> buildPayMap() {
+        Map<Sym, int[]> m = new LinkedHashMap<>();
+        m.put(Sym.BANDIT,  new int[]{0, 0, 0, 8, 12, 18});
+        m.put(Sym.PISTOL,  new int[]{0, 0, 0, 6, 9, 14});
+        m.put(Sym.HAT,     new int[]{0, 0, 0, 4, 7, 11});
+        m.put(Sym.WHISKEY, new int[]{0, 0, 0, 4, 7, 11});
+        m.put(Sym.GOLD,    new int[]{0, 0, 0, 7, 11, 16});
+        m.put(Sym.GEM,     new int[]{0, 0, 0, 9, 14, 21});
+        m.put(Sym.CACTUS,  new int[]{0, 0, 0, 4, 6, 10});
+        m.put(Sym.HORSE,   new int[]{0, 0, 0, 6, 9, 14});
+        m.put(Sym.A,       new int[]{0, 0, 0, 2, 4, 6});
+        m.put(Sym.K,       new int[]{0, 0, 0, 3, 5, 8});
+        m.put(Sym.Q,       new int[]{0, 0, 0, 2, 4, 6});
+        m.put(Sym.J,       new int[]{0, 0, 0, 1, 2, 4});
+        return Collections.unmodifiableMap(m);
+    }
 
     @Transactional
     public QcSpinResponse spin(QcSpinRequest req, HttpSession session) {
@@ -114,7 +142,9 @@ public class QuyetChienRngService {
         if (userId == null) throw new IllegalStateException("UNAUTHENTICATED");
 
         GameInfo game = gameCatalogService.findByCode(GAME_CODE);
-        if (game == null) throw new IllegalArgumentException("Game not found: " + GAME_CODE);
+        if (game == null) {
+            throw new IllegalArgumentException("Game not found: " + GAME_CODE);
+        }
 
         long betReq = req != null ? req.bet() : 0;
         boolean buyFeature = req != null && req.buyFeature();
@@ -126,17 +156,17 @@ public class QuyetChienRngService {
         long betUsed;
         if (inFs) {
             if (lockedBet == null || lockedBet <= 0) {
-                lockedBet = Math.max(game.minBet(), Math.min(game.maxBet(), Math.max(1, betReq)));
+                lockedBet = Math.max(MIN_BET, Math.min(MAX_BET, Math.max(1, betReq)));
                 session.setAttribute(SKEY_FS_BET, lockedBet);
             }
             betUsed = lockedBet;
             buyFeature = false;
         } else {
-            betUsed = Math.max(1, betReq);
+            betUsed = Math.max(MIN_BET, Math.min(MAX_BET, Math.max(1, betReq)));
         }
 
-        if (betUsed < game.minBet() || betUsed > game.maxBet()) {
-            throw new IllegalArgumentException("Bet must be in [" + game.minBet() + ", " + game.maxBet() + "]");
+        if (betUsed < MIN_BET || betUsed > MAX_BET) {
+            throw new IllegalArgumentException("Bet must be in [" + MIN_BET + ", " + MAX_BET + "]");
         }
 
         long walletId = walletService.ensureWallet(userId);
@@ -173,8 +203,20 @@ public class QuyetChienRngService {
         OddsBias bias = resolveBias(repo.findPrimaryRoleId(userId));
         SpinAttempt attempt = spinWithBias(betUsed, inFs, purchaseSpin, bias);
 
+        // Buy feature: chỉ dùng để vào vòng FS, không lấy win của entry spin
+        if (purchaseSpin) {
+            attempt = new SpinAttempt(
+                    0L,
+                    attempt.scatterInitial(),
+                    attempt.finalGrid(),
+                    List.of(),
+                    false
+            );
+        }
+
         int addFs = awardByScatter(attempt.scatterInitial());
         int freeAwarded = 0;
+
         if (purchaseSpin) {
             freeAwarded = FS_AWARD_3 + addFs;
             fsRemain = freeAwarded;
@@ -205,6 +247,7 @@ public class QuyetChienRngService {
         long jackpotPool = repo.getJackpotPool(game.id());
         boolean jackpotHit = false;
         long jackpotWin = 0L;
+
         if (!inFs && !purchaseSpin && allowJackpot(attempt.jackpotCandidate(), bias)) {
             long carry = Math.max(0, (long) Math.floor(jackpotPool * 0.10));
             jackpotWin = Math.max(0, jackpotPool - carry);
@@ -286,14 +329,14 @@ public class QuyetChienRngService {
         long lockedBet = getLong(session, SKEY_FS_BET, 0);
         int mult = (fs > 0) ? getInt(session, SKEY_FS_MULT, 8) : 1;
 
-        return new LinkedHashMap<>() {{
-            put("loggedIn", true);
-            put("gameCode", GAME_CODE);
-            put("inFreeSpins", fs > 0);
-            put("freeSpinsRemaining", fs);
-            put("lockedBet", lockedBet);
-            put("multiplier", mult);
-        }};
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("loggedIn", true);
+        out.put("gameCode", GAME_CODE);
+        out.put("inFreeSpins", fs > 0);
+        out.put("freeSpinsRemaining", fs);
+        out.put("lockedBet", lockedBet);
+        out.put("multiplier", mult);
+        return out;
     }
 
     private OddsBias resolveBias(Long roleId) {
@@ -352,9 +395,11 @@ public class QuyetChienRngService {
             EvalResult er = b.evalWays();
             if (er.totalCoefUnits <= 0) break;
 
-            long winCash = safeMul(er.totalCoefUnits, betUsed);
-            winCash = winCash / PAY_DIV;
-            winCash = safeMul(winCash, mult);
+            long rawWinCash = safeMul(safeMul(er.totalCoefUnits, Math.max(1L, betUsed)), Math.max(1, mult));
+            long winCash = rawWinCash / PAY_DIV;
+            if (er.totalCoefUnits > 0 && winCash <= 0) {
+                winCash = 1L;
+            }
             totalWinThisSpin += winCash;
 
             b.remove(er.removedSet);
@@ -383,7 +428,13 @@ public class QuyetChienRngService {
 
         scatterSeen = Math.max(scatterSeen, b.count(Sym.SCATTER));
         boolean jackpotCandidate = rng.nextDouble() < 0.00025;
-        return new SpinAttempt(totalWinThisSpin, scatterSeen, b.toStringGrid(), cascadesOut, jackpotCandidate);
+        return new SpinAttempt(
+                totalWinThisSpin,
+                scatterSeen,
+                b.toStringGrid(),
+                cascadesOut,
+                jackpotCandidate
+        );
     }
 
     private static int awardByScatter(int scatter) {
@@ -423,7 +474,8 @@ public class QuyetChienRngService {
     ) {}
 
     private static class Board {
-        private final int rows, cols;
+        private final int rows;
+        private final int cols;
         private final int[] heights;
         private final Sym[][] g; // [rows][cols], top-to-bottom
 
@@ -486,12 +538,15 @@ public class QuyetChienRngService {
                 for (int c = 0; c < cols; c++) {
                     List<int[]> pos = new ArrayList<>();
 
+                    // ô đúng symbol
                     for (int r = 0; r < rows; r++) {
                         Sym s = g[r][c];
                         long key = key(r, c);
                         if (s == null || s == Sym.SCATTER || reserved.contains(key)) continue;
                         if (s == target) pos.add(new int[]{r, c});
                     }
+
+                    // ô wild thay thế
                     for (int r = 0; r < rows; r++) {
                         Sym s = g[r][c];
                         long key = key(r, c);
@@ -508,12 +563,9 @@ public class QuyetChienRngService {
                 if (len < 3) continue;
 
                 long ways = 1L;
-                for (int i = 0; i < len; i++) ways = safeMul(ways, counts[i]);
-
-                int[] payArr = PAY.get(target);
-                int coef = payArr[Math.min(len, 5) - 1];
-                long coefUnits = safeMul(ways, coef);
-                totalCoefUnits += coefUnits;
+                for (int i = 0; i < len; i++) {
+                    ways = safeMul(ways, counts[i]);
+                }
 
                 Set<Long> thisRemoved = new HashSet<>();
                 List<List<Integer>> flat = new ArrayList<>();
@@ -525,13 +577,23 @@ public class QuyetChienRngService {
                         flat.add(List.of(p[0], p[1]));
                     }
                 }
+
+                int totalHits = flat.size();
+                int[] payArr = PAY.get(target);
+                int baseTenths = payArr[Math.min(len, 5)];
+                int coefTenths = baseTenths + Math.max(0, totalHits - 5) * 10;
+
+                // ways × hệ số
+                long coefUnits = safeMul(ways, coefTenths);
+                totalCoefUnits += coefUnits;
                 removed.addAll(thisRemoved);
 
                 Map<String, Object> win = new LinkedHashMap<>();
                 win.put("sym", target.name());
                 win.put("len", len);
                 win.put("ways", ways);
-                win.put("coef", coef);
+                win.put("hitCount", totalHits);
+                win.put("coefTenths", coefTenths);
                 win.put("coefUnits", coefUnits);
                 win.put("positions", flat);
                 wins.add(win);
@@ -549,7 +611,9 @@ public class QuyetChienRngService {
             for (Long k : removed) {
                 int r = (int) (k >> 32);
                 int c = (int) (long) k;
-                if (r >= 0 && r < rows && c >= 0 && c < cols) g[r][c] = null;
+                if (r >= 0 && r < rows && c >= 0 && c < cols) {
+                    g[r][c] = null;
+                }
             }
         }
 
@@ -588,7 +652,10 @@ public class QuyetChienRngService {
         final Set<Long> removedSet;
         final List<List<Integer>> removedPositions;
 
-        EvalResult(long totalCoefUnits, List<Map<String, Object>> wins, Set<Long> removedSet, List<List<Integer>> removedPositions) {
+        EvalResult(long totalCoefUnits,
+                   List<Map<String, Object>> wins,
+                   Set<Long> removedSet,
+                   List<List<Integer>> removedPositions) {
             this.totalCoefUnits = totalCoefUnits;
             this.wins = wins;
             this.removedSet = removedSet;
