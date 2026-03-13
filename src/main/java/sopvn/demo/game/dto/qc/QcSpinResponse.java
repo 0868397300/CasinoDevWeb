@@ -16,5 +16,8 @@ public record QcSpinResponse(
         int cols,
         int[] colHeights,             // [6,5,6,5,4]
         String[][] grid,              // rows x cols, top-to-bottom
-        List<Map<String,Object>> cascades // each cascade {win, multiplier, wins:[...], removed:[[r,c]...]}
+        List<Map<String,Object>> cascades, // each cascade {win, multiplier, wins:[...], removed:[[r,c]...]}
+        long jackpotPool,
+        boolean jackpotHit,
+        long jackpotWin
 ) {}

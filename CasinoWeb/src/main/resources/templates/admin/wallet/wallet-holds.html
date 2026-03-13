@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
+<head>
+<title>Quản lý Tiền Hold | Casino Admin</title>
+</head>
+<body>
+	<div layout:fragment="content">
+
+		<div class="mdc-layout-grid__inner mb-3">
+			<div
+				class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6">
+				<div class="mdc-card info-card info-card--danger p-3">
+					<div class="d-flex align-items-center">
+						<div>
+							<h5 class="card-title">Tổng tiền đang giữ</h5>
+							<h3 class="font-weight-light mb-0">
+								<span
+									th:text="${#numbers.formatDecimal(totalHeldAmount != null ? totalHeldAmount : 0, 0, 'COMMA', 0, 'POINT')}">0</span>
+								<small class="text-muted" style="font-size: 14px;">CHIP</small>
+							</h3>
+						</div>
+						<div class="ml-auto">
+							<i class="material-icons text-danger" style="font-size: 36px;">lock</i>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div
+				class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6">
+				<div class="mdc-card info-card info-card--primary p-3">
+					<div class="d-flex align-items-center">
+						<div>
+							<h5 class="card-title">Số giao dịch treo</h5>
+							<h3 class="font-weight-light mb-0"
+								th:text="${holdPage.totalElements}">0</h3>
+						</div>
+						<div class="ml-auto">
+							<i class="material-icons text-primary" style="font-size: 36px;">list_alt</i>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div
+			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+			<div class="mdc-card p-0">
+				<div
+					class="d-flex justify-content-between align-items-center p-3 border-bottom">
+					<h6 class="card-title card-padding pb-0 mb-0">Danh sách Tiền
+						đang giữ (Holds)</h6>
+
+					<div class="d-flex align-items-center">
+
+						<form action="/admin/wallets/holds" method="get"
+							class="d-flex align-items-center mr-3">
+							<input type="hidden" name="status" th:if="${param.status}"
+								th:value="${param.status}">
+
+							<div
+								class="mdc-text-field mdc-text-field--outlined mdc-text-field--dense mdc-text-field--with-leading-icon mr-2"
+								style="height: 36px; width: 200px;">
+								<i class="material-icons mdc-text-field__icon">search</i> <input
+									class="mdc-text-field__input" type="text" name="keyword"
+									th:value="${keyword}" placeholder="Tìm User...">
+								<div class="mdc-notched-outline">
+									<div class="mdc-notched-outline__leading"></div>
+									<div class="mdc-notched-outline__trailing"></div>
+								</div>
+							</div>
+
+							<button type="submit"
+								class="mdc-button mdc-button--outlined mdc-button--dense"
+								title="Tìm kiếm">
+								<i class="material-icons mdc-button__icon">search</i>
+							</button>
+
+							<a th:href="@{/admin/wallets/holds}"
+								class="mdc-button mdc-button--outlined mdc-button--dense ml-2"
+								style="border-color: #ff3d00; color: #ff3d00;"
+								title="Xóa tìm kiếm & Làm mới"> <i
+								class="material-icons mdc-button__icon">refresh</i>
+							</a>
+						</form>
+
+						<div class="btn-group" role="group">
+
+							<a
+								th:href="@{/admin/wallets/holds(status='ALL', keyword=${keyword})}"
+								class="mdc-button mdc-button--dense"
+								th:classappend="${currentStatus == 'ALL'} ? 'mdc-button--raised' : 'mdc-button--outlined'">
+								Tất cả </a> <a
+								th:href="@{/admin/wallets/holds(status='HELD', keyword=${keyword})}"
+								class="mdc-button mdc-button--dense ml-2"
+								th:classappend="${currentStatus == 'HELD'} ? 'mdc-button--raised' : 'mdc-button--outlined'">
+								<i class="material-icons mdc-button__icon">lock</i> Đang giữ
+							</a> <a
+								th:href="@{/admin/wallets/holds(status='RELEASED', keyword=${keyword})}"
+								class="mdc-button mdc-button--dense ml-2"
+								th:classappend="${currentStatus == 'RELEASED'} ? 'mdc-button--raised' : 'mdc-button--outlined'">
+								<i class="material-icons mdc-button__icon">lock_open</i> Đã nhả
+							</a>
+
+						</div>
+					</div>
+				</div>
+
+				<div class="table-responsive">
+					<table class="table table-hoverable">
+						<thead class="bg-light">
+							<tr>
+								<th>ID</th>
+								<th>Ví User</th>
+								<th class="text-right">Số tiền</th>
+								<th>Loại</th>
+								<th>Trạng thái</th>
+								<th>Tham chiếu</th>
+								<th>Thời gian</th>
+								<th>Hành động</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr th:if="${holdPage.isEmpty()}">
+								<td colspan="8" class="text-center text-muted py-4">Không
+									có dữ liệu.</td>
+							</tr>
+							<tr th:each="hold : ${holdPage}">
+								<td th:text="'#' + ${hold.id}">1</td>
+								<td><a
+									th:href="@{/admin/wallets/{id}(id=${hold.wallet.id})}"
+									class="font-weight-bold text-dark"
+									style="text-decoration: underline;"> <span
+										th:text="${hold.wallet.user.username}">User</span>
+								</a></td>
+								<td class="text-right font-weight-bold text-danger"><span
+									th:text="${#numbers.formatDecimal(hold.amount, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span>
+								</td>
+								<td><span class="badge badge-outline-dark"
+									th:text="${hold.holdType}">TYPE</span></td>
+								<td><span th:if="${hold.status == 'HELD'}"
+									class="badge badge-warning">ĐANG GIỮ</span> <span
+									th:if="${hold.status == 'RELEASED'}"
+									class="badge badge-success">ĐÃ NHẢ</span></td>
+								<td><small class="d-block text-muted"
+									th:text="${hold.refType}">REF_TYPE</small> <span
+									class="d-block font-weight-bold" th:text="'#' + ${hold.refId}"
+									style="font-size: 0.9em;">#123</span></td>
+								<td
+									th:text="${#temporals.format(hold.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+								<td>
+									<form
+										th:if="${hold.status == 'HELD' and hold.refType != 'WITHDRAW_REQUEST'}"
+										th:action="@{/admin/wallets/holds/{id}/release(id=${hold.id})}"
+										method="post"
+										onsubmit="return confirm('Bạn chắc chắn muốn giải phóng (release) khoản tiền này về ví khả dụng choUser?');">
+										<button type="submit"
+											class="mdc-button
+											mdc-button--dense mdc-button--outlined
+											outlined-button--danger"
+											style="border-color:#ff3d00; color:#ff3d00;">
+											<i class="material-iconsmdc-button__icon">lock_open</i>
+											Release
+										</button>
+									</form> <span
+									th:if="${hold.status == 'HELD' and hold.refType == 'WITHDRAW_REQUEST'}"
+									class="badge badge-warning text-white small"> <i
+										class="material-icons align-middle" style="font-size: 14px;">payment</i>
+										Payout Đang Xử Lý
+								</span>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<div
+					class="d-flex justify-content-between align-items-center p-3 border-top"
+					th:if="${holdPage != null and holdPage.totalPages > 0}">
+
+					<div class="text-muted small">
+						Trang <span th:text="${holdPage.number + 1}"></span>/<span
+							th:text="${holdPage.totalPages}"></span>
+					</div>
+
+					<div class="d-flex">
+						<a class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
+							th:classappend="${holdPage.first} ? 'disabled'"
+							th:style="${holdPage.first} ? 'pointer-events: none; opacity: 0.5;' : ''"
+							th:href="@{/admin/wallets/holds(page=${holdPage.number - 1}, status=${currentStatus}, keyword=${keyword})}">
+							<i class="material-icons mdc-button__icon">chevron_left</i> Trước
+						</a> <a class="mdc-button mdc-button--raised mdc-button--dense"
+							th:classappend="${holdPage.last} ? 'disabled'"
+							th:style="${holdPage.last} ? 'pointer-events: none; opacity: 0.5;' : ''"
+							th:href="@{/admin/wallets/holds(page=${holdPage.number + 1}, status=${currentStatus}, keyword=${keyword})}">
+							Sau <i class="material-icons mdc-button__icon">chevron_right</i>
+						</a>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</body>
+</html>

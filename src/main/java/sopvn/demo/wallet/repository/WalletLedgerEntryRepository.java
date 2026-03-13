@@ -12,4 +12,6 @@ public interface WalletLedgerEntryRepository extends JpaRepository<WalletLedgerE
     // Tìm lịch sử giao dịch của một ví cụ thể (để hiển thị chi tiết ví)
     // Sắp xếp mặc định: Mới nhất lên đầu
     Page<WalletLedgerEntryEntity> findByWalletIdOrderByCreatedAtDesc(Long walletId, Pageable pageable);
+
+    boolean existsByIdempotencyKey(String idempotencyKey);
 }

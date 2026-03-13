@@ -1,233 +1,129 @@
-// ===== qc-effects.js =====
 (() => {
-  const grid = document.querySelector("#qcGrid");
-  if (!grid) return;
+  const STYLE_ID = "qc-effects-runtime-style";
 
-  const cells = () => [...grid.querySelectorAll(".qccell")];
+  function ensureStyle() {
+    if (document.getElementById(STYLE_ID)) return;
+    const style = document.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = `
+.qcCell.is-win{
+  outline:2px solid rgba(255,220,120,.98);
+  box-shadow:0 0 0 1px rgba(255,220,120,.42) inset, 0 0 24px rgba(255,215,120,.30), 0 0 38px rgba(255,170,60,.22);
+  animation: qcGoldRing 420ms ease-out, qcGoldPulse 920ms ease-in-out infinite;
+}
+.qcCell.is-win .qcCell__inner{
+  background:radial-gradient(circle at 50% 36%, rgba(255,244,200,.36), rgba(255,184,72,.18) 58%, transparent 76%);
+  filter:saturate(1.55) brightness(1.34) hue-rotate(-12deg);
+}
+.qcCell.is-win::before,
+.qcCell.is-crack::before{
+  content:"";
+  position:absolute;
+  inset:3px;
+  border-radius:12px;
+  border:2px solid rgba(255,224,136,.92);
+  box-shadow:0 0 8px rgba(255,237,167,.66), inset 0 0 10px rgba(255,214,115,.28);
+  pointer-events:none;
+}
+.qcCell.is-crack .qcCell__inner{
+  filter:saturate(1.7) brightness(1.45) hue-rotate(-18deg);
+}
+.qcCell.is-crack::after{
+  content:"";
+  position:absolute;
+  inset:-6% -4%;
+  pointer-events:none;
+  opacity:0;
+  background:
+    linear-gradient(124deg, transparent 0 43%, rgba(255,247,212,.92) 44% 45%, transparent 46% 100%),
+    linear-gradient(64deg, transparent 0 52%, rgba(255,245,200,.82) 53% 54%, transparent 55% 100%),
+    linear-gradient(168deg, transparent 0 33%, rgba(255,240,190,.78) 34% 35%, transparent 36% 100%),
+    linear-gradient(16deg, transparent 0 62%, rgba(255,239,186,.72) 63% 64%, transparent 65% 100%),
+    radial-gradient(circle at 48% 51%, rgba(255,255,255,.22) 0 8%, transparent 9% 100%);
+  mix-blend-mode:screen;
+  filter:drop-shadow(0 0 6px rgba(255,230,150,.55));
+  animation: qcCrackFlash 170ms ease-out forwards;
+}
+.qcCell.is-explode{
+  animation: qcExplode 300ms cubic-bezier(.18,.82,.32,1) forwards;
+}
+.qcCoin{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:16px;
+  height:6px;
+  border-radius:999px;
+  background:radial-gradient(circle at 32% 30%, rgba(255,250,221,.98) 0 22%, rgba(255,219,120,.96) 23% 52%, rgba(235,160,32,.96) 53% 100%);
+  border:1px solid rgba(170,98,10,.68);
+  box-shadow:0 0 10px rgba(255,215,120,.45), inset 0 0 3px rgba(255,255,255,.35);
+  transform:translate(-50%,-50%) rotate(var(--rot,0deg));
+  animation: qcCoinBurst 460ms cubic-bezier(.18,.82,.32,1) forwards;
+  pointer-events:none;
+  z-index:3;
+}
+@keyframes qcGoldRing{
+  0%{ transform:scale(.92); filter:brightness(1.02); }
+  100%{ transform:scale(1); filter:brightness(1.12); }
+}
+@keyframes qcGoldPulse{
+  0%,100%{ box-shadow:0 0 0 1px rgba(255,220,120,.32) inset, 0 0 18px rgba(255,215,120,.22), 0 0 30px rgba(255,170,60,.18); }
+  50%{ box-shadow:0 0 0 1px rgba(255,230,150,.40) inset, 0 0 28px rgba(255,220,120,.35), 0 0 42px rgba(255,170,60,.26); }
+}
+@keyframes qcCrackFlash{
+  0%{ opacity:0; transform:scale(.96); }
+  35%{ opacity:.95; transform:scale(1.02); }
+  100%{ opacity:.72; transform:scale(1); }
+}
+@keyframes qcExplode{
+  0%{ transform:scale(1); opacity:1; filter:brightness(1.18); }
+  40%{ transform:scale(1.08); opacity:1; filter:brightness(1.35); }
+  100%{ transform:scale(.72); opacity:.02; filter:blur(4px) brightness(1.5); }
+}
+@keyframes qcCoinBurst{
+  0%{ opacity:0; transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(.4); }
+  20%{ opacity:1; }
+  100%{ opacity:0; transform:translate(calc(-50% + var(--tx,0px)), calc(-50% + var(--ty,0px))) rotate(calc(var(--rot,0deg) + 120deg)) scale(1.1); }
+}
+`;
+    document.head.appendChild(style);
+  }
 
-  // HUD optional (nếu bạn có)
-  const elWin = document.querySelector("#qcWinValue"); // <span id="qcWinValue">0</span>
-  const elRound = (() => {
-    let x = grid.querySelector(".qc-round");
-    if (!x) {
-      x = document.createElement("div");
-      x.className = "qc-round";
-      x.textContent = "ROUND 0";
-      grid.appendChild(x);
+  function clearCell(cell) {
+    if (!cell) return;
+    cell.querySelectorAll('.qcCoin').forEach((n) => n.remove());
+  }
+
+  function shatterCell(cell, opts = {}) {
+    if (!cell) return;
+    clearCell(cell);
+
+    const count = Math.max(4, Math.min(12, Number(opts.count || 8)));
+    for (let i = 0; i < count; i++) {
+      const shard = document.createElement('span');
+      shard.className = 'qcCoin';
+      const angle = Math.round((360 / count) * i + (Math.random() * 26 - 13));
+      const distX = 12 + Math.random() * 22;
+      const distY = 20 + Math.random() * 34;
+      const tx = Math.cos(angle * Math.PI / 180) * distX;
+      const ty = Math.abs(Math.sin(angle * Math.PI / 180)) * distY + 14;
+      shard.style.setProperty('--rot', `${angle}deg`);
+      shard.style.setProperty('--tx', `${tx.toFixed(1)}px`);
+      shard.style.setProperty('--ty', `${ty.toFixed(1)}px`);
+      const size = 8 + Math.random() * 8;
+      shard.style.width = `${size}px`;
+      shard.style.height = `${size}px`;
+      shard.style.borderRadius = '50%';
+      shard.style.animationDuration = `${260 + Math.random() * 180}ms`;
+      cell.appendChild(shard);
+      shard.addEventListener('animationend', () => shard.remove(), { once: true });
     }
-    return x;
-  })();
-
-  const SYMBOLS = [
-    { k: "A", t: "A", r: "common", w: 1 },
-    { k: "K", t: "K", r: "common", w: 1 },
-    { k: "Q", t: "Q", r: "common", w: 1 },
-    { k: "J", t: "J", r: "common", w: 1 },
-    { k: "HAT", t: "🎩", r: "rare", w: 0.8 },
-    { k: "GUN", t: "🔫", r: "epic", w: 0.6 },
-    { k: "GOLD", t: "🪙", r: "legend", w: 0.35 },
-    { k: "SC", t: "⭐", r: "legend", w: 0.25 }, // scatter
-  ];
-
-  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-
-  function pickSymbol(mode = "normal") {
-    // scatter mode tăng nhẹ tỉ lệ SC để dễ test (bạn chỉnh lại)
-    const pool = SYMBOLS.map(s => ({
-      ...s,
-      w: mode === "scatter" && s.k === "SC" ? s.w * 1.6 : s.w
-    }));
-
-    const sum = pool.reduce((a, b) => a + b.w, 0);
-    let x = Math.random() * sum;
-    for (const s of pool) {
-      x -= s.w;
-      if (x <= 0) return s;
-    }
-    return pool[0];
   }
 
-  function setCell(cell, sym) {
-    cell.dataset.symbol = sym.k;
-    cell.dataset.r = sym.r;
-    cell.textContent = sym.t;
-  }
+  ensureStyle();
 
-  // random “chạy chữ” khi đang quay
-  function tickShuffle(mode) {
-    for (const c of cells()) setCell(c, pickSymbol(mode));
-  }
-
-  function setSpinning(on) {
-    for (const c of cells()) c.classList.toggle("is-spinning", on);
-  }
-
-  function spawnMoneyBurst(amount, anchorEl) {
-    const rect = anchorEl.getBoundingClientRect();
-    const float = document.createElement("div");
-    float.className = "qc-float";
-    float.textContent = `+${amount.toLocaleString()}`;
-    float.style.setProperty("--x", `${rect.left + rect.width / 2}px`);
-    float.style.setProperty("--y", `${rect.top + rect.height / 2}px`);
-    float.style.setProperty("--dx", `${(Math.random() * 80 - 40).toFixed(0)}px`);
-    document.body.appendChild(float);
-    requestAnimationFrame(() => float.classList.add("is-go"));
-    float.addEventListener("animationend", () => float.remove(), { once: true });
-  }
-
-  function animateCounter(toValue, ms = 450) {
-    if (!elWin) return;
-    const from = Number(elWin.dataset.v || "0");
-    elWin.dataset.v = String(toValue);
-
-    const t0 = performance.now();
-    const step = (t) => {
-      const p = Math.min(1, (t - t0) / ms);
-      const v = Math.floor(from + (toValue - from) * (1 - Math.pow(1 - p, 3)));
-      elWin.textContent = v.toLocaleString();
-      if (p < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
-
-  // ====== WIN LOGIC (demo) ======
-  // Bạn thay bằng logic thật: ways, line, cluster...
-  // Demo: thắng nếu có >=4 ô giống nhau bất kỳ
-  function findWinsDemo() {
-    const cs = cells();
-    const map = new Map();
-    cs.forEach((c, i) => {
-      const k = c.dataset.symbol;
-      if (!map.has(k)) map.set(k, []);
-      map.get(k).push(i);
-    });
-
-    const wins = [];
-    for (const [k, idx] of map.entries()) {
-      if (k === "SC") continue; // scatter xử lý riêng
-      if (idx.length >= 4) wins.push({ symbol: k, idx });
-    }
-    return wins;
-  }
-
-  function countScatter() {
-    return cells().filter(c => c.dataset.symbol === "SC").length;
-  }
-
-  async function explodeIndices(indices) {
-    // highlight trước
-    indices.forEach(i => cells()[i].classList.add("is-win"));
-    await sleep(220);
-
-    // “nổ bài bảng”
-    indices.forEach((i, n) => {
-      const c = cells()[i];
-      setTimeout(() => c.classList.add("is-exploding"), n * 22);
-    });
-    await sleep(320);
-
-    // thay item mới + drop in
-    indices.forEach((i, n) => {
-      const c = cells()[i];
-      c.classList.remove("is-win", "is-exploding");
-      setCell(c, pickSymbol("normal"));
-      c.classList.add("is-dropping");
-      setTimeout(() => c.classList.remove("is-dropping"), 260);
-    });
-    await sleep(260);
-  }
-
-  async function cascadeLoop(baseWin = 0) {
-    let round = 0;
-    let total = baseWin;
-
-    while (true) {
-      const wins = findWinsDemo();
-      if (!wins.length) break;
-
-      round++;
-      elRound.textContent = `ROUND ${round}`;
-      // mỗi lượt nổ tăng kịch tính: nháy + tiền theo “đợt”
-      for (const w of wins) {
-        const amount = 1000 * w.idx.length; // demo payout
-        total += amount;
-
-        // tiền bắn theo đợt: bắn 2-3 nhịp
-        const anchor = cells()[w.idx[0]];
-        spawnMoneyBurst(Math.floor(amount * 0.35), anchor);
-        await sleep(90);
-        spawnMoneyBurst(Math.floor(amount * 0.35), anchor);
-        await sleep(90);
-        spawnMoneyBurst(Math.floor(amount * 0.30), anchor);
-
-        animateCounter(total, 380);
-        await explodeIndices(w.idx);
-      }
-
-      await sleep(120);
-    }
-
-    if (round === 0) elRound.textContent = `ROUND 0`;
-    return total;
-  }
-
-  async function spin(mode = "normal") {
-    if (grid.dataset.lock === "1") return;
-    grid.dataset.lock = "1";
-
-    // scatter mode khác rõ
-    grid.classList.toggle("is-scatter", mode === "scatter");
-
-    // spin phase
-    setSpinning(true);
-    const spinMs = mode === "scatter" ? 1650 : 1050;
-    const tickMs = mode === "scatter" ? 90 : 70;
-
-    const t0 = performance.now();
-    while (performance.now() - t0 < spinMs) {
-      tickShuffle(mode);
-      await sleep(tickMs);
-    }
-    setSpinning(false);
-
-    // reveal result (demo: set final board)
-    // Thực tế: bạn set theo kết quả server trả về.
-    for (const c of cells()) setCell(c, pickSymbol(mode));
-
-    // scatter trigger
-    const sc = countScatter();
-    if (sc >= 3) {
-      // scatter win feel khác
-      grid.classList.add("is-scatter");
-      // “scatter quay riêng” = thêm 1 nhịp rung/chớp rồi mới cascade
-      await sleep(180);
-      // demo bonus
-      const bonus = sc * 5000;
-      spawnMoneyBurst(bonus, cells().find(c => c.dataset.symbol === "SC") || cells()[0]);
-      animateCounter((Number(elWin?.dataset.v || 0) + bonus), 520);
-      await sleep(250);
-    }
-
-    // cascade
-    const current = Number(elWin?.dataset.v || 0);
-    const total = await cascadeLoop(current);
-    animateCounter(total, 420);
-
-    // reset mode highlight
-    await sleep(120);
-    grid.classList.remove("is-scatter");
-
-    grid.dataset.lock = "0";
-  }
-
-  // ====== Bind buttons ======
-  // Bạn gắn id cho nút SPIN / BUY FS tùy trang bạn
-  const btnSpin = document.querySelector("#qcSpinBtn");
-  const btnFs = document.querySelector("#qcBuyFsBtn");
-
-  if (btnSpin) btnSpin.addEventListener("click", () => spin("normal"));
-  if (btnFs) btnFs.addEventListener("click", () => spin("scatter"));
-
-  // nếu chưa có nút id thì vẫn cho test: click grid để quay
-  grid.addEventListener("dblclick", () => spin("normal"));
+  window.QCEffects = {
+    clearCell,
+    shatterCell
+  };
 })();

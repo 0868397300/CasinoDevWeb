@@ -1,0 +1,74 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="content">
+  <section class="promo-detail-hero" th:classappend="${promo != null ? ' ' + promo.accentClass : ''}">
+    <div class="container-xxl">
+      <div class="promo-detail-hero__wrap" th:style="${promo != null && promo.bannerUrl != null ? 'background-image:url(' + promo.bannerUrl + ')' : ''}">
+        <div class="promo-detail-hero__overlay"></div>
+        <div class="promo-detail-hero__content">
+          <div class="promo-detail-hero__badge" th:text="${promo != null ? promo.badge : 'Ưu đãi'}">Ưu đãi</div>
+          <h1 class="promo-detail-hero__title" th:text="${promo != null ? promo.heroTitle : 'Khuyến mãi'}">Khuyến mãi</h1>
+          <div class="promo-detail-hero__subtitle" th:text="${promo != null ? promo.heroSubtitle : ''}">Thưởng thêm</div>
+          <p class="promo-detail-hero__desc" th:text="${promo != null ? promo.description : ''}"></p>
+          <div class="promo-detail-hero__actions">
+            <a class="btn btn-success btn-lg" th:href="@{/me/deposit}">Đăng ký tại đây</a>
+            <a class="btn btn-outline-light btn-lg" th:href="@{/promotions}">Tất cả ưu đãi</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--alt">
+    <div class="container-xxl">
+      <div class="promo-detail-grid">
+        <div class="promo-detail-card">
+          <div class="promo-detail-card__title">Điều kiện áp dụng</div>
+          <div class="promo-detail-card__pill" th:text="${promo != null ? promo.conditionText : ''}">Điều kiện</div>
+          <div class="promo-detail-card__reward" th:text="${promo != null ? promo.rewardText : ''}">Thưởng</div>
+          <div class="promo-detail-card__time">
+            Hiệu lực: <span th:text="${promo != null && promo.startAt != null ? #temporals.format(promo.startAt, 'dd/MM/yyyy HH:mm') : ''}"></span>
+            -
+            <span th:text="${promo != null && promo.endAt != null ? #temporals.format(promo.endAt, 'dd/MM/yyyy HH:mm') : ''}"></span>
+          </div>
+        </div>
+        <div class="promo-detail-card">
+          <div class="promo-detail-card__title" th:text="${promo != null ? promo.stepsTitle : 'Cách nhận ưu đãi'}">Cách nhận</div>
+          <ol class="promo-detail-steps">
+            <li th:each="s : ${promo != null ? promo.steps : null}" th:text="${s}">Bước</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="promo-detail-card mt-4">
+        <div class="promo-detail-card__title">Lưu ý</div>
+        <ul class="promo-detail-notes">
+          <li th:each="n : ${promo != null ? promo.notes : null}" th:text="${n}">Lưu ý</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container-xxl">
+      <div class="section-title">
+        <h2>Khuyến mãi khác</h2>
+        <div class="section-sub">Có thể mở nhiều chương trình cùng lúc để kéo retention</div>
+      </div>
+      <div class="promo-center-grid promo-center-grid--compact">
+        <a class="promo-center-card"
+           th:each="p : ${promoCards}"
+           th:href="@{'/promotions/' + ${p.code}}"
+           th:if="${promo == null || p.code != promo.code}"
+           th:classappend="' ' + ${p.accentClass}">
+          <div class="promo-center-card__thumb" th:style="${p.thumbnailUrl != null ? 'background-image:url(' + p.thumbnailUrl + ')' : ''}">
+            <span class="promo-center-card__badge" th:text="${p.badge}">HOT</span>
+          </div>
+          <div class="promo-center-card__body">
+            <div class="promo-center-card__title" th:text="${p.name}">Promo</div>
+            <div class="promo-center-card__reward" th:text="${p.rewardText}">Reward</div>
+            <div class="promo-center-card__cond" th:text="${p.conditionText}">Condition</div>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+</div>

@@ -16,11 +16,11 @@
         <div class="topbar-actions">
           <!-- ĐÃ ĐĂNG NHẬP -->
           <div th:if="${authUserId != null}" class="auth-right">
-            <a class="btn-act btn-act--deposit" th:href="@{/wallet/deposit}">
+            <a class="btn-act btn-act--deposit" th:href="@{/me/deposit}">
               <span class="btn-act__txt">NẠP TIỀN</span>
             </a>
 
-            <a class="btn-act btn-act--withdraw" th:href="@{/wallet/withdraw}">
+            <a class="btn-act btn-act--withdraw" th:href="@{/me/withdraw}">
               <span class="btn-act__txt">RÚT TIỀN</span>
             </a>
 
@@ -72,24 +72,24 @@
                   <span>VIP</span>
                 </a>
 
-                <a class="user-dd__item" th:href="@{/history/bets}">
+                <a class="user-dd__item" th:href="@{/me/bets}">
                   <span class="user-dd__ico">⟳</span>
                   <span>Lịch Sử Đặt Cược</span>
                 </a>
 
-                <a class="user-dd__item" th:href="@{/history/transactions}">
+                <a class="user-dd__item" th:href="@{/me/transactions}">
                   <span class="user-dd__ico">👤</span>
                   <span>Lịch sử giao dịch</span>
                 </a>
 
-                <a class="user-dd__item" th:href="@{/history/profitloss}">
+                <a class="user-dd__item" th:href="@{/me/profitloss}">
                   <span class="user-dd__ico">◷</span>
                   <span>Lịch sử lãi lỗ</span>
                 </a>
 
-                <a class="user-dd__item" th:href="@{/help}">
+                <a class="user-dd__item" th:href="@{/promotions}">
                   <span class="user-dd__ico">⚙</span>
-                  <span>Trung tâm trợ giúp</span>
+                  <span>Khuyến mãi</span>
                 </a>
 
                 <div class="user-dd__divider"></div>
@@ -144,7 +144,7 @@
         </div>
 
         <a class="menu-link" href="#jackpot">Jackpot</a>
-        <a class="menu-link" href="#promotions">Khuyến mãi</a>
+        <a class="menu-link" th:href="@{/promotions}">Khuyến mãi</a>
         <a class="menu-link" href="#hot">Hot</a>
         <a class="menu-link" href="#new">Game mới</a>
       </nav>

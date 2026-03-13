@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.ColumnDefault;
 import sopvn.demo.core.entity.UserEntity;
+import sopvn.demo.promo.entity.PromotionEntity;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -103,6 +104,38 @@ public class DepositOrderEntity {
 		this.completedAt = completedAt;
 	}
 
+	public PromotionEntity getSelectedPromotion() {
+		return selectedPromotion;
+	}
+
+	public void setSelectedPromotion(PromotionEntity selectedPromotion) {
+		this.selectedPromotion = selectedPromotion;
+	}
+
+	public String getVnpTransactionNo() {
+		return vnpTransactionNo;
+	}
+
+	public void setVnpTransactionNo(String vnpTransactionNo) {
+		this.vnpTransactionNo = vnpTransactionNo;
+	}
+
+	public String getBankCode() {
+		return bankCode;
+	}
+
+	public void setBankCode(String bankCode) {
+		this.bankCode = bankCode;
+	}
+
+	public LocalDateTime getPayDate() {
+		return payDate;
+	}
+
+	public void setPayDate(LocalDateTime payDate) {
+		this.payDate = payDate;
+	}
+
 	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
@@ -136,4 +169,17 @@ public class DepositOrderEntity {
 
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "selected_promotion_id")
+    private PromotionEntity selectedPromotion;
+
+    @Column(name = "vnp_transaction_no", length = 50)
+    private String vnpTransactionNo;
+
+    @Column(name = "bank_code", length = 30)
+    private String bankCode;
+
+    @Column(name = "pay_date")
+    private LocalDateTime payDate;
 }

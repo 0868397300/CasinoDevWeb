@@ -37,6 +37,13 @@
 
   const betMinus = document.getElementById('sjBetMinus');
   const betPlus = document.getElementById('sjBetPlus');
+  const sjConfirm = document.getElementById('sjConfirm');
+  const sjConfirmBadge = document.getElementById('sjConfirmBadge');
+  const sjConfirmTitle = document.getElementById('sjConfirmTitle');
+  const sjConfirmMessage = document.getElementById('sjConfirmMessage');
+  const sjConfirmPrice = document.getElementById('sjConfirmPrice');
+  const sjConfirmCancel = document.getElementById('sjConfirmCancel');
+  const sjConfirmOk = document.getElementById('sjConfirmOk');
 
   const REELS = 5;
   const ROWS = 5;
@@ -70,22 +77,22 @@
     WILD: 'WILD.png',
     SCATTER: 'SCATTER.png'
   };
-  // Paytable coefficients (mốc) used by the backend formula:
-  // Win ≈ bet × coefficient × multiplier ÷ 200
+  // Paytable coefficients in tenths-of-bet.
+  // Example: 4 = 0.4x bet. If matched symbols > 5, each extra symbol adds +1.0x bet.
   const PAYTABLE = {
-    FA:    {3:10, 4:25, 5:50},
-    ZH:    {3:8,  4:20, 5:40},
-    WAN:   {3:5,  4:10, 5:15},
-    BAM3:  {3:3,  4:5,  5:12},
-    DOT2:  {3:1,  4:3,  5:6},
-    FRAME: {3:6,  4:15, 5:30},
-    DOT5:  {3:3,  4:5,  5:12},
-    DOT3:  {3:2,  4:4,  5:10},
-    BAM1:  {3:1,  4:3,  5:6},
-    WILD:  {3:20, 4:50, 5:100}
+    FA:    {3:9,  4:14, 5:20},
+    ZH:    {3:8,  4:12, 5:17},
+    WAN:   {3:5,  4:8,  5:12},
+    BAM3:  {3:4,  4:7,  5:11},
+    DOT2:  {3:1,  4:2,  5:4},
+    FRAME: {3:7,  4:11, 5:16},
+    DOT5:  {3:4,  4:6,  5:10},
+    DOT3:  {3:3,  4:5,  5:8},
+    BAM1:  {3:2,  4:3,  5:5},
+    WILD:  {3:10, 4:16, 5:24}
   };
-  const SCATTER_PAY = {3:2, 4:10, 5:50};
-  const PAY_DIV = 200;
+  const SCATTER_PAY = {3:4, 4:10, 5:20};
+  const PAY_DIV = 10;
 
   // --- External audio assets (loop BGM + lively SFX, no synthetic "è è") ---
 // Files live here:
@@ -291,6 +298,35 @@ function fmt(n){
     el.setAttribute('aria-hidden','true');
   }
 
+  function showBuyConfirm({ badge='MUA TÍNH NĂNG', title='Xác nhận mua', message='', priceText='0 CHIP', okText='MUA NGAY' } = {}){
+    if(!sjConfirm) return Promise.resolve(window.confirm(`${title}
+${message}
+${priceText}`));
+    sjConfirmBadge.textContent = badge;
+    sjConfirmTitle.textContent = title;
+    sjConfirmMessage.textContent = message;
+    sjConfirmPrice.textContent = priceText;
+    sjConfirmOk.textContent = okText;
+    sjConfirm.classList.add('is-show');
+    sjConfirm.setAttribute('aria-hidden','false');
+    return new Promise((resolve)=>{
+      const close = (ans)=>{
+        sjConfirm.classList.remove('is-show');
+        sjConfirm.setAttribute('aria-hidden','true');
+        sjConfirmOk.removeEventListener('click', onOk);
+        sjConfirmCancel.removeEventListener('click', onCancel);
+        sjConfirm.removeEventListener('click', onBackdrop);
+        resolve(ans);
+      };
+      const onOk = ()=>close(true);
+      const onCancel = ()=>close(false);
+      const onBackdrop = (e)=>{ if(e.target === sjConfirm || e.target.classList.contains('sjconfirm__backdrop')) close(false); };
+      sjConfirmOk.addEventListener('click', onOk, { once:true });
+      sjConfirmCancel.addEventListener('click', onCancel, { once:true });
+      sjConfirm.addEventListener('click', onBackdrop);
+    });
+  }
+
   document.addEventListener('click',(e)=>{
     const btn = e.target.closest('[data-close]');
     if(!btn) return;
@@ -307,11 +343,10 @@ function fmt(n){
 
   function clampBet(v){
     v = Number(v||0);
-    if(!Number.isFinite(v)) v = 2000;
-    if(v < 400) v = 400;
-    if(v > 40000000) v = 40000000;
-    // round to the nearest 400 (min step)
-    v = Math.round(v/400) * 400;
+    if(!Number.isFinite(v)) v = 1;
+    v = Math.floor(v);
+    if(v < 1) v = 1;
+    if(v > 40000) v = 40000;
     return v;
   }
   function bumpBet(delta){
@@ -324,8 +359,8 @@ function fmt(n){
     betInput.value = clampBet(Number(betInput.value)+delta);
     updatePaytable();
   }
-  if(betMinus) betMinus.addEventListener('click', ()=>{ clickSfx(); bumpBet(-400); });
-  if(betPlus) betPlus.addEventListener('click', ()=>{ clickSfx(); bumpBet(400); });
+  if(betMinus) betMinus.addEventListener('click', ()=>{ clickSfx(); bumpBet(-1); });
+  if(betPlus) betPlus.addEventListener('click', ()=>{ clickSfx(); bumpBet(1); });
   if(betInput) betInput.addEventListener('change', ()=>{
     if(betLocked){
       toast('Đang ở vòng Scatter: không thể đổi tiền cược');
@@ -370,8 +405,10 @@ function fmt(n){
   }
 
   function paintCell(cell, sym, gold, isDrop){
+    cell.dataset.sym = sym || '';
     cell.classList.toggle('is-gold', !!gold);
     cell.classList.toggle('is-drop', !!isDrop);
+    cell.classList.toggle('is-scatter', sym === 'SCATTER');
     cell.classList.remove('is-win','is-explode');
 
     const img = cell.querySelector('img');
@@ -416,16 +453,51 @@ function fmt(n){
   }
   function explode(posList){
     if(!posList || !posList.length) return;
-    // Sound effect for explosions
     boom(posList.length);
     posList.forEach(p=>{
       const r=p[0], y=p[1];
       const cell = reelsEl.querySelector(`.cell[data-pos="${r},${y}"]`);
-      if(cell) cell.classList.add('is-explode');
+      if(cell) cell.classList.add('is-crack');
     });
+    setTimeout(()=>{
+      posList.forEach(p=>{
+        const r=p[0], y=p[1];
+        const cell = reelsEl.querySelector(`.cell[data-pos="${r},${y}"]`);
+        if(cell){
+          spawnCoins(cell, 8);
+          cell.classList.add('is-explode');
+        }
+      });
+    }, 120);
+  }
+  function spawnCoins(cell, count){
+    if(!cell) return;
+    const n = Math.max(4, Math.min(12, Number(count||8)));
+    cell.querySelectorAll('.sjCoin').forEach(x=>x.remove());
+    for(let i=0;i<n;i++){
+      const coin = document.createElement('span');
+      coin.className = 'sjCoin';
+      const angle = Math.round((360 / n) * i + (Math.random() * 26 - 13));
+      const distX = 12 + Math.random() * 22;
+      const distY = 20 + Math.random() * 34;
+      const tx = Math.cos(angle * Math.PI / 180) * distX;
+      const ty = Math.abs(Math.sin(angle * Math.PI / 180)) * distY + 14;
+      coin.style.setProperty('--rot', `${angle}deg`);
+      coin.style.setProperty('--tx', `${tx.toFixed(1)}px`);
+      coin.style.setProperty('--ty', `${ty.toFixed(1)}px`);
+      const size = 8 + Math.random() * 8;
+      coin.style.width = `${size}px`;
+      coin.style.height = `${size}px`;
+      coin.style.animationDuration = `${260 + Math.random() * 180}ms`;
+      cell.appendChild(coin);
+      coin.addEventListener('animationend', ()=>coin.remove(), { once:true });
+    }
   }
   function clearExplode(){
-    reelsEl.querySelectorAll('.cell.is-explode').forEach(el=>el.classList.remove('is-explode'));
+    reelsEl.querySelectorAll('.cell').forEach(el=>{
+      el.classList.remove('is-explode','is-crack');
+      el.querySelectorAll('.sjCoin').forEach(x=>x.remove());
+    });
   }
 
   // Multiplier ladder differs between base and Scatter (Free Spins) modes.
@@ -473,7 +545,7 @@ function fmt(n){
 
   
   function updatePaytable(){
-    const bet = clampBet(betInput ? betInput.value : 2000);
+    const bet = clampBet(betInput ? betInput.value : 2);
     if(betInput) betInput.value = bet;
 
     // Update Buy Scatter cost (bet * 75)
@@ -487,19 +559,19 @@ function fmt(n){
       if(!payEl) return;
 
       if(sym === 'SCATTER'){
-        const s3 = Math.floor(bet * SCATTER_PAY[3] / PAY_DIV);
-        const s4 = Math.floor(bet * SCATTER_PAY[4] / PAY_DIV);
-        const s5 = Math.floor(bet * SCATTER_PAY[5] / PAY_DIV);
-        payEl.textContent = `5+: ${fmt(s5)}+ • 4: ${fmt(s4)} • 3: ${fmt(s3)} (kèm Free Spins, có áp dụng số nhân)`;
+        const s3 = Math.max(1, Math.floor(bet * SCATTER_PAY[3] / PAY_DIV));
+        const s4 = Math.max(1, Math.floor(bet * SCATTER_PAY[4] / PAY_DIV));
+        const s5 = Math.max(1, Math.floor(bet * SCATTER_PAY[5] / PAY_DIV));
+        payEl.textContent = `3: ${fmt(s3)} • 4: ${fmt(s4)} • 5: ${fmt(s5)} (+1.0x bet mỗi Scatter vượt 5, kèm Free Spins)`;
         return;
       }
 
       const base = PAYTABLE[sym];
       if(!base) return;
-      const v3 = Math.floor(bet * base[3] / PAY_DIV);
-      const v4 = Math.floor(bet * base[4] / PAY_DIV);
-      const v5 = Math.floor(bet * base[5] / PAY_DIV);
-      payEl.textContent = `5: ${fmt(v5)} • 4: ${fmt(v4)} • 3: ${fmt(v3)} (theo bet × mốc ÷ 200)`;
+      const v3 = Math.max(1, Math.floor(bet * base[3] / PAY_DIV));
+      const v4 = Math.max(1, Math.floor(bet * base[4] / PAY_DIV));
+      const v5 = Math.max(1, Math.floor(bet * base[5] / PAY_DIV));
+      payEl.textContent = `3: ${fmt(v3)} • 4: ${fmt(v4)} • 5: ${fmt(v5)} (+1.0x bet mỗi ô vượt 5)`;
     });
   }
 
@@ -529,10 +601,8 @@ function resetResult(){
       const cells = Array.from(reel.querySelectorAll('.cell'));
       const t = setInterval(()=>{
         for(const cell of cells){
-          const img = cell.querySelector('img');
-          if(!img) continue;
           const sym = syms[Math.floor(Math.random()*syms.length)];
-          setSprite(img, sym);
+          paintCell(cell, sym, false, false);
         }
       }, 45 + (rIdx*3)); // slight per-reel skew
       intervals.push(t);
@@ -555,8 +625,7 @@ function resetResult(){
         const cells = Array.from(reel.querySelectorAll('.cell'));
         for(let y=0;y<cells.length;y++){
           const sym = (grid2d && grid2d[r] && grid2d[r][y]) ? grid2d[r][y] : syms[Math.floor(Math.random()*syms.length)];
-          const img = cells[y].querySelector('img');
-          if(img) setSprite(img, sym);
+          paintCell(cells[y], sym, false, false);
           await new Promise(rr=>setTimeout(rr, 35));
         }
 
@@ -741,7 +810,7 @@ function resetResult(){
 
       // Lock bet as soon as we enter Scatter / Free Spins.
       if(newFs > 0){
-        const cur = clampBet(betInput ? betInput.value : 2000);
+        const cur = clampBet(betInput ? betInput.value : 2);
         // keep the first bet that triggered Scatter
         setBetLocked(true, betLockedValue != null ? betLockedValue : cur);
       }else{
@@ -956,7 +1025,7 @@ function resetResult(){
           setBetLocked(true, clampBet(lockedBet));
         } else {
           // fallback: lock to current UI bet
-          const cur = clampBet(betInput ? betInput.value : 2000);
+          const cur = clampBet(betInput ? betInput.value : 2);
           setBetLocked(true, cur);
         }
 
@@ -1007,8 +1076,18 @@ function resetResult(){
   }
 
   if(btnSpin) btnSpin.addEventListener('click', spinOnce);
-  if(buyScatterBtn) buyScatterBtn.addEventListener('click', ()=>{
-    if(autoRunning) return;
+  if(buyScatterBtn) buyScatterBtn.addEventListener('click', async ()=>{
+    if(autoRunning || isBusy) return;
+    const bet = clampBet(betInput ? betInput.value : 2);
+    const price = bet * 75;
+    const ok = await showBuyConfirm({
+      badge:'MUA SCATTER',
+      title:'Mua nhanh vòng Scatter',
+      message:'Bạn sắp dùng chip để mua nhanh vòng quay miễn phí của Đường Mạt Chược. Chip sẽ bị trừ ngay sau khi xác nhận.',
+      priceText:`${fmt(price)} CHIP`,
+      okText:'MUA NGAY'
+    });
+    if(!ok) return;
     spinOnce({buyScatter:true});
   });
   if(autoStartBtn) autoStartBtn.addEventListener('click', ()=>{ clickSfx(); startAuto(); });

@@ -54,7 +54,6 @@
             <span>VIP</span>
           </a>
 
-          <!-- Nút thoát (đăng xuất) trong sidebar -->
           <form th:action="@{/auth/logout}" method="post" class="me-nav__logout">
             <button type="submit" class="me-nav__item me-nav__item--logout">
               <span class="me-nav__ico">⎋</span>
@@ -72,7 +71,6 @@
             <div class="me-profile">
               <div class="me-avatar" th:text="${#strings.toUpperCase(#strings.substring(mc.username,0,1))}">U</div>
               <div class="me-profile__info">
-                <!-- VIP: click mở trang VIP (dữ liệu động từ DB) -->
                 <a class="me-profile__vip me-vip-link" th:href="@{/me/vip}"
                    th:text="${mc.vipName != null ? mc.vipName : 'VIP'}">VIP</a>
                 <div class="me-profile__sub" th:text="${mc.vipPoints != null ? 'Điểm VIP: ' + mc.vipPoints : ''}"></div>
@@ -123,7 +121,6 @@
             </div>
             <div class="me-score__suggest">Cách cài đặt được đề nghị</div>
             <div class="me-score__actions">
-              <!-- Bỏ liên kết ví điện tử / tiền điện tử theo yêu cầu -->
               <a th:href="@{/me/vip}" class="me-pill">Xem VIP</a>
               <a th:href="@{/me/withdraw}" class="me-pill">Cài đặt rút tiền</a>
             </div>
@@ -159,7 +156,6 @@
               </div>
             </div>
 
-            <!-- Logout button inside My Account -->
             <form th:action="@{/auth/logout}" method="post" class="me-logout">
               <button type="submit" class="me-logout__btn">Đăng xuất</button>
             </form>
@@ -181,8 +177,10 @@
                 <div class="vip-info">
                   <div class="vip-name" th:text="${mc.username}">username</div>
                   <a class="vip-level" th:href="@{/me/vip}">
-                    <span class="vip-level__code" th:text="${vip != null && vip.currentVipDisplayCode != null ? vip.currentVipDisplayCode : ''}">VIP0</span>
-                    <span class="vip-level__name" th:text="${vip != null && vip.currentVipName != null ? vip.currentVipName : (mc.vipName != null ? mc.vipName : 'VIP')}">VIP</span>
+                    <span class="vip-level__code"
+                          th:text="${vip != null && vip.currentVipDisplayCode != null ? vip.currentVipDisplayCode : 'VIP0'}">VIP0</span>
+                    <span class="vip-level__name"
+                          th:text="${vip != null && vip.currentVipName != null ? vip.currentVipName : (mc.vipName != null ? mc.vipName : 'VIP')}">VIP</span>
                   </a>
                   <div class="vip-sub" th:text="${vip != null ? ('Điểm VIP: ' + vip.vipPoints) : ''}"></div>
                 </div>
@@ -199,16 +197,34 @@
             </div>
 
             <div class="vip-right">
-              <div class="vip-title">Điều kiện lên cấp</div>
-              <div class="vip-subtitle">Để lên cấp, tất cả điều kiện phải được đáp ứng</div>
+              <div class="vip-headline">
+                <div>
+                  <div class="vip-title">Điều kiện lên cấp</div>
+                  <div class="vip-subtitle">Để lên cấp, tất cả điều kiện phải được đáp ứng</div>
+                </div>
 
-              <div class="vip-tiers" th:if="${vip != null && vip.tiers != null}">
+                <div class="vip-navs"
+                     th:if="${vip != null and vip.tiers != null and #lists.size(vip.tiers) > 1}">
+                  <button type="button" class="vip-nav-btn" data-vip-nav="prev" aria-label="VIP trước">‹</button>
+                  <button type="button" class="vip-nav-btn" data-vip-nav="next" aria-label="VIP sau">›</button>
+                </div>
+              </div>
+
+              <div class="vip-tiers"
+                   data-vip-tiers
+                   th:if="${vip != null && vip.tiers != null}">
                 <div class="vip-tier"
-                     th:each="t,iter : ${vip.tiers}"
+                     th:each="t : ${vip.tiers}"
+                     th:attr="data-tier-id=${t.id}"
                      th:classappend="${vip.currentVipTierId != null and vip.currentVipTierId == t.id} ? ' is-current'">
+
                   <div class="vip-tier__head">
                     <div class="vip-tier__badge" th:text="${t.displayCode}">VIP0</div>
-                    <div class="vip-tier__name" th:text="${t.name}">Tier</div>
+                    <div class="vip-tier__head-right">
+                      <span class="vip-tier__current"
+                            th:if="${vip.currentVipTierId != null and vip.currentVipTierId == t.id}">Đang ở đây</span>
+                      <div class="vip-tier__name" th:text="${t.name}">Tier</div>
+                    </div>
                   </div>
 
                   <div class="vip-metric">
@@ -220,7 +236,7 @@
                     </div>
                     <div class="vip-bar">
                       <div class="vip-bar__fill"
-                           th:style="'width:' + ${T(java.lang.Math).min(100.0, (t.minDeposit == 0 ? 0.0 : (vip.totalDeposit * 100.0) / t.minDeposit))} + '%'"></div>
+                           th:style="'width:' + ${T(java.lang.Math).min(100.0, (t.minDeposit == 0 ? 100.0 : (vip.totalDeposit * 100.0) / t.minDeposit))} + '%'"></div>
                     </div>
                   </div>
 
@@ -233,7 +249,7 @@
                     </div>
                     <div class="vip-bar">
                       <div class="vip-bar__fill"
-                           th:style="'width:' + ${T(java.lang.Math).min(100.0, (t.minBet == 0 ? 0.0 : (vip.totalBet * 100.0) / t.minBet))} + '%'"></div>
+                           th:style="'width:' + ${T(java.lang.Math).min(100.0, (t.minBet == 0 ? 100.0 : (vip.totalBet * 100.0) / t.minBet))} + '%'"></div>
                     </div>
                   </div>
                 </div>
@@ -241,8 +257,13 @@
 
               <div class="vip-note" id="vip-rules">
                 <div class="vip-note__t">Quy tắc</div>
-                <div class="vip-note__d">Điểm VIP, tổng tiền gửi và tổng cược được tính từ dữ liệu trong database (deposit_orders, bets).</div>
+                <div class="vip-note__d">
+                  Điểm VIP lấy từ promo.user_vip.vip_points.
+                  Tổng tiền gửi lấy từ payment.deposit_orders.amount với status = SUCCESS.
+                  Tổng cược lấy từ history game.bets.total_stake với status PLACED / SETTLED.
+                </div>
               </div>
+
               <div class="vip-note" id="vip-rewards">
                 <div class="vip-note__t">Lịch sử phần thưởng</div>
                 <div class="vip-note__d">Bạn có thể nối thêm bảng thưởng sau (promo) để hiển thị lịch sử phần thưởng.</div>
@@ -354,34 +375,285 @@
           </div>
         </div>
 
-        <!-- Other sections (simple views) -->
-        <div th:if="${mcSection!='account' and mcSection!='bets' and mcSection!='vip'}" class="me-card me-card--plain">
+        <!-- Section: DEPOSIT -->
+        <div th:if="${mcSection=='deposit'}" class="me-card me-card--promo-lobby">
+          <div class="promo-lobby-hero">
+            <div>
+              <div class="promo-lobby-hero__tag">NẠP TIỀN - VNPAY SANDBOX</div>
+              <div class="promo-lobby-hero__title">Nạp tiền bằng VNPAY và tự chọn khuyến mãi</div>
+              <div class="promo-lobby-hero__sub">Flow này đi theo kiểu 6623: chọn phương thức, chọn gói tiền, chọn khuyến mãi rồi nhảy qua cổng thanh toán.</div>
+            </div>
+            <div class="promo-lobby-hero__aside">
+              <div class="promo-lobby-kpi">
+                <span>Ví hiện tại</span>
+                <strong th:text="${#numbers.formatInteger(mc.chipBalance,0,'COMMA') + ' CHIP'}">0 CHIP</strong>
+              </div>
+              <a class="btn btn-success" th:href="@{/promotions}">Trung tâm khuyến mãi</a>
+            </div>
+          </div>
+
+          <div th:if="${depositError != null}" class="deposit-alert deposit-alert--error" th:text="${depositError}">Lỗi</div>
+
+          <form class="deposit-checkout" method="post" th:action="@{/me/deposit/vnpay/create}">
+            <div class="deposit-checkout__grid">
+              <div class="deposit-panel">
+                <div class="deposit-panel__title">1. Chọn phương thức</div>
+                <div class="deposit-methods">
+                  <label class="deposit-method is-active">
+                    <input type="radio" name="bankCode" value="VNPAYQR" checked>
+                    <span class="deposit-method__name">QR</span>
+                    <small>VNPAYQR</small>
+                  </label>
+                  <label class="deposit-method">
+                    <input type="radio" name="bankCode" value="VNBANK">
+                    <span class="deposit-method__name">BANKING</span>
+                    <small>Tài khoản ATM nội địa</small>
+                  </label>
+                  <label class="deposit-method">
+                    <input type="radio" name="bankCode" value="INTCARD">
+                    <span class="deposit-method__name">THẺ QT</span>
+                    <small>Visa / Master / JCB</small>
+                  </label>
+                  <label class="deposit-method">
+                    <input type="radio" name="bankCode" value="">
+                    <span class="deposit-method__name">TỰ CHỌN</span>
+                    <small>Chọn lại tại VNPAY</small>
+                  </label>
+                </div>
+
+                <div class="deposit-panel__title mt-4">2. Chọn mệnh giá</div>
+                <div class="deposit-pack-grid">
+                  <button type="button"
+                          class="deposit-pack"
+                          th:each="pkg : ${depositPackages}"
+                          th:attr="data-package-id=${pkg.id},data-amount=${pkg.priceAmount}">
+                    <strong th:text="${#numbers.formatDecimal(pkg.priceAmount,0,'COMMA',0,'POINT')}">100,000</strong>
+                    <span th:text="'+' + ${#numbers.formatInteger(pkg.bonusChip,0,'COMMA')} + ' CHIP bonus'">+0 CHIP</span>
+                  </button>
+                </div>
+
+                <div class="deposit-custom mt-3">
+                  <label for="depositAmount">Hoặc nhập số tiền tùy ý</label>
+                  <input id="depositAmount" name="amount" type="number" min="50000" max="300000000" step="1000" placeholder="Tối thiểu 50.000đ - tối đa 300.000.000đ">
+                  <input type="hidden" name="packageId" id="depositPackageId">
+                  <div class="deposit-custom__hint">Tỷ lệ mặc định: 1 CHIP = 1.000đ nếu không chọn gói. VNPAY gửi số tiền sang cổng theo đơn vị x100.</div>
+                </div>
+              </div>
+
+              <div class="deposit-panel">
+                <div class="deposit-panel__title">3. Chọn khuyến mãi từ bảng promo</div>
+                <div class="deposit-promo-list">
+                  <label class="deposit-promo is-none is-active">
+                    <input type="radio" name="promotionId" value="" checked>
+                    <span class="deposit-promo__name">Không chọn khuyến mãi</span>
+                    <small>Chỉ cộng gói nạp / quy đổi gốc</small>
+                  </label>
+                  <label class="deposit-promo" th:each="p : ${promoCards}">
+                    <input type="radio" name="promotionId" th:value="${p.id}">
+                    <span class="deposit-promo__name" th:text="${p.name}">Khuyến mãi</span>
+                    <strong th:text="${p.rewardText}">Thưởng</strong>
+                    <small th:text="${p.conditionText}">Điều kiện</small>
+                  </label>
+                </div>
+
+                <div class="deposit-summary">
+                  <div class="deposit-summary__row"><span>Gateway</span><b>VNPAY Sandbox</b></div>
+                  <div class="deposit-summary__row"><span>TmnCode</span><b>DGU6D1QC</b></div>
+                  <div class="deposit-summary__row"><span>Luồng xử lý</span><b>Tạo đơn → redirect VNPAY → IPN/Return → cộng CHIP</b></div>
+                </div>
+
+                <button class="btn btn-warning btn-lg deposit-submit" type="submit">Nạp Tiền Ngay</button>
+                <div class="deposit-note">Lưu ý: IPN của VNPAY là server-to-server. Nếu bạn test ở localhost, nên public đường dẫn IPN bằng domain hoặc tunnel để đối soát chuẩn.</div>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Section: WITHDRAW -->
+        <div th:if="${mcSection=='withdraw'}" class="me-card me-card--plain">
+          <div class="me-plain__title">Rút tiền</div>
+          <div class="me-plain__sub">Bạn đang giữ giao diện trong khu cá nhân. Sau này chỉ cần nối thêm bảng tài khoản ngân hàng và lịch sử rút là dùng được ngay.</div>
+          <div class="promo-lobby-guide mt-3">
+            <div class="promo-lobby-guide__item"><b>Bước 1:</b> Thêm ngân hàng chính chủ.</div>
+            <div class="promo-lobby-guide__item"><b>Bước 2:</b> Cài mật khẩu rút tiền.</div>
+            <div class="promo-lobby-guide__item"><b>Bước 3:</b> Chỉ rút khi tài khoản không còn đơn chờ và đáp ứng điều kiện rủi ro.</div>
+          </div>
+        </div>
+
+        <!-- Section: REWARDS -->
+        <div th:if="${mcSection=='rewards'}" class="me-card me-card--promo-lobby">
+          <div class="me-plain__title">Nhận thưởng</div>
+          <div class="me-plain__sub">Các chương trình đang mở. Với khuyến mãi nạp tự động, hệ thống sẽ cộng thưởng ngay sau khi đơn nạp thành công.</div>
+          <div class="promo-center-grid promo-center-grid--compact mt-3">
+            <a class="promo-center-card"
+               th:each="p : ${promoCards}"
+               th:href="@{'/promotions/' + ${p.code}}"
+               th:classappend="' ' + ${p.accentClass}">
+              <div class="promo-center-card__thumb" th:style="${p.thumbnailUrl != null ? 'background-image:url(' + p.thumbnailUrl + ')' : ''}">
+                <span class="promo-center-card__badge" th:text="${p.badge}">HOT</span>
+              </div>
+              <div class="promo-center-card__body">
+                <div class="promo-center-card__title" th:text="${p.name}">Khuyến mãi</div>
+                <div class="promo-center-card__reward" th:text="${p.rewardText}">Thưởng</div>
+                <div class="promo-center-card__cond" th:text="${p.conditionText}">Điều kiện</div>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Section: REFERRAL -->
+        <div th:if="${mcSection=='referral'}" class="me-card me-card--plain">
+          <div class="me-plain__title">Giới thiệu nhận thưởng</div>
+          <div class="me-plain__sub">Bạn có thể nối thêm bảng referral sau. Layout đã sẵn để đẩy doanh thu mảng affiliate.</div>
+          <div class="promo-lobby-guide mt-3">
+            <div class="promo-lobby-guide__item">Mời bạn bè đăng ký bằng mã giới thiệu cá nhân.</div>
+            <div class="promo-lobby-guide__item">Khi bạn bè nạp thành công, hệ thống có thể cộng thưởng theo mốc.</div>
+            <div class="promo-lobby-guide__item">Có thể mở thêm bảng thống kê F1/F2 và doanh thu giới thiệu.</div>
+          </div>
+        </div>
+
+        <!-- Section: CASHBACK -->
+        <div th:if="${mcSection=='cashback'}" class="me-card me-card--plain">
+          <div class="me-plain__title">Tự hoàn tiền</div>
+          <div class="me-plain__sub">Khu này giữ chỗ cho cashback theo ngày/tuần. Bạn có thể nối thêm từ bảng cược lịch sử.</div>
+          <div class="promo-lobby-guide mt-3">
+            <div class="promo-lobby-guide__item">Gợi ý rule: hoàn 0.3% tổng cược hợp lệ theo ngày.</div>
+            <div class="promo-lobby-guide__item">Gợi ý rule: hoàn 1% cho người chơi VIP vào cuối tuần.</div>
+            <div class="promo-lobby-guide__item">Có thể chuyển cashback sang bảng promo.missions hoặc wallet bonus.</div>
+          </div>
+        </div>
+
+        <!-- Other sections -->
+        <div th:if="${mcSection!='account'
+                     and mcSection!='bets'
+                     and mcSection!='vip'
+                     and mcSection!='deposit'
+                     and mcSection!='withdraw'
+                     and mcSection!='rewards'
+                     and mcSection!='referral'
+                     and mcSection!='cashback'}"
+             class="me-card me-card--plain">
           <div class="me-plain__title" th:text="${
-            mcSection=='deposit' ? 'Nạp tiền' :
-            mcSection=='withdraw' ? 'Rút tiền' :
-            mcSection=='bets' ? 'Lịch sử đặt cược' :
             mcSection=='transactions' ? 'Lịch sử giao dịch' :
             mcSection=='profitloss' ? 'Lịch sử lãi lỗ' :
-            mcSection=='rewards' ? 'Nhận thưởng' :
-            mcSection=='referral' ? 'Giới thiệu nhận thưởng' :
-            mcSection=='mailbox' ? 'Hộp thư' :
-            mcSection=='cashback' ? 'Tự hoàn tiền' : 'Trung tâm của tôi'
+            mcSection=='mailbox' ? 'Hộp thư' : 'Trung tâm của tôi'
           }">Trang</div>
 
           <div class="me-plain__sub">Trang này đã có route + layout. Bạn có thể nối dữ liệu thật theo SQL sau.</div>
 
           <div class="me-plain__actions">
-            <a th:if="${mcSection=='deposit'}" class="btn btn-success" th:href="@{/wallet/deposit}">Đi tới Nạp tiền</a>
-            <a th:if="${mcSection=='withdraw'}" class="btn btn-success" th:href="@{/wallet/withdraw}">Đi tới Rút tiền</a>
-            <a th:if="${mcSection=='bets'}" class="btn btn-outline-secondary" th:href="@{/history/bets}">Đi tới History Bets</a>
-            <a th:if="${mcSection=='transactions'}" class="btn btn-outline-secondary" th:href="@{/history/transactions}">Đi tới History Transactions</a>
-            <a th:if="${mcSection=='profitloss'}" class="btn btn-outline-secondary" th:href="@{/history/profitloss}">Đi tới Profit/Loss</a>
+            <a th:if="${mcSection=='transactions'}" class="btn btn-outline-secondary" th:href="@{/me/transactions}">Tải dữ liệu giao dịch</a>
+            <a th:if="${mcSection=='profitloss'}" class="btn btn-outline-secondary" th:href="@{/me/profitloss}">Xem lãi/lỗ</a>
           </div>
         </div>
-
       </div>
     </div>
   </div>
+
+  <script th:if="${mcSection=='vip'}">
+  document.addEventListener('DOMContentLoaded', function () {
+    var wrap = document.querySelector('[data-vip-tiers]');
+    if (!wrap) return;
+
+    var prevBtn = document.querySelector('[data-vip-nav="prev"]');
+    var nextBtn = document.querySelector('[data-vip-nav="next"]');
+    var current = wrap.querySelector('.vip-tier.is-current');
+
+    function scrollToCurrentOnlyInsideWrap() {
+      if (!current) return;
+
+      var targetLeft = current.offsetLeft - (wrap.clientWidth / 2) + (current.clientWidth / 2);
+      if (targetLeft < 0) targetLeft = 0;
+
+      wrap.scrollTo({
+        left: targetLeft,
+        behavior: 'smooth'
+      });
+    }
+
+    if (current) {
+      setTimeout(scrollToCurrentOnlyInsideWrap, 120);
+    }
+
+    if (prevBtn) {
+      prevBtn.addEventListener('click', function () {
+        wrap.scrollBy({
+          left: -260,
+          behavior: 'smooth'
+        });
+      });
+    }
+
+    if (nextBtn) {
+      nextBtn.addEventListener('click', function () {
+        wrap.scrollBy({
+          left: 260,
+          behavior: 'smooth'
+        });
+      });
+    }
+  });
+  </script>
+
+  <script th:if="${mcSection=='deposit'}">
+  document.addEventListener('DOMContentLoaded', function () {
+    var packButtons = document.querySelectorAll('.deposit-pack');
+    var amountInput = document.getElementById('depositAmount');
+    var packageInput = document.getElementById('depositPackageId');
+    var methodCards = document.querySelectorAll('.deposit-method');
+    var promoCards = document.querySelectorAll('.deposit-promo');
+
+    packButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        packButtons.forEach(function (x) { x.classList.remove('is-active'); });
+        btn.classList.add('is-active');
+        amountInput.value = btn.getAttribute('data-amount');
+        packageInput.value = btn.getAttribute('data-package-id');
+      });
+    });
+
+    if (amountInput) {
+      amountInput.addEventListener('input', function () {
+        if (!amountInput.value) {
+          packageInput.value = '';
+          packButtons.forEach(function (x) { x.classList.remove('is-active'); });
+          return;
+        }
+        var matched = false;
+        packButtons.forEach(function (btn) {
+          var same = btn.getAttribute('data-amount') === amountInput.value;
+          btn.classList.toggle('is-active', same);
+          if (same) {
+            packageInput.value = btn.getAttribute('data-package-id');
+            matched = true;
+          }
+        });
+        if (!matched) {
+          packageInput.value = '';
+        }
+      });
+    }
+
+    methodCards.forEach(function (card) {
+      var input = card.querySelector('input[type="radio"]');
+      if (!input) return;
+      input.addEventListener('change', function () {
+        methodCards.forEach(function (x) { x.classList.remove('is-active'); });
+        if (input.checked) card.classList.add('is-active');
+      });
+    });
+
+    promoCards.forEach(function (card) {
+      var input = card.querySelector('input[type="radio"]');
+      if (!input) return;
+      input.addEventListener('change', function () {
+        promoCards.forEach(function (x) { x.classList.remove('is-active'); });
+        if (input.checked) card.classList.add('is-active');
+      });
+    });
+  });
+  </script>
+
 </section>
 </body>
 </html>

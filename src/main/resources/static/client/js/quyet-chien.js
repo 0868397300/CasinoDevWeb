@@ -1,21 +1,20 @@
-/* Quyet Chien 3600 ways (Option A - front-end RNG)
-   Reel rows: 6-6-5-5-4 => 3600 ways
-   Normal spin starts x1. FreeSpins start x8.
+/* Quyet Chien 3600 ways
+   - 3 cột liên tiếp từ trái sang phải mới ăn
+   - Hiệu ứng khung vàng -> nứt -> bể dùng dữ liệu cascades từ server
+   - THẮNG = tiền của từng lượt nổ
+   - TỔNG THẮNG = cộng dồn theo từng lượt nổ trong 1 spin
 */
 
 document.addEventListener("DOMContentLoaded", () => {
-  // Trang QC chạy trong layout chung -> gắn class để site.css tối ưu không scroll
   document.body.classList.add("page-qc");
   const mainEl = document.querySelector("body.app-body > main");
   if (mainEl) mainEl.classList.add("main-qc");
 
-  // ===== helpers =====
   const $ = (sel) => document.querySelector(sel);
   const fmt = (n) => (Number(n) || 0).toLocaleString("vi-VN");
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
-  // ===== UI refs =====
   const app = $("#qcApp");
   const gridEl = $("#grid");
   const fxOverlay = $("#fxOverlay");
@@ -41,7 +40,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const btnTurbo = $("#btnTurbo");
   const btnMenu = $("#btnMenu");
 
-  // Auto
   const autoCountInput = $("#qcAutoCount");
   const btnAutoStart = $("#qcAutoStart");
   const btnAutoStop = $("#qcAutoStop");
@@ -53,17 +51,57 @@ document.addEventListener("DOMContentLoaded", () => {
   const fsSummaryValue = $("#fsSummaryValue");
   const btnFsSummaryClose = $("#btnFsSummaryClose");
 
-  // Modal: Paytable + Rules
+  const fsIntro = $("#qcFsIntro");
+  const fsIntroSub = $("#qcFsIntroSub");
+  const fsIntroCount = $("#qcFsIntroCount");
+  const fsIntroBtn = $("#qcFsIntroBtn");
+
   const qcModal = $("#qcModal");
   const btnQcModalClose = $("#btnQcModalClose");
   const qcTabBtnPay = $("#qcTabBtnPay");
   const qcTabBtnRules = $("#qcTabBtnRules");
   const qcTabPay = $("#qcTabPay");
+  const qcConfirm = $("#qcConfirm");
+  const qcConfirmBadge = $("#qcConfirmBadge");
+  const qcConfirmTitle = $("#qcConfirmTitle");
+  const qcConfirmMessage = $("#qcConfirmMessage");
+  const qcConfirmPrice = $("#qcConfirmPrice");
+  const qcConfirmCancel = $("#qcConfirmCancel");
+  const qcConfirmOk = $("#qcConfirmOk");
+
+  function showQcConfirm({ badge = "MUA TÍNH NĂNG", title = "Xác nhận mua", message = "", priceText = "0 CHIP", okText = "MUA NGAY" } = {}) {
+    if (!qcConfirm) return Promise.resolve(window.confirm(`${title}
+${message}
+${priceText}`));
+    qcConfirmBadge.textContent = badge;
+    qcConfirmTitle.textContent = title;
+    qcConfirmMessage.textContent = message;
+    qcConfirmPrice.textContent = priceText;
+    qcConfirmOk.textContent = okText;
+    qcConfirm.classList.add('is-show');
+    qcConfirm.setAttribute('aria-hidden', 'false');
+    return new Promise((resolve) => {
+      const close = (ans) => {
+        qcConfirm.classList.remove('is-show');
+        qcConfirm.setAttribute('aria-hidden', 'true');
+        qcConfirmOk.removeEventListener('click', onOk);
+        qcConfirmCancel.removeEventListener('click', onCancel);
+        qcConfirm.removeEventListener('click', onBackdrop);
+        resolve(ans);
+      };
+      const onOk = () => close(true);
+      const onCancel = () => close(false);
+      const onBackdrop = (e) => { if (e.target === qcConfirm || e.target.classList.contains('qcConfirm__backdrop')) close(false); };
+      qcConfirmOk.addEventListener('click', onOk, { once: true });
+      qcConfirmCancel.addEventListener('click', onCancel, { once: true });
+      qcConfirm.addEventListener('click', onBackdrop);
+    });
+  }
+
   const qcTabRules = $("#qcTabRules");
 
   if (!app || !gridEl) return;
 
-  // ===== audio (tiny webaudio synth) =====
   const AudioFx = (() => {
     let ctx;
     const ensure = () => {
@@ -106,13 +144,11 @@ document.addEventListener("DOMContentLoaded", () => {
     return { ensure, tick, spin, win, explode, mulUp, scatter, fsStart };
   })();
 
-  // ===== game config =====
   const REELS = 5;
-  const REEL_ROWS = [6, 5, 6, 5, 4]; // 3600 ways
-  const MAX_ROWS = Math.max(...REEL_ROWS); // 6
+  const REEL_ROWS = [6, 5, 6, 5, 4];
+  const MAX_ROWS = Math.max(...REEL_ROWS);
   const MULTS = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024];
 
-  // nhiều item hơn để giảm trùng -> giảm nổ
   const SYMBOLS = [
     { id: "A", label: "A", weight: 16, cls: "sym--A" },
     { id: "K", label: "K", weight: 16, cls: "sym--K" },
@@ -121,6 +157,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     { id: "HAT", label: "🎩", weight: 10, cls: "sym--HAT" },
     { id: "GUN", label: "🔫", weight: 10, cls: "sym--GUN" },
+    { id: "PISTOL", label: "🔫", weight: 10, cls: "sym--GUN" },
     { id: "BANDIT", label: "🤠", weight: 10, cls: "sym--BANDIT" },
     { id: "GOLD", label: "🪙", weight: 10, cls: "sym--GOLD" },
 
@@ -133,69 +170,51 @@ document.addEventListener("DOMContentLoaded", () => {
     { id: "SCATTER", label: "✦", weight: 1, cls: "sym--SCATTER" },
   ];
 
-  // Paytable (bắt chước logic của Đường Mạt Chượt):
-  // - Mốc trả thưởng là số nguyên (3/4/5).
-  // - Tiền trả cho 1 ways = bet * mốc / 200.
-  // - Tổng thắng = (ways × bet × mốc) / 200 × multiplier.
-  // - Nếu tổng số biểu tượng tham gia thắng > 5: mỗi biểu tượng dư nhân thêm x2.
-  const PAY_DIV = 200;
+  const PAY_DIV = 10;
   const PAY = {
-    // Low
-    A: { 3: 10, 4: 20, 5: 40 },
-    K: { 3: 20, 4: 40, 5: 80 },
-    Q: { 3: 10, 4: 20, 5: 40 },
-    J: { 3: 8, 4: 16, 5: 32 },
+    A: { 3: 2, 4: 4, 5: 6 },
+    K: { 3: 3, 4: 5, 5: 8 },
+    Q: { 3: 2, 4: 4, 5: 6 },
+    J: { 3: 1, 4: 2, 5: 4 },
 
-    // Mid
-    HAT: { 3: 12, 4: 24, 5: 48 },
-    GUN: { 3: 12, 4: 28, 5: 56 },
-    BANDIT: { 3: 15, 4: 30, 5: 60 },
-    GOLD: { 3: 18, 4: 36, 5: 72 },
-    CACTUS: { 3: 12, 4: 24, 5: 48 },
-    WHISKEY: { 3: 12, 4: 28, 5: 56 },
-    HORSE: { 3: 15, 4: 30, 5: 60 },
-    GEM: { 3: 25, 4: 50, 5: 100 },
+    HAT: { 3: 4, 4: 7, 5: 11 },
+    GUN: { 3: 6, 4: 9, 5: 14 },
+    BANDIT: { 3: 8, 4: 12, 5: 18 },
+    GOLD: { 3: 7, 4: 11, 5: 16 },
+    CACTUS: { 3: 4, 4: 6, 5: 10 },
+    WHISKEY: { 3: 4, 4: 7, 5: 11 },
+    HORSE: { 3: 6, 4: 9, 5: 14 },
+    GEM: { 3: 9, 4: 14, 5: 21 },
 
-    // High
-    WILD: { 3: 30, 4: 80, 5: 160 },
+    WILD: { 3: 10, 4: 16, 5: 24 },
   };
 
   const WIN_MAX = 9_999_999_999_999;
-
-  const SCATTER_TRIGGER = 3;
   const FS_AWARD = 12;
 
   const state = {
-    // will be bootstrapped from server (Thymeleaf data-balance) and/or /api/me
     balance: 0,
-    bet: 1000,
+    bet: 1,
     turbo: false,
     spinning: false,
 
-    // display
-    lastSpinWin: 0, // "THẮNG" (1 lượt)
-    spinTotal: 0, // "TỔNG THẮNG" normal: = lastSpinWin ; FS: = fsTotal
-    fsTotal: 0, // tổng thắng trong chuỗi FS
+    lastSpinWin: 0,
+    spinTotal: 0,
+    fsTotal: 0,
 
-    // mode
     fsLeft: 0,
     pendingFs: false,
 
-    // multipliers
     baseMul: 1,
     cascadeMul: 1,
 
-    // grid: per reel array length REEL_ROWS[c]
     grid: [],
 
-    // auto
     autoRunning: false,
     autoLeft: 0,
     autoStopRequested: false,
   };
 
-  // ===== bootstrap balance =====
-  // Priority: Thymeleaf data-balance -> /api/me -> fallback demo balance
   const parseDigits = (s) => {
     const v = String(s ?? "").replace(/[^0-9]/g, "");
     return v ? Number(v) : NaN;
@@ -204,25 +223,20 @@ document.addEventListener("DOMContentLoaded", () => {
   const headerChipSpan = document.querySelector(".app-header .badge.text-bg-success span");
 
   async function bootBalance() {
-    // 1) from rendered page
     const ds = Number(app?.dataset?.balance);
     if (Number.isFinite(ds) && ds >= 0) state.balance = ds;
 
-    // 2) if header shows chip, use it as immediate fallback (in case template didn't set data)
     if ((!Number.isFinite(state.balance) || state.balance === 0) && headerChipSpan) {
       const hv = parseDigits(headerChipSpan.textContent);
       if (Number.isFinite(hv) && hv > 0) state.balance = hv;
     }
 
-    // 3) final fallback
     if (!Number.isFinite(state.balance) || state.balance < 0) {
       state.balance = 0;
     }
 
-    // paint ASAP
     syncUI();
 
-    // 4) refresh from API (source of truth)
     try {
       const r = await fetch("/api/me", { headers: { Accept: "application/json" } });
       if (r.ok) {
@@ -233,52 +247,9 @@ document.addEventListener("DOMContentLoaded", () => {
           syncUI();
         }
       }
-    } catch (_) {
-      // ignore
-    }
+    } catch (_) {}
   }
 
-  // ===== server settlement (wallet + SQL audit) =====
-  async function settleSpin({ bet, totalWin, inFreeSpins, buyFeature, clientSpinId }) {
-    const payload = {
-      bet: Number(bet) || 0,
-      totalWin: Math.max(0, Math.floor(Number(totalWin) || 0)),
-      inFreeSpins: !!inFreeSpins,
-      buyFeature: !!buyFeature,
-      clientSpinId: String(clientSpinId || ""),
-    };
-
-    const r = await fetch("/api/games/QC_01/settle", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (!r.ok) {
-      let msg = "";
-      try {
-        const j = await r.json();
-        msg = j?.message || j?.error || "";
-      } catch (_) {
-        try {
-          msg = await r.text();
-        } catch (_) {
-          msg = "";
-        }
-      }
-      throw new Error(msg || `Settle failed (${r.status})`);
-    }
-    const j = await r.json();
-    const b = Number(j?.balanceAfter);
-    if (Number.isFinite(b) && b >= 0) {
-      state.balance = b;
-      // keep header badge in-sync (green chip in top-right)
-      if (headerChipSpan) headerChipSpan.textContent = fmt(b);
-      if (app) app.dataset.balance = String(b);
-    }
-    return j;
-  }
-
-  // ===== random bag =====
   const bag = [];
   function rebuildBag() {
     bag.length = 0;
@@ -287,39 +258,44 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
   rebuildBag();
+
   const randSymbol = () => bag[(Math.random() * bag.length) | 0];
   const metaOf = (id) => SYMBOLS.find((x) => x.id === id);
 
-  // ===== multiplier bar =====
-  const tickEls = new Map();
+  function serverGridToClientGrid(serverGrid, rows = 6, cols = 5) {
+    return Array.from({ length: cols }, (_, c) => {
+      const col = [];
+      for (let r0 = 0; r0 < rows; r0++) {
+        const v = serverGrid?.[r0]?.[c];
+        if (v != null && String(v) !== "") col.push(String(v));
+      }
+      return col;
+    });
+  }
 
   function buildMulTrack() {
     if (!mulTrack) return;
     mulTrack.innerHTML = "";
-    tickEls.clear();
     MULTS.forEach((m) => {
       const el = document.createElement("div");
       el.className = "qcMulTick";
       el.textContent = `x${m}`;
       el.dataset.mul = String(m);
       mulTrack.appendChild(el);
-      tickEls.set(m, el);
     });
   }
 
   function moveMulPill(mul) {
     if (!mulCenter || !mulTrack) return;
-    const tick = tickEls.get(mul) || tickEls.get(1);
+    const tick = mulTrack.querySelector(`.qcMulTick[data-mul="${mul}"]`) || mulTrack.querySelector(`.qcMulTick[data-mul="1"]`);
     if (!tick) return;
 
-    // active dim/bright
     mulTrack.querySelectorAll(".qcMulTick").forEach((t) => {
       const v = Number(t.dataset.mul);
       t.classList.toggle("is-past", v <= mul);
       t.classList.toggle("is-active", v === mul);
     });
 
-    // position pill by tick center
     const trackBox = mulTrack.getBoundingClientRect();
     const tickBox = tick.getBoundingClientRect();
     const pillBox = mulCenter.getBoundingClientRect();
@@ -332,7 +308,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function setMultiplier(mul) {
     state.cascadeMul = mul;
-    uiMul.textContent = String(mul);
+    if (uiMul) uiMul.textContent = String(mul);
     moveMulPill(mul);
   }
 
@@ -341,30 +317,24 @@ document.addEventListener("DOMContentLoaded", () => {
     setMultiplier(state.baseMul);
   }
 
-  function advanceMultiplier() {
-    const next = clamp(state.cascadeMul * 2, 1, 1024);
-    if (next !== state.cascadeMul) {
-      setMultiplier(next);
+  function applyCascadeMultiplier(mult) {
+    const next = Math.max(1, Number(mult) || 1);
+    if (next > state.cascadeMul) {
       AudioFx.mulUp();
     }
+    setMultiplier(next);
   }
 
-  // ===== grid =====
   function initGrid() {
     state.grid = Array.from({ length: REELS }, (_, c) =>
       Array.from({ length: REEL_ROWS[c] }, () => randSymbol())
     );
   }
 
-  function cellKey(c, r) {
-    return `${c}-${r}`;
-  }
-
   function renderGrid(shadowGrid = null) {
     const g = shadowGrid || state.grid;
     gridEl.innerHTML = "";
 
-    // ô "đệm" cho các cột có ít hàng hơn (chỉ để UI không bị trống)
     const padSymbols = SYMBOLS.filter((s) => s.id !== "SCATTER" && s.id !== "WILD");
     const randPad = () => {
       const s = padSymbols[Math.floor(Math.random() * padSymbols.length)];
@@ -393,7 +363,6 @@ document.addEventListener("DOMContentLoaded", () => {
               <span class="qcCell__sub">${sub}</span>
             </div>`;
         } else {
-          // fill pad cell with a dim symbol (not counted in ways)
           const sym = randPad();
           cell.dataset.sym = sym;
           const meta = metaOf(sym);
@@ -414,7 +383,6 @@ document.addEventListener("DOMContentLoaded", () => {
     return gridEl.querySelector(`.qcCell[data-reel="${reel}"][data-row="${row}"]`);
   }
 
-  // ===== ui helpers =====
   function showToast(text) {
     if (!toast) return;
     toast.textContent = text;
@@ -423,12 +391,77 @@ document.addEventListener("DOMContentLoaded", () => {
     showToast._t = setTimeout(() => toast.classList.remove("is-show"), 1200);
   }
 
-  // ===== Paytable (UI giống slots-mj: tự cập nhật theo bet) =====
+  function flashOverlay() {
+    if (!fxOverlay) return;
+    fxOverlay.classList.remove("is-on");
+    void fxOverlay.offsetWidth;
+    fxOverlay.classList.add("is-on");
+  }
+
+  function showWinPop(amount) {
+    if (!winPop) return;
+    winPop.textContent = `+${fmt(amount)}`;
+    winPop.classList.remove("is-on");
+    void winPop.offsetWidth;
+    winPop.classList.add("is-on");
+  }
+
+  function setModeUI() {
+    const isFs = state.fsLeft > 0;
+    app.classList.toggle("is-fs", isFs);
+    if (uiMode) uiMode.textContent = isFs ? "FREE SPINS" : "NORMAL";
+    if (uiFs) uiFs.textContent = isFs ? `${state.fsLeft} • x8` : `0 • x8`;
+  }
+
+  function syncUI() {
+    if (uiBalance) uiBalance.textContent = fmt(state.balance);
+    if (headerChipSpan) headerChipSpan.textContent = fmt(state.balance);
+    if (uiWin) uiWin.textContent = fmt(state.lastSpinWin);
+    if (uiWinTotal) uiWinTotal.textContent = fmt(state.spinTotal);
+    if (betInput) betInput.value = String(state.bet);
+    setModeUI();
+  }
+
+  function lockControls(lock) {
+    state.spinning = lock;
+    const hardLock = lock || state.autoRunning;
+    if (btnSpin) btnSpin.disabled = hardLock;
+    if (btnBuyFs) btnBuyFs.disabled = hardLock;
+
+    const lockBet = lock || state.fsLeft > 0;
+    if (btnMinus) btnMinus.disabled = lockBet;
+    if (btnPlus) btnPlus.disabled = lockBet;
+    if (betInput) betInput.disabled = lockBet;
+    if (btnBetOk) btnBetOk.disabled = lockBet;
+
+    refreshAutoUI();
+  }
+
+  function refreshAutoUI() {
+    if (autoCountInput) autoCountInput.disabled = state.spinning || state.autoRunning;
+    if (btnAutoStart) btnAutoStart.disabled = state.spinning || state.autoRunning;
+    if (btnAutoStop) btnAutoStop.disabled = !state.autoRunning;
+    if (btnAutoStop) btnAutoStop.textContent = state.autoRunning ? `■ DỪNG (${state.autoLeft})` : "■ DỪNG";
+  }
+
+  function normalizeBet(raw) {
+    let b = Number(raw);
+    if (!Number.isFinite(b)) b = 1;
+    b = Math.max(1, Math.min(40_000, Math.floor(b)));
+    return b;
+  }
+
+  function clampBet({ silent = false } = {}) {
+    const b = normalizeBet(betInput?.value);
+    state.bet = b;
+    if (betInput) betInput.value = String(b);
+    if (!silent) showToast(`Bet = ${fmt(b)}`);
+    syncUI();
+    updatePaytable();
+  }
+
   function updatePaytable() {
     const bet = state.bet;
-    const betEl = document.getElementById("qcPtBet");
-    if (betEl) betEl.textContent = fmt(bet);
-
     document.querySelectorAll(".qcPtItem").forEach((row) => {
       const sym = row.dataset.sym;
       const pay = PAY[sym];
@@ -436,7 +469,7 @@ document.addEventListener("DOMContentLoaded", () => {
       row.querySelectorAll(".qcPtV").forEach((v) => {
         const len = Number(v.dataset.len);
         const coef = pay[len] || 0;
-        const perWay = Math.floor((bet * coef) / PAY_DIV);
+        const perWay = coef > 0 ? Math.max(1, Math.floor((bet * coef) / PAY_DIV)) : 0;
         v.textContent = fmt(perWay);
       });
     });
@@ -464,163 +497,10 @@ document.addEventListener("DOMContentLoaded", () => {
     qcTabBtnRules?.classList.toggle("is-active", !isPay);
   }
 
-  function flashOverlay() {
-    if (!fxOverlay) return;
-    fxOverlay.classList.remove("is-on");
-    void fxOverlay.offsetWidth;
-    fxOverlay.classList.add("is-on");
-  }
-
-  function showWinPop(amount) {
-    if (!winPop) return;
-    winPop.textContent = `+${fmt(amount)}`;
-    winPop.classList.remove("is-on");
-    void winPop.offsetWidth;
-    winPop.classList.add("is-on");
-  }
-
-  function setModeUI() {
-    const isFs = state.fsLeft > 0;
-    app.classList.toggle("is-fs", isFs);
-    uiMode.textContent = isFs ? "FREE SPINS" : "NORMAL";
-    // FS label shows remaining; multiplier starts x8 in FS
-    uiFs.textContent = isFs ? `${state.fsLeft} • x8` : `0 • x8`;
-  }
-
-  function syncUI() {
-    if (uiBalance) uiBalance.textContent = fmt(state.balance);
-    if (headerChipSpan) headerChipSpan.textContent = fmt(state.balance);
-    if (uiWin) uiWin.textContent = fmt(state.lastSpinWin);
-    if (uiWinTotal) uiWinTotal.textContent = fmt(state.spinTotal);
-    if (betInput) betInput.value = String(state.bet);
-    setModeUI();
-  }
-
-  function lockControls(lock) {
-    state.spinning = lock;
-    // hardLock chỉ dùng để chặn SPIN/BUY trong lúc quay hoặc đang auto
-    const hardLock = lock || state.autoRunning;
-    if (btnSpin) btnSpin.disabled = hardLock;
-    if (btnBuyFs) btnBuyFs.disabled = hardLock;
-
-    // ✅ Bet chỉ bị khóa khi đang QUAY hoặc đang trong FreeSpins (scatter round).
-    // Auto chỉ khóa bet trong lúc đang quay; khi auto kết thúc sẽ mở lại ở startAuto().
-    const lockBet = lock || state.fsLeft > 0;
-    if (btnMinus) btnMinus.disabled = lockBet;
-    if (btnPlus) btnPlus.disabled = lockBet;
-    if (betInput) betInput.disabled = lockBet;
-    if (btnBetOk) btnBetOk.disabled = lockBet;
-
-    refreshAutoUI();
-  }
-
-  function refreshAutoUI() {
-    if (autoCountInput) autoCountInput.disabled = state.spinning || state.autoRunning;
-    if (btnAutoStart) btnAutoStart.disabled = state.spinning || state.autoRunning;
-    if (btnAutoStop) btnAutoStop.disabled = !state.autoRunning;
-    if (btnAutoStop) btnAutoStop.textContent = state.autoRunning ? `■ DỪNG (${state.autoLeft})` : "■ DỪNG";
-  }
-
-  function normalizeBet(raw) {
-    let b = Number(raw);
-    if (!Number.isFinite(b)) b = 2000;
-    // match Đường Mạt Chượt: bet hợp lệ 400 → 40,000,000 và bước 400
-    b = Math.max(400, Math.min(40_000_000, Math.floor(b / 400) * 400));
-    return b;
-  }
-
-  function clampBet({ silent = false } = {}) {
-    const b = normalizeBet(betInput?.value);
-    state.bet = b;
-    if (betInput) betInput.value = String(b);
-    if (!silent) showToast(`Bet = ${fmt(b)}`);
-    syncUI();
-    updatePaytable();
-  }
-
-  // ===== wins (ways) =====
-  function computeWaysAndWinners() {
-    const winners = new Set();
-    let spinWin = 0;
-    let waysText = "—";
-
-    const scatterCells = [];
-    for (let c = 0; c < REELS; c++) {
-      for (let r = 0; r < REEL_ROWS[c]; r++) {
-        if (state.grid[c][r] === "SCATTER") scatterCells.push([c, r]);
-      }
-    }
-
-    // mark scatters for FX
-    scatterCells.forEach(([c, r]) => winners.add(cellKey(c, r)));
-
-    for (const sym of Object.keys(PAY)) {
-      const counts = [];
-      for (let c = 0; c < REELS; c++) {
-        let ct = 0;
-        for (let r = 0; r < REEL_ROWS[c]; r++) {
-          const v = state.grid[c][r];
-          if (v === sym || v === "WILD") ct++;
-        }
-        counts.push(ct);
-      }
-
-      // longest prefix from reel 0
-      let len = 0;
-      for (let c = 0; c < REELS; c++) {
-        if (counts[c] > 0) len++;
-        else break;
-      }
-
-      if (len >= 3) {
-        let useLen = Math.min(len, 5);
-        while (useLen >= 3 && !PAY[sym][useLen]) useLen--;
-        if (useLen >= 3) {
-          const ways = counts.slice(0, useLen).reduce((a, b) => a * b, 1);
-          waysText = `${sym}: ${fmt(ways)} ways @${useLen}R`;
-
-          const coef = PAY[sym][useLen];
-
-          // Extra rule: nếu tổng số biểu tượng ăn > 5 thì mỗi biểu tượng vượt quá 5 nhân thêm x2
-          // (cap để không nổ quá vô lý)
-          const totalHits = counts.slice(0, useLen).reduce((a, b) => a + b, 0);
-          const extra = Math.max(0, totalHits - 5);
-          // Không cap theo yêu cầu, nhưng để tránh số quá lớn do ways đã nhân rất mạnh,
-          // ta cap mềm ở x4096. (win cuối vẫn bị clamp ở WIN_MAX)
-          const extraFactor = Math.pow(2, Math.min(extra, 12)); // max x4096
-
-          // win = (ways * bet * coef)/200 * multiplier
-          const gain = ((ways * coef * state.bet) / PAY_DIV) * state.cascadeMul * extraFactor;
-          spinWin += gain;
-
-          // mark winners cells
-          for (let c = 0; c < useLen; c++) {
-            for (let r = 0; r < REEL_ROWS[c]; r++) {
-              const v = state.grid[c][r];
-              if (v === sym || v === "WILD") winners.add(cellKey(c, r));
-            }
-          }
-        }
-      }
-    }
-
-    // chuẩn hóa kết quả: số nguyên + clamp max
-    spinWin = Math.floor(spinWin);
-    spinWin = clamp(spinWin, 0, WIN_MAX);
-
-    return {
-      spinWin,
-      winners,
-      scatterCount: scatterCells.length,
-      scatterCells,
-      waysText,
-    };
-  }
-
-  // ===== visual marks =====
   function clearAllMarks() {
     gridEl.querySelectorAll(".qcCell").forEach((el) => {
-      el.classList.remove("is-win", "is-explode", "is-drop", "is-scatterFx");
+      el.classList.remove("is-win", "is-crack", "is-explode", "is-drop", "is-scatterFx");
+      window.QCEffects?.clearCell(el);
     });
   }
 
@@ -648,49 +528,38 @@ document.addEventListener("DOMContentLoaded", () => {
       if (r >= REEL_ROWS[c]) return;
       const el = getCellEl(c, r);
       if (!el) return;
-      if (state.grid[c][r] === "SCATTER") return; // scatter explode only at trigger
+      const sym = state.grid[c]?.[r];
+      if (sym === "SCATTER") return;
       cells.push([c, r, el]);
     });
 
-    for (const [, , el] of cells) el.classList.add("is-explode");
+    if (!cells.length) return;
+
+    flashOverlay();
+    await sleep(state.turbo ? 110 : 180);
+
+    for (const [, , el] of cells) el.classList.add("is-crack");
     AudioFx.explode();
-    await sleep(state.turbo ? 120 : 220);
+    await sleep(state.turbo ? 90 : 150);
+
+    for (const [, , el] of cells) {
+      window.QCEffects?.shatterCell(el, { count: state.turbo ? 5 : 8 });
+      el.classList.add("is-explode");
+    }
+    await sleep(state.turbo ? 140 : 240);
 
     for (const [c, r] of cells) state.grid[c][r] = null;
   }
 
-  async function cascadeDrop() {
-    for (let c = 0; c < REELS; c++) {
-      const rows = REEL_ROWS[c];
-      const col = state.grid[c].slice(0, rows);
-      const kept = col.filter((v) => v !== null);
-      const missing = rows - kept.length;
-      const filled = Array.from({ length: missing }, () => randSymbol()).concat(kept);
-      state.grid[c] = filled;
-    }
-
-    renderGrid();
-    gridEl
-      .querySelectorAll(".qcCell:not(.qcCell--void)")
-      .forEach((el) => el.classList.add("is-drop"));
-    await sleep(state.turbo ? 90 : 150);
-  }
-
-  // ===== reel spin visual (scroll-like) =====
   async function reelSpinVisual(finalGrid, isFs) {
     gridEl.classList.add("is-spinning");
     gridEl.classList.toggle("is-fs-spin", !!isFs);
     AudioFx.spin();
 
-    // start from current grid
     const shadow = state.grid.map((col) => col.slice());
-
     const duration = state.turbo ? (isFs ? 520 : 420) : (isFs ? 980 : 760);
     const start = performance.now();
-
     const reelStopDelay = state.turbo ? 70 : 120;
-
-    // each reel stops later
     const stopAt = Array.from({ length: REELS }, (_, c) => start + duration + c * reelStopDelay);
 
     while (true) {
@@ -701,11 +570,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const rows = REEL_ROWS[c];
         if (now < stopAt[c]) {
           allStopped = false;
-          // scroll: shift down by 1, new random at top
           shadow[c] = [randSymbol(), ...shadow[c].slice(0, rows - 1)];
           if (Math.random() < 0.25) AudioFx.tick();
         } else {
-          // after stop: gently settle to final by copying
           shadow[c] = finalGrid[c].slice();
         }
       }
@@ -718,12 +585,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     gridEl.classList.remove("is-spinning");
     gridEl.classList.remove("is-fs-spin");
-    // commit final
     state.grid = finalGrid.map((col) => col.slice());
     renderGrid();
   }
 
-  // ===== FS summary =====
   function showFsSummary(total) {
     if (!fsSummary || !fsSummaryValue) return;
     fsSummaryValue.textContent = fmt(total);
@@ -737,25 +602,135 @@ document.addEventListener("DOMContentLoaded", () => {
     fsSummary.setAttribute("aria-hidden", "true");
   }
 
-  // ===== FS trigger =====
-  function triggerFreeSpins() {
-    state.fsLeft += FS_AWARD;
-    state.fsTotal = 0;
-    showToast(`Kích hoạt FreeSpins +${FS_AWARD}`);
-    AudioFx.fsStart();
-    setModeUI();
-    // FS starts x8 for the first FS spin (next spin)
+  function getScatterCells(gridLike) {
+    const out = [];
+    const src = gridLike || state.grid;
+    for (let c = 0; c < REELS; c++) {
+      const col = src[c] || [];
+      for (let r = 0; r < col.length; r++) {
+        if (col[r] === "SCATTER") out.push([c, r]);
+      }
+    }
+    return out;
   }
 
-  // ===== main flow =====
-    async function doSpin({ buyFs = false } = {}) {
+  async function showFreeSpinsIntro({ awarded, source = "scatter" }) {
+    if (!fsIntro || !fsIntroBtn || !fsIntroCount || !fsIntroSub) return;
+
+    const spins = Math.max(1, Number(awarded) || 10);
+    fsIntroCount.innerHTML = `${fmt(spins)} <span>LƯỢT MIỄN PHÍ</span>`;
+    fsIntroSub.textContent =
+      source === "buy"
+        ? "BẠN ĐÃ MUA THÀNH CÔNG VÒNG QUAY MIỄN PHÍ"
+        : `3+ SCATTER KÍCH HOẠT ${fmt(spins)} FREE SPINS`;
+
+    fsIntro.classList.remove("is-enter");
+    fsIntro.classList.add("is-show");
+    fsIntro.setAttribute("aria-hidden", "false");
+
+    AudioFx.scatter();
+
+    await new Promise((resolve) => {
+      const onStart = async () => {
+        fsIntroBtn.removeEventListener("click", onStart);
+        fsIntro.classList.add("is-enter");
+        app.classList.add("is-fs-entering");
+        AudioFx.fsStart();
+        await sleep(state.turbo ? 520 : 980);
+        fsIntro.classList.remove("is-show", "is-enter");
+        fsIntro.setAttribute("aria-hidden", "true");
+        app.classList.remove("is-fs-entering");
+        resolve();
+      };
+      fsIntroBtn.addEventListener("click", onStart, { once: true });
+    });
+  }
+
+  function pickScatterShowGrid(firstVisualGrid, cascades, finalGrid) {
+    const candidates = [];
+    if (Array.isArray(firstVisualGrid)) candidates.push(firstVisualGrid);
+    (Array.isArray(cascades) ? cascades : []).forEach((step) => {
+      const before = serverGridToClientGrid(step?.gridBefore, MAX_ROWS, REELS);
+      const after = serverGridToClientGrid(step?.gridAfter, MAX_ROWS, REELS);
+      candidates.push(before, after);
+    });
+    if (Array.isArray(finalGrid)) candidates.push(finalGrid);
+
+    let best = Array.isArray(finalGrid) ? finalGrid : state.grid;
+    let bestCount = -1;
+    for (const g of candidates) {
+      if (!Array.isArray(g)) continue;
+      const ct = getScatterCells(g).length;
+      if (ct > bestCount) {
+        bestCount = ct;
+        best = g;
+      }
+    }
+    return best;
+  }
+
+  async function animateServerCascades(cascades, isFs) {
+    const list = Array.isArray(cascades) ? cascades : [];
+    let runningTotal = 0;
+
+    if (!list.length) {
+      state.lastSpinWin = 0;
+      state.spinTotal = 0;
+      syncUI();
+      return runningTotal;
+    }
+
+    for (const step of list) {
+      const before = serverGridToClientGrid(step?.gridBefore, MAX_ROWS, REELS);
+      const after = serverGridToClientGrid(step?.gridAfter, MAX_ROWS, REELS);
+      const stepWin = Math.max(0, Math.floor(Number(step?.win) || 0));
+      const stepMultiplier = Math.max(1, Number(step?.multiplier) || state.cascadeMul || 1);
+
+      state.grid = before.map((col) => col.slice());
+      renderGrid();
+
+      const removed = Array.isArray(step?.removed) ? step.removed : [];
+      const keys = new Set(
+        removed
+          .filter((p) => Array.isArray(p) && p.length >= 2)
+          .map((p) => `${Number(p[1])}-${Number(p[0])}`)
+      );
+
+      markWinners(keys, []);
+      applyCascadeMultiplier(stepMultiplier);
+
+      state.lastSpinWin = stepWin;
+      runningTotal += stepWin;
+      state.spinTotal = runningTotal;
+      syncUI();
+
+      if (stepWin > 0) {
+        showWinPop(stepWin);
+        AudioFx.win();
+      }
+
+      await sleep(state.turbo ? 140 : 240);
+      await explodeWinners(keys);
+
+      state.grid = after.map((col) => col.slice());
+      renderGrid();
+      gridEl
+        .querySelectorAll(".qcCell:not(.qcCell--void)")
+        .forEach((el) => el.classList.add("is-drop"));
+
+      await sleep(state.turbo ? 90 : 150);
+      clearAllMarks();
+    }
+
+    return runningTotal;
+  }
+
+  async function doSpin({ buyFs = false } = {}) {
     if (state.spinning) return;
     AudioFx.ensure();
 
-    // Khi không ở FreeSpins thì clamp bet theo input
     if (state.fsLeft <= 0) clampBet({ silent: true });
 
-    // pre-check client side (server sẽ re-check)
     if (!buyFs && state.fsLeft <= 0 && state.balance < state.bet) {
       showToast("Không đủ chip");
       return;
@@ -765,13 +740,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const wasFs = state.fsLeft > 0;
 
-    // reset per spin display
     state.lastSpinWin = 0;
-    if (!wasFs) state.spinTotal = 0;
-    else state.spinTotal = state.fsTotal;
-
+    state.spinTotal = 0;
     setBaseMultiplier(wasFs);
-    uiWays.textContent = "—";
+    if (uiWays) uiWays.textContent = "—";
     syncUI();
 
     try {
@@ -795,41 +767,49 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const j = await r.json();
 
-      // Transform server grid [rows][cols] -> client grid [col][row]
       const rows = Number(j?.rows) || 6;
       const cols = Number(j?.cols) || 5;
-      const finalGrid = Array.from({ length: cols }, (_, c) => {
-        const col = [];
-        for (let r0 = 0; r0 < rows; r0++) {
-          const v = j?.grid?.[r0]?.[c];
-          if (v != null && String(v) !== "") col.push(String(v));
-        }
-        return col;
-      });
+      const finalGrid = serverGridToClientGrid(j?.grid, rows, cols);
+      const serverCascades = Array.isArray(j?.cascades) ? j.cascades : [];
+      const firstVisualGrid = serverCascades.length
+        ? serverGridToClientGrid(serverCascades[0]?.gridBefore, rows, cols)
+        : finalGrid;
 
-      // Visual spin -> settle to server result
-      await reelSpinVisual(finalGrid, !!j?.inFreeSpins);
+      await reelSpinVisual(firstVisualGrid, !!j?.inFreeSpins);
 
-      const win = Math.max(0, Math.floor(Number(j?.totalWinThisSpin) || 0));
-      state.lastSpinWin = win;
+      const runningCascadeTotal = await animateServerCascades(serverCascades, !!j?.inFreeSpins);
 
-      // FS total display
-      if (wasFs) {
-        state.fsTotal = clamp(state.fsTotal + win, 0, WIN_MAX);
-        state.spinTotal = state.fsTotal;
+      state.grid = finalGrid.map((col) => col.slice());
+      renderGrid();
+
+      const totalSpinWin = Math.max(0, Math.floor(Number(j?.totalWinThisSpin) || 0));
+      const jackpotWin = Math.max(0, Math.floor(Number(j?.jackpotWin) || 0));
+
+      if (!serverCascades.length) {
+        state.lastSpinWin = totalSpinWin;
+        state.spinTotal = totalSpinWin;
       } else {
-        state.spinTotal = win;
+        state.spinTotal = runningCascadeTotal;
+        if (jackpotWin > 0) {
+          state.spinTotal = totalSpinWin;
+          showToast(`Jackpot +${fmt(jackpotWin)}`);
+        } else if (runningCascadeTotal !== totalSpinWin) {
+          state.spinTotal = totalSpinWin;
+        }
       }
 
-      // Update FS state from server
+      if (wasFs) {
+        state.fsTotal = clamp(state.fsTotal + totalSpinWin, 0, WIN_MAX);
+      }
+
       state.fsLeft = Math.max(0, Number(j?.freeSpinsRemaining) || 0);
       state.pendingFs = false;
 
-      // Update multiplier display (server authoritative)
-      setMultiplier(Math.max(1, Number(j?.multiplier) || 1));
-      setBaseMultiplier(state.fsLeft > 0);
+      if (!serverCascades.length) {
+        const idleMul = wasFs || state.fsLeft > 0 ? 8 : 1;
+        setMultiplier(idleMul);
+      }
 
-      // Update balance (server authoritative)
       const b = Number(j?.balanceAfter);
       if (Number.isFinite(b) && b >= 0) {
         state.balance = b;
@@ -837,18 +817,32 @@ document.addEventListener("DOMContentLoaded", () => {
         if (app) app.dataset.balance = String(b);
       }
 
-      // UI numbers
-      if (uiWin) uiWin.textContent = fmt(state.lastSpinWin);
-      if (uiWinTotal) uiWinTotal.textContent = fmt(state.spinTotal);
+      syncUI();
 
-      // Show FS summary when server says FS ended and we were in FS before
+      const justEnteredFs = !wasFs && state.fsLeft > 0;
+      if (justEnteredFs) {
+        const scatterShowGrid = pickScatterShowGrid(firstVisualGrid, serverCascades, finalGrid);
+        const scatterCells = getScatterCells(scatterShowGrid);
+        state.grid = scatterShowGrid.map((col) => col.slice());
+        renderGrid();
+        markWinners(new Set(), scatterCells);
+        setMultiplier(8);
+        await sleep(state.turbo ? 180 : 380);
+        await showFreeSpinsIntro({
+          awarded: state.fsLeft,
+          source: buyFs ? "buy" : "scatter",
+        });
+        clearAllMarks();
+        state.grid = finalGrid.map((col) => col.slice());
+        renderGrid();
+        syncUI();
+      }
+
       if (wasFs && state.fsLeft <= 0) {
         showToast("Kết thúc FreeSpins");
         showFsSummary(state.fsTotal);
         state.fsTotal = 0;
       }
-
-      syncUI();
     } catch (e) {
       showToast(e?.message || "Lỗi quay");
     } finally {
@@ -856,7 +850,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // ===== auto spin (giống Slots MJ) ===== (giống Slots MJ) =====
   function getAutoCount() {
     const n = Number.parseInt(String(autoCountInput?.value ?? "10"), 10);
     return clamp(Number.isFinite(n) ? n : 10, 1, 5000);
@@ -877,7 +870,6 @@ document.addEventListener("DOMContentLoaded", () => {
     while (state.autoRunning && state.autoLeft > 0) {
       if (state.autoStopRequested) break;
 
-      // không đủ tiền ở base game -> dừng
       if (state.fsLeft <= 0 && state.balance < state.bet) {
         showToast("Không đủ chip");
         break;
@@ -886,8 +878,6 @@ document.addEventListener("DOMContentLoaded", () => {
       await doSpin();
       state.autoLeft = Math.max(0, state.autoLeft - 1);
       refreshAutoUI();
-
-      // nghỉ nhẹ giữa các lượt để UI kịp render
       await sleep(state.turbo ? 60 : 140);
     }
 
@@ -895,9 +885,6 @@ document.addEventListener("DOMContentLoaded", () => {
     state.autoStopRequested = false;
     state.autoLeft = 0;
     refreshAutoUI();
-
-    // ✅ quan trọng: lượt quay cuối có thể đã khóa bet (autoRunning=true)
-    // nên cần mở lại khi auto đã dừng.
     lockControls(false);
   }
 
@@ -908,29 +895,28 @@ document.addEventListener("DOMContentLoaded", () => {
     refreshAutoUI();
   }
 
-  // ===== events =====
   btnBetOk?.addEventListener("click", clampBet);
   betInput?.addEventListener("keydown", (e) => {
     if (e.key === "Enter") clampBet();
   });
 
   btnMinus?.addEventListener("click", () => {
-    state.bet = normalizeBet(state.bet - 400);
+    state.bet = normalizeBet(state.bet - 1);
     if (betInput) betInput.value = String(state.bet);
     syncUI();
     updatePaytable();
   });
 
-  // Auto
   autoCountInput?.addEventListener("change", () => {
     const v = getAutoCount();
     autoCountInput.value = String(v);
   });
+
   btnAutoStart?.addEventListener("click", () => startAuto());
   btnAutoStop?.addEventListener("click", () => stopAuto());
 
   btnPlus?.addEventListener("click", () => {
-    state.bet = normalizeBet(state.bet + 400);
+    state.bet = normalizeBet(state.bet + 1);
     if (betInput) betInput.value = String(state.bet);
     syncUI();
     updatePaytable();
@@ -943,23 +929,30 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   btnSpin?.addEventListener("click", () => doSpin());
-  // ✅ Buy Scatter/FreeSpins: hỏi xác nhận + giá = bet * 500
+
   btnBuyFs?.addEventListener("click", async () => {
     if (state.spinning || state.autoRunning) return;
-    const price = Math.max(0, Number(state.bet) || 0) * 500;
-    const ok = window.confirm(`Mua Scatters/FreeSpins giá: ${fmt(price)} CHIP\nBạn có muốn mua không?`);
+    const price = Math.max(0, Number(state.bet) || 0) * 50;
+    const ok = await showQcConfirm({
+      badge: "MUA TÍNH NĂNG",
+      title: "Mua Free Spins",
+      message: "Bạn có muốn dùng chip để mua nhanh vòng quay miễn phí không?",
+      priceText: `${fmt(price)} CHIP`,
+      okText: "MUA NGAY"
+    });
     if (!ok) return;
     await doSpin({ buyFs: true });
   });
 
-  // modal
   btnMenu?.addEventListener("click", () => openQcModal("pay"));
   btnQcModalClose?.addEventListener("click", closeQcModal);
   qcTabBtnPay?.addEventListener("click", () => setQcModalTab("pay"));
   qcTabBtnRules?.addEventListener("click", () => setQcModalTab("rules"));
+
   qcModal?.addEventListener("click", (e) => {
     if (e.target === qcModal) closeQcModal();
   });
+
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && qcModal?.classList.contains("is-open")) closeQcModal();
   });
@@ -969,21 +962,16 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.target === fsSummary) hideFsSummary();
   });
 
-  // ===== boot =====
-  // Đồng bộ state.bet với input (tránh trường hợp UI hiển thị 2000 nhưng state vẫn 1000)
   state.bet = normalizeBet(betInput?.value ?? state.bet);
   if (betInput) betInput.value = String(state.bet);
   updatePaytable();
 
   refreshAutoUI();
-
   buildMulTrack();
   initGrid();
   renderGrid();
   setBaseMultiplier(false);
-  // syncUI will be called by bootBalance()
   bootBalance();
 
-  // move pill again after layout fonts load
   setTimeout(() => moveMulPill(state.cascadeMul), 50);
 });

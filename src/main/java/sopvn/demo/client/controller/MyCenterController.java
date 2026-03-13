@@ -9,6 +9,7 @@ import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.client.service.BetHistoryService;
 import sopvn.demo.client.service.MyCenterService;
 import sopvn.demo.client.service.VipCenterService;
+import sopvn.demo.promo.service.PromotionPageService;
 
 @Controller
 public class MyCenterController {
@@ -16,13 +17,16 @@ public class MyCenterController {
     private final MyCenterService myCenterService;
     private final BetHistoryService betHistoryService;
     private final VipCenterService vipCenterService;
+    private final PromotionPageService promotionPageService;
 
     public MyCenterController(MyCenterService myCenterService,
                               BetHistoryService betHistoryService,
-                              VipCenterService vipCenterService) {
+                              VipCenterService vipCenterService,
+                              PromotionPageService promotionPageService) {
         this.myCenterService = myCenterService;
         this.betHistoryService = betHistoryService;
         this.vipCenterService = vipCenterService;
+        this.promotionPageService = promotionPageService;
     }
 
     @GetMapping("/me/center")
@@ -54,18 +58,23 @@ public class MyCenterController {
     public String bets(HttpSession session,
                        Model model,
                        @RequestParam(name = "cat", required = false) String cat,
-                       // Default to 7d so users can actually see data on first visit
                        @RequestParam(name = "range", required = false, defaultValue = "7d") String range,
                        @RequestParam(name = "from", required = false) String from,
                        @RequestParam(name = "to", required = false) String to,
                        @RequestParam(name = "provider", required = false) Long providerId,
-                       @RequestParam(name = "q", required = false) String q) {
+                       @RequestParam(name = "q", required = false) String q,
+                       @RequestParam(name = "page", required = false, defaultValue = "1") Integer page,
+                       @RequestParam(name = "size", required = false, defaultValue = "20") Integer size) {
+
         model.addAttribute("bh_cat", cat);
         model.addAttribute("bh_range", range);
         model.addAttribute("bh_from", from);
         model.addAttribute("bh_to", to);
         model.addAttribute("bh_provider", providerId);
         model.addAttribute("bh_q", q);
+        model.addAttribute("bh_page", page == null ? 1 : page);
+        model.addAttribute("bh_size", size == null ? 20 : size);
+
         return render(session, model, "bets");
     }
 
@@ -106,7 +115,9 @@ public class MyCenterController {
 
     private String render(HttpSession session, Model model, String section) {
         Long uid = AuthSession.getUserId(session);
-        if (uid == null) return "redirect:/auth/login";
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
 
         model.addAttribute("pageTitle", "Trung Tâm Của Tôi");
         model.addAttribute("contentTemplate", "client/pages/me-center");
@@ -114,12 +125,17 @@ public class MyCenterController {
         model.addAttribute("mcSection", section);
         model.addAttribute("mc", myCenterService.build(uid));
 
-        // Section specific
         if ("bets".equals(section)) {
             betHistoryService.enrichModel(uid, model);
         }
         if ("vip".equals(section)) {
             model.addAttribute("vip", vipCenterService.build(uid));
+        }
+        if ("deposit".equals(section) || "rewards".equals(section) || "cashback".equals(section) || "referral".equals(section)) {
+            model.addAttribute("promoCards", promotionPageService.getActivePromotionCards());
+        }
+        if ("deposit".equals(section)) {
+            model.addAttribute("depositPackages", promotionPageService.getActiveDepositPackages());
         }
         return "client/layout";
     }

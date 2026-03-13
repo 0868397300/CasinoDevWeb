@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import sopvn.demo.payment.entity.DepositOrderEntity;
 import java.math.BigDecimal;
+import java.util.Optional;
 
 @Repository
 public interface DepositOrderRepository extends JpaRepository<DepositOrderEntity, Long> {
@@ -26,5 +27,7 @@ public interface DepositOrderRepository extends JpaRepository<DepositOrderEntity
     // Tính tổng tiền nạp thành công trong ngày hôm nay
     @Query(value = "SELECT SUM(amount) FROM payment.deposit_orders WHERE status = 'SUCCESS' AND CAST(completed_at AS DATE) = CAST(GETDATE() AS DATE)", nativeQuery = true)
     BigDecimal sumTotalDepositToday(); 
+
+    Optional<DepositOrderEntity> findByOrderCode(String orderCode);
     // Lưu ý: Câu query SQL Server trên dùng GETDATE(). Nếu bạn dùng MySQL thì đổi thành CURDATE().
 }

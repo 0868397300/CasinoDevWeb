@@ -34,25 +34,27 @@ public class SlotsMahjongEngine {
 
     private final SecureRandom rnd = new SecureRandom();
 
-    // Paytable values: index by match length (0..5). We pay 3/4/5-of-a-kind.
+    // Paytable coefficients in tenths of bet.
+    // Example: 4 -> 0.4x bet, 10 -> 1.0x bet.
+    // If total matched symbols > 5, each extra symbol adds +1.0x bet.
     private final Map<String, int[]> paytable = Map.of(
-            "FA",    new int[]{0,0,0,10,25,50},
-            "ZH",    new int[]{0,0,0,8,20,40},
-            "WAN",   new int[]{0,0,0,5,10,15},
-            "BAM3",  new int[]{0,0,0,3,5,12},
-            "DOT2",  new int[]{0,0,0,1,3,6},
-            "FRAME", new int[]{0,0,0,6,15,30},
-            "DOT5",  new int[]{0,0,0,3,5,12},
-            "DOT3",  new int[]{0,0,0,2,4,10},
-            "BAM1",  new int[]{0,0,0,1,3,6},
-            WILD,     new int[]{0,0,0,20,50,100}
+            "FA",    new int[]{0,0,0,9,14,20},
+            "ZH",    new int[]{0,0,0,8,12,17},
+            "WAN",   new int[]{0,0,0,5,8,12},
+            "BAM3",  new int[]{0,0,0,4,7,11},
+            "DOT2",  new int[]{0,0,0,1,2,4},
+            "FRAME", new int[]{0,0,0,7,11,16},
+            "DOT5",  new int[]{0,0,0,4,6,10},
+            "DOT3",  new int[]{0,0,0,3,5,8},
+            "BAM1",  new int[]{0,0,0,2,3,5},
+            WILD,     new int[]{0,0,0,10,16,24}
     );
 
-    // Scatter pays on total bet (not ways). Conservative values for simulation.
+    // Scatter also pays in tenths of bet and triggers Free Spins.
     private final Map<Integer, Integer> scatterPayOnTotalBet = Map.of(
-            3, 2,
+            3, 4,
             4, 10,
-            5, 50
+            5, 20
     );
 
     // Weighted symbol bag (base game). Wild/scatter are rarer.
@@ -100,9 +102,9 @@ public class SlotsMahjongEngine {
     public SpinResult spin(long totalBet, boolean isFreeSpin, boolean isPurchaseSpin) {
         if (totalBet <= 0) throw new IllegalArgumentException("Bet must be > 0");
 
-        // Payout scaling (requested): win ≈ bet * coefficient * multiplier / 200
-        // This increases payouts significantly versus the previous bet/2000-way approach.
-        final long PAY_DIVISOR = 200L;
+        // Payout scaling: win = bet * coefficient × multiplier / 10
+        // coefficients are stored in tenths-of-bet units.
+        final long PAY_DIVISOR = 10L;
 
         // Golden overlay state: 0 none, 1 gold, 2 wild-lock (if a gold position won previously)
         int[][] gold = new int[REELS][ROWS];
@@ -156,9 +158,12 @@ public class SlotsMahjongEngine {
 
             long scatterWin = 0;
             if (scatterCount >= 3) {
-                // Scatter win also scales by multiplier/divisor in this simulation.
-                long coef = scatterCoefficient(scatterCount);
-                scatterWin = safeMul(safeMul(totalBet, coef), currentMult) / PAY_DIVISOR;
+                long coefTenths = scatterCoefficient(scatterCount);
+                long rawScatterWin = safeMul(safeMul(Math.max(1L, totalBet), coefTenths), Math.max(1, currentMult));
+                scatterWin = rawScatterWin / PAY_DIVISOR;
+                if (coefTenths > 0 && scatterWin <= 0) {
+                    scatterWin = 1L;
+                }
             }
 
             long stepWin = eval.win + scatterWin;
@@ -309,14 +314,6 @@ public class SlotsMahjongEngine {
             long ways = 1;
             for (int r = 0; r < len; r++) ways *= counts[r];
 
-            int basePay = paytable.get(sym)[len];
-            // Requested formula: bet * coefficient * multiplier / 200
-            // We keep "ways" as informational only, not as a multiplier for payout.
-            long win = safeMul(safeMul(totalBet, basePay), multiplier) / payDivisor;
-            if (win <= 0) continue;
-
-            total += win;
-
             List<List<Integer>> positions = new ArrayList<>();
             for (int r = 0; r < len; r++) {
                 for (int y = 0; y < ROWS; y++) {
@@ -329,11 +326,24 @@ public class SlotsMahjongEngine {
                 }
             }
 
+            int totalHits = positions.size();
+            int basePay = paytable.get(sym)[Math.min(len, 5)];
+            int coefTenths = basePay + Math.max(0, totalHits - 5) * 10;
+
+            long rawWin = safeMul(safeMul(Math.max(1L, totalBet), coefTenths), Math.max(1, multiplier));
+            long win = rawWin / payDivisor;
+            if (coefTenths > 0 && win <= 0) {
+                win = 1L;
+            }
+
+            total += win;
+
             Map<String, Object> w = new LinkedHashMap<>();
             w.put("symbol", sym);
             w.put("len", len);
             w.put("ways", ways);
-            w.put("base", basePay);
+            w.put("hitCount", totalHits);
+            w.put("coefTenths", coefTenths);
             w.put("payout", win);
             w.put("positions", positions);
             wins.add(w);
@@ -343,7 +353,6 @@ public class SlotsMahjongEngine {
     }
 
     private long scatterCoefficient(int scatterCount) {
-        // Base coefficients (3/4/5). If >5, add +10 per extra symbol (requested behavior).
         if (scatterCount <= 0) return 0;
         int base = scatterPayOnTotalBet.getOrDefault(Math.min(5, scatterCount), 0);
         if (scatterCount > 5) {
