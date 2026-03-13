@@ -29,8 +29,6 @@ public class GameTypeController {
 			model.addAttribute("currentPage", page);
 			model.addAttribute("totalPage", pageData.getTotalPages());
 			model.addAttribute("pageSize", size);
-			model.addAttribute("activeModule", "GAME");
-			model.addAttribute("activeTab", "GAME_TYPE");
 			return "admin/game/gameType";
 		} catch (Exception e) {
 			e.printStackTrace();
