@@ -45,6 +45,24 @@ public class PromotionRewardService {
     }
 
     @Transactional
+    public long applySelectedDepositPromotion(DepositOrderEntity order, WalletEntity wallet, Long promotionId) {
+        if (order == null || wallet == null || promotionId == null) {
+            return 0L;
+        }
+        PromotionEntity promotion = promotionRepository.findActiveById(promotionId).orElse(null);
+        if (promotion == null) {
+            return 0L;
+        }
+
+        long totalGranted = 0L;
+        List<PromotionRuleEntity> rules = promotionRuleRepository.findByPromotion_IdOrderByIdAsc(promotion.getId());
+        for (PromotionRuleEntity rule : rules) {
+            totalGranted += applySingleRule(promotion, rule, order, wallet);
+        }
+        return totalGranted;
+    }
+
+    @Transactional
     public long applyDepositPromotions(DepositOrderEntity order, WalletEntity wallet) {
         if (order == null || wallet == null || order.getUser() == null || order.getId() == null) {
             return 0L;

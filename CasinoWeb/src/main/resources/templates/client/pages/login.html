@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="content">
+  <div class="container-xxl">
+    <div class="row justify-content-center">
+      <div class="col-12 col-md-8 col-lg-6">
+        <div class="card shadow-sm border-0">
+          <div class="card-body p-4 p-md-5">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <h1 class="h4 mb-0">Đăng nhập</h1>
+              <a class="btn btn-sm btn-success" th:href="@{/auth/register}">Đăng ký</a>
+            </div>
+
+            <div class="alert alert-success" th:if="${registerSuccess != null}" th:text="${registerSuccess}">Đăng ký thành công.</div>
+            <div class="alert alert-success" th:if="${loginSuccess != null}" th:text="${loginSuccess}">Đăng nhập thành công.</div>
+
+            <div class="alert alert-warning" th:if="${param.requireLogin != null}">
+              Vui lòng đăng nhập để chơi game.
+            </div>
+
+            <form th:object="${form}" th:action="@{/auth/login(next=${next})}" method="post" novalidate>
+
+              <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                <ul class="mb-0">
+                  <li th:each="e : ${#fields.globalErrors()}" th:text="${e}"></li>
+                </ul>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label" for="loginKey">Username hoặc Email</label>
+                <input id="loginKey" type="text" class="form-control" th:field="*{loginKey}" autocomplete="username" placeholder="vd: player01 hoặc player@gmail.com" />
+                <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('loginKey')}" th:errors="*{loginKey}"></div>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label" for="password">Mật khẩu</label>
+                <input id="password" type="password" class="form-control" th:field="*{password}" autocomplete="current-password" placeholder="••••••" />
+                <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
+              </div>
+
+              <button class="btn btn-success w-100" type="submit">Đăng nhập</button>
+            </form>
+
+            <div class="text-center mt-3">
+              <a th:href="@{/}">Quay về trang chủ</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

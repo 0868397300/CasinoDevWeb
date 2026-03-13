@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header th:fragment="header" class="app-header">
+  <div class="topbar">
+    <div class="container-xxl">
+      <div class="topbar-row">
+        <a class="brand" th:href="@{/}">
+          <span class="brand-mark">G</span>
+          <span class="brand-text">
+            <span class="brand-name">GamingHub</span>
+            <span class="brand-tag">Trải nghiệm giải trí trực tuyến</span>
+          </span>
+        </a>
+
+        <div class="topbar-actions">
+          <div class="kpi-chip d-none d-md-flex" th:if="${vm != null && vm.kpi != null}">
+            <div class="kpi-chip__label">Users</div>
+            <div class="kpi-chip__value" th:text="${vm.kpi.totalUsers}">0</div>
+          </div>
+          <a class="btn btn-sm btn-outline-light" href="#">Đăng nhập</a>
+          <a class="btn btn-sm btn-success" href="#">Đăng ký</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="menubar">
+    <div class="container-xxl">
+      <nav class="main-menu" aria-label="Main navigation">
+        <a class="menu-home" th:href="@{/}">Trang chủ</a>
+
+        <div class="menu-item has-mega" th:each="nc : ${vm != null ? vm.navCategories : null}">
+          <a class="menu-link" href="#" th:text="${nc.category.name}">Danh mục</a>
+          <div class="mega" role="dialog" aria-label="Mega menu">
+            <div class="mega-head">
+              <div class="mega-title" th:text="${nc.category.name}">Danh mục</div>
+              <div class="mega-sub">Các sảnh nổi bật trong danh mục</div>
+            </div>
+            <div class="mega-grid">
+              <a class="lobby-pill" href="#" th:each="l : ${nc.lobbies}">
+                <div class="lobby-logo">
+                  <img th:src="${l.logoUrl != null ? l.logoUrl : '/client/img/placeholder-provider.svg'}" alt="" loading="lazy" />
+                </div>
+                <div class="lobby-name" th:text="${l.name}">Lobby</div>
+              </a>
+              <div class="mega-empty" th:if="${nc.lobbies == null || #lists.isEmpty(nc.lobbies)}">
+                Đang cập nhật sảnh cho danh mục này.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <a class="menu-link" href="#promotions">Khuyến mãi</a>
+        <a class="menu-link" href="#hot">Hot</a>
+        <a class="menu-link" href="#new">Game mới</a>
+      </nav>
+    </div>
+  </div>
+</header>
+</body>
+</html>

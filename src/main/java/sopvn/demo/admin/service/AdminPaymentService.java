@@ -96,8 +96,13 @@ public class AdminPaymentService {
         ledger.setCreatedAt(LocalDateTime.now());
         ledgerRepository.save(ledger);
 
-        // 5. Áp dụng khuyến mãi nạp tự động (nạp đầu, nạp mỗi ngày, cuối tuần, nạp lớn...)
-        long promoChip = promotionRewardService.applyDepositPromotions(order, wallet);
+        // 5. Áp dụng khuyến mãi: nếu đơn có chọn promo cụ thể thì chỉ nhận promo đó.
+        long promoChip = 0L;
+        if (order.getSelectedPromotion() != null && order.getSelectedPromotion().getId() != null) {
+            promoChip = promotionRewardService.applySelectedDepositPromotion(order, wallet, order.getSelectedPromotion().getId());
+        } else {
+            promoChip = promotionRewardService.applyDepositPromotions(order, wallet);
+        }
         if (promoChip > 0) {
             walletRepository.save(wallet);
         }
