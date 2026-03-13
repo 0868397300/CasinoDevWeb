@@ -82,7 +82,7 @@
           <div class="qcStat__label">BET</div>
           <div class="qcStat__value qcStat__value--bet">
             <button class="qcIconBtn" id="btnMinus" type="button">−</button>
-            <input class="qcBetInput" id="betInput" type="number" value="2" min="1" max="40000" step="1" />
+            <input class="qcBetInput" id="betInput" type="number" value="1" min="1" max="40000" step="1" />
             <button class="qcIconBtn" id="btnBetOk" type="button">✓</button>
             <button class="qcIconBtn" id="btnPlus" type="button">+</button>
           </div>
@@ -132,7 +132,7 @@
           <!-- Paytable -->
           <div class="qcTab is-active" id="qcTabPay" role="tabpanel">
             <div class="qcModalHint">
-              Tiền thắng = <b>(ways × bet × mốc) ÷ 200 × multiplier</b>. Nếu tổng số biểu tượng tham gia thắng &gt; 5, mỗi biểu tượng dư nhân thêm <b>x2</b>.
+              Tiền thắng = <b>bet × hệ số item × multiplier</b>. Nếu tổng số ô thắng &gt; 5, mỗi ô vượt 5 cộng thêm <b>+1.0x bet</b>.
             </div>
 
             <div class="qcPayGrid" id="qcPayGrid">
@@ -261,7 +261,7 @@
             </div>
 
             <div class="qcModalHint qcModalHint--small">
-              Giá trị trong bảng là tiền trả <b>cho 1 ways</b> ở mức bet hiện tại. Tổng tiền thắng còn nhân thêm <b>ways</b> và <b>multiplier</b>. 1 chip = 1.000đ.
+              Giá trị trong bảng là tiền cơ bản theo <b>bet × hệ số item</b>. Nếu combo dùng trên 5 ô thắng, từ ô thứ 6 trở đi mỗi ô cộng thêm <b>+1.0x bet</b>. 1 chip = 1.000đ.
             </div>
           </div>
 

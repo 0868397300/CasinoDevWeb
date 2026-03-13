@@ -170,23 +170,23 @@ ${priceText}`));
     { id: "SCATTER", label: "✦", weight: 1, cls: "sym--SCATTER" },
   ];
 
-  const PAY_DIV = 200;
+  const PAY_DIV = 10;
   const PAY = {
-    A: { 3: 10, 4: 20, 5: 40 },
-    K: { 3: 20, 4: 40, 5: 80 },
-    Q: { 3: 10, 4: 20, 5: 40 },
-    J: { 3: 8, 4: 16, 5: 32 },
+    A: { 3: 2, 4: 4, 5: 6 },
+    K: { 3: 3, 4: 5, 5: 8 },
+    Q: { 3: 2, 4: 4, 5: 6 },
+    J: { 3: 1, 4: 2, 5: 4 },
 
-    HAT: { 3: 12, 4: 24, 5: 48 },
-    GUN: { 3: 12, 4: 28, 5: 56 },
-    BANDIT: { 3: 15, 4: 30, 5: 60 },
-    GOLD: { 3: 18, 4: 36, 5: 72 },
-    CACTUS: { 3: 12, 4: 24, 5: 48 },
-    WHISKEY: { 3: 12, 4: 28, 5: 56 },
-    HORSE: { 3: 15, 4: 30, 5: 60 },
-    GEM: { 3: 25, 4: 50, 5: 100 },
+    HAT: { 3: 4, 4: 7, 5: 11 },
+    GUN: { 3: 6, 4: 9, 5: 14 },
+    BANDIT: { 3: 8, 4: 12, 5: 18 },
+    GOLD: { 3: 7, 4: 11, 5: 16 },
+    CACTUS: { 3: 4, 4: 6, 5: 10 },
+    WHISKEY: { 3: 4, 4: 7, 5: 11 },
+    HORSE: { 3: 6, 4: 9, 5: 14 },
+    GEM: { 3: 9, 4: 14, 5: 21 },
 
-    WILD: { 3: 30, 4: 80, 5: 160 },
+    WILD: { 3: 10, 4: 16, 5: 24 },
   };
 
   const WIN_MAX = 9_999_999_999_999;
@@ -194,7 +194,7 @@ ${priceText}`));
 
   const state = {
     balance: 0,
-    bet: 2,
+    bet: 1,
     turbo: false,
     spinning: false,
 
@@ -446,7 +446,7 @@ ${priceText}`));
 
   function normalizeBet(raw) {
     let b = Number(raw);
-    if (!Number.isFinite(b)) b = 2;
+    if (!Number.isFinite(b)) b = 1;
     b = Math.max(1, Math.min(40_000, Math.floor(b)));
     return b;
   }
@@ -469,7 +469,7 @@ ${priceText}`));
       row.querySelectorAll(".qcPtV").forEach((v) => {
         const len = Number(v.dataset.len);
         const coef = pay[len] || 0;
-        const perWay = Math.floor((bet * coef) / PAY_DIV);
+        const perWay = coef > 0 ? Math.max(1, Math.floor((bet * coef) / PAY_DIV)) : 0;
         v.textContent = fmt(perWay);
       });
     });
@@ -932,7 +932,7 @@ ${priceText}`));
 
   btnBuyFs?.addEventListener("click", async () => {
     if (state.spinning || state.autoRunning) return;
-    const price = Math.max(0, Number(state.bet) || 0) * 500;
+    const price = Math.max(0, Number(state.bet) || 0) * 50;
     const ok = await showQcConfirm({
       badge: "MUA TÍNH NĂNG",
       title: "Mua Free Spins",
