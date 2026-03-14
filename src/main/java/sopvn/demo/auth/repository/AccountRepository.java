@@ -123,6 +123,24 @@ public class AccountRepository {
         }
     }
 
+
+    @Transactional(readOnly = true)
+    public String findPrimaryRoleCode(long userId) {
+        try {
+            Object v = em.createNativeQuery(
+                            "SELECT TOP 1 r.code " +
+                            "FROM core.user_roles ur " +
+                            "JOIN core.roles r ON r.id = ur.role_id " +
+                            "WHERE ur.user_id = ? " +
+                            "ORDER BY ur.role_id ASC")
+                    .setParameter(1, userId)
+                    .getSingleResult();
+            return v == null ? null : String.valueOf(v);
+        } catch (NoResultException e) {
+            return null;
+        }
+    }
+
     @Transactional(readOnly = true)
     public String getPasswordHash(long userId) {
         try {
