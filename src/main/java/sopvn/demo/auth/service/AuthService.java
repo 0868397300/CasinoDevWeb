@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import sopvn.demo.auth.dto.LoginResult;
 import sopvn.demo.auth.dto.RegisterForm;
 import sopvn.demo.auth.exception.DuplicateUserException;
 import sopvn.demo.auth.repository.AccountRepository;
@@ -65,7 +66,7 @@ public class AuthService {
     }
 
     @Transactional(readOnly = true)
-    public long login(String loginKey, String rawPassword) {
+    public LoginResult login(String loginKey, String rawPassword) {
         Long userId = accountRepository.findUserIdByLoginKey(loginKey);
         if (userId == null) {
             throw new IllegalArgumentException("Sai tài khoản hoặc mật khẩu");
@@ -74,7 +75,11 @@ public class AuthService {
         if (hash == null || !passwordEncoder.matches(rawPassword, hash)) {
             throw new IllegalArgumentException("Sai tài khoản hoặc mật khẩu");
         }
-        return userId;
+        String roleCode = accountRepository.findPrimaryRoleCode(userId);
+        if (roleCode == null || roleCode.isBlank()) {
+            roleCode = "PLAYER";
+        }
+        return new LoginResult(userId, roleCode);
     }
 
     public void markLoginSuccess(long userId, HttpServletRequest request) {

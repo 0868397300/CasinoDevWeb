@@ -7,6 +7,7 @@ import sopvn.demo.auth.repository.AccountRepository;
 import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.core.service.WalletService;
 import sopvn.demo.promo.repository.*;
+
 @ControllerAdvice
 public class AuthModelAdvice {
 
@@ -24,6 +25,17 @@ public class AuthModelAdvice {
     @ModelAttribute("authUserId")
     public Long authUserId(HttpSession session) {
         return AuthSession.getUserId(session);
+    }
+
+
+    @ModelAttribute("authRoleCode")
+    public String authRoleCode(HttpSession session) {
+        return AuthSession.getRoleCode(session);
+    }
+
+    @ModelAttribute("authIsAdmin")
+    public boolean authIsAdmin(HttpSession session) {
+        return AuthSession.isAdminRole(AuthSession.getRoleCode(session));
     }
 
     @ModelAttribute("authUsername")
