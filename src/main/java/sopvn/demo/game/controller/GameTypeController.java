@@ -55,12 +55,12 @@ public class GameTypeController {
 				rdra.addFlashAttribute("message", "Delete gameType Success !");
 				rdra.addFlashAttribute("type", "success");
 				return "redirect:/admin/gameType";
-			}if(result == 2) {
+			}
+			if (result == 2) {
 				rdra.addFlashAttribute("message", "Game type already used, cannot delete");
 				rdra.addFlashAttribute("type", "error");
 				return "redirect:/admin/gameType";
-			}
-			else {
+			} else {
 				rdra.addFlashAttribute("message", "Delete fail");
 				rdra.addFlashAttribute("type", "error");
 				return "redirect:/admin/gameType";
@@ -72,10 +72,11 @@ public class GameTypeController {
 	}
 
 	@PostMapping("/newGameType")
-	public String newGameType(GameTypeEntity item, RedirectAttributes rdra) {
+	public String newGameType(GameTypeEntity item, RedirectAttributes rdra,
+			@RequestParam(value = "active", defaultValue = "0") int active) {
 		try {
 			String description = item.getDescription();
-
+			item.setIsActive(active == 1);
 			if (description == null || description.trim().isEmpty() || description.equals("<p><br></p>")) {
 
 				rdra.addFlashAttribute("message", "Description cannot be empty!");
