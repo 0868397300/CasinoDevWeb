@@ -51,14 +51,16 @@
         <nav class="mdc-list mdc-drawer-menu">
 
           <div class="mdc-list-item mdc-drawer-item" 
-               th:classappend="${activeModule == 'DASHBOARD'} ? 'mdc-drawer-item--activated' : ''">
+               th:classappend="${activeModule == 'DASHBOARD'} ? 'mdc-drawer-item--activated' : ''"
+               th:if="${authUserId != null}">
             <a class="mdc-drawer-link" href="/admin/dashboard">
               <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">dashboard</i>
               Dashboard
             </a>
           </div>
 
-          <div class="mdc-list-item mdc-drawer-item">
+          <div class="mdc-list-item mdc-drawer-item"
+                 th:if="${authRoleCode == 'GAME_MANAGER' or authRoleCode == 'SYS_ADMIN'}">
               <a class="mdc-expansion-panel-link" href="#" data-toggle="expansionPanel" data-target="game-sub-menu">
                 <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">account_balance_wallet</i>
                 Game Management
@@ -89,7 +91,8 @@
             </div>
           </div>
 
-          <div class="mdc-list-item mdc-drawer-item">
+          <div class="mdc-list-item mdc-drawer-item"
+                 th:if="${authRoleCode == 'WALLET_ADMIN' or authRoleCode == 'SYS_ADMIN'}">
             
             <a class="mdc-expansion-panel-link" href="#" data-toggle="expansionPanel" data-target="wallet-sub-menu">
                 <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">account_balance_wallet</i>
@@ -120,7 +123,8 @@
                 </div>
             </div>
           </div>
-          <div class="mdc-list-item mdc-drawer-item">
+          <div class="mdc-list-item mdc-drawer-item"
+                 th:if="${authRoleCode == 'PAYMENT_ADMIN' or authRoleCode == 'SYS_ADMIN'}">
             
             <a class="mdc-expansion-panel-link" href="#" data-toggle="expansionPanel" data-target="payment-sub-menu">
                 <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">payment</i>
@@ -153,7 +157,8 @@
         </div>
 
           <div class="mdc-list-item mdc-drawer-item"
-               th:classappend="${activeModule == 'PROMOTION'} ? 'mdc-drawer-item--activated' : ''">
+               th:classappend="${activeModule == 'PROMOTION'} ? 'mdc-drawer-item--activated' : ''"
+               th:if="${authRoleCode == 'PROMO_MANAGER' or authRoleCode == 'SYS_ADMIN'}">
             <a class="mdc-drawer-link" href="/admin/promotions">
               <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">card_giftcard</i>
               Promotions & VIP
@@ -161,7 +166,8 @@
           </div>
 
           <div class="mdc-list-item mdc-drawer-item"
-               th:classappend="${activeModule == 'SUPPORT'} ? 'mdc-drawer-item--activated' : ''">
+               th:classappend="${activeModule == 'SUPPORT'} ? 'mdc-drawer-item--activated' : ''"
+               th:if="${authRoleCode == 'SUPPORT_AGENT' or authRoleCode == 'SYS_ADMIN'}">
             <a class="mdc-drawer-link" href="/admin/support">
               <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">headset_mic</i>
               Support Center
@@ -169,7 +175,8 @@
           </div>
 
           <div class="mdc-list-item mdc-drawer-item"
-               th:classappend="${activeModule == 'RISK'} ? 'mdc-drawer-item--activated' : ''">
+               th:classappend="${activeModule == 'RISK'} ? 'mdc-drawer-item--activated' : ''"
+               th:if="${authRoleCode == 'RISK_ANALYST' or authRoleCode == 'ADMIN_AUDITOR' or authRoleCode == 'SYS_ADMIN'}">
             <a class="mdc-drawer-link" href="/admin/risk">
               <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">security</i>
               Risk & Audit
@@ -177,7 +184,8 @@
           </div>
 
           <div class="mdc-list-item mdc-drawer-item"
-               th:classappend="${activeModule == 'USER'} ? 'mdc-drawer-item--activated' : ''">
+               th:classappend="${activeModule == 'USER'} ? 'mdc-drawer-item--activated' : ''"
+               th:if="${authRoleCode == 'CORE_ADMIN' or authRoleCode == 'SYS_ADMIN'}">
             <a class="mdc-drawer-link" href="/admin/users">
               <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">people</i>
               User Management
