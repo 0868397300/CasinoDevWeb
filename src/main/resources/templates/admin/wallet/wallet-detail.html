@@ -107,7 +107,7 @@
 							</div>
 
 							<div class="mt-4">
-								<a href="#"
+								<a href="#" th:if="${authRoleCode == 'CORE_ADMIN' or authRoleCode == 'SYS_ADMIN'}"
 									class="mdc-button mdc-button--outlined w-100 mdc-ripple-upgraded"
 									style="border-color: #6200ea; color: #6200ea; height: 45px;">
 									<i class="material-icons mdc-button__icon" aria-hidden="true">person</i>
