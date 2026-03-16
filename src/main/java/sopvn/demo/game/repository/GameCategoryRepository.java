@@ -43,7 +43,7 @@ public interface GameCategoryRepository extends JpaRepository<GameCategoryEntity
 	boolean existsDisplayOrder(@Param("displayOrder") Integer displayOrder);
 
 	@Query("""
-			SELECT COUNT(g) > 0 FROM  GameCategoryEntity g WHERE g.displayOrder = :displayOrder and g.id <>: id
+			SELECT COUNT(g) > 0 FROM  GameCategoryEntity g WHERE g.displayOrder = :displayOrder and g.id <>:id
 			""")
 	boolean existsDisplayOrderAndIdNot(@Param("displayOrder") Integer displayOrder, @Param("id") Long id);
 }
