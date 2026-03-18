@@ -1,5 +1,7 @@
 package sopvn.demo.game.service;
 
+import java.util.Optional;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -9,6 +11,7 @@ import org.springframework.stereotype.Service;
 import sopvn.demo.game.entity.GameCategoryEntity;
 import sopvn.demo.game.entity.GameTagEntity;
 import sopvn.demo.game.repository.GameCategoryRepository;
+import sopvn.demo.game.util.FileUtility;
 
 @Service
 public class GameCategoryService {
@@ -40,16 +43,14 @@ public class GameCategoryService {
 			item.setName(name);
 			if (gameCategoryRepository.existsCodeIgnoreSpace(code)) {
 				return 3;
-			}
-			else if (gameCategoryRepository.existsNameIgnoreSpace(name)) {
+			} else if (gameCategoryRepository.existsNameIgnoreSpace(name)) {
 				return 4;
-			}else if(gameCategoryRepository.existsDisplayOrder(item.getDisplayOrder())) {
+			} else if (gameCategoryRepository.existsDisplayOrder(item.getDisplayOrder())) {
 				return 5;
 			}
 			gameCategoryRepository.save(item);
 			return 1;
-		}
-		catch (Exception e) {
+		} catch (Exception e) {
 			e.printStackTrace();
 			return 0;
 		}
@@ -60,16 +61,15 @@ public class GameCategoryService {
 		try {
 			String code = item.getCode().trim().replaceAll("\\s+", " ");
 			String name = item.getName().trim().replaceAll("\\s+", " ");
+			item.setCode(code);
+			item.setName(name);
 			if (!gameCategoryRepository.existsById(item.getId())) {
 				return 0;
-			}
-			else if (gameCategoryRepository.existsCodeIgnoreSpaceAndIdNot(code, item.getId())) {
+			} else if (gameCategoryRepository.existsCodeIgnoreSpaceAndIdNot(code, item.getId())) {
 				return 3;
-			}
-			else if (gameCategoryRepository.existsNameIgnoreSpaceAndIdNot(name, item.getId())) {
+			} else if (gameCategoryRepository.existsNameIgnoreSpaceAndIdNot(name, item.getId())) {
 				return 4;
-			}
-			else if(gameCategoryRepository.existsDisplayOrderAndIdNot(item.getDisplayOrder(), item.getId())) {
+			} else if (gameCategoryRepository.existsDisplayOrderAndIdNot(item.getDisplayOrder(), item.getId())) {
 				return 5;
 			}
 			gameCategoryRepository.save(item);
@@ -82,10 +82,14 @@ public class GameCategoryService {
 
 	public int delete(long id) {
 		try {
-			if (!gameCategoryRepository.existsById(id)) {
+			Optional<GameCategoryEntity> cateItem = gameCategoryRepository.findById(id);
+			if (cateItem.isEmpty()) {
 				return 0;
 			}
+			GameCategoryEntity cate = cateItem.get();
 			gameCategoryRepository.deleteById(id);
+			FileUtility.deleteFile("uploads/icons", cate.getIconUrl());
+			FileUtility.deleteFile("uploads/banners", cate.getBannerUrl());
 			return 1;
 		} catch (DataIntegrityViolationException e) {
 			return 2;

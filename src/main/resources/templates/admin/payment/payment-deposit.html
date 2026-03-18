@@ -85,7 +85,8 @@
                         <tr th:each="order : ${depositPage}">
                             <td><strong class="text-primary" th:text="${order.orderCode}">DP123456</strong></td>
                             <td>
-							    <a th:href="@{/admin/wallets/{id}(id=${order.user.id})}" target="_blank" class="font-weight-bold text-primary text-decoration-underline" th:text="${order.user.username}">user_test</a>
+							    <a th:if="${authRoleCode == 'WALLET_ADMIN' or authRoleCode == 'SYS_ADMIN'}"
+							     th:href="@{/admin/wallets/{id}(id=${order.user.id})}" target="_blank" class="font-weight-bold text-primary text-decoration-underline" th:text="${order.user.username}">user_test</a>
 							</td>
                             <td class="text-right font-weight-bold text-success" th:text="${#numbers.formatDecimal(order.amount, 0, 'COMMA', 0, 'POINT')} + ' VND'">100,000 VND</td>
                             <td><span class="badge badge-light border" th:text="${order.gateway}">VNPAY</span></td>

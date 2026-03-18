@@ -5,23 +5,21 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Base64;
 
 import org.springframework.web.multipart.MultipartFile;
 import net.coobird.thumbnailator.Thumbnails;
 
 public class FileUtility {
-	public static String uploadFileImage(MultipartFile file, String foldername) {
+	public static String uploadFileImage(MultipartFile file, String foldername, long limitSize) {
 		try {
 			if (file == null || file.isEmpty()) {
 				throw new RuntimeException("Image is empty");
 			}
-			if (file.getSize() > 5 * 1024 * 1024) {
-				throw new RuntimeException("Image too large(max 5 Mb)");
-			}
-			String contentType = file.getContentType();
-			if (!contentType.equals("image/png") && !contentType.equals("image/jpeg")) {
-				throw new RuntimeException("Only PNG  or JPG allowed");
+			if (file.getSize() > limitSize) {
+				throw new RuntimeException("Image too large");
 			}
 			String folderUpload = System.getProperty("user.dir") + "/" + foldername;
 			File dir = new File(folderUpload);
@@ -57,5 +55,23 @@ public class FileUtility {
 			e.printStackTrace();
 		}
 		return "";
+	}
+	
+	public static void deleteFile(String folderName, String fileName) {
+	    try {
+
+	        if (fileName == null || fileName.isBlank()) {
+	            return;
+	        }
+
+	        Path pathFile = Path.of(System.getProperty("user.dir"), folderName, fileName);
+
+	        if (Files.exists(pathFile) && Files.isRegularFile(pathFile)) {
+	            Files.delete(pathFile);
+	        }
+
+	    } catch (Exception e) {
+	        e.printStackTrace();
+	    }
 	}
 }
