@@ -25,7 +25,6 @@ public class GamePlayController {
 
     @GetMapping("/games/{code}/play")
     public String play(@PathVariable("code") String code, Model model, HttpSession session) {
-        // AuthRequiredInterceptor already guaranteed session user.
         Long userId = AuthSession.getUserId(session);
         if (userId == null) {
             return "redirect:/auth/login?requireLogin=1";
@@ -40,8 +39,6 @@ public class GamePlayController {
         model.addAttribute("walletId", walletId);
         model.addAttribute("chipBalance", bal);
         model.addAttribute("pageTitle", game != null ? game.name() : "Game");
-
-        // Layout requires "vm" (sections/menu) like HomeController
         model.addAttribute("vm", homeService.buildHomeVm());
 
         if (game != null && "SLOTS_MJ_01".equalsIgnoreCase(game.code())) {
@@ -56,7 +53,35 @@ public class GamePlayController {
             return "client/layout";
         }
 
+        if (game != null && "BACCARAT_01".equalsIgnoreCase(game.code())) {
+            model.addAttribute("contentTemplate", "client/pages/games/baccarat-lobby");
+            model.addAttribute("contentFragment", "content");
+            return "client/layout";
+        }
+
         model.addAttribute("contentTemplate", "client/pages/games/coming-soon");
+        model.addAttribute("contentFragment", "content");
+        return "client/layout";
+    }
+
+    @GetMapping("/games/BACCARAT_01/play/{roomCode}")
+    public String playBaccaratRoom(@PathVariable String roomCode, Model model, HttpSession session) {
+        Long userId = AuthSession.getUserId(session);
+        if (userId == null) {
+            return "redirect:/auth/login?requireLogin=1";
+        }
+        Long walletId = walletService.ensureWallet(userId);
+        long bal = walletService.getAvailableBalance(walletId);
+
+        var game = gameCatalogService.findByCode("BACCARAT_01");
+        model.addAttribute("game", game);
+        model.addAttribute("userId", userId);
+        model.addAttribute("walletId", walletId);
+        model.addAttribute("chipBalance", bal);
+        model.addAttribute("pageTitle", game != null ? game.name() : "Baccarat AI");
+        model.addAttribute("vm", homeService.buildHomeVm());
+        model.addAttribute("roomCode", roomCode);
+        model.addAttribute("contentTemplate", "client/pages/games/baccarat-room");
         model.addAttribute("contentFragment", "content");
         return "client/layout";
     }
