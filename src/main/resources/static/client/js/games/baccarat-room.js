@@ -1,0 +1,571 @@
+(() => {
+  const root = document.querySelector('.bac-room');
+  if (!root) return;
+
+  const TOTAL_SHOE_CARDS = 416;
+
+  const state = {
+    roomCode: root.dataset.room || 'T01',
+    selectedChip: 10,
+    pending: {},
+    roomSource: null,
+    tablesSource: null,
+    voiceEnabled: true,
+    musicEnabled: true,
+    musicStarted: false,
+    lastRoundId: 0,
+    lastPlayerVisible: 0,
+    lastBankerVisible: 0,
+    lastUserSettleKey: null,
+    currentPhase: 'BETTING',
+    currentWinner: null,
+    cardHashes: { player: '', banker: '' }
+  };
+
+  const els = {
+    roomBalance: document.getElementById('bacRoomBalance'),
+    roomCodeLabel: document.getElementById('bacRoomCodeLabel'),
+    currentRoom: document.getElementById('bacCurrentRoom'),
+    roomTitle: document.getElementById('bacRoomTitle'),
+    dealerName: document.getElementById('bacDealerName'),
+    roundNo: document.getElementById('bacRoundNo'),
+    timer: document.getElementById('bacTimer'),
+    phase: document.getElementById('bacPhaseText'),
+    announcement: document.getElementById('bacAnnouncement'),
+    winnerLabel: document.getElementById('bacWinnerLabel'),
+    stageMeta: document.getElementById('bacStageMeta'),
+    shoeMeta: document.getElementById('bacShoeMeta'),
+    cutMeta: document.getElementById('bacCutMeta'),
+    shoeRemainLabel: document.getElementById('bacShoeRemainLabel'),
+    shoeProgressFill: document.getElementById('bacShoeProgressFill'),
+    cutMarker: document.getElementById('bacCutMarker'),
+    shoeStack: document.getElementById('bacShoeStack'),
+    playerCards: document.getElementById('bacPlayerCards'),
+    bankerCards: document.getElementById('bacBankerCards'),
+    playerScore: document.getElementById('bacPlayerScore'),
+    bankerScore: document.getElementById('bacBankerScore'),
+    beadRoad: document.getElementById('bacBeadRoad'),
+    bigRoad: document.getElementById('bacBigRoad'),
+    bigEye: document.getElementById('bacBigEye'),
+    smallRoad: document.getElementById('bacSmallRoad'),
+    cockroach: document.getElementById('bacCockroach'),
+    eventFeed: document.getElementById('bacEventFeed'),
+    bankerWins: document.getElementById('bacBankerWins'),
+    playerWins: document.getElementById('bacPlayerWins'),
+    tieWins: document.getElementById('bacTieWins'),
+    chipRow: document.getElementById('bacChipRow'),
+    selectedChip: document.getElementById('bacSelectedChip'),
+    pendingStake: document.getElementById('bacPendingStake'),
+    clearBtn: document.getElementById('bacClearBtn'),
+    confirmBtn: document.getElementById('bacConfirmBtn'),
+    statusBar: document.getElementById('bacStatusBar'),
+    tableDrawer: document.getElementById('bacTableDrawer'),
+    tableList: document.getElementById('bacTableList'),
+    openTables: document.getElementById('bacOpenTables'),
+    musicToggle: document.getElementById('bacMusicToggle'),
+    voiceToggle: document.getElementById('bacVoiceToggle'),
+    toggleRoads: document.getElementById('bacToggleRoads'),
+    toggleRoads2: document.getElementById('bacToggleRoads2'),
+    roadDrawer: document.getElementById('bacRoadDrawer'),
+    roadDrawerClose: document.getElementById('bacRoadDrawerClose'),
+    resultPopup: document.getElementById('bacResultPopup'),
+    resultPopupLabel: document.getElementById('bacResultPopupLabel'),
+    resultPopupAmount: document.getElementById('bacResultPopupAmount'),
+    bgAudio: document.getElementById('bacBgAudio'),
+    chipAudio: document.getElementById('bacChipAudio'),
+    dealAudio: document.getElementById('bacDealAudio'),
+    winAudio: document.getElementById('bacWinAudio'),
+    loseAudio: document.getElementById('bacLoseAudio'),
+    tieAudio: document.getElementById('bacTieAudio')
+  };
+
+  const fmt = n => Number(n || 0).toLocaleString('en-US');
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+  const DEALING_VOICE_KEYS = new Set(['check_third_card', 'player_third_card', 'banker_third_card']);
+
+  function setStatus(message, isError = false) {
+    if (!els.statusBar) return;
+    els.statusBar.textContent = message;
+    els.statusBar.classList.toggle('is-error', !!isError);
+  }
+
+  function showResultPopup(text, net) {
+    if (!els.resultPopup) return;
+    els.resultPopup.classList.remove('is-positive', 'is-negative', 'is-neutral');
+    els.resultPopup.classList.add(net > 0 ? 'is-positive' : net < 0 ? 'is-negative' : 'is-neutral');
+    els.resultPopupLabel.textContent = net > 0 ? 'THẮNG CƯỢC' : net < 0 ? 'KẾT QUẢ VÁN' : 'HÒA / HOÀN TIỀN';
+    els.resultPopupAmount.textContent = text;
+    els.resultPopup.classList.add('is-show');
+    clearTimeout(showResultPopup._timer);
+    showResultPopup._timer = setTimeout(() => {
+      els.resultPopup.classList.remove('is-show');
+    }, 2800);
+  }
+
+  function ensureMusicStarted() {
+    if (!state.musicEnabled || state.musicStarted || !els.bgAudio) return;
+    els.bgAudio.volume = 0.16;
+    els.bgAudio.play().then(() => { state.musicStarted = true; }).catch(() => {});
+  }
+
+  function stopMusic() {
+    if (!els.bgAudio) return;
+    els.bgAudio.pause();
+    try { els.bgAudio.currentTime = 0; } catch (e) {}
+    state.musicStarted = false;
+  }
+
+  function playAudio(el, volume = 1) {
+    if (!el) return;
+    try {
+      el.pause();
+      el.currentTime = 0;
+      el.volume = volume;
+      el.play().catch(() => {});
+    } catch (e) {}
+  }
+
+  function speak(text, key) {
+    if (!state.voiceEnabled || !text || !('speechSynthesis' in window)) return;
+    if (state.lastSpeechKey === key) return;
+    state.lastSpeechKey = key;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'vi-VN';
+    utter.rate = 1.03;
+    utter.pitch = 1;
+    window.speechSynthesis.speak(utter);
+  }
+
+  function winnerShort(winner) {
+    if (winner === 'PLAYER' || winner === 'BLUE') return 'P';
+    if (winner === 'BANKER' || winner === 'RED') return 'B';
+    if (winner === 'TIE') return 'T';
+    return '•';
+  }
+
+  function cardHtml(card) {
+    if (!card) {
+      return '<div class="bac-play-card is-hidden"><div class="bac-play-card__back"></div></div>';
+    }
+    const red = card.suit === '♥' || card.suit === '♦';
+    return `<div class="bac-play-card ${red ? 'is-red' : ''} is-hidden" data-card-key="${card.rank}${card.suit}">
+      <div class="bac-play-card__face">
+        <div class="bac-play-card__rank">${card.rank}</div>
+        <div class="bac-play-card__suit">${card.suit}</div>
+        <div class="bac-play-card__mid">${card.suit}</div>
+        <div class="bac-play-card__rank" style="align-self:flex-end;transform:rotate(180deg)">${card.rank}</div>
+      </div>
+    </div>`;
+  }
+
+  function buildCardSlots(target, cards) {
+    const nextHash = JSON.stringify(cards || []);
+    const side = target === els.playerCards ? 'player' : 'banker';
+    if (state.cardHashes[side] === nextHash && target.children.length === (cards || []).length) return;
+    state.cardHashes[side] = nextHash;
+    target.innerHTML = (cards || []).map(cardHtml).join('');
+  }
+
+  function animateCardReveal(slot, delay = 0) {
+    if (!slot) return;
+    setTimeout(() => {
+      const stackRect = els.shoeStack.getBoundingClientRect();
+      const slotRect = slot.getBoundingClientRect();
+      const fly = document.createElement('div');
+      fly.className = 'bac-shoe-fly';
+      fly.innerHTML = '<div class="bac-play-card__back"></div>';
+      fly.style.left = `${stackRect.left + stackRect.width / 2}px`;
+      fly.style.top = `${stackRect.top + stackRect.height / 2}px`;
+      document.body.appendChild(fly);
+      playAudio(els.dealAudio, 0.9);
+      requestAnimationFrame(() => {
+        fly.style.left = `${slotRect.left + slotRect.width / 2}px`;
+        fly.style.top = `${slotRect.top + slotRect.height / 2}px`;
+        fly.classList.add('is-flipping');
+      });
+      setTimeout(() => {
+        slot.classList.remove('is-hidden');
+        fly.style.opacity = '0';
+        setTimeout(() => fly.remove(), 140);
+      }, 400);
+    }, delay);
+  }
+
+  function renderCards(target, cards, visibleCount, side) {
+    const list = cards && cards.length ? cards : [];
+    buildCardSlots(target, list);
+    const slots = Array.from(target.querySelectorAll('.bac-play-card'));
+    const visible = Number(visibleCount || 0);
+    const prev = side === 'player' ? state.lastPlayerVisible : state.lastBankerVisible;
+
+    slots.forEach((slot, idx) => {
+      if (idx < prev) slot.classList.remove('is-hidden');
+      if (idx >= visible) slot.classList.add('is-hidden');
+    });
+
+    if (visible < prev) {
+      slots.forEach((slot, idx) => slot.classList.toggle('is-hidden', idx >= visible));
+    } else if (visible > prev) {
+      for (let i = prev; i < visible; i++) {
+        animateCardReveal(slots[i], (i - prev) * 180);
+      }
+    }
+
+    if (side === 'player') state.lastPlayerVisible = visible;
+    else state.lastBankerVisible = visible;
+  }
+
+  function renderBead(items) {
+    els.beadRoad.innerHTML = (items || []).slice(-18).map(it => `<div class="road-dot road-dot--${it.winner}">${winnerShort(it.winner)}</div>`).join('');
+  }
+
+  function calcVisibleCols(target, kind) {
+    const width = Math.max(0, target?.clientWidth || 0);
+    if (kind === 'big') {
+      const cols = Math.floor((width - 8) / 18);
+      return clamp(cols || 22, 12, 22);
+    }
+    const cols = Math.floor((width - 8) / 12);
+    return clamp(cols || 22, 12, 22);
+  }
+
+  function renderDots(target, items, cls, visibleCols) {
+    target.innerHTML = '';
+    if (cls === 'big-dot') target.style.setProperty('--big-cols', String(visibleCols));
+    else target.style.setProperty('--mini-cols', String(visibleCols));
+    const list = items || [];
+    const maxCol = list.reduce((m, it) => Math.max(m, Number(it.col ?? 0)), 0);
+    const offset = Math.max(0, maxCol - (visibleCols - 1));
+    list.forEach(it => {
+      const col = Number(it.col ?? 0) - offset;
+      if (col < 0 || col >= visibleCols) return;
+      const row = Number(it.row ?? 0);
+      const div = document.createElement('div');
+      div.className = `${cls} ${cls}--${it.winner || it.color || 'PLAYER'}`;
+      div.style.gridColumn = String(col + 1);
+      div.style.gridRow = String(row + 1);
+      div.textContent = winnerShort(it.winner || it.color);
+      if (cls === 'big-dot' && Number(it.tieCount || 0) > 0) {
+        const badge = document.createElement('span');
+        badge.className = 'big-dot__tie';
+        badge.textContent = Number(it.tieCount) > 1 ? `T${it.tieCount}` : 'T';
+        div.appendChild(badge);
+      }
+      target.appendChild(div);
+    });
+  }
+
+  function renderEvents(events) {
+    const labels = { ROUND_OPEN:'Mở round', BETS_LOCKED:'Khóa cược', DEAL_START:'Chia bài', ROUND_RESULT:'Kết quả', SHUFFLE_SHOE:'Xào bài', BET_ACCEPTED:'Nhận cược', BET_REJECTED:'Từ chối cược', DEALER_CUE:'Dealer cue', CARD_REVEAL:'Lật bài' };
+    els.eventFeed.innerHTML = (events || []).slice(0, 8).map(ev => {
+      const dt = ev.createdAt ? new Date(ev.createdAt).toLocaleTimeString('vi-VN', { hour:'2-digit', minute:'2-digit', second:'2-digit' }) : '--';
+      return `<div class="bac-event-item"><span class="t">${dt}</span><strong>${labels[ev.eventType] || ev.eventType}</strong></div>`;
+    }).join('') || '<div class="bac-event-item"><strong>Chưa có event</strong></div>';
+  }
+
+  function renderStacks(betTotals) {
+    document.querySelectorAll('[data-total-for]').forEach(el => {
+      el.textContent = fmt((betTotals && betTotals[el.dataset.totalFor]) || 0);
+    });
+    document.querySelectorAll('[data-stack-for]').forEach(el => {
+      const code = el.dataset.stackFor;
+      const amount = Number((betTotals && betTotals[code]) || 0) + (state.currentPhase === 'BETTING' ? Number(state.pending[code] || 0) : 0);
+      const stackCount = Math.min(5, amount <= 0 ? 0 : Math.max(1, Math.round(amount / 100)));
+      const html = [];
+      for (let i = 0; i < stackCount; i++) {
+        html.push(`<span class="stack-chip" style="right:${i * 10}px;width:${26 + i * 2}px;height:${26 + i * 2}px"></span>`);
+      }
+      el.innerHTML = html.join('');
+    });
+  }
+
+  function renderShoe(remaining, cutCardAt, shufflePending) {
+    const remain = Number(remaining || 0);
+    const cut = Number(cutCardAt || 0);
+    const used = clamp(TOTAL_SHOE_CARDS - remain, 0, TOTAL_SHOE_CARDS);
+    const usedPct = (used / TOTAL_SHOE_CARDS) * 100;
+    const cutPct = ((TOTAL_SHOE_CARDS - cut) / TOTAL_SHOE_CARDS) * 100;
+    els.shoeProgressFill.style.width = `${usedPct}%`;
+    els.cutMarker.style.left = `calc(${clamp(cutPct, 0, 100)}% - 1px)`;
+    els.shoeRemainLabel.textContent = `Còn ${fmt(remain)} lá`;
+    els.shoeMeta.textContent = `Đã chia ${fmt(used)} / ${TOTAL_SHOE_CARDS}`;
+    els.cutMeta.textContent = shufflePending ? `Cut đã chạm • sắp xào` : `Cut ở ${fmt(cut)} lá cuối`;
+    els.shoeStack.classList.toggle('is-low', remain <= Math.max(cut + 20, 80));
+  }
+
+  function updatePendingInfo() {
+    const total = Object.values(state.pending).reduce((a, b) => a + Number(b || 0), 0);
+    els.selectedChip.textContent = fmt(state.selectedChip);
+    els.pendingStake.textContent = fmt(total);
+    els.clearBtn.disabled = total <= 0;
+    renderStacks(window.__lastBetTotals || {});
+  }
+
+  function spawnChip(targetEl, amount) {
+    const fromBtn = els.chipRow.querySelector('.is-active') || els.chipRow.querySelector('[data-chip]');
+    if (!fromBtn || !targetEl) return;
+    const a = fromBtn.getBoundingClientRect();
+    const b = targetEl.getBoundingClientRect();
+    const chip = document.createElement('div');
+    chip.className = 'flying-chip';
+    chip.textContent = amount;
+    chip.style.left = `${a.left + a.width / 2}px`;
+    chip.style.top = `${a.top + a.height / 2}px`;
+    document.body.appendChild(chip);
+    requestAnimationFrame(() => {
+      chip.style.transition = 'transform .45s ease, left .45s ease, top .45s ease, opacity .45s ease';
+      chip.style.left = `${b.left + b.width / 2}px`;
+      chip.style.top = `${b.top + b.height / 2}px`;
+      chip.style.transform = 'translate(-50%,-50%) scale(.82)';
+      chip.style.opacity = '0.88';
+    });
+    setTimeout(() => chip.remove(), 520);
+  }
+
+  function bindBetAreas() {
+    document.querySelectorAll('.bet-area').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ensureMusicStarted();
+        if (state.currentPhase !== 'BETTING') {
+          setStatus('Bàn đang khóa cược hoặc đang mở bài.', true);
+          return;
+        }
+        const code = btn.dataset.selection;
+        state.pending[code] = Number(state.pending[code] || 0) + state.selectedChip;
+        spawnChip(btn, state.selectedChip);
+        playAudio(els.chipAudio, 0.9);
+        btn.classList.add('is-selecting');
+        setTimeout(() => btn.classList.remove('is-selecting'), 420);
+        updatePendingInfo();
+        setStatus(`Đã thêm ${fmt(state.selectedChip)} chip vào cửa ${btn.querySelector('span')?.textContent || code}.`);
+      });
+    });
+  }
+
+  async function submitBets() {
+    const chips = Object.entries(state.pending).filter(([, v]) => Number(v) > 0).map(([selectionCode, amount]) => ({ selectionCode, amount }));
+    if (!chips.length) {
+      setStatus('Bạn chưa chọn cửa cược.', true);
+      return;
+    }
+    try {
+      const res = await fetch(`/api/games/BACCARAT_01/tables/${encodeURIComponent(state.roomCode)}/bets`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ clientRequestId: `${Date.now()}`, chips })
+      });
+      const text = await res.text();
+      const data = text ? JSON.parse(text) : {};
+      if (!res.ok) throw new Error(data.message || 'Không thể đặt cược');
+      state.pending = {};
+      updatePendingInfo();
+      state.lastRoundId = Number(data.roundId || state.lastRoundId || 0);
+      els.roomBalance.textContent = fmt(data.balanceAfter || 0);
+      setStatus(`Đặt cược thành công • Trừ ${fmt(data.totalStake || 0)} chip • Bet #${data.betId}`);
+    } catch (e) {
+      setStatus(e.message || 'Đặt cược thất bại', true);
+    }
+  }
+
+  function renderTableDrawer(tables) {
+    els.tableList.innerHTML = (tables || []).map(t => `
+      <button class="bac-mini-table ${t.roomCode === state.roomCode ? 'is-active' : ''}" type="button" data-room="${t.roomCode}">
+        <div class="bac-mini-table__head"><span class="bac-mini-table__name">${t.roomCode} • ${t.roomName}</span><span>${t.countdownSeconds}s</span></div>
+        <div class="bac-mini-table__meta">${t.dealerName} • ${t.totalPlayers || 0} người • ${fmt(t.totalBetAmount || 0)} chip</div>
+        <div class="bac-mini-road">${(t.previewRoad || []).slice(-10).map(w => `<span class="road-dot road-dot--${w}" style="width:14px;height:14px;font-size:.55rem">${winnerShort(w)}</span>`).join('')}</div>
+      </button>
+    `).join('');
+    els.tableList.querySelectorAll('[data-room]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.room;
+        if (next !== state.roomCode) window.location.href = `/games/BACCARAT_01/play/${encodeURIComponent(next)}`;
+      });
+    });
+  }
+
+  function updatePhaseUi(phase, seconds) {
+    els.phase.textContent = phase;
+    els.timer.textContent = String(seconds ?? 0);
+    els.timer.classList.remove('is-betting', 'is-locked');
+    if (phase === 'BETTING') els.timer.classList.add('is-betting');
+    if (phase === 'LOCKED' || phase === 'DEALING') els.timer.classList.add('is-locked');
+  }
+
+  function parseResultText(data) {
+    if (!data || !data.userResultText) return null;
+    if (data.userNet > 0) return { text: `+${fmt(data.userNet)} chip`, label: 'THẮNG CƯỢC', net: Number(data.userNet) };
+    if (data.userNet < 0) return { text: `${fmt(data.userNet)} chip`, label: 'THUA CƯỢC', net: Number(data.userNet) };
+    return { text: data.userResultText, label: 'KẾT QUẢ VÁN', net: Number(data.userNet || 0) };
+  }
+
+  function applyState(data) {
+    if (!data) return;
+    const roundChanged = state.lastRoundId && Number(state.lastRoundId) !== Number(data.roundId || 0);
+    const phaseChanged = state.currentPhase && state.currentPhase !== data.phase;
+    if (roundChanged) {
+      state.pending = {};
+      state.lastPlayerVisible = 0;
+      state.lastBankerVisible = 0;
+      state.cardHashes.player = '';
+      state.cardHashes.banker = '';
+      updatePendingInfo();
+    }
+    if (data.phase !== 'BETTING' && Object.values(state.pending).some(v => Number(v || 0) > 0)) {
+      state.pending = {};
+      updatePendingInfo();
+    }
+
+    state.lastRoundId = Number(data.roundId || 0);
+    state.currentPhase = data.phase;
+    state.currentWinner = data.winner;
+
+    els.roomTitle.textContent = data.roomName || 'Baccarat';
+    els.dealerName.textContent = data.dealerName || 'Dealer';
+    els.roomCodeLabel.textContent = data.roomCode || state.roomCode;
+    els.currentRoom.textContent = data.roomCode || state.roomCode;
+    els.roundNo.textContent = data.roundNo || 0;
+    els.announcement.textContent = data.announcement || 'Xin mời đặt cược';
+    els.winnerLabel.textContent = data.winnerLabel || 'Đang mở cược';
+    els.stageMeta.textContent = `${data.totalPlayers || 0} người • ${fmt(data.totalBetAmount || 0)} chip`;
+    els.playerScore.textContent = data.playerScore || 0;
+    els.bankerScore.textContent = data.bankerScore || 0;
+    els.playerWins.textContent = (data.bigRoad || []).filter(x => x.winner === 'PLAYER').length;
+    els.bankerWins.textContent = (data.bigRoad || []).filter(x => x.winner === 'BANKER').length;
+    els.tieWins.textContent = (data.beadRoad || []).filter(x => x.winner === 'TIE').length;
+    if (data.currentBalance !== undefined && data.currentBalance !== null) {
+      els.roomBalance.textContent = fmt(data.currentBalance);
+    }
+
+    updatePhaseUi(data.phase, data.countdownSeconds);
+    renderShoe(data.shoeRemaining, data.cutCardAt, data.shufflePending);
+    renderCards(els.playerCards, data.playerCards, data.playerVisibleCount, 'player');
+    renderCards(els.bankerCards, data.bankerCards, data.bankerVisibleCount, 'banker');
+    renderBead(data.beadRoad);
+    renderDots(els.bigRoad, data.bigRoad, 'big-dot', calcVisibleCols(els.bigRoad, 'big'));
+    renderDots(els.bigEye, data.bigEyeRoad, 'mini-dot', calcVisibleCols(els.bigEye, 'mini'));
+    renderDots(els.smallRoad, data.smallRoad, 'mini-dot', calcVisibleCols(els.smallRoad, 'mini'));
+    renderDots(els.cockroach, data.cockroachRoad, 'mini-dot', calcVisibleCols(els.cockroach, 'mini'));
+    renderEvents(data.recentEvents);
+    window.__lastBetTotals = data.betTotals || {};
+    renderStacks(data.betTotals || {});
+
+    document.querySelectorAll('.bet-area').forEach(btn => {
+      const code = btn.dataset.selection;
+      btn.classList.toggle('is-winning', (data.winningSelections || []).includes(code));
+    });
+
+    if (phaseChanged && data.phase === 'SETTLED') {
+      const parsed = parseResultText(data);
+      if (parsed) {
+        const settleKey = `${data.roundId}:${data.userNet ?? 'na'}:${data.userBetStatus ?? ''}`;
+        if (state.lastUserSettleKey !== settleKey) {
+          state.lastUserSettleKey = settleKey;
+          if (parsed.net > 0) playAudio(els.winAudio, 1);
+          else if (parsed.net < 0) playAudio(els.loseAudio, 1);
+          else playAudio(els.tieAudio, 1);
+          showResultPopup(parsed.text, parsed.net);
+          setStatus(data.userResultText, parsed.net < 0);
+        }
+      } else if (data.winner === 'TIE') {
+        playAudio(els.tieAudio, 1);
+      }
+    }
+
+    if (data.dealerVoiceText) {
+      const allowSpeech = data.phase !== 'DEALING' || DEALING_VOICE_KEYS.has(data.dealerVoiceKey);
+      if (allowSpeech) speak(data.dealerVoiceText, data.dealerVoiceKey);
+    }
+  }
+
+  function connectRoomStream() {
+    if (!window.EventSource) return fetchRoomState();
+    if (state.roomSource) state.roomSource.close();
+    state.roomSource = new EventSource(`/api/games/BACCARAT_01/tables/${encodeURIComponent(state.roomCode)}/stream`);
+    state.roomSource.addEventListener('room', e => { try { applyState(JSON.parse(e.data)); } catch (err) {} });
+    state.roomSource.onerror = () => {
+      try { state.roomSource.close(); } catch (e) {}
+      setTimeout(connectRoomStream, 2500);
+    };
+  }
+
+  function connectTablesStream() {
+    if (!window.EventSource) return;
+    if (state.tablesSource) state.tablesSource.close();
+    state.tablesSource = new EventSource('/api/games/BACCARAT_01/tables/stream');
+    state.tablesSource.addEventListener('tables', e => { try { renderTableDrawer(JSON.parse(e.data)); } catch (err) {} });
+    state.tablesSource.onerror = () => {
+      try { state.tablesSource.close(); } catch (e) {}
+      setTimeout(connectTablesStream, 2500);
+    };
+  }
+
+  async function fetchRoomState() {
+    try {
+      const res = await fetch(`/api/games/BACCARAT_01/tables/${encodeURIComponent(state.roomCode)}/state`, { headers: { Accept: 'application/json' } });
+      if (!res.ok) {
+        const msg = await res.text().catch(() => '');
+        throw new Error(msg || 'Không tải được trạng thái bàn');
+      }
+      applyState(await res.json());
+    } catch (e) {
+      setStatus(e.message || 'Không tải được trạng thái bàn', true);
+    }
+  }
+
+  async function fetchTablesOnce() {
+    try {
+      const res = await fetch('/api/games/BACCARAT_01/tables', { headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error('Không tải được bàn');
+      renderTableDrawer(await res.json());
+    } catch (e) {}
+  }
+
+  function toggleRoadDrawer(force) {
+    const open = typeof force === 'boolean' ? force : !els.roadDrawer.classList.contains('is-open');
+    els.roadDrawer.classList.toggle('is-open', open);
+  }
+
+  els.openTables?.addEventListener('click', () => els.tableDrawer.classList.toggle('is-open'));
+  els.toggleRoads?.addEventListener('click', () => toggleRoadDrawer());
+  els.toggleRoads2?.addEventListener('click', () => toggleRoadDrawer());
+  els.roadDrawerClose?.addEventListener('click', () => toggleRoadDrawer(false));
+
+  els.voiceToggle?.addEventListener('click', () => {
+    state.voiceEnabled = !state.voiceEnabled;
+    els.voiceToggle.classList.toggle('is-off', !state.voiceEnabled);
+    if (!state.voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+  els.musicToggle?.addEventListener('click', () => {
+    state.musicEnabled = !state.musicEnabled;
+    els.musicToggle.classList.toggle('is-off', !state.musicEnabled);
+    if (state.musicEnabled) ensureMusicStarted();
+    else stopMusic();
+  });
+  els.clearBtn?.addEventListener('click', () => {
+    state.pending = {};
+    updatePendingInfo();
+    setStatus('Đã xóa phiếu tạm.');
+  });
+  els.confirmBtn?.addEventListener('click', submitBets);
+  els.chipRow?.querySelectorAll('[data-chip]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.selectedChip = Number(btn.dataset.chip);
+      els.chipRow.querySelectorAll('[data-chip]').forEach(b => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      updatePendingInfo();
+      ensureMusicStarted();
+    });
+  });
+
+  bindBetAreas();
+  updatePendingInfo();
+  fetchRoomState();
+  fetchTablesOnce();
+  connectRoomStream();
+  connectTablesStream();
+
+  document.addEventListener('click', () => {
+    if (state.musicEnabled) ensureMusicStarted();
+  }, { once: true });
+})();
