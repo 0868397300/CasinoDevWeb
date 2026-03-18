@@ -33,8 +33,6 @@ public class GameProviderController {
 			model.addAttribute("currentPage", page);
 			model.addAttribute("pageSize", size);
 			model.addAttribute("totalPage", pageData.getTotalPages());
-			model.addAttribute("activeModule", "GAME");
-			model.addAttribute("activeTab", "GAME_PROVIDER");
 			return "admin/game/gameProvider";
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -219,7 +217,7 @@ public class GameProviderController {
 
 			int result = gameProviderService.update(item);
 			if (result == 1) {
-				rdra.addFlashAttribute("message", "Update game logo success !");
+				rdra.addFlashAttribute("message", "Update game provider success !");
 				rdra.addFlashAttribute("type", "success");
 				return "redirect:/admin/gameProvider";
 			}
