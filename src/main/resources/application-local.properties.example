@@ -1,12 +1,12 @@
-# Local developer overrides (DO NOT COMMIT)
-# Copy this file to: application-local.properties
-# Then edit the values below for your machine.
-
-# SQL Server example:
 spring.datasource.url=jdbc:sqlserver://localhost:1433;databaseName=CasinoSimPlatform_Core;encrypt=true;trustServerCertificate=true
 spring.datasource.username=sa
-spring.datasource.password=123456789
+spring.datasource.password=1234567890
 
-# Optional JPA overrides for local dev:
-spring.jpa.hibernate.ddl-auto=update
+app.datasource.history.url=jdbc:sqlserver://localhost:1433;databaseName=CasinoSimPlatform_History;encrypt=true;trustServerCertificate=true
+app.datasource.history.username=sa
+app.datasource.history.password=1234567890
+app.datasource.history.driver-class-name=com.microsoft.sqlserver.jdbc.SQLServerDriver
+
+spring.jpa.hibernate.ddl-auto=none
 spring.jpa.show-sql=false
+spring.jpa.properties.hibernate.format_sql=false
