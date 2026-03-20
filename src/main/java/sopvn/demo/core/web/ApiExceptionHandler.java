@@ -1,9 +1,14 @@
 package sopvn.demo.core.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotWritableException;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import sopvn.demo.wallet.exception.InsufficientChipsException;
 
 @RestControllerAdvice
@@ -25,7 +30,6 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ApiError> handleIllegalState(IllegalStateException ex) {
-        // convention used in services
         if ("UNAUTHENTICATED".equalsIgnoreCase(ex.getMessage())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(new ApiError("UNAUTHENTICATED", "Bạn cần đăng nhập để chơi"));
@@ -35,10 +39,46 @@ public class ApiExceptionHandler {
                 .body(new ApiError("SERVER_ERROR", msg));
     }
 
+
+    @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
+    public ResponseEntity<?> handleNotAcceptable(HttpMediaTypeNotAcceptableException ex, HttpServletRequest request) {
+        if (isEventStream(request)) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE)
+                .body(new ApiError("NOT_ACCEPTABLE", "Không có dữ liệu phù hợp để trả về"));
+    }
+
+    @ExceptionHandler(HttpMessageNotWritableException.class)
+    public ResponseEntity<?> handleNotWritable(HttpMessageNotWritableException ex, HttpServletRequest request) {
+        if (isEventStream(request)) {
+            return ResponseEntity.noContent().build();
+        }
+        String msg = ex.getMessage() == null ? "Không thể ghi dữ liệu phản hồi" : ex.getMessage();
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new ApiError("SERVER_ERROR", msg));
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<Void> handleNoResource(NoResourceFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+    }
+
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiError> handleOther(Exception ex) {
+    public ResponseEntity<?> handleOther(Exception ex, HttpServletRequest request) {
+        if (isEventStream(request)) {
+            return ResponseEntity.noContent().build();
+        }
         String msg = ex.getMessage() == null ? "Có lỗi xảy ra" : ex.getMessage();
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new ApiError("SERVER_ERROR", msg));
+    }
+
+    private boolean isEventStream(HttpServletRequest request) {
+        if (request == null) return false;
+        String accept = request.getHeader("Accept");
+        String contentType = request.getContentType();
+        return (accept != null && accept.contains(MediaType.TEXT_EVENT_STREAM_VALUE))
+                || (contentType != null && contentType.contains(MediaType.TEXT_EVENT_STREAM_VALUE));
     }
 }

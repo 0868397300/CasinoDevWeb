@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import sopvn.demo.auth.dto.LoginForm;
+import sopvn.demo.auth.dto.LoginResult;
 import sopvn.demo.auth.dto.RegisterForm;
 import sopvn.demo.auth.exception.DuplicateUserException;
 import sopvn.demo.auth.service.AuthService;
@@ -105,15 +106,17 @@ public class AuthController {
         }
 
         try {
-            long userId = authService.login(form.getLoginKey(), form.getPassword());
+            LoginResult loginResult = authService.login(form.getLoginKey(), form.getPassword());
+            long userId = loginResult.userId();
+            String roleCode = loginResult.roleCode();
+
             AuthSession.setUserId(session, userId);
+            AuthSession.setRoleCode(session, roleCode);
             authService.markLoginSuccess(userId, request);
 
-            if (next != null && !next.isBlank()) {
-                return "redirect:" + next;
-            }
+            String target = resolveRedirectTarget(next, roleCode);
             redirect.addFlashAttribute("loginSuccess", "Đăng nhập thành công");
-            return "redirect:/";
+            return "redirect:" + target;
         } catch (Exception ex) {
             binding.reject("login_failed", ex.getMessage() == null ? "Sai tài khoản hoặc mật khẩu" : ex.getMessage());
         }
@@ -124,6 +127,22 @@ public class AuthController {
         model.addAttribute("contentTemplate", "client/pages/login");
         model.addAttribute("contentFragment", "content");
         return "client/layout";
+    }
+
+    private String resolveRedirectTarget(String next, String roleCode) {
+        boolean adminRole = AuthSession.isAdminRole(roleCode);
+
+        if (next != null && !next.isBlank() && next.startsWith("/")) {
+            boolean adminTarget = next.startsWith("/admin") || next.startsWith("/api/admin");
+            if (adminTarget && adminRole) {
+                return next;
+            }
+            if (!adminTarget && !next.startsWith("//")) {
+                return next;
+            }
+        }
+
+        return adminRole ? "/admin" : "/";
     }
 
     @PostMapping("/auth/logout")

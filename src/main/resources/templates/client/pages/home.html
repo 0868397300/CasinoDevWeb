@@ -11,7 +11,7 @@
 
           <div class="hero-actions">
             <a class="btn btn-success btn-lg" href="#lobbies">Vào sảnh</a>
-            <a class="btn btn-outline-light btn-lg" href="#promotions">Xem khuyến mãi</a>
+            <a class="btn btn-outline-light btn-lg" th:href="@{/promotions}">Xem khuyến mãi</a>
           </div>
 
           <div class="mini-stats" th:if="${vm != null && vm.kpi != null}">
@@ -38,7 +38,7 @@
             <div class="promo-track">
               <a class="promo-slide"
                  th:each="p : ${vm?.promotions}"
-                 href="#promotions"
+                 th:href="@{'/promotions/' + ${p.code}}"
                  th:with="b=${p.bannerUrl},bp=${b != null ? ((#strings.startsWith(b,'http') or #strings.startsWith(b,'/')) ? b : '/client/img/' + b) : null}"
                  th:style="${bp != null ? 'background-image:url(' + bp + ')' : ''}">
                 <div class="promo-overlay"></div>
@@ -172,7 +172,7 @@
               <code th:text="${s.category.code}">CODE</code>
             </div>
           </div>
-          <a class="lobby-section__more" href="#promotions">Khuyến mãi</a>
+          <a class="lobby-section__more" th:href="@{/promotions}">Khuyến mãi</a>
         </div>
 
         <div class="lobby-grid">
@@ -240,7 +240,7 @@
 
       <div class="promo-grid">
         <a class="promo-card"
-           href="#"
+           th:href="@{'/promotions/' + ${p.code}}"
            th:each="p : ${vm?.promotions}"
            th:with="t=${p.thumbnailUrl},tp=${t != null ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : '/client/img/' + t) : null}">
           <div class="promo-card__thumb"

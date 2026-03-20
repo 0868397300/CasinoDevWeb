@@ -8,9 +8,12 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebMvcAuthConfig implements WebMvcConfigurer {
 
     private final AuthRequiredInterceptor authRequiredInterceptor;
+    private final AdminRequiredInterceptor adminRequiredInterceptor;
 
-    public WebMvcAuthConfig(AuthRequiredInterceptor authRequiredInterceptor) {
+    public WebMvcAuthConfig(AuthRequiredInterceptor authRequiredInterceptor,
+                            AdminRequiredInterceptor adminRequiredInterceptor) {
         this.authRequiredInterceptor = authRequiredInterceptor;
+        this.adminRequiredInterceptor = adminRequiredInterceptor;
     }
 
     @Override
@@ -33,6 +36,23 @@ public class WebMvcAuthConfig implements WebMvcConfigurer {
                         "/webjars/**",
                         "/client/**",
                         "/admin/**",
+                        "/assets/**",
+                        "/favicon.ico"
+                );
+
+        registry.addInterceptor(adminRequiredInterceptor)
+                .addPathPatterns(
+                        "/admin/**",
+                        "/api/admin/**"
+                )
+                .excludePathPatterns(
+                        "/auth/**",
+                        "/error",
+                        "/css/**",
+                        "/js/**",
+                        "/images/**",
+                        "/webjars/**",
+                        "/client/**",
                         "/assets/**",
                         "/favicon.ico"
                 );

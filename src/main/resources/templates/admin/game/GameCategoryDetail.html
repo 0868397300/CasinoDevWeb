@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
+
+<head>
+<title>Game Category Detail</title>
+<link
+	href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
+	rel="stylesheet" />
+</head>
+<body>
+	<div layout:fragment="content">
+		<div class="mdc-layout-grid">
+			<div class="mdc-layout-grid__inner">
+
+				<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
+					<div class="mdc-card p-4">
+
+						<div
+							class="d-flex justify-content-between align-items-center mb-4">
+							<h4 class="card-title mb-0">Game Category Detail</h4>
+						</div>
+						<div th:if="${message}">
+							<p th:text="${message}"
+								th:style="${type == 'success'} ? 'color:green' : 'color:red'"></p>
+						</div>
+						<form th:action="@{/admin/updateCategory}" method="post"
+							enctype="multipart/form-data" th:object="${gameCategory}">
+							<div class="form-group mb-3">
+								<input type="hidden" th:field="*{id}" class="form-control"
+									readonly>
+							</div>
+							<!-- Code -->
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Code</label>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+
+										<input type="text" class="mdc-text-field__input"
+											id="gameCategoryCode" th:field="*{code}" required>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__notch">
+												<label for="gameCategoryCode" class="mdc-floating-label">Code</label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Name</label>
+							</div>
+							<!-- Name -->
+							<div class="form-group mb-3">
+
+								<div class="mdc-text-field mdc-text-field--outlined"
+									style="width: 500px;">
+
+									<input type="text" class="mdc-text-field__input"
+										id="gameCategoryName" th:field="*{name}" required>
+
+									<div class="mdc-notched-outline">
+										<div class="mdc-notched-outline__leading"></div>
+
+										<div class="mdc-notched-outline__notch">
+											<label for="gameCategoryName" class="mdc-floating-label">Name</label>
+										</div>
+
+										<div class="mdc-notched-outline__trailing"></div>
+									</div>
+
+								</div>
+
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">DisplayOrder</label>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+
+										<input type="number" class="mdc-text-field__input"
+											id="gameCategoryDisplayOrder" th:field="*{displayOrder}"
+											min="1" required>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__notch">
+												<label for="gameCategoryDisplayOrder"
+													class="mdc-floating-label">DisplayOrder</label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Upload Icon</label> <input
+									type="file" class="form-control" name="icon" accept="image/*">
+							</div>
+							<div class="mb-3">
+								<img th:src="@{'/uploads/icons/' + *{iconUrl}}" alt="icon"
+									style="width: 80px; height: 80px; object-fit: cover; border-radius: 6px;">
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Upload Banner</label> <input
+									type="file" class="form-control" name="banner" accept="image/*">
+							</div>
+							<div class="mb-3">
+								<img th:src="@{'/uploads/banners/' + *{bannerUrl}}" alt="icon"
+									style="width: 200px; height: 100px; object-fit: cover; border-radius: 6px;">
+							</div>
+							<!-- Status -->
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Status</label>
+
+
+
+								<div class="mdc-switch mdc-switch--success"
+									data-mdc-auto-init="MDCSwitch">
+
+									<div class="mdc-switch__track"></div>
+
+									<div class="mdc-switch__thumb-underlay">
+										<div class="mdc-switch__thumb">
+											<input type="checkbox" class="mdc-switch__native-control"
+												th:field="*{isActive}">
+										</div>
+									</div>
+								</div>
+							</div>
+							<button type="submit" class="mdc-button mdc-button--outlined">
+								Save</button>
+
+							<a href="/admin/gameCategory"
+								class="mdc-button mdc-button--outlined"> Back </a>
+						</form>
+					</div>
+				</div>
+
+			</div>
+		</div>
+	</div>
+</body>
+</html>
