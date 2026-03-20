@@ -32,11 +32,9 @@
 							<table class="table table-hoverable">
 								<thead>
 									<tr>
-										<th class="text-center" style="width: 80px;">ID</th>
+										<th class="text-center" style="width: 80px;">No</th>
 										<th style="width: 100px;">Code</th>
 										<th style="width: 100px">Name</th>
-										<th style="width: 100px">Icon</th>
-										<th style="width: 100px">Banner</th>
 										<th style="width: 100px">Display Order</th>
 										<th style="width: 100px">Active</th>
 										<th class="text-center" style="width: 160px;">Thao tác</th>
@@ -53,19 +51,6 @@
 										</td>
 
 										<td th:text="${item.name}"></td>
-
-										<!-- ICON IMAGE -->
-										<td><img th:src="@{'/uploads/icons/' + ${item.iconUrl}}"
-											alt="icon"
-											style="width: 60px; height: 60px; object-fit: cover; border-radius: 6px;">
-										</td>
-
-										<!-- BANNER IMAGE -->
-										<td><img th:src="@{'/uploads/banners/' + ${item.bannerUrl}}"
-											alt="banner"
-											style="width: 100px; height: 60px; object-fit: cover; border-radius: 6px;">
-										</td>
-
 										<!-- DISPLAY ORDER -->
 										<td th:text="${item.displayOrder}"></td>
 
