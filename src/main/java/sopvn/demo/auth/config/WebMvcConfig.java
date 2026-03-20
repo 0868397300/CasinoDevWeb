@@ -20,7 +20,9 @@ public class WebMvcConfig implements WebMvcConfigurer {
                         "/games/**",
                         "/api/game/**",
                         "/api/slots/**",
-                        "/wallet/**"
+                        "/wallet/**",
+                        "/gamedt/**",
+                        "/api/gamedt/**"
                 );
     }
 }

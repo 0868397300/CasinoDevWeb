@@ -64,7 +64,7 @@
     </div>
   </section>
 
-  <!-- JACKPOT (QQ8886-style: big panel + ticker + list) -->
+  <!-- JACKPOT -->
   <section id="jackpot" class="section" th:if="${vm != null}">
     <div class="container-xxl">
       <div class="section-title">
@@ -73,7 +73,6 @@
       </div>
 
       <div class="jackpot-wrap">
-        <!-- Big total panel -->
         <div class="jackpot-total">
           <div class="jt-label">TỔNG GIẢI THƯỞNG</div>
 
@@ -92,7 +91,6 @@
           </div>
         </div>
 
-        <!-- Ticker (marquee-like) -->
         <div class="jackpot-ticker" th:if="${vm.jackpots != null && !#lists.isEmpty(vm.jackpots)}">
           <div class="jt-track">
             <div class="jt-item"
@@ -107,7 +105,6 @@
               <div class="jt-sep" th:if="${!iter.last}">•</div>
             </div>
 
-            <!-- duplicate for smooth loop -->
             <div class="jt-item"
                  th:each="j,iter : ${vm.jackpots}"
                  th:if="${iter.index < 12}"
@@ -122,11 +119,10 @@
           </div>
         </div>
 
-        <!-- Grid list (square thumbnails) -->
         <div class="jackpot-list">
           <div class="jackpot-grid">
             <a class="jgame"
-               th:href="@{'/games/' + ${j.gameCode} + '/play'}"
+               th:href="${j.gameCode == 'HILO_DT_01'} ? @{/gamedt/hilo} : @{'/games/' + ${j.gameCode} + '/play'}"
                th:each="j : ${vm.jackpots}"
                th:with="t=${j.thumbnailUrl},tp=${t != null ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : '/client/img/' + t) : null}"
                th:attr="data-fallback=${j.gameName}">
@@ -157,8 +153,6 @@
   </section>
 
   <!-- LOBBIES + FEATURED GAMES -->
-  <!-- NOTE: Trang layout có thể fallback về home trong vài route (ví dụ thiếu contentTemplate).
-       Vì vậy phải bảo vệ toàn bộ phần phụ thuộc vm để tránh vm=null gây crash. -->
   <section id="lobbies" class="section" th:if="${vm != null}">
     <div class="container-xxl">
       <div class="section-title">
@@ -181,7 +175,6 @@
           <a class="lobby-section__more" th:href="@{/promotions}">Khuyến mãi</a>
         </div>
 
-        <!-- Providers (square logo) -->
         <div class="lobby-grid">
           <a class="lobby-card"
              href="#"
@@ -201,10 +194,10 @@
           </div>
         </div>
 
-        <!-- Featured games (square image) -->
         <div class="row g-3 mt-1">
           <div class="col-6 col-lg-3" th:each="g : ${s.featuredGames}">
-            <a class="game-card d-block text-decoration-none" th:href="@{'/games/' + ${g.code} + '/play'}"
+            <a class="game-card d-block text-decoration-none"
+               th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : @{'/games/' + ${g.code} + '/play'}"
                th:with="t=${g.thumbnailUrl},tp=${t != null ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : '/client/img/' + t) : null}"
                th:attr="data-fallback=${g.name}">
               <div class="game-thumb game-thumb--square"
@@ -278,7 +271,8 @@
 
       <div class="row g-3">
         <div class="col-6 col-lg-3" th:each="g : ${vm.hotGames}">
-          <a class="game-card d-block text-decoration-none" href="#"
+          <a class="game-card d-block text-decoration-none"
+             th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : @{'/games/' + ${g.code} + '/play'}"
              th:with="t=${g.thumbnailUrl},tp=${t != null ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : '/client/img/' + t) : null}"
              th:attr="data-fallback=${g.name}">
             <div class="game-thumb game-thumb--square"
@@ -345,7 +339,8 @@
 
       <div class="row g-3">
         <div class="col-6 col-lg-3" th:each="g : ${vm.newGames}">
-          <a class="game-card d-block text-decoration-none" href="#"
+          <a class="game-card d-block text-decoration-none"
+             th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : @{'/games/' + ${g.code} + '/play'}"
              th:with="t=${g.thumbnailUrl},tp=${t != null ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : '/client/img/' + t) : null}"
              th:attr="data-fallback=${g.name}">
             <div class="game-thumb game-thumb--square"

@@ -22,7 +22,9 @@ public class WebMvcAuthConfig implements WebMvcConfigurer {
                 .addPathPatterns(
                         "/games/**",
                         "/api/games/**",
-                        "/api/slots/**"
+                        "/api/slots/**",
+                        "/gamedt/**",
+                        "/api/gamedt/**"
                 )
                 .excludePathPatterns(
                         "/auth/**",
