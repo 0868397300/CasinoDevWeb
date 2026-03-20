@@ -52,6 +52,16 @@
 .bac-win-popup.is-negative .bac-win-popup__amount{color:#ff8a8a;text-shadow:0 0 26px rgba(255,82,82,.26)}
 .bac-win-popup.is-neutral .bac-win-popup__amount{color:#ffe1a2}
 
+.bac-alert-popup{position:fixed;inset:0;z-index:140;display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .22s ease}
+.bac-alert-popup.is-show{opacity:1;pointer-events:auto}
+.bac-alert-popup__backdrop{position:absolute;inset:0;background:rgba(0,0,0,.58);backdrop-filter:blur(4px)}
+.bac-alert-popup__card{position:relative;z-index:1;width:min(440px,92vw);padding:24px 22px 20px;border-radius:24px;background:linear-gradient(180deg,rgba(23,12,15,.98),rgba(11,8,10,.98));border:1px solid rgba(255,196,112,.34);box-shadow:0 32px 90px rgba(0,0,0,.55);transform:translateY(12px) scale(.96);transition:transform .24s ease;display:flex;flex-direction:column;align-items:center;text-align:center}
+.bac-alert-popup.is-show .bac-alert-popup__card{transform:translateY(0) scale(1)}
+.bac-alert-popup__icon{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:2rem;font-weight:900;color:#fff1c7;background:radial-gradient(circle at 30% 30%,#ffebb1 0,#ffcf58 28%,#d46b15 100%);box-shadow:0 10px 28px rgba(255,163,61,.35)}
+.bac-alert-popup__title{margin-top:14px;font-size:1.35rem;font-weight:900;color:#fff0c6}
+.bac-alert-popup__message{margin-top:8px;color:#f4ddd2;font-size:1rem;line-height:1.5}
+.bac-alert-popup__btn{margin-top:18px;appearance:none;border:0;border-radius:14px;padding:12px 22px;font-weight:900;color:#2f1600;background:linear-gradient(180deg,#ffc861,#e08b16);box-shadow:0 12px 24px rgba(224,139,22,.3)}
+
 .bac-shoe-zone{position:absolute;left:5.5%;top:17%;width:min(320px,34vw);display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:12px;z-index:13;padding:12px 14px;border-radius:18px;background:rgba(9,10,14,.72);backdrop-filter:blur(8px);border:1px solid var(--bac-line);box-shadow:var(--bac-shadow)}
 .bac-shoe-stack{position:relative;width:72px;height:96px;flex:0 0 auto;margin-left:4px}
 .bac-shoe-stack span,.bac-shoe-fly{position:absolute;inset:0;border-radius:10px;background:linear-gradient(135deg,#5b0b0f,#b33c53);border:3px solid #f5d1d9;box-shadow:0 12px 22px rgba(0,0,0,.26)}
@@ -60,6 +70,19 @@
 .bac-shoe-stack span:nth-child(3){transform:translate(12px,-8px)}
 .bac-shoe-stack span:nth-child(4){transform:translate(18px,-12px)}
 .bac-shoe-stack.is-low span{filter:saturate(.7);opacity:.76}
+.bac-shoe-zone.is-shuffling{border-color:rgba(255,220,120,.52);box-shadow:0 0 0 1px rgba(255,214,95,.18),0 20px 40px rgba(0,0,0,.38)}
+.bac-shoe-stack.is-shuffling span{animation:bacShuffle 1.15s ease-in-out infinite}
+.bac-shoe-stack.is-shuffling span:nth-child(2){animation-delay:.08s}
+.bac-shoe-stack.is-shuffling span:nth-child(3){animation-delay:.16s}
+.bac-shoe-stack.is-shuffling span:nth-child(4){animation-delay:.24s}
+@keyframes bacShuffle{
+  0%{transform:translate(0,0) rotate(0deg)}
+  20%{transform:translate(8px,-8px) rotate(8deg)}
+  40%{transform:translate(18px,-2px) rotate(-7deg)}
+  60%{transform:translate(10px,-14px) rotate(6deg)}
+  80%{transform:translate(4px,-6px) rotate(-4deg)}
+  100%{transform:translate(0,0) rotate(0deg)}
+}
 .bac-shoe-info{min-width:0;display:grid;gap:8px}
 .bac-shoe-info__head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.82rem;color:#d8c4a1}
 .bac-shoe-info__meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:.78rem;color:#d8c4a1;line-height:1.25}
@@ -153,7 +176,9 @@
 
 .stack-chip{position:absolute;bottom:0;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff 0,#fff 12%,#ffe18d 13%,#f4bf3f 45%,#7e4d00 100%);border:2px solid rgba(255,255,255,.85);box-shadow:0 6px 12px rgba(0,0,0,.25)}
 .bac-controls{margin-top:12px}
+.bac-chip-row-wrap{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
 .bac-chip-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.bac-chip-settings-btn{appearance:none;border:1px solid rgba(255,213,120,.38);background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));color:#ffe6b1;border-radius:14px;padding:10px 14px;font-weight:800;box-shadow:0 10px 16px rgba(0,0,0,.22)}
 .chip{appearance:none;width:50px;height:50px;border-radius:50%;border:3px solid rgba(255,255,255,.85);background:radial-gradient(circle at 30% 30%,#fff 0,#fff 12%,#f0d58a 13%,#d8a228 45%,#593700 100%);font-weight:900;color:#2b1b02;box-shadow:0 10px 16px rgba(0,0,0,.28)}
 .chip.is-active{transform:translateY(-4px);box-shadow:0 16px 22px rgba(255,184,62,.35)}
 .bac-action-row{margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -187,6 +212,22 @@
 .bac-road-drawer__body{padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto;max-height:calc(min(62vh,560px) - 60px)}
 .bac-road-panel--drawer{padding:10px 10px 8px;background:rgba(255,255,255,.02)}
 
+.bac-chip-modal{position:fixed;inset:0;z-index:120;display:none}
+.bac-chip-modal.is-open{display:block}
+.bac-chip-modal__backdrop{position:absolute;inset:0;background:rgba(0,0,0,.62);backdrop-filter:blur(6px)}
+.bac-chip-modal__dialog{position:relative;z-index:1;width:min(720px,92vw);margin:8vh auto 0;padding:22px 22px 18px;border-radius:24px;background:linear-gradient(180deg,rgba(15,12,16,.98),rgba(7,7,10,.96));border:1px solid rgba(255,204,110,.32);box-shadow:0 24px 70px rgba(0,0,0,.5)}
+.bac-chip-modal__head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+.bac-chip-modal__head h3{margin:0;color:#ffd15e;font-size:2rem;font-weight:900}
+.bac-chip-modal__head p{margin:6px 0 0;color:#ece2d5;font-weight:700}
+.bac-chip-modal__close{appearance:none;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#fff;border-radius:12px;width:40px;height:40px;font-size:1rem}
+.bac-chip-modal__grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:18px}
+.bac-chip-choice{appearance:none;min-height:86px;border-radius:50%;aspect-ratio:1/1;border:4px solid rgba(255,255,255,.85);background:radial-gradient(circle at 30% 30%,#fff 0,#fff 14%,#d7d7d7 15%,#a8a8a8 48%,#5a5a5a 100%);color:#181818;font-size:2rem;font-weight:900;justify-self:center;width:min(98px,100%);box-shadow:0 10px 18px rgba(0,0,0,.28)}
+.bac-chip-choice.is-selected{background:radial-gradient(circle at 30% 30%,#fff 0,#fff 12%,#f0d58a 13%,#d8a228 45%,#593700 100%);color:#2b1b02;transform:translateY(-4px);box-shadow:0 16px 22px rgba(255,184,62,.35)}
+.bac-chip-choice:disabled{opacity:.45;filter:grayscale(1)}
+.bac-chip-modal__hint{margin-top:16px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);color:#ffe17f;font-weight:800}
+.bac-chip-modal__hint.is-error{color:#ffd3a1;background:rgba(110,55,10,.28)}
+.bac-chip-modal__actions{margin-top:16px;display:flex;justify-content:flex-end;gap:12px}
+
 .flying-chip{position:fixed;width:42px;height:42px;border-radius:50%;pointer-events:none;z-index:90;background:radial-gradient(circle at 30% 30%,#fff 0,#fff 12%,#f0d58a 13%,#d8a228 45%,#593700 100%);border:3px solid rgba(255,255,255,.92);box-shadow:0 14px 20px rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:900;color:#2d1e05;transform:translate(-50%,-50%)}
 
 @media (max-width: 1500px){
@@ -214,6 +255,7 @@
     "pp pd big small bd bp"
     "player player tie tie banker banker"}
 }
+@media (max-width: 900px){.bac-chip-modal__grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width: 768px){
   .bac-room__topbar{height:auto;padding:10px 12px;flex-direction:column;align-items:flex-start;gap:10px}
   .bac-room__right{width:100%;justify-content:space-between;flex-wrap:wrap}
@@ -240,4 +282,9 @@
   .bac-action-row{align-items:stretch}
   .bac-action-buttons{width:100%;justify-content:flex-end}
   .bac-table-felt{bottom:360px;width:94vw}
+  .bac-chip-modal__dialog{margin-top:4vh;padding:18px 16px 16px}
+  .bac-chip-modal__head h3{font-size:1.6rem}
+  .bac-chip-modal__grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .bac-chip-choice{width:min(86px,100%);font-size:1.5rem}
 }
+

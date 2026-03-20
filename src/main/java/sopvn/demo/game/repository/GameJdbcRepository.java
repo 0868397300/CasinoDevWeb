@@ -475,6 +475,18 @@ public class GameJdbcRepository {
     }
 
     @Transactional(transactionManager = "historyTransactionManager", readOnly = true)
+    public LocalDateTime findLastShuffleAt(long roomId) {
+        List<?> rows = historyEm.createNativeQuery(
+                        "SELECT TOP (1) created_at FROM game.room_state_events WHERE room_id=? AND event_type IN (N'SHOE_SHUFFLED', N'SHUFFLE_SHOE') ORDER BY id DESC")
+                .setParameter(1, roomId)
+                .getResultList();
+        if (rows == null || rows.isEmpty()) {
+            return null;
+        }
+        return toLocalDateTime(rows.get(0));
+    }
+
+    @Transactional(transactionManager = "historyTransactionManager", readOnly = true)
     public List<Map<String, Object>> findRecentRoomEvents(long roomId, int limit) {
         int top = Math.max(1, limit);
         List<Object[]> rows = historyEm.createNativeQuery(

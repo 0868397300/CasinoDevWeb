@@ -1,5 +1,5 @@
 <div xmlns:th="http://www.thymeleaf.org" th:fragment="content">
-  <link rel="stylesheet" th:href="@{/client/css/baccarat-room.css(v=20260318ui4)}" />
+  <link rel="stylesheet" th:href="@{/client/css/baccarat-room.css(v=20260320popup1)}" />
 
   <section class="bac-room"
            th:attr="data-room=${roomCode != null ? roomCode : 'T01'},data-balance=${chipBalance != null ? chipBalance : 0},data-user=${userId != null ? userId : 0}">
@@ -38,6 +38,16 @@
         <div class="bac-win-popup__glow"></div>
         <div class="bac-win-popup__label" id="bacResultPopupLabel">Kết quả</div>
         <div class="bac-win-popup__amount" id="bacResultPopupAmount">+0 chip</div>
+      </div>
+
+      <div class="bac-alert-popup" id="bacErrorPopup" aria-hidden="true">
+        <div class="bac-alert-popup__backdrop" id="bacErrorPopupBackdrop"></div>
+        <div class="bac-alert-popup__card" role="alertdialog" aria-modal="true" aria-labelledby="bacErrorPopupTitle">
+          <div class="bac-alert-popup__icon">!</div>
+          <div class="bac-alert-popup__title" id="bacErrorPopupTitle">Không thể đặt cược</div>
+          <div class="bac-alert-popup__message" id="bacErrorPopupMessage">Một cửa cược đã vượt mức tối đa của bàn.</div>
+          <button class="bac-alert-popup__btn" type="button" id="bacErrorPopupClose">Đã hiểu</button>
+        </div>
       </div>
 
       <div class="bac-shoe-zone" id="bacShoeZone">
@@ -137,12 +147,15 @@
           </div>
 
           <div class="bac-controls">
-            <div class="bac-chip-row" id="bacChipRow">
-              <button class="chip is-active" data-chip="10" type="button">10</button>
-              <button class="chip" data-chip="20" type="button">20</button>
-              <button class="chip" data-chip="50" type="button">50</button>
-              <button class="chip" data-chip="100" type="button">100</button>
-              <button class="chip" data-chip="500" type="button">500</button>
+            <div class="bac-chip-row-wrap">
+              <div class="bac-chip-row" id="bacChipRow">
+                <button class="chip is-active" data-chip="10" type="button">10</button>
+                <button class="chip" data-chip="20" type="button">20</button>
+                <button class="chip" data-chip="50" type="button">50</button>
+                <button class="chip" data-chip="100" type="button">100</button>
+                <button class="chip" data-chip="500" type="button">500</button>
+              </div>
+              <button class="bac-chip-settings-btn" type="button" id="bacChipSettingsBtn">⚙ Chip</button>
             </div>
             <div class="bac-action-row">
               <div class="bac-action-note">Đang chọn <strong id="bacSelectedChip">10</strong> • Tổng phiếu <strong id="bacPendingStake">0</strong></div>
@@ -164,5 +177,38 @@
     </div>
   </section>
 
-  <script th:src="@{/client/js/games/baccarat-room.js(v=20260318ui4)}"></script>
+
+    <div class="bac-chip-modal" id="bacChipModal" aria-hidden="true">
+      <div class="bac-chip-modal__backdrop" id="bacChipModalBackdrop"></div>
+      <div class="bac-chip-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="bacChipModalTitle">
+        <div class="bac-chip-modal__head">
+          <div>
+            <h3 id="bacChipModalTitle">Cài đặt chip</h3>
+            <p>Mỗi lượt chọn đúng 5 mệnh giá để hiển thị trên bàn.</p>
+          </div>
+          <button type="button" class="bac-chip-modal__close" id="bacChipModalClose">✕</button>
+        </div>
+        <div class="bac-chip-modal__grid" id="bacChipOptionGrid">
+          <button type="button" class="bac-chip-choice" data-chip-option="10">10</button>
+          <button type="button" class="bac-chip-choice" data-chip-option="20">20</button>
+          <button type="button" class="bac-chip-choice" data-chip-option="50">50</button>
+          <button type="button" class="bac-chip-choice" data-chip-option="100">100</button>
+          <button type="button" class="bac-chip-choice" data-chip-option="200">200</button>
+          <button type="button" class="bac-chip-choice" data-chip-option="500">500</button>
+          <button type="button" class="bac-chip-choice" data-chip-option="1000">1K</button>
+          <button type="button" class="bac-chip-choice" data-chip-option="2000">2K</button>
+          <button type="button" class="bac-chip-choice" data-chip-option="5000">5K</button>
+          <button type="button" class="bac-chip-choice" data-chip-option="10000">10K</button>
+          <button type="button" class="bac-chip-choice" data-chip-option="20000">20K</button>
+          <button type="button" class="bac-chip-choice" data-chip-option="50000">50K</button>
+        </div>
+        <div class="bac-chip-modal__hint" id="bacChipModalHint">Đã chọn 5/5 mệnh giá.</div>
+        <div class="bac-chip-modal__actions">
+          <button type="button" class="action-btn action-btn--ghost" id="bacChipResetBtn">Mặc định</button>
+          <button type="button" class="action-btn action-btn--confirm" id="bacChipSaveBtn">Áp dụng</button>
+        </div>
+      </div>
+    </div>
+
+  <script th:src="@{/client/js/games/baccarat-room.js(v=20260320popup1)}"></script>
 </div>
