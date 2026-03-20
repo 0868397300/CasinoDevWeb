@@ -3,6 +3,8 @@
   if (!root) return;
 
   const TOTAL_SHOE_CARDS = 416;
+  const CHIP_PRESET_POOL = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000];
+  const DEFAULT_CHIP_OPTIONS = [10, 20, 50, 100, 500];
 
   const state = {
     roomCode: root.dataset.room || 'T01',
@@ -19,7 +21,9 @@
     lastUserSettleKey: null,
     currentPhase: 'BETTING',
     currentWinner: null,
-    cardHashes: { player: '', banker: '' }
+    cardHashes: { player: '', banker: '' },
+    chipOptions: loadChipOptions(),
+    chipOptionBuffer: []
   };
 
   const els = {
@@ -54,6 +58,14 @@
     playerWins: document.getElementById('bacPlayerWins'),
     tieWins: document.getElementById('bacTieWins'),
     chipRow: document.getElementById('bacChipRow'),
+    chipSettingsBtn: document.getElementById('bacChipSettingsBtn'),
+    chipModal: document.getElementById('bacChipModal'),
+    chipModalBackdrop: document.getElementById('bacChipModalBackdrop'),
+    chipModalClose: document.getElementById('bacChipModalClose'),
+    chipOptionGrid: document.getElementById('bacChipOptionGrid'),
+    chipModalHint: document.getElementById('bacChipModalHint'),
+    chipSaveBtn: document.getElementById('bacChipSaveBtn'),
+    chipResetBtn: document.getElementById('bacChipResetBtn'),
     selectedChip: document.getElementById('bacSelectedChip'),
     pendingStake: document.getElementById('bacPendingStake'),
     clearBtn: document.getElementById('bacClearBtn'),
@@ -71,6 +83,11 @@
     resultPopup: document.getElementById('bacResultPopup'),
     resultPopupLabel: document.getElementById('bacResultPopupLabel'),
     resultPopupAmount: document.getElementById('bacResultPopupAmount'),
+    errorPopup: document.getElementById('bacErrorPopup'),
+    errorPopupBackdrop: document.getElementById('bacErrorPopupBackdrop'),
+    errorPopupTitle: document.getElementById('bacErrorPopupTitle'),
+    errorPopupMessage: document.getElementById('bacErrorPopupMessage'),
+    errorPopupClose: document.getElementById('bacErrorPopupClose'),
     bgAudio: document.getElementById('bacBgAudio'),
     chipAudio: document.getElementById('bacChipAudio'),
     dealAudio: document.getElementById('bacDealAudio'),
@@ -82,6 +99,29 @@
   const fmt = n => Number(n || 0).toLocaleString('en-US');
   const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
   const DEALING_VOICE_KEYS = new Set(['check_third_card', 'player_third_card', 'banker_third_card']);
+
+  function chipLabel(value) {
+    const n = Number(value || 0);
+    if (n >= 1000 && n % 1000 === 0) return `${n / 1000}K`;
+    return String(n);
+  }
+
+  function loadChipOptions() {
+    try {
+      const raw = localStorage.getItem('bac_chip_options_v1');
+      if (!raw) return [...DEFAULT_CHIP_OPTIONS];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [...DEFAULT_CHIP_OPTIONS];
+      const cleaned = [...new Set(parsed.map(Number).filter(v => CHIP_PRESET_POOL.includes(v)))].sort((a, b) => a - b);
+      return cleaned.length === 5 ? cleaned : [...DEFAULT_CHIP_OPTIONS];
+    } catch (e) {
+      return [...DEFAULT_CHIP_OPTIONS];
+    }
+  }
+
+  function saveChipOptions(values) {
+    localStorage.setItem('bac_chip_options_v1', JSON.stringify(values));
+  }
 
   function setStatus(message, isError = false) {
     if (!els.statusBar) return;
@@ -100,6 +140,51 @@
     showResultPopup._timer = setTimeout(() => {
       els.resultPopup.classList.remove('is-show');
     }, 2800);
+  }
+
+
+  function hideErrorPopup() {
+    els.errorPopup?.classList.remove('is-show');
+    els.errorPopup?.setAttribute('aria-hidden', 'true');
+  }
+
+  function showErrorPopup(message, title = 'Không thể đặt cược') {
+    if (!els.errorPopup) {
+      setStatus(message || title, true);
+      return;
+    }
+    els.errorPopupTitle.textContent = title;
+    els.errorPopupMessage.textContent = message || 'Có lỗi xảy ra. Vui lòng thử lại.';
+    els.errorPopup.classList.add('is-show');
+    els.errorPopup.setAttribute('aria-hidden', 'false');
+  }
+
+  function normalizeErrorMessage(raw, fallback = 'Có lỗi xảy ra. Vui lòng thử lại.') {
+    if (!raw) return fallback;
+    const msg = String(raw).trim();
+    if (!msg) return fallback;
+    try {
+      const parsed = JSON.parse(msg);
+      if (parsed && typeof parsed === 'object') {
+        return parsed.message || parsed.error || fallback;
+      }
+    } catch (e) {}
+    const quoted = msg.match(/"([^"]+)"/);
+    if (quoted && quoted[1]) return quoted[1];
+    if (/BAD_REQUEST/i.test(msg) && msg.includes(':')) {
+      return msg.split(':').slice(1).join(':').trim() || fallback;
+    }
+    return msg;
+  }
+
+  async function readApiPayload(res) {
+    const text = await res.text().catch(() => '');
+    if (!text) return { text: '', data: {} };
+    try {
+      return { text, data: JSON.parse(text) };
+    } catch (e) {
+      return { text, data: {} };
+    }
   }
 
   function ensureMusicStarted() {
@@ -280,7 +365,7 @@
     });
   }
 
-  function renderShoe(remaining, cutCardAt, shufflePending) {
+  function renderShoe(remaining, cutCardAt, shufflePending, shoeShuffling) {
     const remain = Number(remaining || 0);
     const cut = Number(cutCardAt || 0);
     const used = clamp(TOTAL_SHOE_CARDS - remain, 0, TOTAL_SHOE_CARDS);
@@ -290,8 +375,61 @@
     els.cutMarker.style.left = `calc(${clamp(cutPct, 0, 100)}% - 1px)`;
     els.shoeRemainLabel.textContent = `Còn ${fmt(remain)} lá`;
     els.shoeMeta.textContent = `Đã chia ${fmt(used)} / ${TOTAL_SHOE_CARDS}`;
-    els.cutMeta.textContent = shufflePending ? `Cut đã chạm • sắp xào` : `Cut ở ${fmt(cut)} lá cuối`;
+    els.cutMeta.textContent = shoeShuffling ? `Đang xào shoe mới` : shufflePending ? `Cut đã chạm • sắp xào` : `Cut ở ${fmt(cut)} lá cuối`;
     els.shoeStack.classList.toggle('is-low', remain <= Math.max(cut + 20, 80));
+    els.shoeStack.classList.toggle('is-shuffling', !!shoeShuffling);
+    document.getElementById('bacShoeZone')?.classList.toggle('is-shuffling', !!shoeShuffling);
+  }
+
+  function renderChipRow() {
+    if (!els.chipRow) return;
+    els.chipRow.innerHTML = state.chipOptions.map(v => `
+      <button class="chip ${Number(v) === Number(state.selectedChip) ? 'is-active' : ''}" data-chip="${v}" type="button">${chipLabel(v)}</button>
+    `).join('');
+    if (!state.chipOptions.includes(Number(state.selectedChip))) {
+      state.selectedChip = Number(state.chipOptions[0] || 10);
+    }
+  }
+
+  function updateChipModalUi() {
+    if (!els.chipOptionGrid) return;
+    const chosen = new Set(state.chipOptionBuffer);
+    els.chipOptionGrid.querySelectorAll('[data-chip-option]').forEach(btn => {
+      const value = Number(btn.dataset.chipOption);
+      btn.classList.toggle('is-selected', chosen.has(value));
+      btn.disabled = !chosen.has(value) && state.chipOptionBuffer.length >= 5;
+    });
+    if (els.chipModalHint) {
+      const count = state.chipOptionBuffer.length;
+      els.chipModalHint.textContent = count === 5
+        ? `Đã chọn ${count}/5 mệnh giá.`
+        : `Hãy chọn đủ 5 mệnh giá. Hiện tại ${count}/5.`;
+      els.chipModalHint.classList.toggle('is-error', count !== 5);
+    }
+  }
+
+  function openChipModal() {
+    state.chipOptionBuffer = [...state.chipOptions];
+    els.chipModal?.classList.add('is-open');
+    els.chipModal?.setAttribute('aria-hidden', 'false');
+    updateChipModalUi();
+  }
+
+  function closeChipModal() {
+    els.chipModal?.classList.remove('is-open');
+    els.chipModal?.setAttribute('aria-hidden', 'true');
+  }
+
+  function toggleChipOption(value) {
+    const v = Number(value);
+    const idx = state.chipOptionBuffer.indexOf(v);
+    if (idx >= 0) {
+      state.chipOptionBuffer.splice(idx, 1);
+    } else if (state.chipOptionBuffer.length < 5) {
+      state.chipOptionBuffer.push(v);
+      state.chipOptionBuffer.sort((a, b) => a - b);
+    }
+    updateChipModalUi();
   }
 
   function updatePendingInfo() {
@@ -299,6 +437,7 @@
     els.selectedChip.textContent = fmt(state.selectedChip);
     els.pendingStake.textContent = fmt(total);
     els.clearBtn.disabled = total <= 0;
+    els.confirmBtn.disabled = total <= 0 || state.currentPhase !== 'BETTING';
     renderStacks(window.__lastBetTotals || {});
   }
 
@@ -346,7 +485,7 @@
   async function submitBets() {
     const chips = Object.entries(state.pending).filter(([, v]) => Number(v) > 0).map(([selectionCode, amount]) => ({ selectionCode, amount }));
     if (!chips.length) {
-      setStatus('Bạn chưa chọn cửa cược.', true);
+      showErrorPopup('Bạn chưa chọn cửa cược nào để xác nhận.', 'Chưa có phiếu cược');
       return;
     }
     try {
@@ -355,16 +494,19 @@
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify({ clientRequestId: `${Date.now()}`, chips })
       });
-      const text = await res.text();
-      const data = text ? JSON.parse(text) : {};
-      if (!res.ok) throw new Error(data.message || 'Không thể đặt cược');
+      const { text, data } = await readApiPayload(res);
+      if (!res.ok) {
+        const message = normalizeErrorMessage(data.message || text || 'Không thể đặt cược');
+        showErrorPopup(message, res.status === 400 ? 'Cược không hợp lệ' : 'Đặt cược thất bại');
+        return;
+      }
       state.pending = {};
       updatePendingInfo();
       state.lastRoundId = Number(data.roundId || state.lastRoundId || 0);
       els.roomBalance.textContent = fmt(data.balanceAfter || 0);
       setStatus(`Đặt cược thành công • Trừ ${fmt(data.totalStake || 0)} chip • Bet #${data.betId}`);
     } catch (e) {
-      setStatus(e.message || 'Đặt cược thất bại', true);
+      showErrorPopup(normalizeErrorMessage(e.message, 'Không thể kết nối đến máy chủ.'), 'Mất kết nối');
     }
   }
 
@@ -428,6 +570,9 @@
     els.announcement.textContent = data.announcement || 'Xin mời đặt cược';
     els.winnerLabel.textContent = data.winnerLabel || 'Đang mở cược';
     els.stageMeta.textContent = `${data.totalPlayers || 0} người • ${fmt(data.totalBetAmount || 0)} chip`;
+    if (data.shoeShuffling) {
+      setStatus('Dealer đang xào shoe mới. Bảng cầu đã được reset cho shoe mới.');
+    }
     els.playerScore.textContent = data.playerScore || 0;
     els.bankerScore.textContent = data.bankerScore || 0;
     els.playerWins.textContent = (data.bigRoad || []).filter(x => x.winner === 'PLAYER').length;
@@ -438,7 +583,7 @@
     }
 
     updatePhaseUi(data.phase, data.countdownSeconds);
-    renderShoe(data.shoeRemaining, data.cutCardAt, data.shufflePending);
+    renderShoe(data.shoeRemaining, data.cutCardAt, data.shufflePending, data.shoeShuffling);
     renderCards(els.playerCards, data.playerCards, data.playerVisibleCount, 'player');
     renderCards(els.bankerCards, data.bankerCards, data.bankerVisibleCount, 'banker');
     renderBead(data.beadRoad);
@@ -530,6 +675,8 @@
   els.toggleRoads?.addEventListener('click', () => toggleRoadDrawer());
   els.toggleRoads2?.addEventListener('click', () => toggleRoadDrawer());
   els.roadDrawerClose?.addEventListener('click', () => toggleRoadDrawer(false));
+  els.errorPopupBackdrop?.addEventListener('click', hideErrorPopup);
+  els.errorPopupClose?.addEventListener('click', hideErrorPopup);
 
   els.voiceToggle?.addEventListener('click', () => {
     state.voiceEnabled = !state.voiceEnabled;
@@ -548,17 +695,50 @@
     setStatus('Đã xóa phiếu tạm.');
   });
   els.confirmBtn?.addEventListener('click', submitBets);
-  els.chipRow?.querySelectorAll('[data-chip]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      state.selectedChip = Number(btn.dataset.chip);
-      els.chipRow.querySelectorAll('[data-chip]').forEach(b => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
-      updatePendingInfo();
-      ensureMusicStarted();
-    });
+  els.chipRow?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-chip]');
+    if (!btn) return;
+    state.selectedChip = Number(btn.dataset.chip);
+    renderChipRow();
+    updatePendingInfo();
+    ensureMusicStarted();
+  });
+  els.chipSettingsBtn?.addEventListener('click', openChipModal);
+  els.chipModalBackdrop?.addEventListener('click', closeChipModal);
+  els.chipModalClose?.addEventListener('click', closeChipModal);
+  els.chipResetBtn?.addEventListener('click', () => {
+    state.chipOptionBuffer = [...DEFAULT_CHIP_OPTIONS];
+    updateChipModalUi();
+  });
+  els.chipOptionGrid?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-chip-option]');
+    if (!btn) return;
+    toggleChipOption(btn.dataset.chipOption);
+  });
+  els.chipSaveBtn?.addEventListener('click', () => {
+    if (state.chipOptionBuffer.length !== 5) {
+      updateChipModalUi();
+      return;
+    }
+    state.chipOptions = [...state.chipOptionBuffer].sort((a, b) => a - b);
+    saveChipOptions(state.chipOptions);
+    if (!state.chipOptions.includes(Number(state.selectedChip))) {
+      state.selectedChip = Number(state.chipOptions[0]);
+    }
+    renderChipRow();
+    updatePendingInfo();
+    setStatus('Đã cập nhật 5 mệnh giá chip cho bàn chơi.');
+    closeChipModal();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      closeChipModal();
+      hideErrorPopup();
+    }
   });
 
   bindBetAreas();
+  renderChipRow();
   updatePendingInfo();
   fetchRoomState();
   fetchTablesOnce();

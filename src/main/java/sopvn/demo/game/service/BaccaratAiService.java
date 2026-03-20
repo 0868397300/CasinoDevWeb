@@ -111,6 +111,7 @@ public class BaccaratAiService {
             int shoeRemaining,
             int cutCardAt,
             boolean shufflePending,
+            boolean shoeShuffling,
             List<Map<String, Object>> playerCards,
             List<Map<String, Object>> bankerCards,
             int playerVisibleCount,
@@ -166,6 +167,7 @@ public class BaccaratAiService {
 
         int cutCardAt;
         boolean shufflePending;
+        LocalDateTime shuffleFxUntil;
         long currentRoundId;
         long currentRoundNo;
         Phase phase = Phase.SETTLED;
@@ -261,7 +263,8 @@ public class BaccaratAiService {
 
             Map<String, Long> totals = repo.sumRoundSelectionTotals(runtime.currentRoundId);
             int totalPlayers = repo.countPlayersInRound(runtime.currentRoundId);
-            List<GameJdbcRepository.RoundOutcomeRow> history = repo.findRecentSettledOutcomes(runtime.roomId, 80);
+            LocalDateTime lastShuffleAt = repo.findLastShuffleAt(runtime.roomId);
+            List<GameJdbcRepository.RoundOutcomeRow> history = filterHistorySince(repo.findRecentSettledOutcomes(runtime.roomId, 120), lastShuffleAt);
             List<String> winnerSequence = buildWinnerSequence(history);
             List<List<String>> winnerColumns = buildColumns(winnerSequence);
 
@@ -323,6 +326,7 @@ public class BaccaratAiService {
                     runtime.shoe.size(),
                     runtime.cutCardAt,
                     runtime.shufflePending,
+                    isShoeShuffling(runtime),
                     outcome != null ? toCardMaps(outcome.playerCards()) : List.of(),
                     outcome != null ? toCardMaps(outcome.bankerCards()) : List.of(),
                     playerVisibleCount,
@@ -789,7 +793,8 @@ public class BaccaratAiService {
     }
 
     private TableSummary toSummary(RoomRuntime runtime, Map<String, Long> totals, int totalPlayers) {
-        List<GameJdbcRepository.RoundOutcomeRow> history = repo.findRecentSettledOutcomes(runtime.roomId, 24);
+        LocalDateTime lastShuffleAt = repo.findLastShuffleAt(runtime.roomId);
+        List<GameJdbcRepository.RoundOutcomeRow> history = filterHistorySince(repo.findRecentSettledOutcomes(runtime.roomId, 80), lastShuffleAt);
         String lastWinner = history.isEmpty() ? "--" : parseWinner(history.get(0).outcomeJson());
         List<GameJdbcRepository.RoundOutcomeRow> reversed = new ArrayList<>(history);
         Collections.reverse(reversed);
@@ -892,7 +897,7 @@ public class BaccaratAiService {
 
     private String dealerAnimState(RoomRuntime runtime, BaccaratOutcome outcome) {
         return switch (runtime.phase) {
-            case BETTING -> secondsLeft(runtime) <= 5 ? "LAST_CALL" : "INVITE_BETS";
+            case BETTING -> isShoeShuffling(runtime) ? "SHUFFLING" : secondsLeft(runtime) <= 5 ? "LAST_CALL" : "INVITE_BETS";
             case LOCKED -> "NO_MORE_BETS";
             case DEALING -> {
                 if (outcome == null) yield "DEALING";
@@ -908,7 +913,7 @@ public class BaccaratAiService {
 
     private String dealerVoiceKey(RoomRuntime runtime, BaccaratOutcome outcome) {
         return switch (runtime.phase) {
-            case BETTING -> secondsLeft(runtime) <= 5 ? "last_call" : "invite_bets";
+            case BETTING -> isShoeShuffling(runtime) ? "shuffle_shoe" : secondsLeft(runtime) <= 5 ? "last_call" : "invite_bets";
             case LOCKED -> "no_more_bets";
             case DEALING -> {
                 if (outcome == null) yield "dealing_start";
@@ -928,7 +933,9 @@ public class BaccaratAiService {
 
     private String dealerVoiceText(RoomRuntime runtime, BaccaratOutcome outcome) {
         return switch (runtime.phase) {
-            case BETTING -> secondsLeft(runtime) <= 5
+            case BETTING -> isShoeShuffling(runtime)
+                    ? "Dealer đang xào shoe mới"
+                    : secondsLeft(runtime) <= 5
                     ? "Còn ít giây nữa, xin nhanh tay đặt cược"
                     : "Xin mời đặt cược";
             case LOCKED -> "No more bets";
@@ -945,7 +952,9 @@ public class BaccaratAiService {
 
     private String buildAnnouncement(RoomRuntime runtime, BaccaratOutcome outcome, int totalPlayers, long totalBetAmount) {
         return switch (runtime.phase) {
-            case BETTING -> secondsLeft(runtime) <= 5
+            case BETTING -> isShoeShuffling(runtime)
+                    ? "Dealer đang xào shoe mới"
+                    : secondsLeft(runtime) <= 5
                     ? "Mời đặt cược • còn " + secondsLeft(runtime) + " giây"
                     : "Xin mời đặt cược • " + totalPlayers + " người chơi • tổng bàn " + totalBetAmount;
             case LOCKED -> "No more bets • khóa cược";
@@ -1153,6 +1162,19 @@ public class BaccaratAiService {
         return out;
     }
 
+    private List<GameJdbcRepository.RoundOutcomeRow> filterHistorySince(List<GameJdbcRepository.RoundOutcomeRow> rows, LocalDateTime lastShuffleAt) {
+        if (rows == null || rows.isEmpty() || lastShuffleAt == null) {
+            return rows == null ? List.of() : rows;
+        }
+        return rows.stream()
+                .filter(r -> r != null && r.settledAt() != null && !r.settledAt().isBefore(lastShuffleAt))
+                .toList();
+    }
+
+    private boolean isShoeShuffling(RoomRuntime runtime) {
+        return runtime != null && runtime.shuffleFxUntil != null && LocalDateTime.now().isBefore(runtime.shuffleFxUntil);
+    }
+
     private String parseWinner(String outcomeJson) {
         if (outcomeJson == null || outcomeJson.isBlank()) return "--";
         try {
@@ -1208,6 +1230,7 @@ public class BaccaratAiService {
         }
         runtime.cutCardAt = ThreadLocalRandom.current().nextInt(56, 79);
         runtime.shufflePending = false;
+        runtime.shuffleFxUntil = firstBoot ? null : LocalDateTime.now().plusSeconds(4);
         if (!firstBoot) {
             repo.insertRoomEvent(runtime.roomId, null, "SHOE_SHUFFLED", json(Map.of(
                     "shoeRemaining", runtime.shoe.size(),
