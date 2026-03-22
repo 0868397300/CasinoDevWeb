@@ -131,7 +131,7 @@
                         <tr th:each="req : ${withdrawPage}">
                             <td><strong class="text-dark" th:text="'#WD' + ${req.id}"></strong></td>
                             <td>
-                                <a th:href="@{/admin/wallets/{id}(id=${req.user.id})}" target="_blank"
+                                <a th:href="@{/admin/wallets/by-user/{id}(id=${req.user.id})}" target="_blank"
                                    class="font-weight-bold text-primary text-decoration-underline"
                                    th:text="${req.user.username}">user123</a>
                             </td>

@@ -68,7 +68,9 @@ public class AdminWalletService {
     // 2. Chi tiết ví
     // ─────────────────────────────────────────────
     public WalletSummaryDto getWalletDetail(Long walletId) {
-        WalletEntity wallet = walletRepository.findById(walletId)
+        // FIX: dùng findByIdWithUser (JOIN FETCH) thay vì findById (lazy)
+        // vì method này không @Transactional — session đóng trước khi mapToDto đọc user
+        WalletEntity wallet = walletRepository.findByIdWithUser(walletId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy ví #" + walletId));
         return mapToDto(wallet);
     }
@@ -78,7 +80,9 @@ public class AdminWalletService {
      * Deposit chỉ biết user.id, không biết wallet.id vì 2 bảng có sequence riêng.
      */
     public WalletSummaryDto getWalletByUserId(Long userId) {
-        WalletEntity wallet = walletRepository.findByUserId(userId)
+        // FIX: dùng findByUserIdWithUser (JOIN FETCH) thay vì findByUserId (lazy)
+        // vì method này không @Transactional — session đóng trước khi mapToDto đọc user
+        WalletEntity wallet = walletRepository.findByUserIdWithUser(userId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy ví của user #" + userId));
         return mapToDto(wallet);
     }
@@ -283,7 +287,7 @@ public class AdminWalletService {
         if (date != null) {
             return snapshotRepository.findByAsOfDate(date, pageable);
         }
-        return snapshotRepository.findAll(pageable);
+        return snapshotRepository.findAllWithUser(pageable);
     }
 
     // ─────────────────────────────────────────────
@@ -324,7 +328,7 @@ public class AdminWalletService {
                 if (date != null) {
                     chunk = snapshotRepository.findByAsOfDate(date, PageRequest.of(page, EXPORT_PAGE_SIZE, sort));
                 } else {
-                    chunk = snapshotRepository.findAll(PageRequest.of(page, EXPORT_PAGE_SIZE, Sort.by("createdAt").descending()));
+                    chunk = snapshotRepository.findAllWithUser(PageRequest.of(page, EXPORT_PAGE_SIZE, Sort.by("createdAt").descending()));
                 }
 
                 for (BalanceSnapshotEntity snap : chunk.getContent()) {

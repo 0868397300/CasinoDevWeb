@@ -11,11 +11,21 @@ import sopvn.demo.payment.entity.WithdrawRequestEntity;
 @Repository
 public interface WithdrawRequestRepository extends JpaRepository<WithdrawRequestEntity, Long> {
 
-    @Query("SELECT w FROM WithdrawRequestEntity w JOIN w.user u WHERE " +
-           "(:keyword IS NULL OR :keyword = '' OR LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
-           "AND (:status IS NULL OR :status = '' OR :status = 'ALL' OR w.status = :status)")
-    Page<WithdrawRequestEntity> searchWithdraws(@Param("keyword") String keyword, 
-                                                @Param("status") String status, 
+    /**
+     * FIX: JOIN FETCH w.user để load user trong cùng 1 query.
+     * Template withdraw đọc req.user.username và req.user.id —
+     * nếu lazy sẽ crash sau khi session đóng.
+     *
+     * countQuery riêng là BẮT BUỘC khi dùng JOIN FETCH với Page.
+     */
+    @Query(value = "SELECT w FROM WithdrawRequestEntity w JOIN FETCH w.user u WHERE " +
+                   "(:keyword IS NULL OR :keyword = '' OR LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+                   "AND (:status IS NULL OR :status = '' OR :status = 'ALL' OR w.status = :status)",
+           countQuery = "SELECT COUNT(w) FROM WithdrawRequestEntity w JOIN w.user u WHERE " +
+                        "(:keyword IS NULL OR :keyword = '' OR LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+                        "AND (:status IS NULL OR :status = '' OR :status = 'ALL' OR w.status = :status)")
+    Page<WithdrawRequestEntity> searchWithdraws(@Param("keyword") String keyword,
+                                                @Param("status") String status,
                                                 Pageable pageable);
 
     Long countByStatus(String status);

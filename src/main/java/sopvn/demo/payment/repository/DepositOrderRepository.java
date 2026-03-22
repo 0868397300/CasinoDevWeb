@@ -13,21 +13,32 @@ import java.util.Optional;
 @Repository
 public interface DepositOrderRepository extends JpaRepository<DepositOrderEntity, Long> {
 
-    @Query("SELECT d FROM DepositOrderEntity d JOIN d.user u WHERE " +
-           "(:keyword IS NULL OR :keyword = '' OR " +
-           "LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           "LOWER(d.orderCode) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
-           "AND (:status IS NULL OR :status = '' OR :status = 'ALL' OR d.status = :status)")
-    Page<DepositOrderEntity> searchDeposits(@Param("keyword") String keyword, 
-                                            @Param("status") String status, 
+    /**
+     * FIX: JOIN FETCH d.user để load user trong cùng 1 query.
+     * Nếu dùng JOIN thường, user bị lazy → LazyInitializationException khi Thymeleaf
+     * render order.user.username sau khi Hibernate session đã đóng.
+     *
+     * countQuery riêng là BẮT BUỘC khi dùng JOIN FETCH với Page —
+     * Spring Data không thể tự tạo COUNT query từ FETCH join.
+     */
+    @Query(value = "SELECT d FROM DepositOrderEntity d JOIN FETCH d.user u WHERE " +
+                   "(:keyword IS NULL OR :keyword = '' OR " +
+                   "LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+                   "LOWER(d.orderCode) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+                   "AND (:status IS NULL OR :status = '' OR :status = 'ALL' OR d.status = :status)",
+           countQuery = "SELECT COUNT(d) FROM DepositOrderEntity d JOIN d.user u WHERE " +
+                        "(:keyword IS NULL OR :keyword = '' OR " +
+                        "LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+                        "LOWER(d.orderCode) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+                        "AND (:status IS NULL OR :status = '' OR :status = 'ALL' OR d.status = :status)")
+    Page<DepositOrderEntity> searchDeposits(@Param("keyword") String keyword,
+                                            @Param("status") String status,
                                             Pageable pageable);
 
     Long countByStatus(String status);
 
-    // Tính tổng tiền nạp thành công trong ngày hôm nay
     @Query(value = "SELECT SUM(amount) FROM payment.deposit_orders WHERE status = 'SUCCESS' AND CAST(completed_at AS DATE) = CAST(GETDATE() AS DATE)", nativeQuery = true)
-    BigDecimal sumTotalDepositToday(); 
+    BigDecimal sumTotalDepositToday();
 
     Optional<DepositOrderEntity> findByOrderCode(String orderCode);
-    // Lưu ý: Câu query SQL Server trên dùng GETDATE(). Nếu bạn dùng MySQL thì đổi thành CURDATE().
 }
