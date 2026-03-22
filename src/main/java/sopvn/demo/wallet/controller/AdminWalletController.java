@@ -1,5 +1,6 @@
-package sopvn.demo.admin.controller;
+package sopvn.demo.wallet.controller;
 
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -12,37 +13,35 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import sopvn.demo.admin.dto.BalanceAdjustmentRequest;
-import sopvn.demo.admin.dto.WalletHoldDto;
-import sopvn.demo.admin.dto.WalletLedgerDto;
-import sopvn.demo.admin.dto.WalletSummaryDto;
-import sopvn.demo.admin.service.AdminWalletService;
+
+import sopvn.demo.auth.session.AuthSession;
+import sopvn.demo.wallet.dto.BalanceAdjustmentRequest;
+import sopvn.demo.wallet.dto.WalletHoldDto;
+import sopvn.demo.wallet.dto.WalletLedgerDto;
+import sopvn.demo.wallet.dto.WalletSummaryDto;
+import sopvn.demo.wallet.service.AdminWalletService;
 
 @RestController
 @RequestMapping("/api/admin/wallets")
 @RequiredArgsConstructor
-// @PreAuthorize("hasRole('ADMIN')") // Bạn sẽ bật cái này khi cấu hình Security
 public class AdminWalletController {
 
     @Autowired
     private AdminWalletService adminWalletService;
 
-    // 1. Lấy danh sách ví (search + pagination + filter)
+    // 1. Lấy danh sách ví
     @GetMapping
     public ResponseEntity<Page<WalletSummaryDto>> getWallets(
             @RequestParam(required = false) String keyword,
-            @RequestParam(required = false) String status,      // [MỚI] Filter theo trạng thái
-            @RequestParam(required = false) Long minBalance,    // [MỚI] Filter min
-            @RequestParam(required = false) Long maxBalance,    // [MỚI] Filter max
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) Long minBalance,
+            @RequestParam(required = false) Long maxBalance,
             @RequestParam(required = false) Boolean hasHeldBalance,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "availableBalance") String sort) {
-        
-        // Tạo Pageable với Sort
+
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, sort));
-        
-        // Gọi Service với đầy đủ tham số mới
         return ResponseEntity.ok(adminWalletService.getWallets(keyword, status, minBalance, maxBalance, hasHeldBalance, pageable));
     }
 
@@ -52,34 +51,31 @@ public class AdminWalletController {
         return ResponseEntity.ok(adminWalletService.getWalletDetail(id));
     }
 
-    // 3. Admin chỉnh sửa số dư (Cộng/Trừ tiền)
+    // 3. Admin chỉnh sửa số dư
     @PostMapping("/{id}/adjust")
     public ResponseEntity<String> adjustBalance(
             @PathVariable Long id,
-            @RequestBody @Valid BalanceAdjustmentRequest request) {
-        
-        // TODO: Lấy Admin ID từ SecurityContext (Token)
-        // Hiện tại giả lập adminId = 1
-        Long fakeAdminId = 1L; 
+            @RequestBody @Valid BalanceAdjustmentRequest request,
+            HttpSession session) {  // FIX: inject session thay vì hardcode fakeAdminId = 1L
 
-        adminWalletService.adjustBalance(id, request, fakeAdminId);
+        // FIX: Lấy adminId từ session thật
+        Long adminId = AuthSession.getUserId(session);
+        adminWalletService.adjustBalance(id, request, adminId);
         return ResponseEntity.ok("Balance adjusted successfully");
     }
-    
-    // --- API MỚI: Xem lịch sử giao dịch của 1 ví ---
-    // GET /api/admin/wallets/{id}/ledger?page=0&size=20
+
+    // 4. Lịch sử giao dịch của 1 ví
     @GetMapping("/{id}/ledger")
     public ResponseEntity<Page<WalletLedgerDto>> getWalletLedger(
             @PathVariable Long id,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        
+
         Pageable pageable = PageRequest.of(page, size);
         return ResponseEntity.ok(adminWalletService.getWalletLedger(id, pageable));
     }
 
-    // --- API MỚI: Xem danh sách tiền bị giữ ---
-    // GET /api/admin/wallets/{id}/holds
+    // 5. Danh sách tiền bị giữ
     @GetMapping("/{id}/holds")
     public ResponseEntity<List<WalletHoldDto>> getWalletHolds(@PathVariable Long id) {
         return ResponseEntity.ok(adminWalletService.getWalletHolds(id));

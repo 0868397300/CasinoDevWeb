@@ -3,109 +3,189 @@
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{admin/layout/master}">
 <head>
-    <title>Cấu hình Cổng Thanh toán | Casino Admin</title>
+    <title>Cấu hình Cổng Nạp Tiền | Casino Admin</title>
     <style>
         .config-card { transition: all 0.3s ease; border-left: 5px solid #6200ee; }
         .config-card:hover { box-shadow: 0 8px 15px rgba(0,0,0,0.1); transform: translateY(-2px); }
-        .secret-text { filter: blur(4px); transition: filter 0.3s; cursor: pointer; }
+        .secret-text { filter: blur(4px); transition: filter 0.3s; cursor: pointer; font-family: monospace; }
         .secret-text:hover { filter: blur(0); }
     </style>
 </head>
 <body>
 <div layout:fragment="content">
-    
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h4 class="card-title mb-0 text-primary">Quản lý Cấu hình Cổng Thanh toán</h4>
+
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h4 class="card-title mb-1 text-primary">Cấu hình Cổng Nạp Tiền (VNPAY Sandbox)</h4>
+            <p class="text-muted mb-0" style="font-size: 0.88rem;">
+                <i class="material-icons align-middle text-info" style="font-size: 16px;">info</i>
+                Cài đặt này chỉ áp dụng cho luồng <strong>nạp chip qua VNPAY Sandbox</strong>.
+                Luồng <strong>rút tiền</strong> là thủ công — không dùng cấu hình này.
+            </p>
+        </div>
+    </div>
+
+    <!-- Flash messages -->
+    <div th:if="${successMessage}" class="alert alert-success mb-3">
+        <i class="material-icons align-middle">check_circle</i>
+        <span th:text="${successMessage}"></span>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger mb-3">
+        <i class="material-icons align-middle">error</i>
+        <span th:text="${errorMessage}"></span>
     </div>
 
     <div class="mdc-layout-grid__inner">
-        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12" th:each="conf : ${configs}">
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12"
+             th:each="conf : ${configs}">
             <div class="mdc-card config-card p-4">
-                
+
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <div class="d-flex align-items-center">
-                        <i class="material-icons text-primary mr-2" style="font-size: 32px;" 
-                           th:text="${conf.gateway == 'VNPAY'} ? 'account_balance' : 'payment'"></i>
+                    <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+                        <i class="material-icons text-primary mr-1" style="font-size: 30px;">account_balance</i>
                         <h5 class="mb-0 font-weight-bold" th:text="${conf.gateway}">VNPAY</h5>
-                        
-                        <span class="badge ml-3" 
-                              th:classappend="${conf.mode == 'PROD'} ? 'badge-success' : 'badge-warning'"
+
+                        <!-- Mode badge — luôn SANDBOX, không cho đổi vì code hardcode -->
+                        <span class="badge badge-warning px-3 py-1" style="font-size: 12px;"
                               th:text="${conf.mode}">SANDBOX</span>
+
+                        <span class="badge badge-light border" style="font-size: 11px; color: #666;">
+                            <i class="material-icons align-middle" style="font-size: 12px;">arrow_circle_down</i>
+                            Chỉ dùng cho NẠP TIỀN
+                        </span>
                     </div>
-                    
+
                     <button class="mdc-button mdc-button--raised mdc-button--dense"
-                            th:onclick="openEditModal([[${conf.id}]], [[${conf.gateway}]], [[${conf.mode}]], [[${conf.merchantCode}]], [[${conf.secret}]], [[${conf.returnUrl}]], [[${conf.ipnUrl}]])">
-                        <i class="material-icons mdc-button__icon">edit</i> Sửa
+                            th:onclick="openEditModal([[${conf.id}]], [[${conf.gateway}]], [[${conf.merchantCode}]], [[${conf.secret}]], [[${conf.returnUrl}]], [[${conf.ipnUrl}]])">
+                        <i class="material-icons mdc-button__icon">edit</i> Sửa cấu hình
                     </button>
                 </div>
 
                 <div class="row text-muted small">
                     <div class="col-md-6 mb-2">
-                        <strong>Merchant Code:</strong> <span class="text-dark" th:text="${conf.merchantCode}"></span>
+                        <strong>Merchant Code (vnp_TmnCode):</strong>
+                        <code class="text-dark ml-1" th:text="${conf.merchantCode}"></code>
                     </div>
                     <div class="col-md-6 mb-2">
-                        <strong>Secret Key:</strong> <span class="text-dark secret-text" th:text="${conf.secret}" title="Rê chuột để xem"></span>
+                        <strong>Hash Secret Key:</strong>
+                        <span class="text-dark secret-text ml-1" th:text="${conf.secret}"
+                              title="Rê chuột để xem — không chia sẻ key này"></span>
+                        <small class="text-muted">(hover để xem)</small>
                     </div>
                     <div class="col-md-12 mb-2">
-                        <strong>Return URL:</strong> <span class="text-dark" th:text="${conf.returnUrl}"></span>
+                        <strong>Return URL</strong>
+                        <small class="text-muted">(VNPAY redirect User về sau thanh toán):</small>
+                        <code class="d-block text-dark mt-1" th:text="${conf.returnUrl}"></code>
                     </div>
-                    <div class="col-md-12">
-                        <strong>IPN (Webhook) URL:</strong> <span class="text-dark" th:text="${conf.ipnUrl}"></span>
+                    <div class="col-md-12 mb-2">
+                        <strong>IPN Webhook URL</strong>
+                        <small class="text-muted">(VNPAY server gọi vào để xác nhận — cần public nếu test local):</small>
+                        <code class="d-block text-dark mt-1" th:text="${conf.ipnUrl}"></code>
                     </div>
-                    <div class="col-md-12 mt-2">
-                         <span class="text-secondary"><i>Cập nhật lần cuối: <span th:text="${#temporals.format(conf.createdAt, 'dd/MM/yyyy HH:mm')}"></span></i></span>
+                    <div class="col-md-12 mt-1 text-secondary">
+                        <i class="material-icons align-middle" style="font-size: 14px;">schedule</i>
+                        Cập nhật lần cuối:
+                        <span th:text="${#temporals.format(conf.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
                     </div>
                 </div>
 
             </div>
         </div>
-        
-        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12" th:if="${#lists.isEmpty(configs)}">
+
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12"
+             th:if="${#lists.isEmpty(configs)}">
             <div class="mdc-card p-5 text-center text-muted">
                 <i class="material-icons mb-3" style="font-size: 48px; color: #ccc;">settings_applications</i>
                 <h6>Chưa có dữ liệu cấu hình cổng thanh toán</h6>
-                <p>Vui lòng chạy script seed data ban đầu.</p>
+                <p>Vui lòng chạy script seed data để tạo bản ghi VNPAY SANDBOX ban đầu.</p>
             </div>
         </div>
     </div>
 
-    <div id="editConfigModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
-        <div class="mdc-card p-4" style="width: 500px; max-width: 90%; max-height: 90vh; overflow-y: auto;">
-            <h5 class="mb-3 border-bottom pb-2">Cập nhật cấu hình: <span id="modalGatewayName" class="text-primary font-weight-bold"></span></h5>
-            
+    <!-- Ghi chú luồng rút -->
+    <div class="mdc-card mt-4 p-3" style="border-left: 5px solid #28a745; background: #f8fff9;">
+        <h6 class="text-success mb-2">
+            <i class="material-icons align-middle mr-1" style="font-size: 18px;">swap_horiz</i>
+            Nhắc nhở: Luồng Rút Tiền hoạt động hoàn toàn thủ công
+        </h6>
+        <ol class="mb-0 small text-muted" style="padding-left: 18px; line-height: 1.8;">
+            <li>User tạo lệnh rút chip → hệ thống <strong>Hold</strong> số chip.</li>
+            <li>Kế toán vào <a th:href="@{/admin/payments/withdraws}"><strong>Duyệt Lệnh Rút</strong></a> → xem thông tin ngân hàng trong cột "Kênh nhận".</li>
+            <li>Kế toán <strong>chuyển khoản thủ công</strong> ra ngoài ngân hàng.</li>
+            <li>Sau khi chuyển xong → bấm <strong>"Bank Done"</strong> để hệ thống ghi nhận PAID, chip Hold trừ vĩnh viễn.</li>
+        </ol>
+    </div>
+
+    <!-- Modal Sửa — KHÔNG có trường mode, truyền cứng SANDBOX -->
+    <div id="editConfigModal"
+         style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+                background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
+        <div class="mdc-card p-4" style="width: 540px; max-width: 92%; max-height: 92vh; overflow-y: auto;">
+
+            <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
+                <h5 class="mb-0">
+                    Cập nhật cấu hình:
+                    <span id="modalGatewayName" class="text-primary font-weight-bold"></span>
+                    <span class="badge badge-warning ml-2">SANDBOX</span>
+                </h5>
+                <button type="button" class="btn btn-sm btn-light" onclick="closeEditModal()">✕</button>
+            </div>
+
+            <div class="alert alert-warning py-2 mb-3" style="font-size: 0.83rem;">
+                <i class="material-icons align-middle" style="font-size: 15px;">warning</i>
+                Mode <strong>SANDBOX</strong> không thể thay đổi tại đây —
+                toàn bộ luồng nạp tiền đang hardcode đọc SANDBOX config.
+            </div>
+
             <form id="editConfigForm" method="POST" action="">
-                
+                <!-- Truyền cứng SANDBOX để đảm bảo không bao giờ đổi mode -->
+                <input type="hidden" name="mode" value="SANDBOX">
+
                 <div class="form-group mb-3">
-                    <label class="small font-weight-bold">Môi trường (Mode)</label>
-                    <select class="form-control" name="mode" id="modalMode">
-                        <option value="SANDBOX">SANDBOX (Thử nghiệm)</option>
-                        <option value="PROD">PROD (Thực tế)</option>
-                    </select>
+                    <label class="small font-weight-bold">
+                        Merchant Code
+                        <small class="text-muted font-weight-normal">(vnp_TmnCode)</small>
+                    </label>
+                    <input type="text" class="form-control" name="merchantCode" id="modalMerchant"
+                           required placeholder="Lấy từ VNPAY Merchant Portal" autocomplete="off">
                 </div>
 
                 <div class="form-group mb-3">
-                    <label class="small font-weight-bold">Merchant Code</label>
-                    <input type="text" class="form-control" name="merchantCode" id="modalMerchant" required>
+                    <label class="small font-weight-bold">
+                        Secret Key
+                        <small class="text-muted font-weight-normal">(Hash/Checksum Key)</small>
+                    </label>
+                    <input type="text" class="form-control" name="secret" id="modalSecret"
+                           required placeholder="Key bí mật từ VNPAY" autocomplete="off"
+                           style="font-family: monospace;">
                 </div>
 
                 <div class="form-group mb-3">
-                    <label class="small font-weight-bold">Secret Key (Hash/Checksum Key)</label>
-                    <input type="text" class="form-control" name="secret" id="modalSecret" required>
-                </div>
-
-                <div class="form-group mb-3">
-                    <label class="small font-weight-bold">Return URL (Trang trả về cho User)</label>
-                    <input type="text" class="form-control" name="returnUrl" id="modalReturn" required>
+                    <label class="small font-weight-bold">Return URL</label>
+                    <small class="text-muted d-block mb-1">
+                        VNPAY redirect trình duyệt User về đây sau thanh toán.
+                        Để trống → hệ thống tự tạo từ domain hiện tại.
+                    </small>
+                    <input type="text" class="form-control" name="returnUrl" id="modalReturn"
+                           placeholder="https://yourdomain.com/payment/vnpay/return">
                 </div>
 
                 <div class="form-group mb-4">
-                    <label class="small font-weight-bold">IPN Webhook URL (Để Server gọi về)</label>
-                    <input type="text" class="form-control" name="ipnUrl" id="modalIpn" required>
+                    <label class="small font-weight-bold">IPN Webhook URL</label>
+                    <small class="text-muted d-block mb-1">
+                        VNPAY server gọi thẳng vào đây (server-to-server) — <strong>phải là URL public</strong>.
+                        Dùng ngrok khi test localhost. Để trống → tự tạo từ domain.
+                    </small>
+                    <input type="text" class="form-control" name="ipnUrl" id="modalIpn"
+                           placeholder="https://yourdomain.com/payment/vnpay/ipn">
                 </div>
 
                 <div class="d-flex justify-content-end">
-                    <button type="button" class="mdc-button mdc-button--outlined mr-2" onclick="closeEditModal()">Hủy</button>
-                    <button type="submit" class="mdc-button mdc-button--raised">Lưu thay đổi</button>
+                    <button type="button" class="mdc-button mdc-button--outlined mr-2"
+                            onclick="closeEditModal()">Hủy</button>
+                    <button type="submit" class="mdc-button mdc-button--raised">
+                        <i class="material-icons mdc-button__icon">save</i> Lưu thay đổi
+                    </button>
                 </div>
             </form>
         </div>
@@ -115,28 +195,23 @@
 
 <th:block layout:fragment="script">
     <script>
-        // Hàm mở Modal và điền sẵn dữ liệu cũ
-        function openEditModal(id, gateway, mode, merchantCode, secret, returnUrl, ipnUrl) {
+        function openEditModal(id, gateway, merchantCode, secret, returnUrl, ipnUrl) {
             document.getElementById('modalGatewayName').innerText = gateway;
-            
-            // Gắn action cho form (đẩy ID vào URL)
             document.getElementById('editConfigForm').action = '/admin/payments/configs/' + id + '/update';
-            
-            // Đổ dữ liệu vào input
-            document.getElementById('modalMode').value = mode;
-            document.getElementById('modalMerchant').value = merchantCode;
-            document.getElementById('modalSecret').value = secret;
-            document.getElementById('modalReturn').value = returnUrl;
-            document.getElementById('modalIpn').value = ipnUrl;
-
-            // Hiển thị modal (dùng flex để căn giữa)
+            document.getElementById('modalMerchant').value = merchantCode || '';
+            document.getElementById('modalSecret').value   = secret       || '';
+            document.getElementById('modalReturn').value   = returnUrl    || '';
+            document.getElementById('modalIpn').value      = ipnUrl       || '';
             document.getElementById('editConfigModal').style.display = 'flex';
         }
 
-        // Hàm đóng Modal
         function closeEditModal() {
             document.getElementById('editConfigModal').style.display = 'none';
         }
+
+        document.getElementById('editConfigModal').addEventListener('click', function (e) {
+            if (e.target === this) closeEditModal();
+        });
     </script>
 </th:block>
 

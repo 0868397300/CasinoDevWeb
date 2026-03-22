@@ -7,68 +7,95 @@
 </head>
 <body>
 <div layout:fragment="content">
-    
+
+    <div th:if="${successMessage}" class="alert alert-success mb-3">
+        <i class="material-icons align-middle">check_circle</i>
+        <span th:text="${successMessage}"></span>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger mb-3">
+        <i class="material-icons align-middle">error</i>
+        <span th:text="${errorMessage}"></span>
+    </div>
+
+    <!-- Pending count banner -->
     <div class="mdc-layout-grid__inner mb-4">
         <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
-            
-            <div class="mdc-card p-4" 
-                 style="background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%); border: none; box-shadow: 0 5px 20px rgba(255, 75, 43, 0.3); border-radius: 12px; position: relative; overflow: hidden;">
-                
-                <i class="material-icons" 
-                   style="position: absolute; right: -20px; top: -30px; font-size: 160px; color: rgba(255, 255, 255, 0.1); transform: rotate(15deg); user-select: none; pointer-events: none;">
-                   monetization_on
-                </i>
+            <div class="mdc-card p-4"
+                 style="background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%); border: none;
+                        box-shadow: 0 5px 20px rgba(255,75,43,0.3); border-radius: 12px;
+                        position: relative; overflow: hidden;">
+                <i class="material-icons"
+                   style="position: absolute; right: -20px; top: -30px; font-size: 160px;
+                          color: rgba(255,255,255,0.1); transform: rotate(15deg);
+                          user-select: none; pointer-events: none;">monetization_on</i>
 
                 <div class="d-flex align-items-center" style="position: relative; z-index: 1;">
                     <div>
-                        <p class="text-uppercase font-weight-bold mb-1" 
-                           style="color: rgba(255, 255, 255, 0.85); font-size: 0.85rem; letter-spacing: 1.5px;">
+                        <p class="text-uppercase font-weight-bold mb-1"
+                           style="color: rgba(255,255,255,0.85); font-size: 0.85rem; letter-spacing: 1.5px;">
                             Cần Kế toán duyệt gấp (Pending Review)
                         </p>
-                        
-                        <h2 class="font-weight-bold mb-0 text-white d-flex align-items-baseline" 
-                            style="font-size: 3rem; text-shadow: 2px 2px 4px rgba(0,0,0,0.15); line-height: 1;">
+                        <h2 class="font-weight-bold mb-0 text-white d-flex align-items-baseline"
+                            style="font-size: 3rem; line-height: 1;">
                             <span th:text="${pendingReviewCount != null ? pendingReviewCount : 0}">0</span>
                             <span class="ml-2" style="font-size: 1.2rem; font-weight: normal; opacity: 0.9;">Lệnh chờ</span>
                         </h2>
+                        <p class="mb-0 mt-2" style="font-size: 0.82rem; color: rgba(255,255,255,0.8);">
+                            <i class="material-icons align-middle" style="font-size: 14px;">info</i>
+                            Quy trình: <strong>Duyệt (✓)</strong>
+                            → Xem thông tin ngân hàng trong cột "Ngân hàng nhận"
+                            → Chuyển khoản thủ công
+                            → Bấm <strong>Bank Done</strong>
+                        </p>
                     </div>
-                    
                     <div class="ml-auto">
-                        <div class="d-flex align-items-center justify-content-center rounded-circle" 
-                             style="width: 80px; height: 80px; background-color: rgba(255, 255, 255, 0.2); backdrop-filter: blur(8px); border: 2px solid rgba(255, 255, 255, 0.3);">
+                        <div class="d-flex align-items-center justify-content-center rounded-circle"
+                             style="width: 80px; height: 80px; background-color: rgba(255,255,255,0.2);
+                                    backdrop-filter: blur(8px); border: 2px solid rgba(255,255,255,0.3);">
                             <i class="material-icons text-white" style="font-size: 40px;">notification_important</i>
                         </div>
                     </div>
                 </div>
-                
             </div>
-            
         </div>
     </div>
 
+    <!-- Table -->
     <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
         <div class="mdc-card p-0">
             <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
                 <h6 class="card-title card-padding pb-0 mb-0">Danh sách Lệnh Rút (Withdraw Requests)</h6>
-                
+
                 <div class="d-flex align-items-center">
                     <form action="/admin/payments/withdraws" method="get" class="d-flex align-items-center mr-3">
                         <input type="hidden" name="status" th:if="${currentStatus}" th:value="${currentStatus}">
-                        
-                        <div class="mdc-text-field mdc-text-field--outlined mdc-text-field--dense mdc-text-field--with-leading-icon mr-2" style="height: 36px; width: 200px;">
+                        <div class="mdc-text-field mdc-text-field--outlined mdc-text-field--dense mdc-text-field--with-leading-icon mr-2"
+                             style="height: 36px; width: 200px;">
                             <i class="material-icons mdc-text-field__icon">search</i>
-                            <input class="mdc-text-field__input" type="text" name="keyword" th:value="${keyword}" placeholder="Tìm User...">
+                            <input class="mdc-text-field__input" type="text" name="keyword"
+                                   th:value="${keyword}" placeholder="Tìm User...">
                             <div class="mdc-notched-outline">
                                 <div class="mdc-notched-outline__leading"></div>
                                 <div class="mdc-notched-outline__trailing"></div>
                             </div>
                         </div>
-                        <button type="submit" class="mdc-button mdc-button--outlined mdc-button--dense" title="Tìm kiếm"><i class="material-icons mdc-button__icon">search</i></button>
+                        <button type="submit" class="mdc-button mdc-button--outlined mdc-button--dense">
+                            <i class="material-icons mdc-button__icon">search</i>
+                        </button>
                     </form>
 
                     <div class="btn-group" role="group">
-                        <a th:href="@{/admin/payments/withdraws(status='ALL', keyword=${keyword})}" class="mdc-button mdc-button--dense" th:classappend="${currentStatus == 'ALL'} ? 'mdc-button--raised' : 'mdc-button--outlined'">Lịch sử (All)</a>
-                        <a th:href="@{/admin/payments/withdraws(status='PENDING_REVIEW', keyword=${keyword})}" class="mdc-button mdc-button--dense ml-2" th:classappend="${currentStatus == 'PENDING_REVIEW'} ? 'mdc-button--raised text-white bg-danger' : 'mdc-button--outlined text-danger'" style="border-color: #dc3545;">Chờ Kế Toán Duyệt</a>
+                        <a th:href="@{/admin/payments/withdraws(status='ALL', keyword=${keyword})}"
+                           class="mdc-button mdc-button--dense"
+                           th:classappend="${currentStatus == 'ALL'} ? 'mdc-button--raised' : 'mdc-button--outlined'">
+                            Lịch sử (All)
+                        </a>
+                        <a th:href="@{/admin/payments/withdraws(status='PENDING_REVIEW', keyword=${keyword})}"
+                           class="mdc-button mdc-button--dense ml-2"
+                           th:classappend="${currentStatus == 'PENDING_REVIEW'} ? 'mdc-button--raised text-white bg-danger' : 'mdc-button--outlined text-danger'"
+                           style="border-color: #dc3545;">
+                            Chờ Kế Toán Duyệt
+                        </a>
                     </div>
                 </div>
             </div>
@@ -78,9 +105,20 @@
                     <thead class="bg-light">
                         <tr>
                             <th>Mã Lệnh</th>
-                            <th>User (Ví)</th>
+                            <th>User</th>
                             <th class="text-right">Số Chip Rút</th>
-                            <th>Kênh nhận (Bank)</th>
+                            <!--
+                              Cột "Ngân hàng nhận": kế toán đọc để biết chuyển khoản vào đâu.
+                              Dự án chỉ hỗ trợ rút qua chuyển khoản ngân hàng.
+                              Thông tin do user nhập khi tạo lệnh rút, lưu trong req.note.
+                              Format gợi ý: "Vietcombank | 1234567890 | NGUYEN VAN A"
+                            -->
+                            <th style="width: 200px;">
+                                Ngân hàng nhận
+                                <small class="text-muted d-block font-weight-normal" style="font-size: 10px;">
+                                    Hover để xem đầy đủ
+                                </small>
+                            </th>
                             <th>Trạng thái</th>
                             <th>Thời gian tạo</th>
                             <th class="text-center">Hành động</th>
@@ -91,54 +129,116 @@
                             <td colspan="7" class="text-center text-muted py-4">Không có lệnh rút nào.</td>
                         </tr>
                         <tr th:each="req : ${withdrawPage}">
-                            <td><strong class="text-dark" th:text="'#WD' + ${req.id}">#WD1</strong></td>
+                            <td><strong class="text-dark" th:text="'#WD' + ${req.id}"></strong></td>
                             <td>
-                                <a th:href="@{/admin/wallets/{id}(id=${req.user.id})}" target="_blank" class="font-weight-bold text-primary text-decoration-underline" th:text="${req.user.username}">user123</a>
+                                <a th:href="@{/admin/wallets/{id}(id=${req.user.id})}" target="_blank"
+                                   class="font-weight-bold text-primary text-decoration-underline"
+                                   th:text="${req.user.username}">user123</a>
                             </td>
-                            <td class="text-right font-weight-bold text-danger" th:text="'-' + ${#numbers.formatDecimal(req.amountChip, 0, 'COMMA', 0, 'POINT')} + ' CHIP'">500,000</td>
-                            <td>
-							    <span class="badge badge-light border" th:text="${req.channel.name}">Ngân hàng</span><br>
-							    <small class="text-muted" th:text="${req.note}">Số tài khoản - Tên</small>
-							</td>
+                            <td class="text-right font-weight-bold text-danger"
+                                th:text="'-' + ${#numbers.formatDecimal(req.amountChip, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></td>
+
+                            <!--
+                              Thông tin ngân hàng nhận — kế toán đọc để chuyển khoản.
+                              FIX: Khi REJECTED, service append lý do vào req.note
+                              → không hiện note thô, thay bằng badge riêng để tránh nhầm lẫn.
+                            -->
+                            <td style="max-width: 0;">
+                                <!-- Hiện bank info chỉ khi chưa bị từ chối -->
+                                <span th:if="${req.status != 'REJECTED' and req.note != null and !#strings.isEmpty(req.note)}"
+                                      class="small text-dark font-weight-bold"
+                                      th:text="${req.note}"
+                                      th:title="${req.note}"
+                                      style="display: block; width: 100%; overflow: hidden;
+                                             text-overflow: ellipsis; white-space: nowrap;
+                                             cursor: help;"></span>
+                                <!-- Khi REJECTED: note đã bị append lý do → hiện badge riêng -->
+                                <span th:if="${req.status == 'REJECTED'}"
+                                      class="small text-muted d-block">
+                                    <i class="material-icons align-middle" style="font-size: 12px;">block</i>
+                                    Lệnh đã từ chối
+                                </span>
+                                <!-- Chưa có bank info (và chưa bị từ chối) -->
+                                <span th:if="${req.status != 'REJECTED' and (req.note == null or #strings.isEmpty(req.note))}"
+                                      class="small text-danger d-block">
+                                    <i class="material-icons align-middle" style="font-size: 12px;">warning</i>
+                                    Chưa có thông tin ngân hàng
+                                </span>
+                            </td>
+
                             <td>
                                 <span th:if="${req.status == 'PENDING_REVIEW'}" class="badge badge-danger">CHỜ DUYỆT</span>
-                                <span th:if="${req.status == 'APPROVED'}" class="badge badge-warning">ĐANG PAYOUT</span>
-                                <span th:if="${req.status == 'SUCCESS'}" class="badge badge-success">HOÀN TẤT</span>
-                                <span th:if="${req.status == 'REJECTED'}" class="badge badge-dark">TỪ CHỐI</span>
+                                <span th:if="${req.status == 'APPROVED'}"       class="badge badge-warning">CHỜ BANK DONE</span>
+                                <span th:if="${req.status == 'PAID'}"           class="badge badge-success">HOÀN TẤT</span>
+                                <span th:if="${req.status == 'REJECTED'}"       class="badge badge-dark">TỪ CHỐI</span>
                             </td>
                             <td class="small" th:text="${#temporals.format(req.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+
                             <td class="text-center">
+
+                                <!-- Bước 1: Duyệt -->
                                 <div th:if="${req.status == 'PENDING_REVIEW'}" class="d-flex justify-content-center">
-                                    
-                                    <form th:action="@{/admin/payments/withdraws/{id}/approve(id=${req.id})}" method="post" class="mr-1" onsubmit="return confirm('Duyệt lệnh rút này? Hệ thống sẽ gọi API chuyển tiền thực tế.');">
-                                        <button type="submit" class="mdc-button mdc-button--dense mdc-button--raised filled-button--success" style="padding: 0 10px;">
+                                    <form th:action="@{/admin/payments/withdraws/{id}/approve(id=${req.id})}"
+                                          method="post" class="mr-1">
+                                        <!-- Truyền note vào JS để hiện trong confirm dialog -->
+                                        <input type="hidden" class="js-bank-note" th:value="${req.note}">
+                                        <button type="submit"
+                                                class="mdc-button mdc-button--dense mdc-button--raised filled-button--success"
+                                                style="padding: 0 10px;"
+                                                title="Duyệt — sau đó chuyển khoản thủ công"
+                                                onclick="return confirmApprove(this)">
                                             <i class="material-icons" style="font-size: 18px;">check</i>
                                         </button>
                                     </form>
-
-                                    <button type="button" class="mdc-button mdc-button--dense mdc-button--raised filled-button--danger" style="padding: 0 10px;"
+                                    <button type="button"
+                                            class="mdc-button mdc-button--dense mdc-button--raised filled-button--danger"
+                                            style="padding: 0 10px;" title="Từ chối"
                                             th:onclick="'openRejectModal(' + ${req.id} + ')'">
                                         <i class="material-icons" style="font-size: 18px;">close</i>
                                     </button>
                                 </div>
-                                <span th:if="${req.status != 'PENDING_REVIEW'}" class="text-muted small">Đã xử lý</span>
+
+                                <!-- Bước 2: Bank Done -->
+                                <div th:if="${req.status == 'APPROVED'}"
+                                     class="d-flex flex-column align-items-center" style="gap: 4px;">
+                                    <small class="text-warning font-weight-bold" style="font-size: 10px;">
+                                        <i class="material-icons align-middle" style="font-size: 12px;">pending</i>
+                                        Chờ chuyển khoản
+                                    </small>
+                                    <form th:action="@{/admin/payments/withdraws/{id}/simulate-bank(id=${req.id})}"
+                                          method="post"
+                                          onsubmit="return confirm('Xác nhận đã chuyển khoản thủ công thành công?\n\nSau khi bấm OK:\n- Lệnh rút chuyển sang PAID\n- Chip Hold của khách bị trừ vĩnh viễn.');">
+                                        <button type="submit"
+                                                class="mdc-button mdc-button--dense bg-info text-white"
+                                                style="height: 28px; padding: 0 10px;"
+                                                title="Xác nhận đã chuyển khoản xong">
+                                            <i class="material-icons" style="font-size: 16px;">account_balance</i>
+                                            Bank Done
+                                        </button>
+                                    </form>
+                                </div>
+
+                                <span th:if="${req.status == 'PAID' or req.status == 'REJECTED'}"
+                                      class="text-muted small">Đã xử lý</span>
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
-            <div class="d-flex justify-content-between align-items-center p-3 border-top" th:if="${withdrawPage != null and withdrawPage.totalPages > 0}">
+            <div class="d-flex justify-content-between align-items-center p-3 border-top"
+                 th:if="${withdrawPage != null and withdrawPage.totalPages > 0}">
                 <div class="text-muted small">
                     Trang <span th:text="${withdrawPage.number + 1}"></span>/<span th:text="${withdrawPage.totalPages}"></span>
+                    &nbsp;·&nbsp; Tổng <span th:text="${#numbers.formatDecimal(withdrawPage.totalElements, 0, 'COMMA', 0, 'POINT')}"></span> lệnh
                 </div>
                 <div class="d-flex">
                     <a class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
                        th:classappend="${withdrawPage.first} ? 'disabled'"
                        th:style="${withdrawPage.first} ? 'pointer-events: none; opacity: 0.5;' : ''"
                        th:href="@{/admin/payments/withdraws(page=${withdrawPage.number - 1}, status=${currentStatus}, keyword=${keyword})}">
-                        Trước 
-                    </a> 
+                        Trước
+                    </a>
                     <a class="mdc-button mdc-button--raised mdc-button--dense"
                        th:classappend="${withdrawPage.last} ? 'disabled'"
                        th:style="${withdrawPage.last} ? 'pointer-events: none; opacity: 0.5;' : ''"
@@ -147,31 +247,45 @@
                     </a>
                 </div>
             </div>
-
         </div>
     </div>
 </div>
 
 <th:block layout:fragment="script">
     <script>
+        /**
+         * Hiện thông tin ngân hàng trong confirm dialog khi duyệt.
+         * Kế toán thấy ngay tài khoản cần chuyển trước khi nhấn OK.
+         */
+        function confirmApprove(btn) {
+            var form = btn.closest('form');
+            var note = form.querySelector('.js-bank-note').value.trim();
+
+            var bankLine = note
+                ? '\n\nThông tin ngân hàng nhận:\n' + note
+                : '\n\n⚠ Chưa có thông tin ngân hàng! Liên hệ khách trước khi duyệt.';
+
+            return confirm(
+                'Duyệt lệnh rút này?' + bankLine +
+                '\n\nSau khi duyệt:\n① Chuyển khoản thủ công\n② Quay lại bấm "Bank Done"'
+            );
+        }
+
         function openRejectModal(id) {
-            let reason = prompt("Vui lòng nhập lý do từ chối (Bắt buộc). Tiền Hold sẽ được trả lại cho khách:");
-            if (reason != null && reason.trim() !== "") {
-                // Tạo form ẩn và submit POST
-                let form = document.createElement('form');
+            var reason = prompt('Nhập lý do từ chối (bắt buộc).\nChip Hold sẽ được hoàn lại cho khách:');
+            if (reason != null && reason.trim() !== '') {
+                var form = document.createElement('form');
                 form.method = 'POST';
                 form.action = '/admin/payments/withdraws/' + id + '/reject';
-                
-                let input = document.createElement('input');
+                var input = document.createElement('input');
                 input.type = 'hidden';
                 input.name = 'reason';
                 input.value = reason;
-                
                 form.appendChild(input);
                 document.body.appendChild(form);
                 form.submit();
             } else if (reason !== null) {
-                alert("Bạn phải nhập lý do từ chối!");
+                alert('Bạn phải nhập lý do từ chối!');
             }
         }
     </script>

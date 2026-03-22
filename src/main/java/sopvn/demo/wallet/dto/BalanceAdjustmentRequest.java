@@ -1,4 +1,4 @@
-package sopvn.demo.admin.dto;
+package sopvn.demo.wallet.dto;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;

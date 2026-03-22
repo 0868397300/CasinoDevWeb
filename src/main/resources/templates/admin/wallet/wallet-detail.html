@@ -6,31 +6,16 @@
 <head>
 <title>Chi tiết Ví</title>
 <style>
-/* Tinh chỉnh nhỏ cho Avatar và số tiền lớn */
 .user-avatar-lg {
-	width: 80px;
-	height: 80px;
-	font-size: 32px;
-	display: flex;
-	align-items: center;
-	justify-content: center;
+	width: 80px; height: 80px; font-size: 32px;
+	display: flex; align-items: center; justify-content: center;
 	border: 4px solid #fff;
-	box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+	box-shadow: 0 5px 15px rgba(0,0,0,0.1);
 }
-
-.balance-huge {
-	font-size: 2.2rem;
-	font-weight: 300;
-	letter-spacing: -1px;
-}
-/* Badge cho loại Ref */
+.balance-huge { font-size: 2.2rem; font-weight: 300; letter-spacing: -1px; }
 .ref-badge {
-	font-size: 10px;
-	padding: 2px 6px;
-	border-radius: 4px;
-	background: #eee;
-	color: #555;
-	font-weight: bold;
+	font-size: 10px; padding: 2px 6px; border-radius: 4px;
+	background: #eee; color: #555; font-weight: bold;
 }
 </style>
 </head>
@@ -40,79 +25,67 @@
 		<div class="mdc-layout-grid">
 			<div class="mdc-layout-grid__inner">
 
-				<div
-					class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-4-desktop">
-					<div class="mdc-card p-0"
-						style="overflow: visible; border-radius: 12px; border: none; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);">
+				<!-- ── Cột trái: Profile card ── -->
+				<div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-4-desktop">
+					<div class="mdc-card p-0" style="overflow: visible; border-radius: 12px; border: none; box-shadow: 0 4px 20px rgba(0,0,0,0.1);">
 
-						<div
-							style="background: linear-gradient(135deg, #6200ea 0%, #9c27b0 100%); height: 120px; border-top-left-radius: 12px; border-top-right-radius: 12px;"></div>
+						<div style="background: linear-gradient(135deg, #6200ea 0%, #9c27b0 100%); height: 120px; border-top-left-radius: 12px; border-top-right-radius: 12px;"></div>
 
 						<div style="padding: 0 24px 30px 24px; position: relative;">
 
 							<div class="d-flex justify-content-center">
-								<div
-									class="rounded-circle bg-white text-primary d-flex align-items-center justify-content-center shadow-sm"
+								<div class="rounded-circle bg-white text-primary d-flex align-items-center justify-content-center shadow-sm"
 									style="width: 100px; height: 100px; margin-top: -50px; border: 5px solid #fff; font-size: 40px; font-weight: bold;">
-									<span
-										th:text="${#strings.substring(wallet.username,0,1).toUpperCase()}">U</span>
+									<span th:text="${#strings.substring(wallet.username, 0, 1).toUpperCase()}">U</span>
 								</div>
 							</div>
 
 							<div class="text-center mt-3">
-								<h4 class="font-weight-bold text-dark mb-1"
-									th:text="${wallet.username}" style="letter-spacing: 0.5px;">Username</h4>
-								<p class="text-muted mb-3" style="font-size: 0.9rem;"
-									th:text="${wallet.email}">email@domain.com</p>
+								<h4 class="font-weight-bold text-dark mb-1" th:text="${wallet.username}" style="letter-spacing: 0.5px;">Username</h4>
+								<p class="text-muted mb-3" style="font-size: 0.9rem;" th:text="${wallet.email}">email@domain.com</p>
 
-								<span th:if="${wallet.status == 'ACTIVE'}"
-									class="badge badge-success rounded-pill px-4 py-2">Active</span>
-								<span th:if="${wallet.status == 'LOCKED'}"
-									class="badge badge-danger rounded-pill px-4 py-2">Locked</span>
+								<span th:if="${wallet.status == 'ACTIVE'}" class="badge badge-success rounded-pill px-4 py-2">Active</span>
+								<span th:if="${wallet.status == 'LOCKED'}" class="badge badge-danger rounded-pill px-4 py-2">Locked</span>
+								<span th:if="${wallet.status == 'BANNED'}" class="badge badge-dark rounded-pill px-4 py-2">Banned</span>
 							</div>
 
 							<hr style="border-top: 1px dashed #e0e0e0; margin: 25px 0;">
 
 							<div class="text-center">
-								<p class="text-muted text-uppercase font-weight-bold mb-1"
-									style="font-size: 0.75rem; letter-spacing: 1px;">Số dư khả
-									dụng</p>
-								<h2 class="text-success font-weight-bold mb-0"
-									style="font-size: 2.5rem;">
-									<span
-										th:text="${#numbers.formatDecimal(wallet.availableBalance, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span>
+								<p class="text-muted text-uppercase font-weight-bold mb-1" style="font-size: 0.75rem; letter-spacing: 1px;">Số dư khả dụng</p>
+								<h2 class="text-success font-weight-bold mb-0" style="font-size: 2.5rem;">
+									<span th:text="${#numbers.formatDecimal(wallet.availableBalance, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span>
 								</h2>
-								<span class="badge badge-light text-muted mt-1"
-									style="font-size: 0.8rem;">CHIP</span>
+								<span class="badge badge-light text-muted mt-1" style="font-size: 0.8rem;">CHIP</span>
 							</div>
 
 							<div class="mdc-layout-grid__inner mt-4">
-								<div
-									class="mdc-layout-grid__cell mdc-layout-grid__cell--span-6 text-center"
-									style="border-right: 1px solid #eee;">
-									<small class="text-muted d-block mb-1">Đang bị Hold <i
-										class="material-icons align-middle" style="font-size: 12px;">lock</i></small>
-									<h6 class="text-danger font-weight-bold mb-0"
-										style="font-size: 1.1rem;"
+								<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-6 text-center" style="border-right: 1px solid #eee;">
+									<small class="text-muted d-block mb-1">
+										Đang bị Hold <i class="material-icons align-middle" style="font-size: 12px;">lock</i>
+									</small>
+									<h6 class="text-danger font-weight-bold mb-0" style="font-size: 1.1rem;"
 										th:text="${#numbers.formatDecimal(wallet.heldBalance, 0, 'COMMA', 0, 'POINT')} + ' CHIP'">0</h6>
 								</div>
-
-								<div
-									class="mdc-layout-grid__cell mdc-layout-grid__cell--span-6 text-center">
-									<small class="text-muted d-block mb-1">Tổng thắng</small>
-									<h6 class="text-dark font-weight-bold mb-0"
-										style="font-size: 1.1rem;"
-										th:text="${#numbers.formatDecimal(wallet.lifetimeEarned, 0, 'COMMA', 0, 'POINT')}+ ' CHIP'">0</h6>
+								<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-6 text-center">
+									<small class="text-muted d-block mb-1">Tổng thắng (mọi thời điểm)</small>
+									<h6 class="text-dark font-weight-bold mb-0" style="font-size: 1.1rem;"
+										th:text="${#numbers.formatDecimal(wallet.lifetimeEarned, 0, 'COMMA', 0, 'POINT')} + ' CHIP'">0</h6>
 								</div>
 							</div>
 
 							<div class="mt-4">
-								<a href="#" th:if="${authRoleCode == 'CORE_ADMIN' or authRoleCode == 'SYS_ADMIN'}"
+								<!--
+								  FIX: Nút "Xem hồ sơ User" trước đây trỏ href="#" (dead link).
+								  Sửa thành link đến /admin/users/{userId} và chỉ hiện với role đủ quyền.
+								-->
+								<a th:href="@{/admin/users/{id}(id=${wallet.userId})}"
+									th:if="${authRoleCode == 'CORE_ADMIN' or authRoleCode == 'SYS_ADMIN'}"
+									target="_blank"
 									class="mdc-button mdc-button--outlined w-100 mdc-ripple-upgraded"
 									style="border-color: #6200ea; color: #6200ea; height: 45px;">
 									<i class="material-icons mdc-button__icon" aria-hidden="true">person</i>
-									<span class="mdc-button__label font-weight-bold">Xem hồ
-										sơ User</span>
+									<span class="mdc-button__label font-weight-bold">Xem hồ sơ User</span>
 								</a>
 							</div>
 
@@ -120,55 +93,46 @@
 					</div>
 				</div>
 
-				<div
-					class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-8-desktop">
+				<!-- ── Cột phải: Holds + Adjust + Ledger ── -->
+				<div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-8-desktop">
 					<div class="mdc-layout-grid__inner w-100">
 
-						<div
-							class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12"
+						<!-- Holds section -->
+						<div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12"
 							th:if="${not #lists.isEmpty(holds)}">
-
 							<div class="mdc-card p-0" id="holdCard"
-								th:classappend="${wallet.heldBalance > 0} ? 'bg-danger text-white' : ''">
+								th:classappend="${wallet.heldBalance != null and wallet.heldBalance > 0} ? 'bg-danger text-white' : ''">
 
-								<div
-									class="d-flex justify-content-between align-items-center p-3"
+								<div class="d-flex justify-content-between align-items-center p-3"
 									style="cursor: pointer;" onclick="toggleHoldTable()">
-
 									<h6 class="card-title mb-0"
-										th:classappend="${wallet.heldBalance > 0} ? 'text-white' : 'text-dark'">
-
+										th:classappend="${wallet.heldBalance != null and wallet.heldBalance > 0} ? 'text-white' : 'text-dark'">
 										<i class="material-icons align-middle mr-2"
-											th:text="${wallet.heldBalance > 0} ? 'warning' : 'history'"></i>
-
-										<span
-											th:text="${wallet.heldBalance > 0} ? 'Cảnh báo: Tiền đang bị treo (Active Holds)' : 'Lịch sử giữ tiền (Hold History)'"></span>
-
+											th:text="${wallet.heldBalance != null and wallet.heldBalance > 0} ? 'warning' : 'history'"></i>
+										<span th:text="${wallet.heldBalance != null and wallet.heldBalance > 0}
+											? 'Cảnh báo: Tiền đang bị treo (Active Holds)'
+											: 'Lịch sử giữ tiền (Hold History)'"></span>
 										<span class="badge badge-pill ml-2"
-											th:classappend="${wallet.heldBalance > 0} ? 'badge-light text-danger' : 'badge-secondary text-white'"
+											th:classappend="${wallet.heldBalance != null and wallet.heldBalance > 0} ? 'badge-light text-danger' : 'badge-secondary text-white'"
 											th:text="${#lists.size(holds)}"></span>
 									</h6>
-
 									<i class="material-icons" id="holdToggleIcon"
-										th:classappend="${wallet.heldBalance > 0} ? 'text-white' : 'text-muted'">
-										<th:block
-											th:text="${wallet.heldBalance > 0} ? 'keyboard_arrow_up' : 'keyboard_arrow_down'"></th:block>
-									</i>
+										th:classappend="${wallet.heldBalance != null and wallet.heldBalance > 0} ? 'text-white' : 'text-muted'"
+										th:text="${wallet.heldBalance != null and wallet.heldBalance > 0} ? 'keyboard_arrow_up' : 'keyboard_arrow_down'"></i>
 								</div>
 
 								<div id="holdTableBody"
-									th:style="${wallet.heldBalance > 0} ? 'display: block;' : 'display: none;'">
-
-									<div class="table-responsive"
-										style="max-height: 300px; overflow-y: auto;">
+									th:style="${wallet.heldBalance != null and wallet.heldBalance > 0} ? 'display: block;' : 'display: none;'">
+									<div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
 										<table class="table table-hoverable"
-											th:classappend="${wallet.heldBalance > 0} ? 'text-white' : ''">
+											th:classappend="${wallet.heldBalance != null and wallet.heldBalance > 0} ? 'text-white' : ''">
 											<thead style="position: sticky; top: 0; z-index: 1;"
-												th:classappend="${wallet.heldBalance > 0} ? 'bg-danger text-white' : 'bg-light'">
+												th:classappend="${wallet.heldBalance != null and wallet.heldBalance > 0} ? 'bg-danger text-white' : 'bg-light'">
 												<tr>
 													<th>Loại Hold</th>
 													<th>Số tiền</th>
 													<th>Nguồn (Ref)</th>
+													<th>Trạng thái</th>
 													<th>Thời gian</th>
 													<th>Hành động</th>
 												</tr>
@@ -176,38 +140,40 @@
 											<tbody>
 												<tr th:each="h : ${holds}">
 													<td th:text="${h.holdType}">WITHDRAW</td>
-
 													<td class="font-weight-bold"
 														th:text="${#numbers.formatDecimal(h.amount, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></td>
-
-													<td><span class="badge small"
-														th:classappend="${wallet.heldBalance > 0} ? 'badge-light text-dark' : 'badge-secondary text-white'"
-														th:text="${h.refType}"></span> <span class="small ml-1">#<span
-															th:text="${h.refId}"></span></span></td>
-
+													<td>
+														<span class="badge small"
+															th:classappend="${wallet.heldBalance != null and wallet.heldBalance > 0} ? 'badge-light text-dark' : 'badge-secondary text-white'"
+															th:text="${h.refType}"></span>
+														<span class="small ml-1">#<span th:text="${h.refId}"></span></span>
+													</td>
+													<td>
+														<span th:if="${h.status == 'HELD'}"     class="badge badge-warning small">HELD</span>
+														<span th:if="${h.status == 'RELEASED'}" class="badge badge-success small">RELEASED</span>
+														<span th:if="${h.status == 'CONSUMED'}" class="badge badge-secondary small">CONSUMED</span>
+													</td>
 													<td class="small"
 														th:text="${#temporals.format(h.createdAt, 'dd/MM HH:mm')}"></td>
-
 													<td>
-														<form
-															th:if="${h.status == 'HELD' and h.refType != 'WITHDRAW_REQUEST'}"
-															th:action="@{/admin/wallets/holds/{id}/release(id=${h.id})}"
-															method="post"
-															onsubmit="return confirm('Bạn chắc chắn muốn Release khoản này?');">
-
+														<form th:if="${h.status == 'HELD' and h.refType != 'WITHDRAW_REQUEST'}"
+															th:action="@{/admin/wallets/holds/{id}/release(id=${h.id})}" method="post"
+															onsubmit="return confirm('Bạn chắc chắn muốn Release khoản này?\nTiền sẽ được hoàn về ví khả dụng.');">
 															<input type="hidden" name="returnUrl"
 																th:value="@{/admin/wallets/{id}(id=${wallet.walletId})}">
-
 															<button type="submit"
 																class="mdc-button mdc-button--dense bg-white text-danger"
 																style="height: 28px; font-size: 11px; padding: 0 8px; border: 1px solid #ff3d00;">
-																Release</button>
-														</form> <span
-														th:if="${h.status == 'HELD' and h.refType == 'WITHDRAW_REQUEST'}"
-														class="text-warning small font-weight-bold"> <i
-															class="material-icons align-middle"
-															style="font-size: 14px;">lock_clock</i> Xử lý ở Lệnh Rút
-													</span>
+																Release
+															</button>
+														</form>
+														<span th:if="${h.status == 'HELD' and h.refType == 'WITHDRAW_REQUEST'}"
+															class="text-warning small font-weight-bold">
+															<i class="material-icons align-middle" style="font-size: 14px;">lock_clock</i>
+															Xử lý ở Lệnh Rút
+														</span>
+														<span th:if="${h.status == 'RELEASED' or h.status == 'CONSUMED'}"
+															class="text-muted small">Đã xử lý</span>
 													</td>
 												</tr>
 											</tbody>
@@ -217,13 +183,15 @@
 							</div>
 						</div>
 
-						<div
-							class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+						<!-- Adjust Balance -->
+						<div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
 							<div class="mdc-card">
-								<div
-									class="d-flex justify-content-between align-items-center mb-3">
-									<h6 class="card-title mb-0 text-primary">Điều chỉnh số dư
-										thủ công</h6>
+								<div class="d-flex justify-content-between align-items-center mb-3">
+									<h6 class="card-title mb-0 text-primary">Điều chỉnh số dư thủ công</h6>
+									<small class="text-muted">
+										<i class="material-icons align-middle" style="font-size: 14px;">info</i>
+										Mọi điều chỉnh đều được ghi audit log
+									</small>
 								</div>
 
 								<div th:if="${successMessage}" class="alert alert-success"
@@ -238,27 +206,24 @@
 									<span th:text="${errorMessage}"></span>
 								</div>
 
-								<form
-									th:action="@{/admin/wallets/{id}/adjust(id=${wallet.walletId})}"
+								<form th:action="@{/admin/wallets/{id}/adjust(id=${wallet.walletId})}"
 									method="post" th:object="${adjustRequest}">
 									<div class="mdc-layout-grid__inner align-items-center">
 
-										<div
-											class="mdc-layout-grid__cell mdc-layout-grid__cell--span-3">
+										<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-3">
 											<div class="mdc-select mdc-select--outlined w-100">
 												<select class="mdc-text-field__input" th:field="*{type}"
 													style="padding: 10px; border-radius: 4px; border: 1px solid #c4c4c4; width: 100%;">
-													<option value="CREDIT">Cộng tiền (+)</option>
-													<option value="DEBIT">Trừ tiền (-)</option>
+													<option value="CREDIT">➕ Cộng tiền (CREDIT)</option>
+													<option value="DEBIT">➖ Trừ tiền (DEBIT)</option>
 												</select>
 											</div>
 										</div>
 
-										<div
-											class="mdc-layout-grid__cell mdc-layout-grid__cell--span-3">
+										<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-3">
 											<div class="mdc-text-field mdc-text-field--outlined w-100">
 												<input type="number" class="mdc-text-field__input"
-													th:field="*{amount}" required min="1">
+													th:field="*{amount}" required min="1" step="1">
 												<div class="mdc-notched-outline">
 													<div class="mdc-notched-outline__leading"></div>
 													<div class="mdc-notched-outline__notch">
@@ -269,11 +234,10 @@
 											</div>
 										</div>
 
-										<div
-											class="mdc-layout-grid__cell mdc-layout-grid__cell--span-4">
+										<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-4">
 											<div class="mdc-text-field mdc-text-field--outlined w-100">
 												<input type="text" class="mdc-text-field__input"
-													th:field="*{reason}" required>
+													th:field="*{reason}" required maxlength="200">
 												<div class="mdc-notched-outline">
 													<div class="mdc-notched-outline__leading"></div>
 													<div class="mdc-notched-outline__notch">
@@ -284,49 +248,39 @@
 											</div>
 										</div>
 
-										<div
-											class="mdc-layout-grid__cell mdc-layout-grid__cell--span-2">
+										<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-2">
 											<button type="submit"
-												class="mdc-button mdc-button--raised filled-button--primary w-100">
-												Thực hiện</button>
+												class="mdc-button mdc-button--raised filled-button--primary w-100"
+												onclick="return confirm('Xác nhận điều chỉnh số dư?\nHành động này không thể hoàn tác.');">
+												Thực hiện
+											</button>
 										</div>
 									</div>
 								</form>
 							</div>
 						</div>
 
-						<div
-							class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+						<!-- Ledger -->
+						<div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
 							<div class="mdc-card px-0">
 
-								<div
-									class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom">
-
-									<div class="d-flex align-items-center"
-										style="cursor: pointer; user-select: none;"
-										onclick="toggleLedgerTable()">
-										<h6 class="card-title mb-0 text-primary">Lịch sử dòng
-											tiền (Ledger)</h6>
-										<i class="material-icons text-muted ml-2"
-											id="ledgerToggleIcon">keyboard_arrow_up</i>
+								<div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom">
+									<div class="d-flex align-items-center" style="cursor: pointer; user-select: none;" onclick="toggleLedgerTable()">
+										<h6 class="card-title mb-0 text-primary">Lịch sử dòng tiền (Ledger)</h6>
+										<i class="material-icons text-muted ml-2" id="ledgerToggleIcon">keyboard_arrow_up</i>
 									</div>
-
-									<a
-										th:href="@{/admin/wallets/{id}/ledger/export(id=${wallet.walletId})}"
+									<a th:href="@{/admin/wallets/{id}/ledger/export(id=${wallet.walletId})}"
 										target="_blank"
-										class="mdc-button mdc-button--outlined mdc-button--dense">
-										<i class="material-icons mdc-button__icon">cloud_download</i>
-										Xuất Excel
+										class="mdc-button mdc-button--outlined mdc-button--dense"
+										title="Tải về file Excel (tối đa 100,000 dòng)">
+										<i class="material-icons mdc-button__icon">cloud_download</i> Xuất Excel
 									</a>
 								</div>
 
 								<div id="ledgerTableBody" style="display: block;">
-
-									<div class="table-responsive"
-										style="max-height: 500px; overflow-y: auto;">
+									<div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
 										<table class="table table-hoverable">
-											<thead class="bg-light"
-												style="position: sticky; top: 0; z-index: 2; box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.1);">
+											<thead class="bg-light" style="position: sticky; top: 0; z-index: 2; box-shadow: 0 2px 2px -1px rgba(0,0,0,0.1);">
 												<tr>
 													<th class="pl-4">Thời gian</th>
 													<th>Loại GD</th>
@@ -335,53 +289,56 @@
 												</tr>
 											</thead>
 											<tbody>
+												<tr th:if="${ledgerPage == null or ledgerPage.isEmpty()}">
+													<td colspan="4" class="text-center text-muted py-4">Chưa có giao dịch nào.</td>
+												</tr>
 												<tr th:each="l : ${ledgerPage.content}">
-													<td class="pl-4 text-muted small"><span
-														th:text="${#temporals.format(l.createdAt, 'dd/MM/yyyy HH:mm:ss')}"></span>
+													<td class="pl-4 text-muted small">
+														<span th:text="${#temporals.format(l.createdAt, 'dd/MM/yyyy HH:mm:ss')}"></span>
 													</td>
-													<td><span class="badge badge-success"
-														th:if="${l.type == 'DEPOSIT'}">DEPOSIT</span> <span
-														class="badge badge-primary" th:if="${l.type == 'WIN'}">WIN</span>
-														<span class="badge badge-danger"
-														th:if="${l.type == 'BET'}">BET</span> <span
-														class="badge badge-warning"
-														th:if="${l.type == 'WITHDRAW_HOLD'}">WITHDRAW</span> <span
-														class="badge badge-info"
-														th:if="${l.type == 'ADMIN_ADJUSTMENT'}">ADMIN</span> <span
-														class="badge badge-secondary" th:if="${l.type == 'BONUS'}">BONUS</span>
+													<td>
+														<span class="badge badge-success"   th:if="${l.type == 'DEPOSIT'}">DEPOSIT</span>
+														<span class="badge badge-primary"   th:if="${l.type == 'WIN'}">WIN</span>
+														<span class="badge badge-danger"    th:if="${l.type == 'BET'}">BET</span>
+														<span class="badge badge-warning"   th:if="${l.type == 'WITHDRAW_HOLD'}">WITHDRAW</span>
+														<span class="badge badge-info"      th:if="${l.type == 'ADMIN_ADJUSTMENT'}">ADMIN</span>
+														<span class="badge badge-secondary" th:if="${l.type == 'BONUS'}">BONUS</span>
+														<span class="badge badge-dark"      th:if="${l.type == 'WITHDRAW'}">WITHDRAW</span>
 														<span class="badge badge-light border"
-														th:if="${l.type != 'DEPOSIT' and l.type != 'WIN' and l.type != 'BET' and l.type != 'WITHDRAW_HOLD' and l.type != 'ADMIN_ADJUSTMENT' and l.type != 'BONUS'}"
-														th:text="${l.type}"></span></td>
-
-													<td class="text-right font-weight-bold"><span
-														th:if="${l.direction == 'CREDIT'}" class="text-success">
-															+<span
-															th:text="${#numbers.formatDecimal(l.amount, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span>
-													</span> <span th:if="${l.direction == 'DEBIT'}"
-														class="text-danger"> -<span
-															th:text="${#numbers.formatDecimal(l.amount, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span>
-													</span></td>
-
+															th:if="${l.type != 'DEPOSIT' and l.type != 'WIN' and l.type != 'BET'
+																and l.type != 'WITHDRAW_HOLD' and l.type != 'ADMIN_ADJUSTMENT'
+																and l.type != 'BONUS' and l.type != 'WITHDRAW'}"
+															th:text="${l.type}"></span>
+													</td>
+													<td class="text-right font-weight-bold">
+														<span th:if="${l.direction == 'CREDIT'}" class="text-success">
+															+<span th:text="${#numbers.formatDecimal(l.amount, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span>
+														</span>
+														<span th:if="${l.direction == 'DEBIT'}" class="text-danger">
+															-<span th:text="${#numbers.formatDecimal(l.amount, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span>
+														</span>
+													</td>
 													<td>
 														<div th:switch="${l.refType}">
-															<a th:case="'DEPOSIT_ORDER'" href="#" class="text-dark"
-																style="text-decoration: none;" title="Xem đơn nạp">
-																<span class="ref-badge">ĐƠN NẠP</span> <span
-																class="text-primary font-weight-bold ml-1"
-																th:text="${'#' + l.refId}"></span>
-															</a> <a th:case="'ROUND'" href="#" class="text-dark"
-																style="text-decoration: none;" title="Xem ván cược">
-																<span class="ref-badge">GAME</span> <span
-																class="text-primary font-weight-bold ml-1"
-																th:text="${'#' + l.refId}"></span>
-															</a> <a th:case="'WITHDRAW_REQUEST'" href="#"
-																class="text-dark" style="text-decoration: none;"> <span
-																class="ref-badge">RÚT TIỀN</span> <span
-																class="text-primary font-weight-bold ml-1"
-																th:text="${'#' + l.refId}"></span>
-															</a> <span th:case="*" class="text-muted"> <span
-																class="ref-badge" th:text="${l.refType}"></span> <span
-																class="ml-1">#<span th:text="${l.refId}"></span></span>
+															<a th:case="'DEPOSIT_ORDER'" href="#" class="text-dark" style="text-decoration: none;" title="Xem đơn nạp">
+																<span class="ref-badge">ĐƠN NẠP</span>
+																<span class="text-primary font-weight-bold ml-1" th:text="${'#' + l.refId}"></span>
+															</a>
+															<a th:case="'ROUND'" href="#" class="text-dark" style="text-decoration: none;" title="Xem ván cược">
+																<span class="ref-badge">GAME</span>
+																<span class="text-primary font-weight-bold ml-1" th:text="${'#' + l.refId}"></span>
+															</a>
+															<a th:case="'WITHDRAW_REQUEST'" href="#" class="text-dark" style="text-decoration: none;">
+																<span class="ref-badge">RÚT TIỀN</span>
+																<span class="text-primary font-weight-bold ml-1" th:text="${'#' + l.refId}"></span>
+															</a>
+															<span th:case="'ADMIN_ACTION'">
+																<span class="ref-badge">ADMIN</span>
+																<span class="text-muted small ml-1">by #<span th:text="${l.refId}"></span></span>
+															</span>
+															<span th:case="*" class="text-muted">
+																<span class="ref-badge" th:text="${l.refType}"></span>
+																<span class="ml-1">#<span th:text="${l.refId}"></span></span>
 															</span>
 														</div>
 													</td>
@@ -390,24 +347,27 @@
 										</table>
 									</div>
 
-									<div
-										class="d-flex justify-content-between align-items-center p-3 border-top"
-										th:if="${ledgerPage.totalPages > 0}">
+									<div class="d-flex justify-content-between align-items-center p-3 border-top"
+										th:if="${ledgerPage != null and ledgerPage.totalPages > 0}">
 										<div class="text-muted small">
-											Trang <span th:text="${ledgerPage.number + 1}"></span>/<span
-												th:text="${ledgerPage.totalPages}"></span>
+											Trang <span th:text="${ledgerPage.number + 1}"></span> /
+											<span th:text="${ledgerPage.totalPages}"></span>
+											&nbsp;·&nbsp; Tổng
+											<span th:text="${#numbers.formatDecimal(ledgerPage.totalElements, 0, 'COMMA', 0, 'POINT')}"></span> giao dịch
 										</div>
 										<div>
 											<a class="mdc-button mdc-button--outlined mdc-button--dense"
 												th:classappend="${ledgerPage.first} ? 'disabled'"
 												th:style="${ledgerPage.first} ? 'pointer-events: none; opacity: 0.5;' : ''"
 												th:href="@{/admin/wallets/{id}(id=${wallet.walletId}, page=${ledgerPage.number - 1})}">
-												Trước </a> <a
-												class="mdc-button mdc-button--raised mdc-button--dense ml-2"
+												Trước
+											</a>
+											<a class="mdc-button mdc-button--raised mdc-button--dense ml-2"
 												th:classappend="${ledgerPage.last} ? 'disabled'"
 												th:style="${ledgerPage.last} ? 'pointer-events: none; opacity: 0.5;' : ''"
 												th:href="@{/admin/wallets/{id}(id=${wallet.walletId}, page=${ledgerPage.number + 1})}">
-												Sau </a>
+												Sau
+											</a>
 										</div>
 									</div>
 
@@ -423,32 +383,25 @@
 
 	<th:block layout:fragment="script">
 		<script>
-			// Init Material Input Effects
-			document.addEventListener("DOMContentLoaded", function() {
-				if (window.mdc) {
-					window.mdc.autoInit();
-				}
+			document.addEventListener("DOMContentLoaded", function () {
+				if (window.mdc) { window.mdc.autoInit(); }
 			});
 
-			// [MỚI] Hàm Toggle đóng mở bảng Holds
 			function toggleHoldTable() {
 				var body = document.getElementById('holdTableBody');
 				var icon = document.getElementById('holdToggleIcon');
-
 				if (body.style.display === 'none') {
 					body.style.display = 'block';
-					icon.textContent = 'keyboard_arrow_up'; // Mũi tên lên
+					icon.textContent = 'keyboard_arrow_up';
 				} else {
 					body.style.display = 'none';
-					icon.textContent = 'keyboard_arrow_down'; // Mũi tên xuống
+					icon.textContent = 'keyboard_arrow_down';
 				}
 			}
 
-			// [MỚI] Hàm Toggle đóng mở bảng Ledger
 			function toggleLedgerTable() {
 				var body = document.getElementById('ledgerTableBody');
 				var icon = document.getElementById('ledgerToggleIcon');
-
 				if (body.style.display === 'none') {
 					body.style.display = 'block';
 					icon.textContent = 'keyboard_arrow_up';

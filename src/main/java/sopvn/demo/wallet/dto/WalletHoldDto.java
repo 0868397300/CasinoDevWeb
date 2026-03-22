@@ -1,4 +1,4 @@
-package sopvn.demo.admin.dto;
+package sopvn.demo.wallet.dto;
 
 import java.time.LocalDateTime;
 

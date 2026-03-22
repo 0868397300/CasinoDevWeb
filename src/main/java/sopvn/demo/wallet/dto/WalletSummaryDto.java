@@ -1,4 +1,4 @@
-package sopvn.demo.admin.dto;
+package sopvn.demo.wallet.dto;
 
 import lombok.Data;
 import java.math.BigDecimal; // Lưu ý: Dù DB là Long (chip), DTO có thể dùng BigDecimal để format nếu cần, nhưng ở đây ta giữ Long cho đồng bộ
