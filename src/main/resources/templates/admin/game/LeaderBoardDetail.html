@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
+
+<head>
+<title>Add Leaderboard</title>
+<link
+	href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
+	rel="stylesheet" />
+</head>
+<body>
+	<div layout:fragment="content">
+		<div class="mdc-layout-grid">
+			<div class="mdc-layout-grid__inner">
+
+				<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
+					<div class="mdc-card p-4">
+
+						<div
+							class="d-flex justify-content-between align-items-center mb-4">
+							<h4 class="card-title mb-0">Leaderboard Detail</h4>
+						</div>
+						<div th:if="${message}">
+							<p th:text="${message}"
+								th:style="${type == 'success'} ? 'color:green' : 'color:red'"></p>
+						</div>
+						<form th:action="@{/admin/updateLeaderboard}" method="post"
+							th:object="${leaderBoard}">
+							<input type="hidden" name="gameId" th:value="${gameId}">
+							<div class="form-group mb-3">
+								<input type="hidden" th:field="*{id}" class="form-control"
+									readonly>
+							</div>
+							<!-- Scope -->
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Scope</label>
+							</div>
+
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-select mdc-select--outlined"
+										style="width: 400px; height: 56px;">
+
+										<select class="mdc-select__native-control" th:field="*{scope}"
+											required>
+											<option value="WEEKLY">Weekly</option>
+											<option value="MONTHLY">Monthly</option>
+										</select>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+										<div class="mdc-select__dropdown-icon"></div>
+									</div>
+
+								</div>
+							</div>
+							<!-- Period Start -->
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Period Start</label>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+
+										<input type="date" class="mdc-text-field__input"
+											th:field="*{periodStart}" required>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__notch">
+												<label for="periodStart" class="mdc-floating-label">
+													Period Start </label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+
+							<!-- Period End -->
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Period End</label>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+
+										<input type="date" class="mdc-text-field__input"
+											th:field="*{periodEnd}" required>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__notch">
+												<label for="periodEnd" class="mdc-floating-label">
+													Period End </label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+							<button type="submit" class="mdc-button mdc-button--outlined">
+								Save</button>
+
+							<a th:href="@{/admin/leaderBoard(gameId=${gameId})}"
+								class="mdc-button mdc-button--outlined"> Back </a>
+						</form>
+					</div>
+				</div>
+
+			</div>
+		</div>
+	</div>
+</body>
+</html>

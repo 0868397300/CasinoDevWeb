@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
+
+<head>
+<title>Danh sách Leaderboard</title>
+</head>
+
+<body>
+	<div layout:fragment="content">
+		<div class="mdc-layout-grid">
+			<div class="mdc-layout-grid__inner">
+
+				<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
+					<div class="mdc-card">
+
+						<div
+							class="d-flex justify-content-between align-items-center mb-4">
+							<h4 class="card-title mb-0">
+								Quản lý Leaderboard <span style="color: #3f51b5;"
+									th:text="${game.name}"></span>
+							</h4>
+							<div>
+								<!-- Nút Back -->
+								<a href="/admin/gameAdmin"
+									class="mdc-button mdc-button--outlined mr-2"> <i
+									class="material-icons mdc-button__icon">arrow_back</i> Quay lại
+									Game
+								</a> <a th:href="@{/admin/addLeaderboard(gameId=${gameId})}"
+									class="mdc-button mdc-button--raised filled-button--primary">
+									<i class="material-icons mdc-button__icon">add</i> Thêm mới
+								</a>
+							</div>
+						</div>
+						<div th:if="${message}">
+							<p th:text="${message}"
+								th:style="${type == 'success'} ? 'color:green' : 'color:red'"></p>
+						</div>
+						<div class="table-responsive">
+							<table class="table table-hoverable">
+								<thead>
+									<tr>
+										<th class="text-center" style="width: 80px;">No</th>
+										<th style="width: 100px;">Scope</th>
+										<th style="width: 100px">Period Start</th>
+										<th style="width: 100px">Period End</th>
+										<th class="text-center" style="width: 160px;">Thao tác</th>
+									</tr>
+								</thead>
+
+								<tbody>
+									<tr th:each="item, stat: ${list}">
+										<td class="text-center"
+											th:text="${stat.index + 1 + (currentPage * pageSize)}"></td>
+
+										<td><span class="font-weight-bold"
+											th:text="${item.scope}"></span></td>
+
+										<td th:text="${item.periodStart}"></td>
+										<td th:text="${item.periodEnd}"></td>
+										<td class="text-center"><a
+											th:href="@{/admin/leaderBoard/{id}(id=${item.id}, gameId=${gameId})}"
+											class="mdc-button mdc-button--outlined outlined-button--primary mdc-button--dense">
+												<i class="material-icons mdc-button__icon">visibility</i>
+												Detail
+										</a> <a th:href="@{/admin/deleteLeaderBoard(id=${item.id}, gameId=${gameId})}"
+											class="mdc-button mdc-button--outlined mdc-button--dense"
+											style="color: red; border-color: red;"
+											onclick="return confirm('Are you sure to delete this item ?');">
+												<i class="material-icons mdc-button__icon">delete</i> Delete
+										</a></td>
+									</tr>
+
+
+								</tbody>
+							</table>
+						</div>
+
+						<!-- Pagination -->
+						<div
+							class="d-flex justify-content-between align-items-center mt-4"
+							th:if="${totalPage > 0}">
+
+							<div class="text-muted small">
+								Trang <span th:text="${currentPage + 1}"></span> / <span
+									th:text="${totalPage}"></span>
+							</div>
+
+							<div class="d-flex">
+
+								<!-- TRƯỚC -->
+								<a
+									class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
+									th:classappend="${currentPage == 0} ? 'disabled'"
+									th:href="${currentPage == 0} ? '#'
+                : @{/admin/leaderBoard(gameId=${gameId}, page=${currentPage - 1})}">
+									<i class="material-icons mdc-button__icon">chevron_left</i>
+									Trước
+								</a>
+
+								<!-- SAU -->
+								<a class="mdc-button mdc-button--raised mdc-button--dense"
+									th:classappend="${currentPage == totalPage - 1} ? 'disabled'"
+									th:href="${currentPage == totalPage - 1} ? '#'
+                : @{/admin/leaderBoard(gameId=${gameId}, page=${currentPage + 1})}">
+									Sau <i class="material-icons mdc-button__icon">chevron_right</i>
+								</a>
+
+							</div>
+						</div>
+
+					</div>
+				</div>
+
+			</div>
+		</div>
+	</div>
+</body>
+</html>

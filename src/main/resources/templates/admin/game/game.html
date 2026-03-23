@@ -5,6 +5,7 @@
 
 <head>
 <title>Danh sách Game</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 </head>
 
 <body>
@@ -61,6 +62,13 @@
 											class="mdc-button mdc-button--outlined outlined-button--primary mdc-button--dense">
 												<i class="material-icons mdc-button__icon">visibility</i>
 												Detail
+										</a> 
+										<!-- View Leaderboard --> <a
+											th:href="@{/admin/leaderBoard(gameId=${item.id})}"
+											class="mdc-button mdc-button--outlined mdc-button--dense"
+											style="color: blue; border-color: blue;"> <i
+												class="material-icons mdc-button__icon">leaderboard</i>
+												Leaderboard
 										</a> <a th:href="@{/admin/deleteGameTag(id=${item.id})}"
 											class="mdc-button mdc-button--outlined mdc-button--dense"
 											style="color: red; border-color: red;"

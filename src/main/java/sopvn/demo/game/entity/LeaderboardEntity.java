@@ -6,6 +6,8 @@ import lombok.Data;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.springframework.format.annotation.DateTimeFormat;
+
 @Entity
 @Table(name = "leaderboards", schema = "game")
 @Data
@@ -89,9 +91,11 @@ public class LeaderboardEntity {
     private GameEntity game;
 
     @Column(name = "period_start", nullable = false)
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
     private LocalDate periodStart;
 
     @Column(name = "period_end", nullable = false)
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
     private LocalDate periodEnd;
 
     // Quan hệ 1-N để lấy danh sách user trong bảng này

@@ -6,6 +6,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import sopvn.demo.game.entity.GameEntity;
+import sopvn.demo.game.entity.GameTypeEntity;
 import sopvn.demo.game.repository.GameAdminRepository;
 
 @Service
@@ -24,6 +25,14 @@ public class GameService {
 		} catch (Exception e) {
 			e.printStackTrace();
 			return Page.empty();
+		}
+	}
+	public GameEntity getGameById(long id) {
+		try {
+			return gameARepo.findById(id).orElse(null);
+		} catch (Exception e) {
+			e.printStackTrace();
+			return null;
 		}
 	}
 	
