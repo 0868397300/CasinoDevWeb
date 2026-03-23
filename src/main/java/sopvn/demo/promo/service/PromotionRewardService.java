@@ -76,8 +76,7 @@ public class PromotionRewardService {
         for (PromotionEntity promotion : promotions) {
             List<PromotionRuleEntity> rules = promotionRuleRepository.findByPromotion_IdOrderByIdAsc(promotion.getId());
             for (PromotionRuleEntity rule : rules) {
-                long granted = applySingleRule(promotion, rule, order, wallet);
-                totalGranted += granted;
+                totalGranted += applySingleRule(promotion, rule, order, wallet);
             }
         }
         return totalGranted;
@@ -88,7 +87,9 @@ public class PromotionRewardService {
                                  DepositOrderEntity order,
                                  WalletEntity wallet) {
         Long userId = order.getUser().getId();
-        if (userId == null) return 0L;
+        if (userId == null) {
+            return 0L;
+        }
 
         if (promotionClaimRepository.existsByPromotion_IdAndUser_IdAndRefTypeAndRefId(
                 promotion.getId(), userId, "DEPOSIT_ORDER", order.getId())) {
@@ -101,7 +102,8 @@ public class PromotionRewardService {
             return 0L;
         }
 
-        long minAmount = readLong(rule.getParamsJson(), "minAmount", 0L);
+        long minAmount = readLong(rule.getParamsJson(), "minAmount",
+                readLong(rule.getParamsJson(), "minDeposit", 0L));
         long bonusChip = readLong(rule.getParamsJson(), "bonusChip", 0L);
         long amount = order.getAmount() == null ? 0L : order.getAmount().longValue();
         if (bonusChip <= 0L || amount < minAmount) {
@@ -126,20 +128,31 @@ public class PromotionRewardService {
         ledger.setCreatedAt(LocalDateTime.now());
         walletLedgerEntryRepository.save(ledger);
 
+        long wagerMultiplier = Math.max(0L, readLong(rule.getParamsJson(), "wagerMultiplier", 0L));
+        long requiredWager = calculateBaseDepositChip(order) * wagerMultiplier;
+        int expiryDays = (int) Math.max(0L, readLong(rule.getParamsJson(), "expiryDays", 0L));
+        LocalDateTime claimAt = LocalDateTime.now();
+
         PromotionClaimEntity claim = new PromotionClaimEntity();
         claim.setPromotion(promotion);
         claim.setUser(order.getUser());
-        claim.setClaimAt(LocalDateTime.now());
+        claim.setClaimAt(claimAt);
         claim.setGrantedChip(bonusChip);
         claim.setRefType("DEPOSIT_ORDER");
         claim.setRefId(order.getId());
+        claim.setRequiredWager(requiredWager);
+        claim.setCurrentWager(0L);
+        claim.setWageringStatus(requiredWager > 0L ? "PENDING_WAGER" : "NOT_REQUIRED");
+        claim.setExpiresAt(expiryDays > 0 ? claimAt.plusDays(expiryDays) : null);
         promotionClaimRepository.save(claim);
 
         return bonusChip;
     }
 
     private boolean isEligible(String ruleType, DepositOrderEntity order) {
-        if (ruleType == null || ruleType.isBlank()) return false;
+        if (ruleType == null || ruleType.isBlank()) {
+            return false;
+        }
         Long userId = order.getUser().getId();
         long orderId = order.getId();
 
@@ -147,7 +160,7 @@ public class PromotionRewardService {
             case "FIRST_DEPOSIT" -> countSuccessfulDeposits(userId, orderId) == 0L;
             case "DAILY_FIRST_DEPOSIT" -> countSuccessfulDepositsOnDate(userId, order.getCompletedAt(), orderId) == 0L;
             case "WEEKEND_DEPOSIT" -> isWeekend(order.getCompletedAt());
-            case "DEPOSIT_AMOUNT" -> true;
+            case "DEPOSIT_AMOUNT", "RELOAD_DEPOSIT" -> true;
             default -> false;
         };
     }
@@ -188,11 +201,22 @@ public class PromotionRewardService {
         return dayOfWeek == DayOfWeek.SATURDAY || dayOfWeek == DayOfWeek.SUNDAY;
     }
 
+    private long calculateBaseDepositChip(DepositOrderEntity order) {
+        if (order.getDepositPackage() != null && order.getDepositPackage().getChipAmount() != null) {
+            return order.getDepositPackage().getChipAmount();
+        }
+        return order.getAmount() == null ? 0L : order.getAmount().longValue() / 1000L;
+    }
+
     private long readLong(String json, String field, long fallback) {
-        if (json == null || json.isBlank()) return fallback;
+        if (json == null || json.isBlank()) {
+            return fallback;
+        }
         try {
             JsonNode root = objectMapper.readTree(json);
-            if (!root.has(field) || root.get(field).isNull()) return fallback;
+            if (!root.has(field) || root.get(field).isNull()) {
+                return fallback;
+            }
             return root.get(field).asLong(fallback);
         } catch (Exception ex) {
             return fallback;

@@ -4,11 +4,14 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.client.service.BetHistoryService;
 import sopvn.demo.client.service.MyCenterService;
 import sopvn.demo.client.service.VipCenterService;
+import sopvn.demo.payment.service.WithdrawClientService;
 import sopvn.demo.promo.service.PromotionPageService;
 
 @Controller
@@ -18,15 +21,18 @@ public class MyCenterController {
     private final BetHistoryService betHistoryService;
     private final VipCenterService vipCenterService;
     private final PromotionPageService promotionPageService;
+    private final WithdrawClientService withdrawClientService;
 
     public MyCenterController(MyCenterService myCenterService,
                               BetHistoryService betHistoryService,
                               VipCenterService vipCenterService,
-                              PromotionPageService promotionPageService) {
+                              PromotionPageService promotionPageService,
+                              WithdrawClientService withdrawClientService) {
         this.myCenterService = myCenterService;
         this.betHistoryService = betHistoryService;
         this.vipCenterService = vipCenterService;
         this.promotionPageService = promotionPageService;
+        this.withdrawClientService = withdrawClientService;
     }
 
     @GetMapping("/me/center")
@@ -52,6 +58,64 @@ public class MyCenterController {
     @GetMapping("/me/withdraw")
     public String withdraw(HttpSession session, Model model) {
         return render(session, model, "withdraw");
+    }
+
+    @PostMapping("/me/withdraw/bank")
+    public String saveBank(HttpSession session,
+                           RedirectAttributes ra,
+                           @RequestParam(required = false) String bankAccountName,
+                           @RequestParam(required = false) String bankCode,
+                           @RequestParam(required = false) String bankName,
+                           @RequestParam(required = false) String bankAccountNo) {
+        Long uid = AuthSession.getUserId(session);
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+        try {
+            withdrawClientService.upsertBankInfo(uid, bankAccountName, bankCode, bankName, bankAccountNo);
+            ra.addFlashAttribute("withdrawSuccess", "Đã lưu thông tin ngân hàng thành công.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("withdrawError", ex.getMessage());
+        }
+        return "redirect:/me/withdraw";
+    }
+
+    @PostMapping("/me/withdraw/password")
+    public String saveWithdrawPassword(HttpSession session,
+                                       RedirectAttributes ra,
+                                       @RequestParam(required = false) String currentPassword,
+                                       @RequestParam(required = false) String newPassword,
+                                       @RequestParam(required = false) String confirmPassword) {
+        Long uid = AuthSession.getUserId(session);
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+        try {
+            withdrawClientService.upsertWithdrawPassword(uid, currentPassword, newPassword, confirmPassword);
+            ra.addFlashAttribute("withdrawSuccess", "Đã cài mật khẩu rút thành công.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("withdrawError", ex.getMessage());
+        }
+        return "redirect:/me/withdraw";
+    }
+
+    @PostMapping("/me/withdraw/create")
+    public String createWithdraw(HttpSession session,
+                                 RedirectAttributes ra,
+                                 @RequestParam(required = false) Long amountChip,
+                                 @RequestParam(required = false) String withdrawPassword,
+                                 @RequestParam(required = false) String note) {
+        Long uid = AuthSession.getUserId(session);
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+        try {
+            Long requestId = withdrawClientService.createWithdrawRequest(uid, amountChip, withdrawPassword, note);
+            ra.addFlashAttribute("withdrawSuccess", "Đã tạo lệnh rút #" + requestId + " thành công.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("withdrawError", ex.getMessage());
+        }
+        return "redirect:/me/withdraw";
     }
 
     @GetMapping("/me/bets")
@@ -136,6 +200,9 @@ public class MyCenterController {
         }
         if ("deposit".equals(section)) {
             model.addAttribute("depositPackages", promotionPageService.getActiveDepositPackages());
+        }
+        if ("deposit".equals(section) || "withdraw".equals(section)) {
+            model.addAttribute("withdrawVm", withdrawClientService.build(uid));
         }
         return "client/layout";
     }
