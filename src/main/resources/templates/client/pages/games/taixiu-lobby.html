@@ -1,0 +1,38 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="content">
+  <link rel="stylesheet" th:href="@{/client/css/taixiu-lobby.css(v=20260324a)}" />
+
+  <section class="tx-lobby" th:attr="data-balance=${chipBalance != null ? chipBalance : 0}">
+    <div class="tx-lobby__hero">
+      <div class="tx-lobby__hero-inner container-fluid px-3 px-lg-4">
+        <div class="tx-lobby__hero-copy">
+          <div class="tx-lobby__eyebrow">Big • Small • 3 Dice</div>
+          <h1>Tài Xỉu 6 phòng</h1>
+          <p>1000 VND = 1 chip. Mỗi phòng có giới hạn cược và bộ chip riêng để người chơi vào đúng bankroll.</p>
+          <div class="tx-lobby__meta">
+            <span>Số dư hiện tại</span>
+            <strong id="txLobbyBalance" th:text="${chipBalance != null ? #numbers.formatInteger(chipBalance,0,'COMMA') : '0'}">0</strong>
+            <span>chip</span>
+          </div>
+        </div>
+        <div class="tx-lobby__hero-right">
+          <div class="tx-lobby__dice tx-lobby__dice--one">⚀</div>
+          <div class="tx-lobby__dice tx-lobby__dice--two">⚄</div>
+          <div class="tx-lobby__dice tx-lobby__dice--three">⚂</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="container-fluid px-3 px-lg-4">
+      <div class="tx-lobby__toolbar">
+        <div>
+          <div class="tx-lobby__title">Sảnh phòng Tài Xỉu</div>
+          <div class="tx-lobby__subtitle">Cập nhật theo thời gian thực, bấm vào từng phòng để vào đặt cược.</div>
+        </div>
+        <button class="tx-lobby__refresh" type="button" id="txLobbyRefresh">Làm mới</button>
+      </div>
+      <div class="tx-lobby__grid" id="txLobbyGrid"></div>
+    </div>
+  </section>
+
+  <script th:src="@{/client/js/games/taixiu-lobby.js(v=20260324a)}"></script>
+</div>
