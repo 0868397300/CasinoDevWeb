@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title layout:title-pattern="$CONTENT_TITLE - Casino Admin">Admin Portal</title>
+    
+    <link rel="stylesheet" href="/admin/vendors/mdi/css/materialdesignicons.min.css">
+    <link rel="stylesheet" href="/admin/vendors/css/vendor.bundle.base.css">
+    
+    <link rel="stylesheet" href="/admin/vendors/flag-icon-css/css/flag-icon.min.css">
+    <link rel="stylesheet" href="/admin/vendors/jvectormap/jquery-jvectormap.css">
+    
+    <link rel="stylesheet" href="/admin/css/demo/style.css">
+    
+    <link rel="shortcut icon" href="/admin/images/favicon.png" />
+    
+    </head>
+<body>
+    <script src="/admin/js/preloader.js"></script>
+    
+    <div class="body-wrapper">
+        
+        <div th:replace="~{admin/fragments/sidebar :: sidebar}"></div>
+
+        <div class="main-wrapper mdc-drawer-app-content">
+            
+            <div th:replace="~{admin/fragments/header :: header}"></div>
+
+            <div class="page-wrapper mdc-toolbar-fixed-adjust">
+                <main class="content-wrapper">
+                    
+                    <div layout:fragment="content"></div>
+
+                </main>
+                
+                <div th:replace="~{admin/fragments/footer :: footer}"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/admin/vendors/js/vendor.bundle.base.js"></script>
+    <script src="/admin/vendors/chartjs/Chart.min.js"></script>
+    <script src="/admin/vendors/jvectormap/jquery-jvectormap.min.js"></script>
+    <script src="/admin/vendors/jvectormap/jquery-jvectormap-world-mill-en.js"></script>
+    
+    <script src="/admin/js/material.js"></script>
+    <script src="/admin/js/misc.js"></script>
+    <script src="/admin/js/dashboard.js"></script>
+
+    <th:block layout:fragment="script"></th:block>
+</body>
+</html>

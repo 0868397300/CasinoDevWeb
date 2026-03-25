@@ -1,0 +1,12 @@
+spring.datasource.url=jdbc:sqlserver://localhost:1433;databaseName=CasinoSimPlatform_Core;encrypt=true;trustServerCertificate=true
+spring.datasource.username=sa
+spring.datasource.password=1234567890
+
+app.datasource.history.url=jdbc:sqlserver://localhost:1433;databaseName=CasinoSimPlatform_History;encrypt=true;trustServerCertificate=true
+app.datasource.history.username=sa
+app.datasource.history.password=1234567890
+app.datasource.history.driver-class-name=com.microsoft.sqlserver.jdbc.SQLServerDriver
+
+spring.jpa.hibernate.ddl-auto=none
+spring.jpa.show-sql=false
+spring.jpa.properties.hibernate.format_sql=false
