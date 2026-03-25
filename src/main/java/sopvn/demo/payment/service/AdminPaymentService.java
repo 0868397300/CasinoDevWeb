@@ -16,6 +16,7 @@ import sopvn.demo.wallet.repository.WalletHoldRepository;
 import sopvn.demo.wallet.repository.WalletLedgerEntryRepository;
 import sopvn.demo.wallet.repository.WalletRepository;
 import sopvn.demo.wallet.service.AdminWalletService;
+import sopvn.demo.support.service.SupportNotificationService;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -33,6 +34,7 @@ public class AdminPaymentService {
     @Autowired private WalletLedgerEntryRepository ledgerRepository;
     @Autowired private PaymentGatewayConfigRepository configRepository;
     @Autowired private PromotionRewardService promotionRewardService;
+    @Autowired private SupportNotificationService supportNotificationService;
 
     // ==========================================
     // MODULE: DEPOSIT (NẠP)
@@ -148,6 +150,12 @@ public class AdminPaymentService {
         job.setStatus("CREATED");
         job.setRequestedAt(LocalDateTime.now());
         payoutJobRepository.save(job);
+
+        supportNotificationService.notifyUser(req.getUser().getId(),
+                "WITHDRAW_APPROVED",
+                "Lệnh rút đã được duyệt",
+                "Lệnh rút #" + req.getId() + " đã được admin duyệt. Hệ thống đang chờ xác nhận đã chuyển khoản.",
+                "{\"withdrawRequestId\":" + req.getId() + "}");
     }
 
     @Transactional
@@ -172,6 +180,12 @@ public class AdminPaymentService {
 
         adminWalletService.releaseHoldManually(hold.getId(), adminId,
                 "Từ chối lệnh rút ID: " + requestId + ". Lý do: " + reason);
+
+        supportNotificationService.notifyUser(req.getUser().getId(),
+                "WITHDRAW_REJECTED",
+                "Lệnh rút bị từ chối",
+                "Lệnh rút #" + req.getId() + " đã bị từ chối. Lý do: " + reason,
+                "{\"withdrawRequestId\":" + req.getId() + "}");
     }
 
     /**
@@ -190,20 +204,19 @@ public class AdminPaymentService {
             throw new RuntimeException("Lệnh rút chưa được duyệt hoặc ở trạng thái không hợp lệ: " + req.getStatus());
         }
 
-        // FIX: Idempotency key cố định — không dùng currentTimeMillis()
-        String idemKey = "WD_BANK_PAID_" + requestId;
-        if (ledgerRepository.existsByIdempotencyKey(idemKey)) {
-            // Đã ghi ledger rồi, chỉ cập nhật status
+        // Nếu hệ thống cũ đã ghi ledger hoàn tất thì chỉ update status để tránh trừ kép.
+        String legacyFinalKey = "WD_BANK_PAID_" + requestId;
+        if (ledgerRepository.existsByIdempotencyKey(legacyFinalKey)) {
             req.setStatus("PAID");
+            req.setDecidedAt(LocalDateTime.now());
             withdrawRepository.save(req);
             return;
         }
 
-        // 1. Chuyển trạng thái lệnh rút → PAID
         req.setStatus("PAID");
+        req.setDecidedAt(LocalDateTime.now());
         withdrawRepository.save(req);
 
-        // 2. Chuyển Payout Job → PAID
         PayoutJobEntity job = payoutJobRepository.findByWithdrawRequestId(requestId).orElse(null);
         if (job != null) {
             job.setStatus("PAID");
@@ -211,7 +224,6 @@ public class AdminPaymentService {
             payoutJobRepository.save(job);
         }
 
-        // 3. Xử lý Hold: HELD → CONSUMED
         WalletHoldEntity hold = walletHoldRepository.findByRefTypeAndRefId("WITHDRAW_REQUEST", requestId)
                 .orElseThrow(() -> new RuntimeException(
                         "Không tìm thấy khoản Hold cho WITHDRAW_REQUEST #" + requestId));
@@ -219,7 +231,6 @@ public class AdminPaymentService {
         hold.setReleasedAt(LocalDateTime.now());
         walletHoldRepository.save(hold);
 
-        // 4. Trừ heldBalance trong Ví
         WalletEntity wallet = walletRepository.findByUserId(req.getUser().getId())
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy ví của User"));
 
@@ -230,17 +241,13 @@ public class AdminPaymentService {
         wallet.setHeldBalance(wallet.getHeldBalance() - hold.getAmount());
         walletRepository.save(wallet);
 
-        // 5. Ghi Ledger với key cố định
-        WalletLedgerEntryEntity ledger = new WalletLedgerEntryEntity();
-        ledger.setWallet(wallet);
-        ledger.setType("WITHDRAW");
-        ledger.setDirection("DEBIT");
-        ledger.setAmount(hold.getAmount());
-        ledger.setRefType("WITHDRAW_REQUEST");
-        ledger.setRefId(requestId);
-        ledger.setIdempotencyKey(idemKey); // FIX: key cố định
-        ledger.setCreatedAt(LocalDateTime.now());
-        ledgerRepository.save(ledger);
+        // Không tạo thêm DEBIT ledger ở bước PAID nữa.
+        // Available balance đã bị trừ ngay lúc tạo lệnh rút bằng ledger WITHDRAW_HOLD.
+        supportNotificationService.notifyUser(req.getUser().getId(),
+                "WITHDRAW_PAID",
+                "Lệnh rút đã hoàn tất",
+                "Lệnh rút #" + req.getId() + " đã được xác nhận chuyển khoản thành công.",
+                "{\"withdrawRequestId\":" + req.getId() + "}");
     }
 
     // ==========================================

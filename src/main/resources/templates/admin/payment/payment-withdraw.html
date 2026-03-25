@@ -110,8 +110,8 @@
                             <!--
                               Cột "Ngân hàng nhận": kế toán đọc để biết chuyển khoản vào đâu.
                               Dự án chỉ hỗ trợ rút qua chuyển khoản ngân hàng.
-                              Thông tin do user nhập khi tạo lệnh rút, lưu trong req.note.
-                              Format gợi ý: "Vietcombank | 1234567890 | NGUYEN VAN A"
+                              Thông tin lấy từ snapshot bank_name / bank_account_no / bank_account_name
+                              được chốt tại thời điểm tạo withdraw_request.
                             -->
                             <th style="width: 200px;">
                                 Ngân hàng nhận
@@ -140,30 +140,24 @@
 
                             <!--
                               Thông tin ngân hàng nhận — kế toán đọc để chuyển khoản.
-                              FIX: Khi REJECTED, service append lý do vào req.note
-                              → không hiện note thô, thay bằng badge riêng để tránh nhầm lẫn.
+                              req.note giờ chỉ còn là ghi chú của user hoặc lý do từ chối.
                             -->
                             <td style="max-width: 0;">
-                                <!-- Hiện bank info chỉ khi chưa bị từ chối -->
-                                <span th:if="${req.status != 'REJECTED' and req.note != null and !#strings.isEmpty(req.note)}"
+                                <span th:if="${req.bankDisplayText != null and !#strings.isEmpty(req.bankDisplayText)}"
                                       class="small text-dark font-weight-bold"
-                                      th:text="${req.note}"
-                                      th:title="${req.note}"
+                                      th:text="${req.bankDisplayText}"
+                                      th:title="${req.bankDisplayText}"
                                       style="display: block; width: 100%; overflow: hidden;
                                              text-overflow: ellipsis; white-space: nowrap;
                                              cursor: help;"></span>
-                                <!-- Khi REJECTED: note đã bị append lý do → hiện badge riêng -->
-                                <span th:if="${req.status == 'REJECTED'}"
-                                      class="small text-muted d-block">
-                                    <i class="material-icons align-middle" style="font-size: 12px;">block</i>
-                                    Lệnh đã từ chối
-                                </span>
-                                <!-- Chưa có bank info (và chưa bị từ chối) -->
-                                <span th:if="${req.status != 'REJECTED' and (req.note == null or #strings.isEmpty(req.note))}"
+                                <span th:if="${req.bankDisplayText == null or #strings.isEmpty(req.bankDisplayText)}"
                                       class="small text-danger d-block">
                                     <i class="material-icons align-middle" style="font-size: 12px;">warning</i>
                                     Chưa có thông tin ngân hàng
                                 </span>
+                                <span th:if="${req.note != null and !#strings.isEmpty(req.note)}"
+                                      class="small text-muted d-block mt-1"
+                                      th:text="${req.note}"></span>
                             </td>
 
                             <td>
@@ -181,7 +175,7 @@
                                     <form th:action="@{/admin/payments/withdraws/{id}/approve(id=${req.id})}"
                                           method="post" class="mr-1">
                                         <!-- Truyền note vào JS để hiện trong confirm dialog -->
-                                        <input type="hidden" class="js-bank-note" th:value="${req.note}">
+                                        <input type="hidden" class="js-bank-display" th:value="${req.bankDisplayText}">
                                         <button type="submit"
                                                 class="mdc-button mdc-button--dense mdc-button--raised filled-button--success"
                                                 style="padding: 0 10px;"
@@ -259,10 +253,11 @@
          */
         function confirmApprove(btn) {
             var form = btn.closest('form');
-            var note = form.querySelector('.js-bank-note').value.trim();
+            var bankDisplayInput = form.querySelector('.js-bank-display');
+            var bankDisplay = bankDisplayInput ? bankDisplayInput.value.trim() : '';
 
-            var bankLine = note
-                ? '\n\nThông tin ngân hàng nhận:\n' + note
+            var bankLine = bankDisplay
+                ? '\n\nThông tin ngân hàng nhận:\n' + bankDisplay
                 : '\n\n⚠ Chưa có thông tin ngân hàng! Liên hệ khách trước khi duyệt.';
 
             return confirm(

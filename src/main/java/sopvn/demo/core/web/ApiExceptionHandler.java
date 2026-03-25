@@ -8,6 +8,7 @@ import org.springframework.http.converter.HttpMessageNotWritableException;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import sopvn.demo.wallet.exception.InsufficientChipsException;
 
@@ -39,6 +40,24 @@ public class ApiExceptionHandler {
                 .body(new ApiError("SERVER_ERROR", msg));
     }
 
+
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ApiError> handleResponseStatus(ResponseStatusException ex) {
+        HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
+        if (status == null) {
+            status = HttpStatus.BAD_REQUEST;
+        }
+        String msg = ex.getReason();
+        if (msg == null || msg.isBlank()) {
+            msg = ex.getMessage();
+        }
+        if (msg == null || msg.isBlank()) {
+            msg = "Có lỗi xảy ra";
+        }
+        return ResponseEntity.status(status)
+                .body(new ApiError(status.name(), msg));
+    }
 
     @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
     public ResponseEntity<?> handleNotAcceptable(HttpMediaTypeNotAcceptableException ex, HttpServletRequest request) {

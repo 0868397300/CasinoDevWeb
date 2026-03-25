@@ -47,6 +47,7 @@ public class ClientDepositService {
     private final UserRepository userRepository;
     private final PromotionRepository promotionRepository;
     private final PromotionRewardService promotionRewardService;
+    private final WithdrawClientService withdrawClientService;
 
     public ClientDepositService(DepositOrderRepository depositOrderRepository,
                                 DepositPackageRepository depositPackageRepository,
@@ -56,7 +57,8 @@ public class ClientDepositService {
                                 WalletLedgerEntryRepository walletLedgerEntryRepository,
                                 UserRepository userRepository,
                                 PromotionRepository promotionRepository,
-                                PromotionRewardService promotionRewardService) {
+                                PromotionRewardService promotionRewardService,
+                                WithdrawClientService withdrawClientService) {
         this.depositOrderRepository = depositOrderRepository;
         this.depositPackageRepository = depositPackageRepository;
         this.depositEventRepository = depositEventRepository;
@@ -66,6 +68,7 @@ public class ClientDepositService {
         this.userRepository = userRepository;
         this.promotionRepository = promotionRepository;
         this.promotionRewardService = promotionRewardService;
+        this.withdrawClientService = withdrawClientService;
     }
 
     @Transactional
@@ -78,6 +81,7 @@ public class ClientDepositService {
         PaymentGatewayConfigEntity config = getSandboxConfig();
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản người dùng."));
+        withdrawClientService.ensureBankLinkedForDeposit(userId);
 
         DepositPackageEntity depositPackage = null;
         BigDecimal amount;

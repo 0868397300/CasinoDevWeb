@@ -393,6 +393,10 @@
           </div>
 
           <div th:if="${depositError != null}" class="deposit-alert deposit-alert--error" th:text="${depositError}">Lỗi</div>
+          <div th:if="${withdrawVm != null && !withdrawVm.bankLinked}" class="deposit-alert deposit-alert--warn">
+            Bạn phải liên kết ngân hàng trước khi nạp hoặc rút.
+            <a th:href="@{/me/withdraw}">Liên kết ngay</a>
+          </div>
 
           <form class="deposit-checkout" method="post" th:action="@{/me/deposit/vnpay/create}">
             <div class="deposit-checkout__grid">
@@ -470,13 +474,212 @@
         </div>
 
         <!-- Section: WITHDRAW -->
-        <div th:if="${mcSection=='withdraw'}" class="me-card me-card--plain">
-          <div class="me-plain__title">Rút tiền</div>
-          <div class="me-plain__sub">Bạn đang giữ giao diện trong khu cá nhân. Sau này chỉ cần nối thêm bảng tài khoản ngân hàng và lịch sử rút là dùng được ngay.</div>
-          <div class="promo-lobby-guide mt-3">
-            <div class="promo-lobby-guide__item"><b>Bước 1:</b> Thêm ngân hàng chính chủ.</div>
-            <div class="promo-lobby-guide__item"><b>Bước 2:</b> Cài mật khẩu rút tiền.</div>
-            <div class="promo-lobby-guide__item"><b>Bước 3:</b> Chỉ rút khi tài khoản không còn đơn chờ và đáp ứng điều kiện rủi ro.</div>
+        <div th:if="${mcSection=='withdraw'}" class="withdraw-center">
+          <div class="withdraw-hero">
+            <div>
+              <div class="withdraw-hero__tag">RÚT TIỀN - BANK SANDBOX</div>
+              <div class="withdraw-hero__title">Liên kết ngân hàng, cài mật khẩu rút và tạo lệnh rút</div>
+              <div class="withdraw-hero__sub">Luồng hiện tại: người chơi tạo lệnh rút → hệ thống hold CHIP + ghi ledger → gửi thông báo cho admin → admin duyệt và xác nhận đã chuyển khoản.</div>
+            </div>
+            <div class="withdraw-hero__kpis">
+              <div class="withdraw-kpi">
+                <span>Số dư khả dụng</span>
+                <strong th:text="${#numbers.formatInteger(withdrawVm.availableBalance,0,'COMMA') + ' CHIP'}">0 CHIP</strong>
+              </div>
+              <div class="withdraw-kpi">
+                <span>Đang hold</span>
+                <strong th:text="${#numbers.formatInteger(withdrawVm.heldBalance,0,'COMMA') + ' CHIP'}">0 CHIP</strong>
+              </div>
+              <div class="withdraw-kpi">
+                <span>Lệnh đang chờ</span>
+                <strong th:text="${withdrawVm.pendingWithdrawCount}">0</strong>
+              </div>
+            </div>
+          </div>
+
+          <div th:if="${withdrawSuccess != null}" class="withdraw-alert withdraw-alert--success" th:text="${withdrawSuccess}">Thành công</div>
+          <div th:if="${withdrawError != null}" class="withdraw-alert withdraw-alert--error" th:text="${withdrawError}">Lỗi</div>
+
+          <div class="withdraw-grid">
+            <div class="withdraw-card">
+              <div class="withdraw-card__title">1. Liên kết tài khoản ngân hàng</div>
+              <div class="withdraw-card__sub">Bắt buộc phải liên kết ngân hàng trước khi nạp hoặc rút. Tên chủ tài khoản chỉ được nhập ở lần đầu và sẽ bị khóa từ lần sau.</div>
+
+              <div class="withdraw-bank-state" th:classappend="${withdrawVm.bankLinked} ? ' is-linked' : ' is-empty'">
+                <div class="withdraw-bank-state__title" th:text="${withdrawVm.bankLinked} ? 'Đã liên kết ngân hàng' : 'Chưa liên kết ngân hàng'">Trạng thái</div>
+                <div class="withdraw-bank-state__line" th:if="${withdrawVm.bankLinked}">
+                  <span th:text="${withdrawVm.bankName}">Vietcombank</span>
+                  <span>•</span>
+                  <span th:text="${withdrawVm.bankAccountNo}">0123456789</span>
+                </div>
+                <div class="withdraw-bank-state__line" th:if="${withdrawVm.bankLinked && withdrawVm.bankAccountName != null}" th:text="${withdrawVm.bankAccountName}">NGUYEN VAN A</div>
+                <div class="withdraw-bank-state__meta" th:if="${withdrawVm.bankLinkedAt != null}">
+                  Liên kết lúc <span th:text="${#temporals.format(withdrawVm.bankLinkedAt, 'dd/MM/yyyy HH:mm')}">00/00/0000 00:00</span>
+                </div>
+              </div>
+
+              <form class="withdraw-form" method="post" th:action="@{/me/withdraw/bank}">
+                <div class="withdraw-form__grid">
+                  <div class="withdraw-field">
+                    <label>Tên chủ tài khoản</label>
+                    <input type="text" name="bankAccountName" maxlength="120"
+                           th:value="${withdrawVm.bankAccountName}"
+                           th:readonly="${withdrawVm.bankAccountNameLocked}"
+                           th:placeholder="${withdrawVm.bankAccountNameLocked} ? '' : 'Nhập đúng tên chủ tài khoản ngân hàng'">
+                    <small th:if="${withdrawVm.bankAccountNameLocked}">Tên chủ tài khoản đã khóa từ lần đầu, không thể sửa nữa.</small>
+                  </div>
+                  <div class="withdraw-field">
+                    <label>Mã ngân hàng</label>
+                    <input type="text" name="bankCode" maxlength="50" placeholder="VD: VCB" th:value="${withdrawVm.bankCode}">
+                  </div>
+                  <div class="withdraw-field">
+                    <label>Tên ngân hàng</label>
+                    <input type="text" name="bankName" maxlength="100" placeholder="VD: Vietcombank" th:value="${withdrawVm.bankName}">
+                  </div>
+                  <div class="withdraw-field">
+                    <label>Số tài khoản</label>
+                    <input type="text" name="bankAccountNo" maxlength="50" placeholder="Nhập số tài khoản nhận tiền" th:value="${withdrawVm.bankAccountNo}">
+                  </div>
+                </div>
+                <button class="btn btn-success withdraw-btn" type="submit">Lưu thông tin ngân hàng</button>
+              </form>
+            </div>
+
+            <div class="withdraw-card">
+              <div class="withdraw-card__title">2. Mật khẩu rút 6 số</div>
+              <div class="withdraw-card__sub">Mật khẩu rút dùng riêng cho thao tác tạo lệnh rút. Sai 5 lần sẽ bị khóa tạm thời 15 phút.</div>
+
+              <div class="withdraw-password-state">
+                <div class="withdraw-password-badge" th:classappend="${withdrawVm.withdrawPasswordSet} ? ' is-on' : ' is-off'">
+                  <span th:text="${withdrawVm.withdrawPasswordSet} ? 'Đã cài mật khẩu rút' : 'Chưa cài mật khẩu rút'">Trạng thái</span>
+                </div>
+                <div class="withdraw-password-meta" th:if="${withdrawVm.withdrawLockedUntil != null}">
+                  Đang khóa đến <b th:text="${#temporals.format(withdrawVm.withdrawLockedUntil, 'dd/MM/yyyy HH:mm')}">00/00/0000 00:00</b>
+                </div>
+                <div class="withdraw-password-meta">Số lần nhập sai hiện tại: <b th:text="${withdrawVm.withdrawFailedAttempts}">0</b></div>
+              </div>
+
+              <form class="withdraw-form" method="post" th:action="@{/me/withdraw/password}">
+                <div class="withdraw-form__grid withdraw-form__grid--password">
+                  <div class="withdraw-field" th:if="${withdrawVm.withdrawPasswordSet}">
+                    <label>Mật khẩu rút hiện tại</label>
+                    <input type="password" name="currentPassword" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="******">
+                  </div>
+                  <div class="withdraw-field">
+                    <label>Mật khẩu rút mới</label>
+                    <input type="password" name="newPassword" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 chữ số">
+                  </div>
+                  <div class="withdraw-field">
+                    <label>Xác nhận mật khẩu rút</label>
+                    <input type="password" name="confirmPassword" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Nhập lại 6 chữ số">
+                  </div>
+                </div>
+                <button class="btn btn-outline-warning withdraw-btn" type="submit" th:text="${withdrawVm.withdrawPasswordSet} ? 'Đổi mật khẩu rút' : 'Cài mật khẩu rút'">Cài mật khẩu rút</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="withdraw-grid withdraw-grid--bottom">
+            <div class="withdraw-card">
+              <div class="withdraw-card__title">3. Điều kiện đủ cược để rút</div>
+              <div class="withdraw-card__sub">required_wager = tiền nạp quy đổi CHIP × wagerMultiplier. Tổng cược hợp lệ được tính từ lịch sử cược kể từ lúc claim khuyến mãi.</div>
+
+              <div class="withdraw-wager">
+                <div class="withdraw-wager__row"><span>Tổng yêu cầu cược</span><b th:text="${#numbers.formatInteger(withdrawVm.totalRequiredWager,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
+                <div class="withdraw-wager__row"><span>Đã cược hợp lệ</span><b th:text="${#numbers.formatInteger(withdrawVm.totalCurrentWager,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
+                <div class="withdraw-wager__row"><span>Còn thiếu</span><b th:text="${#numbers.formatInteger(withdrawVm.remainingWager,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
+              </div>
+
+              <div class="withdraw-progress">
+                <div class="withdraw-progress__bar">
+                  <span th:style="${withdrawVm.totalRequiredWager > 0 ? 'width:' + (withdrawVm.totalCurrentWager * 100 / withdrawVm.totalRequiredWager) + '%' : 'width:100%'}"></span>
+                </div>
+                <div class="withdraw-progress__text" th:text="${withdrawVm.wageringCompleted} ? 'Đã đủ cược để rút.' : 'Chưa đủ cược, hệ thống sẽ chặn tạo lệnh rút.'">Trạng thái</div>
+              </div>
+
+              <div class="withdraw-checklist">
+                <div class="withdraw-checklist__item" th:classappend="${withdrawVm.bankLinked} ? ' is-ok' : ' is-bad'">
+                  <span class="withdraw-checklist__dot"></span>
+                  <span>Đã liên kết ngân hàng</span>
+                </div>
+                <div class="withdraw-checklist__item" th:classappend="${withdrawVm.withdrawPasswordSet} ? ' is-ok' : ' is-bad'">
+                  <span class="withdraw-checklist__dot"></span>
+                  <span>Đã cài mật khẩu rút</span>
+                </div>
+                <div class="withdraw-checklist__item" th:classappend="${withdrawVm.pendingWithdrawCount == 0} ? ' is-ok' : ' is-bad'">
+                  <span class="withdraw-checklist__dot"></span>
+                  <span>Không có lệnh rút đang chờ</span>
+                </div>
+                <div class="withdraw-checklist__item" th:classappend="${withdrawVm.wageringCompleted} ? ' is-ok' : ' is-bad'">
+                  <span class="withdraw-checklist__dot"></span>
+                  <span>Đã đủ cược theo promo claim</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="withdraw-card">
+              <div class="withdraw-card__title">4. Tạo lệnh rút từ phía người chơi</div>
+              <div class="withdraw-card__sub">Khi tạo lệnh rút, hệ thống sẽ trừ available_balance, cộng held_balance, tạo withdraw_request, tạo hold + ledger và gửi notification cho admin.</div>
+
+              <form class="withdraw-form" method="post" th:action="@{/me/withdraw/create}">
+                <div class="withdraw-form__grid">
+                  <div class="withdraw-field">
+                    <label>Số CHIP muốn rút</label>
+                    <input type="number" name="amountChip" min="1" step="1" placeholder="Nhập số chip cần rút">
+                  </div>
+                  <div class="withdraw-field">
+                    <label>Mật khẩu rút</label>
+                    <input type="password" name="withdrawPassword" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Nhập 6 chữ số">
+                  </div>
+                  <div class="withdraw-field withdraw-field--full">
+                    <label>Ghi chú cho admin (không bắt buộc)</label>
+                    <textarea name="note" rows="3" maxlength="400" placeholder="Ví dụ: ưu tiên xử lý trong giờ hành chính"></textarea>
+                  </div>
+                </div>
+                <button class="btn btn-warning btn-lg withdraw-btn withdraw-btn--primary" type="submit">Tạo lệnh rút</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="withdraw-card withdraw-card--history">
+            <div class="withdraw-card__title">5. Lịch sử lệnh rút gần đây</div>
+            <div class="withdraw-card__sub">Dữ liệu lấy trực tiếp từ payment.withdraw_requests với snapshot ngân hàng tại thời điểm tạo lệnh.</div>
+
+            <div class="withdraw-history" th:if="${withdrawVm.recentRequests == null || #lists.isEmpty(withdrawVm.recentRequests)}">
+              Chưa có lệnh rút nào.
+            </div>
+
+            <div class="withdraw-history-table" th:if="${withdrawVm.recentRequests != null && !#lists.isEmpty(withdrawVm.recentRequests)}">
+              <table>
+                <thead>
+                <tr>
+                  <th>Mã lệnh</th>
+                  <th>Số CHIP</th>
+                  <th>Ngân hàng nhận</th>
+                  <th>Trạng thái</th>
+                  <th>Ghi chú</th>
+                  <th>Thời gian</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${withdrawVm.recentRequests}">
+                  <td th:text="${'#WD' + r.id}">#WD1</td>
+                  <td th:text="${#numbers.formatInteger(r.amountChip,0,'COMMA') + ' CHIP'}">0 CHIP</td>
+                  <td>
+                    <div class="withdraw-bank-line" th:text="${r.bankName}">Vietcombank</div>
+                    <div class="withdraw-bank-line is-sub" th:text="${r.bankAccountNo + ' | ' + r.bankAccountName}">0123456789 | NGUYEN VAN A</div>
+                  </td>
+                  <td>
+                    <span class="withdraw-status"
+                          th:classappend="${r.status == 'PAID'} ? ' is-paid' : (${r.status == 'REJECTED'} ? ' is-rejected' : (${r.status == 'APPROVED'} ? ' is-approved' : ' is-pending'))"
+                          th:text="${r.status == 'PENDING_REVIEW' ? 'CHỜ DUYỆT' : (r.status == 'APPROVED' ? 'ĐÃ DUYỆT' : (r.status == 'PAID' ? 'HOÀN TẤT' : (r.status == 'REJECTED' ? 'TỪ CHỐI' : r.status)))}">CHỜ DUYỆT</span>
+                  </td>
+                  <td th:text="${r.note != null ? r.note : '-'}">-</td>
+                  <td th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'dd/MM/yyyy HH:mm') : '-'}">00/00/0000 00:00</td>
+                </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
