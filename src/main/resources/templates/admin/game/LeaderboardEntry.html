@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
+
+<head>
+<title>Danh sách LeaderboardEntry</title>
+</head>
+
+<body>
+	<div layout:fragment="content">
+		<div class="mdc-layout-grid">
+			<div class="mdc-layout-grid__inner">
+
+				<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
+					<div class="mdc-card">
+
+						<div
+							class="d-flex justify-content-between align-items-center mb-4">
+							<h4 class="card-title mb-0">
+								Quản lý LeaderboardEntry <small class="text-muted"> (<span
+									th:text="${#temporals.format(leaderboard.periodStart, 'dd/MM/yyyy')}"></span>
+									- <span
+									th:text="${#temporals.format(leaderboard.periodEnd, 'dd/MM/yyyy')}"></span>)
+								</small>
+							</h4>
+							<div>
+								<!-- Nút Back -->
+								<a th:href="@{/admin/leaderBoard(gameId=${gameId})}"
+									class="mdc-button mdc-button--outlined mr-2"> <i
+									class="material-icons mdc-button__icon">arrow_back</i> Quay lại
+									Leaderboard
+								</a>
+							</div>
+						</div>
+						<div class="table-responsive">
+							<table class="table table-hoverable">
+								<thead>
+									<tr>
+										<th class="text-center" style="width: 80px;">No</th>
+										<th style="width: 100px;">User</th>
+										<th style="width: 100px">Score</th>
+										<th style="width: 100px">Rank</th>
+									</tr>
+								</thead>
+
+								<tbody>
+									<tr th:each="item, stat: ${list}">
+										<td class="text-center"
+											th:text="${stat.index + 1 + (currentPage * pageSize)}"></td>
+
+										<td><span class="font-weight-bold"
+											th:text="${item.user.username}"></span></td>
+
+										<td th:text="${item.score}"></td>
+										<td th:text="${item.rank}"></td>
+									</tr>
+
+
+								</tbody>
+							</table>
+						</div>
+
+						<!-- Pagination -->
+						<div
+							class="d-flex justify-content-between align-items-center mt-4"
+							th:if="${totalPage > 0}">
+
+							<div class="text-muted small">
+								Trang <span th:text="${currentPage + 1}"></span> / <span
+									th:text="${totalPage}"></span>
+							</div>
+
+							<div class="d-flex">
+
+								<!-- TRƯỚC -->
+								<a
+									class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
+									th:classappend="${currentPage == 0} ? 'disabled'"
+									th:href="${currentPage == 0} ? '#'
+                : @{/admin/leaderBoardEntry(leaderboardId=${leaderboardId}, page=${currentPage - 1})}">
+									<i class="material-icons mdc-button__icon">chevron_left</i>
+									Trước
+								</a>
+
+								<!-- SAU -->
+								<a class="mdc-button mdc-button--raised mdc-button--dense"
+									th:classappend="${currentPage == totalPage - 1} ? 'disabled'"
+									th:href="${currentPage == totalPage - 1} ? '#'
+                : @{/admin/leaderBoardEntry(leaderboardId=${leaderboardId}, page=${currentPage + 1})}">
+									Sau <i class="material-icons mdc-button__icon">chevron_right</i>
+								</a>
+
+							</div>
+						</div>
+
+					</div>
+				</div>
+
+			</div>
+		</div>
+	</div>
+</body>
+</html>

@@ -99,7 +99,7 @@
 									class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
 									th:classappend="${currentPage == 0} ? 'disabled'"
 									th:href="${currentPage == 0} ? '#'
-                : @{/admin/game(page=${currentPage - 1})}">
+                : @{/admin/gameAdmin(page=${currentPage - 1})}">
 									<i class="material-icons mdc-button__icon">chevron_left</i>
 									Trước
 								</a>
@@ -108,7 +108,7 @@
 								<a class="mdc-button mdc-button--raised mdc-button--dense"
 									th:classappend="${currentPage == totalPage - 1} ? 'disabled'"
 									th:href="${currentPage == totalPage - 1} ? '#'
-                : @{/admin/game(page=${currentPage + 1})}">
+                : @{/admin/gameAdmin(page=${currentPage + 1})}">
 									Sau <i class="material-icons mdc-button__icon">chevron_right</i>
 								</a>
 
