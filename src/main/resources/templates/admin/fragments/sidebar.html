@@ -160,13 +160,35 @@
             </div>
         </div>
 
+          <!-- Promotions & VIP — Expansion panel thay vì link đơn -->
           <div class="mdc-list-item mdc-drawer-item"
-               th:classappend="${activeModule == 'PROMOTION'} ? 'mdc-drawer-item--activated' : ''"
                th:if="${authRoleCode == 'PROMO_MANAGER' or authRoleCode == 'SYS_ADMIN'}">
-            <a class="mdc-drawer-link" href="/admin/promotions">
-              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">card_giftcard</i>
-              Promotions & VIP
+            <a class="mdc-expansion-panel-link" href="#" data-toggle="expansionPanel" data-target="promo-sub-menu">
+                <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">card_giftcard</i>
+                Promotions &amp; VIP
+                <i class="mdc-drawer-arrow material-icons">chevron_right</i>
             </a>
+            <div class="mdc-expansion-panel" id="promo-sub-menu"
+                 th:style="${activeModule == 'PROMOTION'} ? 'display: block;' : ''">
+                <div style="padding-bottom: 10px; padding-top: 5px;">
+                    <a href="/admin/promotions" class="custom-sub-item"
+                       th:classappend="${activeTab == 'PROMO_LIST'} ? 'is-active' : ''">
+                        Khuyến mãi
+                    </a>
+                    <a href="/admin/promotions/claims" class="custom-sub-item"
+                       th:classappend="${activeTab == 'PROMO_CLAIMS'} ? 'is-active' : ''">
+                        Lịch sử thưởng
+                    </a>
+                    <a href="/admin/promotions/vip" class="custom-sub-item"
+                       th:classappend="${activeTab == 'PROMO_VIP'} ? 'is-active' : ''">
+                        VIP &amp; Tiers
+                    </a>
+                    <a href="/admin/promotions/missions" class="custom-sub-item"
+                       th:classappend="${activeTab == 'PROMO_MISSIONS'} ? 'is-active' : ''">
+                        Nhiệm vụ
+                    </a>
+                </div>
+            </div>
           </div>
 
           <div class="mdc-list-item mdc-drawer-item"

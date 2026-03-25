@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{admin/layout/master}">
+<head>
+    <title>Quản lý VIP | Casino Admin</title>
+    <style>
+        .vip-tier-card { border-left: 6px solid #ffc107; transition: transform 0.2s; }
+        .vip-tier-card:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.1); }
+        .vip-tier-card.bronze  { border-color: #cd7f32; }
+        .vip-tier-card.silver  { border-color: #aaa; }
+        .vip-tier-card.gold    { border-color: #ffd700; }
+        .vip-tier-card.platinum{ border-color: #e5e4e2; }
+        .vip-badge-xl { display: inline-flex; align-items: center; justify-content: center;
+                        width: 48px; height: 48px; border-radius: 50%; font-weight: 800;
+                        font-size: 16px; color: white; }
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div th:if="${successMessage}" class="alert alert-success mb-3">
+        <i class="material-icons align-middle">check_circle</i>
+        <span th:text="${successMessage}"></span>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger mb-3">
+        <i class="material-icons align-middle">error</i>
+        <span th:text="${errorMessage}"></span>
+    </div>
+
+    <!-- VIP Tiers grid -->
+    <div class="mdc-layout-grid__inner mb-4">
+        <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
+            <div class="mdc-card p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="card-title mb-0">
+                        <i class="material-icons align-middle text-warning mr-1">stars</i>
+                        Cấu hình VIP Tiers
+                    </h6>
+                    <small class="text-muted">
+                        <i class="material-icons align-middle" style="font-size:13px;">info</i>
+                        Bấm "Sửa" để chỉnh điểm yêu cầu và quyền lợi
+                    </small>
+                </div>
+                <div class="row">
+                    <div class="col-lg-3 col-md-4 col-sm-6 mb-3" th:each="tier : ${vipTiers}">
+                        <div class="mdc-card p-3 vip-tier-card"
+                             th:classappend="${#strings.toLowerCase(tier.code).contains('bronze') or #strings.toLowerCase(tier.name).contains('bronze')} ? 'bronze' :
+                                            (${#strings.toLowerCase(tier.code).contains('silver') or #strings.toLowerCase(tier.name).contains('silver')} ? 'silver' :
+                                            (${#strings.toLowerCase(tier.code).contains('gold') or #strings.toLowerCase(tier.name).contains('gold')} ? 'gold' :
+                                            (${#strings.toLowerCase(tier.code).contains('platinum') or #strings.toLowerCase(tier.name).contains('platinum')} ? 'platinum' : '')))">
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="vip-badge-xl mr-2"
+                                     th:style="'background:' + (${#strings.toLowerCase(tier.code).contains('bronze') or #strings.toLowerCase(tier.name).contains('bronze')} ? '#cd7f32' :
+                                              (${#strings.toLowerCase(tier.code).contains('silver') or #strings.toLowerCase(tier.name).contains('silver')} ? '#aaa' :
+                                              (${#strings.toLowerCase(tier.code).contains('gold') or #strings.toLowerCase(tier.name).contains('gold')} ? '#ffd700; color:#555' :
+                                              (${#strings.toLowerCase(tier.code).contains('platinum') or #strings.toLowerCase(tier.name).contains('platinum')} ? '#b0c4de' :
+                                              '#6200ea'))))">
+                                    <span th:text="${#strings.substring(tier.code, 0, 1)}">B</span>
+                                </div>
+                                <div>
+                                    <div class="font-weight-bold" th:text="${tier.name}"></div>
+                                    <code class="text-muted" style="font-size:10px;" th:text="${tier.code}"></code>
+                                </div>
+                            </div>
+                            <div class="text-muted small mb-2">
+                                <i class="material-icons align-middle" style="font-size:13px;">grade</i>
+                                Từ <strong th:text="${#numbers.formatDecimal(tier.minPoints, 0, 'COMMA', 0, 'POINT')}"></strong> điểm
+                            </div>
+                            <div class="text-muted small mb-2" style="overflow:hidden; max-height:40px; font-size:11px;"
+                                 th:text="${#strings.abbreviate(tier.benefitsJson, 80)}"></div>
+                            <button class="mdc-button mdc-button--outlined mdc-button--dense w-100"
+                                    th:data-tier-id="${tier.id}"
+                                    th:data-tier-name="${tier.name}"
+                                    th:data-tier-minpoints="${tier.minPoints}"
+                                    th:data-tier-benefits="${tier.benefitsJson}"
+                                    onclick="openEditTierModalFromData(this)">
+                                <i class="material-icons mdc-button__icon">edit</i> Sửa
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-12" th:if="${#lists.isEmpty(vipTiers)}">
+                        <p class="text-muted text-center py-3">Chưa có VIP tier nào.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User VIP list -->
+    <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+        <div class="mdc-card p-0">
+            <div class="d-flex justify-content-between align-items-center p-3 border-bottom flex-wrap" style="gap:6px;">
+                <h6 class="card-title mb-0">Danh sách User VIP</h6>
+                <form action="/admin/promotions/vip" method="get" class="d-flex align-items-center" style="gap:6px;">
+                    <div class="mdc-text-field mdc-text-field--outlined mdc-text-field--dense mdc-text-field--with-leading-icon"
+                         style="height:36px; width:200px;">
+                        <i class="material-icons mdc-text-field__icon">search</i>
+                        <input class="mdc-text-field__input" type="text" name="keyword"
+                               th:value="${keyword}" placeholder="Tìm User...">
+                        <div class="mdc-notched-outline">
+                            <div class="mdc-notched-outline__leading"></div>
+                            <div class="mdc-notched-outline__trailing"></div>
+                        </div>
+                    </div>
+                    <select class="form-control form-control-sm" name="tierId" style="width:160px; height:36px;">
+                        <option value="">-- Tất cả tier --</option>
+                        <option th:each="t : ${vipTiers}"
+                                th:value="${t.id}"
+                                th:text="${t.name}"
+                                th:selected="${t.id == tierId}"></option>
+                    </select>
+                    <button type="submit" class="mdc-button mdc-button--outlined mdc-button--dense">
+                        <i class="material-icons mdc-button__icon">search</i>
+                    </button>
+                    <a th:href="@{/admin/promotions/vip}"
+                       class="mdc-button mdc-button--outlined mdc-button--dense"
+                       style="border-color:#ff3d00; color:#ff3d00;">
+                        <i class="material-icons mdc-button__icon">refresh</i>
+                    </a>
+                </form>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hoverable">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>User</th>
+                            <th class="text-center">VIP Tier</th>
+                            <th class="text-right">VIP Points</th>
+                            <th>Cập nhật lần cuối</th>
+                            <th>Ví</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${userVipPage == null or userVipPage.isEmpty()}">
+                            <td colspan="5" class="text-center text-muted py-4">
+                                <i class="material-icons" style="font-size:40px; color:#ccc;">stars</i>
+                                <p class="mt-2">Không có dữ liệu.</p>
+                            </td>
+                        </tr>
+                        <tr th:each="v : ${userVipPage}">
+                            <td>
+                                <div class="font-weight-bold" th:text="${v.user.username}"></div>
+                                <small class="text-muted" th:text="${v.user.email}"></small>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge badge-warning px-2 py-1" style="font-size:12px;"
+                                      th:text="${v.vipTier.name}"></span>
+                                <br>
+                                <small class="text-muted" th:text="${v.vipTier.code}" style="font-size:10px;"></small>
+                            </td>
+                            <td class="text-right font-weight-bold">
+                                <span th:text="${#numbers.formatDecimal(v.vipPoints, 0, 'COMMA', 0, 'POINT')}"></span>
+                                <small class="text-muted">pts</small>
+                            </td>
+                            <td class="small text-muted"
+                                th:text="${#temporals.format(v.updatedAt, 'dd/MM/yyyy HH:mm')}"></td>
+                            <td>
+                                <a th:href="@{/admin/wallets/by-user/{id}(id=${v.user.id})}"
+                                   class="mdc-button mdc-button--outlined mdc-button--dense"
+                                   target="_blank">
+                                    <i class="material-icons mdc-button__icon">account_balance_wallet</i>
+                                    Ví
+                                </a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="d-flex justify-content-between align-items-center p-3 border-top"
+                 th:if="${userVipPage != null and userVipPage.totalPages > 0}">
+                <div class="text-muted small">
+                    Trang <span th:text="${userVipPage.number + 1}"></span>/<span th:text="${userVipPage.totalPages}"></span>
+                    &nbsp;·&nbsp; Tổng <span th:text="${userVipPage.totalElements}"></span> user
+                </div>
+                <div class="d-flex">
+                    <a class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
+                       th:classappend="${userVipPage.first} ? 'disabled'"
+                       th:style="${userVipPage.first} ? 'pointer-events:none;opacity:0.5;' : ''"
+                       th:href="@{/admin/promotions/vip(page=${userVipPage.number - 1}, keyword=${keyword}, tierId=${tierId})}">
+                        <i class="material-icons mdc-button__icon">chevron_left</i> Trước
+                    </a>
+                    <a class="mdc-button mdc-button--raised mdc-button--dense"
+                       th:classappend="${userVipPage.last} ? 'disabled'"
+                       th:style="${userVipPage.last} ? 'pointer-events:none;opacity:0.5;' : ''"
+                       th:href="@{/admin/promotions/vip(page=${userVipPage.number + 1}, keyword=${keyword}, tierId=${tierId})}">
+                        Sau <i class="material-icons mdc-button__icon">chevron_right</i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal sửa VIP Tier -->
+    <div id="editTierModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+         background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center;">
+        <div class="mdc-card p-4" style="width:520px; max-width:95%; max-height:88vh; overflow-y:auto;">
+            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                <h5 class="mb-0 text-warning">
+                    <i class="material-icons align-middle mr-1">stars</i>
+                    Sửa VIP Tier: <span id="tierName" class="font-italic"></span>
+                </h5>
+                <button type="button" class="btn btn-sm btn-light" onclick="closeTierModal()">✕</button>
+            </div>
+            <form id="editTierForm" method="POST" action="">
+                <div class="mb-3">
+                    <label class="small font-weight-bold">Tên hiển thị</label>
+                    <input type="text" class="form-control form-control-sm" name="name" id="tierNameInput" required>
+                </div>
+                <div class="mb-3">
+                    <label class="small font-weight-bold">Điểm tối thiểu</label>
+                    <input type="number" class="form-control form-control-sm" name="minPoints" id="tierMinPoints" min="0" required>
+                    <small class="text-muted">User cần đạt số điểm này để vào tier</small>
+                </div>
+                <div class="mb-3">
+                    <label class="small font-weight-bold">Benefits JSON</label>
+                    <textarea class="form-control form-control-sm" name="benefitsJson" id="tierBenefits" rows="5"
+                              style="font-family: monospace; font-size: 12px;"
+                              placeholder='{"withdrawLimit": 50000000, "bonusMultiplier": 1.0}'></textarea>
+                    <small class="text-muted">JSON mô tả quyền lợi: withdrawLimit, bonusMultiplier, supportPriority, etc.</small>
+                </div>
+                <div class="alert alert-warning py-2" style="font-size:12px;">
+                    <i class="material-icons align-middle" style="font-size:14px;">warning</i>
+                    Thay đổi <strong>minPoints</strong> không tự động re-rank các user hiện có — chỉ ảnh hưởng logic upgrade tier về sau.
+                </div>
+                <div class="d-flex justify-content-end">
+                    <button type="button" class="mdc-button mdc-button--outlined mr-2" onclick="closeTierModal()">Hủy</button>
+                    <button type="submit" class="mdc-button mdc-button--raised">
+                        <i class="material-icons mdc-button__icon">save</i> Lưu
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<th:block layout:fragment="script">
+<script>
+    function openEditTierModalFromData(btn) {
+        const id       = btn.dataset.tierId;
+        const name     = btn.dataset.tierName;
+        const minPts   = btn.dataset.tierMinpoints;
+        const benefits = btn.dataset.tierBenefits;
+        openEditTierModal(id, name, minPts, benefits);
+    }
+
+    function openEditTierModal(id, name, minPoints, benefitsJson) {
+        document.getElementById('editTierForm').action = '/admin/promotions/vip/' + id + '/update';
+        document.getElementById('tierName').textContent = name;
+        document.getElementById('tierNameInput').value = name;
+        document.getElementById('tierMinPoints').value = minPoints;
+        // Pretty-print JSON
+        try {
+            document.getElementById('tierBenefits').value = JSON.stringify(JSON.parse(benefitsJson), null, 2);
+        } catch {
+            document.getElementById('tierBenefits').value = benefitsJson;
+        }
+        document.getElementById('editTierModal').style.display = 'flex';
+    }
+
+    function closeTierModal() {
+        document.getElementById('editTierModal').style.display = 'none';
+    }
+
+    document.getElementById('editTierModal').addEventListener('click', function(e) {
+        if (e.target === this) closeTierModal();
+    });
+</script>
+</th:block>
+</body>
+</html>
