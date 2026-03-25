@@ -325,6 +325,27 @@ public class GameJdbcRepository {
         return out;
     }
 
+
+    @Transactional(transactionManager = "historyTransactionManager")
+    public long startGameSession(long userId, long gameId, String mode) {
+        String normalizedMode = (mode == null || mode.isBlank()) ? "CHIP" : mode.trim().toUpperCase();
+        historyEm.createNativeQuery(
+                        "UPDATE game.game_sessions SET status=N'ENDED', ended_at=COALESCE(ended_at, SYSUTCDATETIME()) " +
+                                "WHERE user_id=? AND game_id=? AND status<>N'ENDED'")
+                .setParameter(1, userId)
+                .setParameter(2, gameId)
+                .executeUpdate();
+
+        Object idObj = historyEm.createNativeQuery(
+                        "INSERT INTO game.game_sessions(user_id, game_id, mode, status, started_at) OUTPUT INSERTED.id " +
+                                "VALUES (?,?,?,N'STARTED',SYSUTCDATETIME())")
+                .setParameter(1, userId)
+                .setParameter(2, gameId)
+                .setParameter(3, normalizedMode)
+                .getSingleResult();
+        return ((Number) idObj).longValue();
+    }
+
     @Transactional(transactionManager = "historyTransactionManager")
     public long createBaccaratRound(long gameId, long roomId, LocalDateTime openedAt, LocalDateTime closeBetsAt, String status) {
         Object nextObj = historyEm.createNativeQuery(

@@ -1,0 +1,805 @@
+package sopvn.demo.game.service;
+
+import jakarta.annotation.PostConstruct;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import sopvn.demo.core.service.WalletService;
+import sopvn.demo.game.dto.GameInfo;
+import sopvn.demo.game.repository.GameJdbcRepository;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.security.MessageDigest;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+@Service
+public class TaiXiuService {
+
+    private static final String GAME_CODE = "TAIXIU_01";
+    private static final int BETTING_SECONDS = 10;
+    private static final int REVEAL_SECONDS = 5;
+    private static final BigDecimal MAIN_ODDS = new BigDecimal("1.985");
+    private static final Set<String> SELECTIONS = Set.of("TAI", "XIU");
+
+    private final GameCatalogService gameCatalogService;
+    private final GameJdbcRepository repo;
+    private final WalletService walletService;
+    private final ObjectMapper mapper = new ObjectMapper();
+
+    private final Map<String, RoomRuntime> runtimes = new ConcurrentHashMap<>();
+    private volatile GameInfo taiXiuGame;
+
+    public TaiXiuService(GameCatalogService gameCatalogService,
+                         GameJdbcRepository repo,
+                         WalletService walletService) {
+        this.gameCatalogService = gameCatalogService;
+        this.repo = repo;
+        this.walletService = walletService;
+    }
+
+    public record BetChip(String selectionCode, long amount) {}
+
+    public record PlaceBetRequest(String clientRequestId, List<BetChip> chips) {}
+
+    public record PlaceBetResponse(
+            long roundId,
+            long betId,
+            long totalStake,
+            long balanceAfter,
+            int countdownSeconds,
+            Map<String, Long> selectionTotals
+    ) {}
+
+    public record DiceResult(int d1, int d2, int d3) {
+        int sum() {
+            return d1 + d2 + d3;
+        }
+
+        boolean isTriple() {
+            return d1 == d2 && d2 == d3;
+        }
+
+        String winner() {
+            if (isTriple()) return "BAO";
+            return sum() >= 11 ? "TAI" : "XIU";
+        }
+
+        List<Integer> asList() {
+            return List.of(d1, d2, d3);
+        }
+    }
+
+    public record RoomSummary(
+            String roomCode,
+            String roomName,
+            String tier,
+            long minBet,
+            long maxBet,
+            String phase,
+            long roundNo,
+            int countdownSeconds,
+            String lastWinner,
+            int taiPercent,
+            int xiuPercent,
+            int baoPercent,
+            long totalBetAmount,
+            int totalPlayers,
+            List<String> recentResults,
+            List<Long> chipOptions,
+            String hint
+    ) {}
+
+    public record RoomState(
+            String roomCode,
+            String roomName,
+            String tier,
+            String phase,
+            long roundId,
+            long roundNo,
+            int countdownSeconds,
+            long minBet,
+            long maxBet,
+            List<Long> chipOptions,
+            Map<String, Long> betTotals,
+            long totalBetAmount,
+            int totalPlayers,
+            List<Integer> dice,
+            int sum,
+            boolean bao,
+            String winner,
+            String winnerLabel,
+            int taiPercent,
+            int xiuPercent,
+            int baoPercent,
+            List<String> recentResults,
+            List<Map<String, Object>> history,
+            List<Map<String, Object>> recentEvents,
+            String announcement,
+            Long currentBalance,
+            Long userStake,
+            Long userPayout,
+            Long userNet,
+            String userBetStatus,
+            String userResultText,
+            List<RoomSummary> rooms
+    ) {}
+
+    private enum Phase {
+        BETTING,
+        REVEAL,
+        SETTLED
+    }
+
+    private static final class RoomRuntime {
+        final Object lock = new Object();
+        final long roomId;
+        final String roomCode;
+        final String roomName;
+        final long minBet;
+        final long maxBet;
+        final String tier;
+        volatile Phase phase = Phase.SETTLED;
+        volatile long currentRoundId;
+        volatile long currentRoundNo;
+        volatile LocalDateTime closeBetsAt;
+        volatile LocalDateTime revealUntil;
+        volatile LocalDateTime settledAt;
+        volatile DiceResult currentResult;
+
+        RoomRuntime(GameJdbcRepository.BaccaratRoomRow row) {
+            this.roomId = row.roomId();
+            this.roomCode = row.roomCode();
+            this.roomName = row.name();
+            this.minBet = row.minBet();
+            this.maxBet = row.maxBet();
+            this.tier = roomTier(row.roomCode(), row.name(), row.minBet(), row.maxBet());
+        }
+    }
+
+    @PostConstruct
+    public void init() {
+        loadRooms();
+    }
+
+    @Scheduled(fixedDelay = 1000L, initialDelay = 1500L)
+    public void tick() {
+        loadRooms();
+        for (RoomRuntime runtime : runtimes.values()) {
+            synchronized (runtime.lock) {
+                ensureRound(runtime);
+                advanceRoom(runtime);
+            }
+        }
+    }
+
+    public List<RoomSummary> listRoomsSnapshot() {
+        loadRooms();
+        List<RoomSummary> out = new ArrayList<>();
+        for (RoomRuntime runtime : runtimes.values()) {
+            synchronized (runtime.lock) {
+                ensureRound(runtime);
+                advanceRoom(runtime);
+                out.add(buildRoomSummary(runtime));
+            }
+        }
+        out.sort(Comparator.comparing(RoomSummary::roomCode));
+        return out;
+    }
+
+    public RoomState getRoomStateSnapshot(String roomCode, Long viewerUserId) {
+        RoomRuntime runtime = getRuntime(roomCode);
+        synchronized (runtime.lock) {
+            ensureRound(runtime);
+            advanceRoom(runtime);
+
+            Map<String, Long> totals = repo.sumRoundSelectionTotals(runtime.currentRoundId);
+            long totalBetAmount = totals.values().stream().mapToLong(Long::longValue).sum();
+            int totalPlayers = repo.countPlayersInRound(runtime.currentRoundId);
+
+            List<GameJdbcRepository.RoundOutcomeRow> historyRows = repo.findRecentSettledOutcomes(runtime.roomId, 60);
+            List<Map<String, Object>> history = buildHistory(historyRows);
+            Map<String, Integer> rates = buildRates(historyRows);
+            List<String> recentResults = buildRecentResults(historyRows, 12);
+            List<Map<String, Object>> recentEvents = repo.findRecentRoomEvents(runtime.roomId, 14);
+
+            Long currentBalance = null;
+            Long userStake = null;
+            Long userPayout = null;
+            Long userNet = null;
+            String userBetStatus = null;
+            String userResultText = null;
+            if (viewerUserId != null) {
+                long walletId = walletService.ensureWallet(viewerUserId);
+                currentBalance = walletService.getAvailableBalance(walletId);
+                GameJdbcRepository.UserRoundSummary userSummary = repo.findUserRoundSummary(runtime.currentRoundId, viewerUserId);
+                if (userSummary != null) {
+                    userStake = userSummary.totalStake();
+                    userPayout = userSummary.totalPayout();
+                    userNet = userPayout - userStake;
+                    userBetStatus = userSummary.status();
+                    if ("SETTLED".equalsIgnoreCase(userBetStatus)) {
+                        if (userNet > 0) {
+                            userResultText = "Thắng +" + userNet + " chip";
+                        } else if (userNet < 0) {
+                            userResultText = "Thua " + userNet + " chip";
+                        } else {
+                            userResultText = "Hoàn tiền ±0 chip";
+                        }
+                    } else if ("PLACED".equalsIgnoreCase(userBetStatus)) {
+                        userResultText = "Đã đặt -" + userStake + " chip";
+                    }
+                }
+            }
+
+            DiceResult result = runtime.currentResult;
+            boolean showDice = result != null && runtime.phase == Phase.REVEAL && secondsLeft(runtime) <= 3;
+            List<Integer> dice = showDice ? result.asList() : List.of();
+            int sum = showDice ? result.sum() : 0;
+            boolean bao = showDice && result.isTriple();
+            String winner = showDice ? result.winner() : null;
+
+            return new RoomState(
+                    runtime.roomCode,
+                    runtime.roomName,
+                    runtime.tier,
+                    runtime.phase.name(),
+                    runtime.currentRoundId,
+                    runtime.currentRoundNo,
+                    secondsLeft(runtime),
+                    runtime.minBet,
+                    runtime.maxBet,
+                    chipOptions(runtime.roomCode, runtime.minBet, runtime.maxBet),
+                    totals,
+                    totalBetAmount,
+                    totalPlayers,
+                    dice,
+                    sum,
+                    bao,
+                    winner,
+                    showDice ? winnerLabel(winner) : "Đang chờ mở bát",
+                    rates.getOrDefault("TAI", 50),
+                    rates.getOrDefault("XIU", 50),
+                    rates.getOrDefault("BAO", 0),
+                    recentResults,
+                    history,
+                    recentEvents,
+                    buildAnnouncement(runtime, result, totalPlayers, totalBetAmount),
+                    currentBalance,
+                    userStake,
+                    userPayout,
+                    userNet,
+                    userBetStatus,
+                    userResultText,
+                    List.of()
+            );
+        }
+    }
+
+    public PlaceBetResponse placeBet(String roomCode, long userId, PlaceBetRequest req) {
+        if (req == null || req.chips() == null || req.chips().isEmpty()) {
+            throw new IllegalArgumentException("Thiếu dữ liệu cược.");
+        }
+
+        RoomRuntime runtime = getRuntime(roomCode);
+        synchronized (runtime.lock) {
+            ensureRound(runtime);
+            advanceRoom(runtime);
+
+            if (runtime.phase != Phase.BETTING || secondsLeft(runtime) <= 0) {
+                repo.insertRoomEvent(runtime.roomId, runtime.currentRoundId, "BET_REJECTED", json(Map.of(
+                        "reason", "BETTING_CLOSED",
+                        "userId", userId,
+                        "roomCode", runtime.roomCode
+                )));
+                throw new IllegalStateException("Hết thời gian cược cho phòng này.");
+            }
+
+            List<BetChip> normalized = normalizeBets(req.chips());
+            long totalStake = normalized.stream().mapToLong(BetChip::amount).sum();
+            if (totalStake < runtime.minBet) {
+                throw new IllegalArgumentException("Tổng cược nhỏ hơn mức tối thiểu của phòng.");
+            }
+            if (totalStake > runtime.maxBet * 2L) {
+                throw new IllegalArgumentException("Tổng cược vượt giới hạn cho phép của phòng.");
+            }
+
+            for (BetChip chip : normalized) {
+                if (chip.amount() <= 0) {
+                    throw new IllegalArgumentException("Chip cược không hợp lệ.");
+                }
+                if (chip.amount() > runtime.maxBet) {
+                    throw new IllegalArgumentException("Một cửa cược đã vượt mức tối đa của phòng.");
+                }
+            }
+
+            long walletId = walletService.ensureWallet(userId);
+            long balance = walletService.getAvailableBalance(walletId);
+            if (balance < totalStake) {
+                throw new IllegalStateException("Số dư không đủ để đặt cược.");
+            }
+
+            String clientRequestId = req.clientRequestId() == null || req.clientRequestId().isBlank()
+                    ? UUID.randomUUID().toString()
+                    : req.clientRequestId().trim();
+
+            long betId = repo.createBaccaratBet(runtime.currentRoundId, userId, totalStake, clientRequestId);
+            try {
+                for (BetChip chip : normalized) {
+                    repo.createBaccaratBetItem(
+                            betId,
+                            "TAIXIU_MAIN",
+                            chip.selectionCode(),
+                            chip.amount(),
+                            MAIN_ODDS
+                    );
+                }
+                walletService.debit(walletId, "TAIXIU_BET", totalStake, "BET", betId, "TX_BET_" + betId);
+                GameInfo game = getGame();
+                if (game != null && totalStake > 0) {
+                    double rate = repo.getJackpotRate(game.id());
+                    long contrib = BigDecimal.valueOf(totalStake)
+                            .multiply(BigDecimal.valueOf(rate))
+                            .setScale(0, RoundingMode.HALF_UP)
+                            .longValue();
+                    if (contrib > 0) {
+                        repo.addJackpotContribution(game.id(), contrib);
+                    }
+                }
+                repo.insertRoomEvent(runtime.roomId, runtime.currentRoundId, "BET_ACCEPTED", json(Map.of(
+                        "userId", userId,
+                        "betId", betId,
+                        "totalStake", totalStake,
+                        "selections", normalized
+                )));
+            } catch (RuntimeException ex) {
+                repo.markBetCancelled(betId);
+                repo.insertRoomEvent(runtime.roomId, runtime.currentRoundId, "BET_REJECTED", json(Map.of(
+                        "userId", userId,
+                        "betId", betId,
+                        "reason", Objects.toString(ex.getMessage(), "UNKNOWN")
+                )));
+                throw ex;
+            }
+
+            Map<String, Long> totals = repo.sumRoundSelectionTotals(runtime.currentRoundId);
+            long balanceAfter = walletService.getAvailableBalance(walletId);
+            return new PlaceBetResponse(
+                    runtime.currentRoundId,
+                    betId,
+                    totalStake,
+                    balanceAfter,
+                    secondsLeft(runtime),
+                    totals
+            );
+        }
+    }
+
+    private void loadRooms() {
+        GameInfo game = getGame();
+        if (game == null) {
+            return;
+        }
+        List<GameJdbcRepository.BaccaratRoomRow> rows = repo.listBaccaratRooms(GAME_CODE);
+        for (GameJdbcRepository.BaccaratRoomRow row : rows) {
+            runtimes.computeIfAbsent(row.roomCode(), key -> new RoomRuntime(row));
+        }
+    }
+
+    private void ensureRound(RoomRuntime runtime) {
+        if (runtime.currentRoundId != 0L && runtime.phase != Phase.SETTLED) {
+            return;
+        }
+        if (runtime.phase == Phase.SETTLED && runtime.settledAt != null
+                && LocalDateTime.now().isBefore(runtime.settledAt.plusSeconds(1))) {
+            return;
+        }
+        openRound(runtime);
+    }
+
+    private void openRound(RoomRuntime runtime) {
+        GameInfo game = getGame();
+        if (game == null) {
+            throw new IllegalStateException("Không tìm thấy game TAIXIU_01");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime closeBetsAt = now.plusSeconds(BETTING_SECONDS);
+        long roundId = repo.createBaccaratRound(game.id(), runtime.roomId, now, closeBetsAt, "BETTING");
+        long roundNo = repo.findRoundNo(roundId);
+
+        runtime.currentRoundId = roundId;
+        runtime.currentRoundNo = roundNo;
+        runtime.phase = Phase.BETTING;
+        runtime.closeBetsAt = closeBetsAt;
+        runtime.revealUntil = null;
+        runtime.settledAt = null;
+        runtime.currentResult = null;
+
+        repo.insertRoomEvent(runtime.roomId, roundId, "ROUND_OPEN", json(Map.of(
+                "roundId", roundId,
+                "roundNo", roundNo,
+                "closeBetsAt", closeBetsAt.toString(),
+                "hint", "Xin mời đặt cược"
+        )));
+    }
+
+    private void advanceRoom(RoomRuntime runtime) {
+        LocalDateTime now = LocalDateTime.now();
+        if (runtime.phase == Phase.BETTING) {
+            if (runtime.closeBetsAt != null && !now.isBefore(runtime.closeBetsAt)) {
+                runtime.currentResult = roll(runtime);
+                runtime.phase = Phase.REVEAL;
+                runtime.revealUntil = now.plusSeconds(REVEAL_SECONDS);
+                repo.updateRoundStatus(runtime.currentRoundId, "REVEAL");
+                repo.insertRoomEvent(runtime.roomId, runtime.currentRoundId, "BOWL_SHAKE", json(Map.of(
+                        "diceHidden", true,
+                        "revealAt", runtime.revealUntil.minusSeconds(3).toString()
+                )));
+                settleRound(runtime);
+            }
+            return;
+        }
+
+        if (runtime.phase == Phase.REVEAL) {
+            if (runtime.revealUntil != null && !now.isBefore(runtime.revealUntil)) {
+                runtime.phase = Phase.SETTLED;
+                runtime.settledAt = now;
+            }
+        }
+    }
+
+    private DiceResult roll(RoomRuntime runtime) {
+        String seed = UUID.randomUUID() + ":" + runtime.roomCode + ":" + runtime.currentRoundNo;
+        int d1 = randomDice(seed.hashCode());
+        int d2 = randomDice(seed.hashCode() * 31 + 7);
+        int d3 = randomDice(seed.hashCode() * 17 + 11);
+        return new DiceResult(d1, d2, d3);
+    }
+
+    private int randomDice(int salt) {
+        int value = Math.abs((int) (System.nanoTime() ^ salt ^ UUID.randomUUID().hashCode()));
+        return (value % 6) + 1;
+    }
+
+    private void settleRound(RoomRuntime runtime) {
+        DiceResult result = runtime.currentResult;
+        if (result == null) {
+            return;
+        }
+
+        List<GameJdbcRepository.PendingBetItemRow> items = repo.findPendingBetItems(runtime.currentRoundId);
+        Map<Long, Long> betCredits = new HashMap<>();
+        Map<Long, Long> betUsers = new HashMap<>();
+        for (GameJdbcRepository.PendingBetItemRow item : items) {
+            long payout = payoutFor(item.selectionCode(), item.stake(), result);
+            String resultStatus = payout > 0 ? "WIN" : "LOSE";
+            repo.applyBetItemSettlement(item.itemId(), payout, resultStatus);
+            betCredits.merge(item.betId(), payout, Long::sum);
+            betUsers.putIfAbsent(item.betId(), item.userId());
+        }
+
+        for (Map.Entry<Long, Long> entry : betCredits.entrySet()) {
+            long betId = entry.getKey();
+            long credit = entry.getValue();
+            Long userId = betUsers.get(betId);
+            if (credit > 0 && userId != null) {
+                long walletId = walletService.ensureWallet(userId);
+                walletService.credit(walletId, "TAIXIU_WIN", credit, "ROUND", runtime.currentRoundId, "TX_WIN_" + betId);
+            }
+            repo.markBetSettled(betId);
+        }
+
+        Long jackpotWinnerUserId = null;
+        long jackpotWin = 0L;
+        GameInfo game = getGame();
+        if (game != null && result.d1() == 6 && result.d2() == 6 && result.d3() == 6) {
+            GameJdbcRepository.PendingBetItemRow jackpotItem = items.stream()
+                    .filter(item -> "TAI".equalsIgnoreCase(item.selectionCode()))
+                    .max(Comparator.comparingLong(GameJdbcRepository.PendingBetItemRow::stake))
+                    .orElse(null);
+            long jackpotPool = repo.getJackpotPool(game.id());
+            if (jackpotItem != null && jackpotPool > 0) {
+                jackpotWinnerUserId = jackpotItem.userId();
+                jackpotWin = jackpotPool;
+                long walletId = walletService.ensureWallet(jackpotWinnerUserId);
+                walletService.credit(walletId, "TAIXIU_JACKPOT", jackpotWin, "ROUND", runtime.currentRoundId, "TX_JP_" + runtime.currentRoundId);
+                repo.jackpotWinAndCarryOver(game.id(), runtime.currentRoundId, jackpotWinnerUserId, jackpotWin, 0L);
+                repo.insertRoomEvent(runtime.roomId, runtime.currentRoundId, "JACKPOT_WIN", json(Map.of(
+                        "winnerUserId", jackpotWinnerUserId,
+                        "amount", jackpotWin,
+                        "trigger", "TRIPLE_SIX"
+                )));
+            }
+        }
+
+        LocalDateTime settledAt = LocalDateTime.now();
+        Map<String, Object> outcomeJsonMap = new LinkedHashMap<>();
+        outcomeJsonMap.put("game", GAME_CODE);
+        outcomeJsonMap.put("roomCode", runtime.roomCode);
+        outcomeJsonMap.put("roundId", runtime.currentRoundId);
+        outcomeJsonMap.put("roundNo", runtime.currentRoundNo);
+        outcomeJsonMap.put("dice", result.asList());
+        outcomeJsonMap.put("sum", result.sum());
+        outcomeJsonMap.put("bao", result.isTriple());
+        outcomeJsonMap.put("winner", result.winner());
+        outcomeJsonMap.put("winnerLabel", winnerLabel(result.winner()));
+        outcomeJsonMap.put("seed", runtime.roomCode + ":" + runtime.currentRoundNo);
+        outcomeJsonMap.put("hash", sha256(runtime.roomCode + ":" + runtime.currentRoundNo + ":" + result.asList()));
+        outcomeJsonMap.put("settledAt", settledAt.toString());
+        outcomeJsonMap.put("jackpotWinnerUserId", jackpotWinnerUserId);
+        outcomeJsonMap.put("jackpotWin", jackpotWin);
+
+        String outcomeJson = json(outcomeJsonMap);
+        repo.updateRoundStatusAndOutcome(runtime.currentRoundId, "SETTLED", settledAt, outcomeJson);
+        repo.insertGameResult(runtime.currentRoundId,
+                Objects.toString(outcomeJsonMap.get("hash"), ""),
+                Objects.toString(outcomeJsonMap.get("seed"), ""));
+        repo.insertRoomEvent(runtime.roomId, runtime.currentRoundId, "ROUND_RESULT", outcomeJson);
+        repo.insertRoomEvent(runtime.roomId, runtime.currentRoundId, "PAYOUT_DONE", json(Map.of(
+                "winner", result.winner(),
+                "winnerLabel", winnerLabel(result.winner()),
+                "sum", result.sum(),
+                "bao", result.isTriple()
+        )));
+    }
+
+    private long payoutFor(String selectionCode, long stake, DiceResult result) {
+        if (result.isTriple()) {
+            return 0L;
+        }
+        String normalized = selectionCode == null ? "" : selectionCode.trim().toUpperCase(Locale.ROOT);
+        if (!Objects.equals(normalized, result.winner())) {
+            return 0L;
+        }
+        return MAIN_ODDS.multiply(BigDecimal.valueOf(stake)).setScale(0, RoundingMode.DOWN).longValue();
+    }
+
+    private RoomSummary buildRoomSummary(RoomRuntime runtime) {
+        List<GameJdbcRepository.RoundOutcomeRow> historyRows = repo.findRecentSettledOutcomes(runtime.roomId, 60);
+        Map<String, Integer> rates = buildRates(historyRows);
+        List<String> recentResults = buildRecentResults(historyRows, 12);
+        Map<String, Long> totals = runtime.currentRoundId > 0 ? repo.sumRoundSelectionTotals(runtime.currentRoundId) : Map.of();
+        long totalBetAmount = totals.values().stream().mapToLong(Long::longValue).sum();
+        int totalPlayers = runtime.currentRoundId > 0 ? repo.countPlayersInRound(runtime.currentRoundId) : 0;
+        String lastWinner = historyRows.isEmpty() ? null : parseWinner(historyRows.getFirst().outcomeJson());
+        return new RoomSummary(
+                runtime.roomCode,
+                runtime.roomName,
+                runtime.tier,
+                runtime.minBet,
+                runtime.maxBet,
+                runtime.phase.name(),
+                runtime.currentRoundNo,
+                secondsLeft(runtime),
+                lastWinner,
+                rates.getOrDefault("TAI", 50),
+                rates.getOrDefault("XIU", 50),
+                rates.getOrDefault("BAO", 0),
+                totalBetAmount,
+                totalPlayers,
+                recentResults,
+                chipOptions(runtime.roomCode, runtime.minBet, runtime.maxBet),
+                roomHint(runtime)
+        );
+    }
+
+    private String roomHint(RoomRuntime runtime) {
+        return switch (runtime.roomCode) {
+            case "TX01" -> "Phòng dễ vào, hợp người mới.";
+            case "TX02" -> "Mức cược vừa, chơi ổn định.";
+            case "TX03" -> "Nhịp cược nhanh, chip lớn hơn.";
+            case "TX04" -> "Sảnh cao thủ, giới hạn cao.";
+            case "TX05" -> "Bàn VIP, pot lớn hơn.";
+            case "TX06" -> "Phòng đỉnh cao, dành cho đại gia chip.";
+            default -> "Chọn phòng phù hợp bankroll hiện tại.";
+        };
+    }
+
+    private List<BetChip> normalizeBets(List<BetChip> chips) {
+        Map<String, Long> grouped = new LinkedHashMap<>();
+        for (BetChip chip : chips) {
+            if (chip == null || chip.selectionCode() == null || chip.selectionCode().isBlank()) {
+                continue;
+            }
+            String code = chip.selectionCode().trim().toUpperCase(Locale.ROOT);
+            if (!SELECTIONS.contains(code)) {
+                throw new IllegalArgumentException("Cửa cược không hỗ trợ: " + code);
+            }
+            grouped.merge(code, Math.max(0L, chip.amount()), Long::sum);
+        }
+        List<BetChip> normalized = grouped.entrySet().stream().map(e -> new BetChip(e.getKey(), e.getValue())).toList();
+        if (normalized.size() > 1) {
+            throw new IllegalArgumentException("Mỗi ván chỉ được đặt một cửa: Tài hoặc Xỉu.");
+        }
+        return normalized;
+    }
+
+    private Map<String, Integer> buildRates(List<GameJdbcRepository.RoundOutcomeRow> historyRows) {
+        int tai = 0;
+        int xiu = 0;
+        int bao = 0;
+        int total = 0;
+        for (GameJdbcRepository.RoundOutcomeRow row : historyRows) {
+            String winner = parseWinner(row.outcomeJson());
+            if (winner == null) continue;
+            total++;
+            if ("TAI".equalsIgnoreCase(winner)) tai++;
+            else if ("XIU".equalsIgnoreCase(winner)) xiu++;
+            else if ("BAO".equalsIgnoreCase(winner)) bao++;
+        }
+        if (total <= 0) {
+            return Map.of("TAI", 50, "XIU", 50, "BAO", 0);
+        }
+        return Map.of(
+                "TAI", (int) Math.round(tai * 100.0 / total),
+                "XIU", (int) Math.round(xiu * 100.0 / total),
+                "BAO", (int) Math.round(bao * 100.0 / total)
+        );
+    }
+
+    private List<String> buildRecentResults(List<GameJdbcRepository.RoundOutcomeRow> historyRows, int limit) {
+        List<String> out = new ArrayList<>();
+        for (GameJdbcRepository.RoundOutcomeRow row : historyRows) {
+            String winner = parseWinner(row.outcomeJson());
+            if (winner != null) {
+                out.add(winner);
+            }
+            if (out.size() >= limit) break;
+        }
+        Collections.reverse(out);
+        return out;
+    }
+
+    private List<Map<String, Object>> buildHistory(List<GameJdbcRepository.RoundOutcomeRow> historyRows) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (GameJdbcRepository.RoundOutcomeRow row : historyRows) {
+            Map<String, Object> item = parseOutcome(row.outcomeJson());
+            if (item.isEmpty()) continue;
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("roundNo", row.roundNo());
+            m.put("winner", item.getOrDefault("winner", "--"));
+            m.put("winnerLabel", item.getOrDefault("winnerLabel", "--"));
+            m.put("sum", item.getOrDefault("sum", 0));
+            m.put("bao", item.getOrDefault("bao", false));
+            m.put("dice", item.getOrDefault("dice", List.of()));
+            m.put("settledAt", row.settledAt() == null ? null : row.settledAt().toString());
+            out.add(m);
+            if (out.size() >= 20) break;
+        }
+        return out;
+    }
+
+    private Map<String, Object> parseOutcome(String json) {
+        if (json == null || json.isBlank()) return Map.of();
+        try {
+            return mapper.readValue(json, new TypeReference<Map<String, Object>>() {});
+        } catch (Exception ignored) {
+            return Map.of();
+        }
+    }
+
+    private String parseWinner(String json) {
+        Object value = parseOutcome(json).get("winner");
+        return value == null ? null : value.toString();
+    }
+
+    private int secondsLeft(RoomRuntime runtime) {
+        LocalDateTime now = LocalDateTime.now();
+        if (runtime.phase == Phase.BETTING && runtime.closeBetsAt != null) {
+            return Math.max(0, (int) java.time.Duration.between(now, runtime.closeBetsAt).toSeconds());
+        }
+        if (runtime.phase == Phase.REVEAL && runtime.revealUntil != null) {
+            return Math.max(0, (int) java.time.Duration.between(now, runtime.revealUntil).toSeconds());
+        }
+        return 0;
+    }
+
+    private GameInfo getGame() {
+        GameInfo local = taiXiuGame;
+        if (local != null) return local;
+        local = gameCatalogService.findByCode(GAME_CODE);
+        taiXiuGame = local;
+        return local;
+    }
+
+    private RoomRuntime getRuntime(String roomCode) {
+        RoomRuntime runtime = runtimes.get(roomCode);
+        if (runtime == null) {
+            loadRooms();
+            runtime = runtimes.get(roomCode);
+        }
+        if (runtime == null) {
+            throw new IllegalArgumentException("Không tìm thấy phòng: " + roomCode);
+        }
+        return runtime;
+    }
+
+    private List<Long> chipOptions(String roomCode, long minBet, long maxBet) {
+        return switch (roomCode) {
+            case "TX01" -> List.of(10L, 20L, 50L, 100L, 200L, 500L);
+            case "TX02" -> List.of(50L, 100L, 200L, 500L, 1000L, 2000L);
+            case "TX03" -> List.of(100L, 500L, 1000L, 2000L, 5000L, 10000L);
+            case "TX04" -> List.of(500L, 1000L, 2000L, 5000L, 10000L, 20000L);
+            case "TX05" -> List.of(1000L, 2000L, 5000L, 10000L, 20000L, 50000L);
+            case "TX06" -> List.of(5000L, 10000L, 20000L, 50000L, 100000L, 200000L);
+            default -> List.of(
+                    Math.max(10L, minBet),
+                    Math.max(20L, minBet),
+                    Math.max(50L, minBet),
+                    Math.min(maxBet, Math.max(100L, minBet * 2)),
+                    Math.min(maxBet, Math.max(200L, minBet * 3)),
+                    Math.min(maxBet, Math.max(500L, minBet * 5))
+            );
+        };
+    }
+
+    private String buildAnnouncement(RoomRuntime runtime, DiceResult result, int totalPlayers, long totalBetAmount) {
+        return switch (runtime.phase) {
+            case BETTING -> "Đặt cược trong 10 giây • " + totalPlayers + " người • " + totalBetAmount + " chip";
+            case REVEAL -> {
+                int left = secondsLeft(runtime);
+                if (left > 3) {
+                    yield "Đang lắc bát... chuẩn bị mở kết quả";
+                }
+                if (result == null) {
+                    yield "Đang mở bát";
+                }
+                yield "Kết quả: " + winnerLabel(result.winner()) + " • " + result.asList() + " • Tổng " + result.sum();
+            }
+            case SETTLED -> "Chuẩn bị sang ván mới";
+        };
+    }
+
+    private static String roomTier(String roomCode, String roomName, long minBet, long maxBet) {
+        return switch (roomCode) {
+            case "TX01" -> "Người Mới";
+            case "TX02" -> "Phổ Thông";
+            case "TX03" -> "Cao Thủ";
+            case "TX04" -> "Đại Sư";
+            case "TX05" -> "Kim Cương";
+            case "TX06" -> "Chí Tôn";
+            default -> roomName + " • " + minBet + "-" + maxBet;
+        };
+    }
+
+    private String winnerLabel(String winner) {
+        return switch (winner == null ? "" : winner.toUpperCase(Locale.ROOT)) {
+            case "TAI" -> "Tài";
+            case "XIU" -> "Xỉu";
+            case "BAO" -> "Bão";
+            default -> "Đang chờ";
+        };
+    }
+
+    private String json(Object value) {
+        try {
+            return mapper.writeValueAsString(value);
+        } catch (Exception e) {
+            throw new IllegalStateException("Không thể serialize JSON", e);
+        }
+    }
+
+    private String sha256(String source) {
+        try {
+            byte[] dig = MessageDigest.getInstance("SHA-256").digest(source.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : dig) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Exception e) {
+            return Integer.toHexString(source.hashCode());
+        }
+    }
+}

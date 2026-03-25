@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.core.service.HomeService;
 import sopvn.demo.core.service.WalletService;
+import sopvn.demo.game.repository.GameJdbcRepository;
 import sopvn.demo.game.service.GameCatalogService;
 
 @Controller("slotsGamePlayController")
@@ -16,11 +17,13 @@ public class GamePlayController {
     private final GameCatalogService gameCatalogService;
     private final WalletService walletService;
     private final HomeService homeService;
+    private final GameJdbcRepository gameJdbcRepository;
 
-    public GamePlayController(GameCatalogService gameCatalogService, WalletService walletService, HomeService homeService) {
+    public GamePlayController(GameCatalogService gameCatalogService, WalletService walletService, HomeService homeService, GameJdbcRepository gameJdbcRepository) {
         this.gameCatalogService = gameCatalogService;
         this.walletService = walletService;
         this.homeService = homeService;
+        this.gameJdbcRepository = gameJdbcRepository;
     }
 
     @GetMapping("/games/{code}/play")
@@ -34,6 +37,9 @@ public class GamePlayController {
         long bal = walletService.getAvailableBalance(walletId);
 
         var game = gameCatalogService.findByCode(code);
+        if (game != null) {
+            gameJdbcRepository.startGameSession(userId, game.id(), "CHIP");
+        }
         model.addAttribute("game", game);
         model.addAttribute("userId", userId);
         model.addAttribute("walletId", walletId);
@@ -59,10 +65,42 @@ public class GamePlayController {
             return "client/layout";
         }
 
+        if (game != null && "TAIXIU_01".equalsIgnoreCase(game.code())) {
+            model.addAttribute("contentTemplate", "client/pages/games/taixiu-lobby");
+            model.addAttribute("contentFragment", "content");
+            return "client/layout";
+        }
+
         model.addAttribute("contentTemplate", "client/pages/games/coming-soon");
         model.addAttribute("contentFragment", "content");
         return "client/layout";
     }
+
+    @GetMapping("/games/TAIXIU_01/play/{roomCode}")
+    public String playTaiXiuRoom(@PathVariable String roomCode, Model model, HttpSession session) {
+        Long userId = AuthSession.getUserId(session);
+        if (userId == null) {
+            return "redirect:/auth/login?requireLogin=1";
+        }
+        Long walletId = walletService.ensureWallet(userId);
+        long bal = walletService.getAvailableBalance(walletId);
+
+        var game = gameCatalogService.findByCode("TAIXIU_01");
+        if (game != null) {
+            gameJdbcRepository.startGameSession(userId, game.id(), "CHIP");
+        }
+        model.addAttribute("game", game);
+        model.addAttribute("userId", userId);
+        model.addAttribute("walletId", walletId);
+        model.addAttribute("chipBalance", bal);
+        model.addAttribute("pageTitle", game != null ? game.name() : "Tài Xỉu");
+        model.addAttribute("vm", homeService.buildHomeVm());
+        model.addAttribute("roomCode", roomCode);
+        model.addAttribute("contentTemplate", "client/pages/games/taixiu-room");
+        model.addAttribute("contentFragment", "content");
+        return "client/layout";
+    }
+
 
     @GetMapping("/games/BACCARAT_01/play/{roomCode}")
     public String playBaccaratRoom(@PathVariable String roomCode, Model model, HttpSession session) {
@@ -74,6 +112,9 @@ public class GamePlayController {
         long bal = walletService.getAvailableBalance(walletId);
 
         var game = gameCatalogService.findByCode("BACCARAT_01");
+        if (game != null) {
+            gameJdbcRepository.startGameSession(userId, game.id(), "CHIP");
+        }
         model.addAttribute("game", game);
         model.addAttribute("userId", userId);
         model.addAttribute("walletId", walletId);
