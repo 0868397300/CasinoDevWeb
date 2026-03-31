@@ -120,7 +120,7 @@
         <a class="menu-home" th:href="@{/}">Trang chủ</a>
 
         <div class="menu-item has-mega" th:each="nc : ${vm != null ? vm.navCategories : null}">
-          <a class="menu-link" th:href="${'#cat-' + nc.category.id}" th:text="${nc.category.name}">Danh mục</a>
+          <a class="menu-link" th:href="${'#spotlight-' + nc.category.id}" th:text="${nc.category.name}">Danh mục</a>
 
           <div class="mega" role="dialog" aria-label="Mega menu">
             <div class="mega-head">
@@ -129,7 +129,7 @@
             </div>
 
             <div class="mega-grid">
-              <a class="lobby-pill" th:href="${'#cat-' + nc.category.id}" th:each="l : ${nc.lobbies}">
+              <a class="lobby-pill" th:href="${'#spotlight-' + nc.category.id}" th:each="l : ${nc.lobbies}">
                 <div class="lobby-logo">
                   <img th:src="${l.logoUrl != null ? l.logoUrl : '/client/img/placeholder-provider.svg'}" alt="" loading="lazy" />
                 </div>
@@ -143,9 +143,10 @@
           </div>
         </div>
 
+        <a class="menu-link" href="#featured">Nổi bật</a>
         <a class="menu-link" href="#jackpot">Jackpot</a>
+        <a class="menu-link" href="#categorySpotlight">Danh mục</a>
         <a class="menu-link" th:href="@{/promotions}">Khuyến mãi</a>
-        <a class="menu-link" href="#hot">Hot</a>
         <a class="menu-link" href="#new">Game mới</a>
       </nav>
     </div>
