@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
+
+<head>
+<title>Game Detail</title>
+<link
+	href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
+	rel="stylesheet" />
+</head>
+<body>
+	<div layout:fragment="content">
+		<div class="mdc-layout-grid">
+			<div class="mdc-layout-grid__inner">
+
+				<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
+					<div class="mdc-card p-4">
+
+						<div
+							class="d-flex justify-content-between align-items-center mb-4">
+							<h4 class="card-title mb-0">Game Detail</h4>
+						</div>
+						<div th:if="${message}">
+							<p th:text="${message}"
+								th:style="${type == 'success'} ? 'color:green' : 'color:red'"></p>
+						</div>
+						<form th:action="@{/admin/updateGameAdmin}" method="post"
+							enctype="multipart/form-data" th:object="${gameAdmin}">
+							<input type="hidden" th:field="*{id}">
+							<!-- Code -->
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Code</label>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+
+										<input type="text" class="mdc-text-field__input"
+											th:field="*{code}" required>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__notch">
+												<label for="gameProviderCode" class="mdc-floating-label">Code</label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Name</label>
+							</div>
+							<!-- Name -->
+							<div class="form-group mb-3">
+
+								<div class="mdc-text-field mdc-text-field--outlined"
+									style="width: 500px;">
+
+									<input type="text" class="mdc-text-field__input" name="name"
+										th:field="*{name}" required>
+
+									<div class="mdc-notched-outline">
+										<div class="mdc-notched-outline__leading"></div>
+
+										<div class="mdc-notched-outline__notch">
+											<label for="gameProviderName" class="mdc-floating-label">Name</label>
+										</div>
+
+										<div class="mdc-notched-outline__trailing"></div>
+									</div>
+
+								</div>
+
+							</div>
+							<!-- Category -->
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Game Category</label> <select
+									name="categoryId" class="form-control" required>
+									<option value="">-- Select Category --</option>
+									<option th:each="c : ${categories}" th:value="${c.id}"
+										th:text="${c.name}"
+										th:selected="${c.id == gameAdmin.category.id}"></option>
+								</select>
+							</div>
+							<!-- Provider -->
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Game Provider</label> <select
+									name="gameProviderId" class="form-control" required>
+									<option value="">-- Select Provider --</option>
+									<option th:each="c : ${providers}" th:value="${c.id}"
+										th:text="${c.name}"
+										th:selected="${c.id == gameAdmin.provider.id}"></option>
+								</select>
+							</div>
+							<!-- Type -->
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Game Type</label> <select
+									name="gameTypeId" class="form-control" required>
+									<option value="">-- Select Type --</option>
+									<option th:each="c : ${types}" th:value="${c.id}"
+										th:text="${c.name}"
+										th:selected="${c.id == gameAdmin.gameType.id}"></option>
+								</select>
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Upload Thumbnail</label> <input
+									type="file" class="form-control" name="thumbnail"
+									accept="image/*">
+							</div>
+							<div class="mb-3">
+								<img th:src="@{'/uploads/thumbnails/' + *{thumbnailUrl}}"
+									alt="thumbnail"
+									style="width: 80px; height: 80px; object-fit: cover; border-radius: 6px;">
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Upload Banner</label> <input
+									type="file" class="form-control" name="banner" accept="image/*">
+							</div>
+							<div class="mb-3">
+								<img th:src="@{'/uploads/banners/' + *{bannerUrl}}" alt="banner"
+									style="width: 80px; height: 80px; object-fit: cover; border-radius: 6px;">
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Min bet</label>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+
+										<input type="number" class="mdc-text-field__input"
+											th:field="*{minBet}" min="1" required>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__notch">
+												<label for="minBet" class="mdc-floating-label">Min
+													bet</label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Max bet</label>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+
+										<input type="number" class="mdc-text-field__input" id="maxBet"
+											th:field="*{maxBet}" min="1" required>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__notch">
+												<label for="maxBet" class="mdc-floating-label">Max
+													bet</label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+							<!-- Status -->
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Status</label>
+								<div class="mdc-switch mdc-switch--success"
+									data-mdc-auto-init="MDCSwitch">
+
+									<div class="mdc-switch__track"></div>
+
+									<div class="mdc-switch__thumb-underlay">
+										<div class="mdc-switch__thumb">
+											<input type="checkbox" class="mdc-switch__native-control"
+												value="1" name="active"
+												th:checked="${gameAdmin.status == 'ACTIVE'}">
+										</div>
+									</div>
+								</div>
+							</div>
+							<!-- Demo -->
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Demo</label>
+								<div class="mdc-switch mdc-switch--success"
+									data-mdc-auto-init="MDCSwitch">
+
+									<div class="mdc-switch__track"></div>
+
+									<div class="mdc-switch__thumb-underlay">
+										<div class="mdc-switch__thumb">
+											<input type="checkbox" class="mdc-switch__native-control"
+												th:field="*{hasDemo}">
+										</div>
+									</div>
+								</div>
+							</div>
+							<button type="submit" class="mdc-button mdc-button--outlined">
+								Save</button>
+
+							<a href="/admin/gameAdmin"
+								class="mdc-button mdc-button--outlined"> Back </a>
+						</form>
+					</div>
+				</div>
+
+			</div>
+		</div>
+		<script>
+			document.addEventListener("DOMContentLoaded", function() {
+				const active = document.querySelector('input[name="active"]');
+				const demo = document.querySelector('input[name="hasDemo"]');
+
+				active.addEventListener("change", function() {
+					if (active.checked) {
+						demo.checked = false;
+						demo.disabled = true;
+					} else {
+						demo.disabled = false;
+					}
+				});
+			});
+			document.querySelector("form").addEventListener(
+					"submit",
+					function() {
+						const thumbnail = document
+								.querySelector('input[name="thumbnail"]');
+						const banner = document
+								.querySelector('input[name="banner"]');
+
+						if (!thumbnail.value) {
+							thumbnail.removeAttribute("name");
+						}
+						if (!banner.value) {
+							banner.removeAttribute("name");
+						}
+					});
+		</script>
+	</div>
+</body>
+</html>

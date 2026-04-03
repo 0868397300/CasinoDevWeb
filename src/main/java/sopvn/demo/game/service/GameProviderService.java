@@ -1,5 +1,6 @@
 package sopvn.demo.game.service;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,7 +34,14 @@ public class GameProviderService {
 			return Page.empty();
 		}
 	}
-
+	public List<GameProviderEntity> getActiveProvider(boolean active){
+		try {
+			return gameProviderRepository.findByIsActive(active);
+		} catch (Exception e) {
+			e.printStackTrace();
+			return null;
+		}
+	}
 	// add
 	public int add(GameProviderEntity item) {
 		try {
