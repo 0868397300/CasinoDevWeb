@@ -41,4 +41,5 @@ public interface DepositOrderRepository extends JpaRepository<DepositOrderEntity
     BigDecimal sumTotalDepositToday();
 
     Optional<DepositOrderEntity> findByOrderCode(String orderCode);
+    java.util.List<DepositOrderEntity> findAllByUser_IdOrderByCreatedAtDesc(Long userId);
 }

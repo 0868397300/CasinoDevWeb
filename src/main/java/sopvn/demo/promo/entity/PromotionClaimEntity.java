@@ -37,8 +37,7 @@ public class PromotionClaimEntity {
 
     @Column(name = "ref_id")
     private Long refId;
-
-    // FIX: Thêm các trường có trong DB nhưng thiếu trong entity
+    
     @Column(name = "required_wager", nullable = false)
     private Long requiredWager = 0L;
 

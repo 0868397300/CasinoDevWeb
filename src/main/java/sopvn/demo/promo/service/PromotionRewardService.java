@@ -142,7 +142,7 @@ public class PromotionRewardService {
         claim.setRefId(order.getId());
         claim.setRequiredWager(requiredWager);
         claim.setCurrentWager(0L);
-        claim.setWageringStatus(requiredWager > 0L ? "PENDING_WAGER" : "NOT_REQUIRED");
+        claim.setWageringStatus(requiredWager > 0L ? "LOCKED" : "COMPLETED");
         claim.setExpiresAt(expiryDays > 0 ? claimAt.plusDays(expiryDays) : null);
         promotionClaimRepository.save(claim);
 
