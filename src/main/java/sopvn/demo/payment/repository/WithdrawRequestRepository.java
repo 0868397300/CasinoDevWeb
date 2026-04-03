@@ -29,4 +29,5 @@ public interface WithdrawRequestRepository extends JpaRepository<WithdrawRequest
                                                 Pageable pageable);
 
     Long countByStatus(String status);
+    java.util.List<WithdrawRequestEntity> findAllByUser_IdOrderByCreatedAtDesc(Long userId);
 }
