@@ -5,109 +5,154 @@
 <head>
     <title>Quản lý Nhiệm vụ | Casino Admin</title>
     <style>
-        .mission-row-active   { border-left: 4px solid #28a745 !important; }
-        .mission-row-inactive { border-left: 4px solid #aaa !important; opacity: 0.7; }
-        .period-badge-daily   { background: #e3f2fd; color: #0d47a1; }
-        .period-badge-weekly  { background: #f3e5f5; color: #4a148c; }
+        .flash-success,.flash-error{border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:10px;animation:slideDown .3s ease;margin-bottom:12px;}
+        .flash-success{border-left:5px solid #28a745;background:#d4edda;color:#155724;box-shadow:0 3px 10px rgba(40,167,69,.2);}
+        .flash-error{border-left:5px solid #dc3545;background:#f8d7da;color:#721c24;box-shadow:0 3px 10px rgba(220,53,69,.2);}
+        .flash-success .material-icons{color:#28a745;font-size:22px;}.flash-error .material-icons{color:#dc3545;font-size:22px;}
+        .flash-close{margin-left:auto;cursor:pointer;opacity:.6;font-size:18px;background:none;border:none;color:inherit;line-height:1;}
+        .flash-close:hover{opacity:1;}
+        @keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+
+        .mission-row-active  { border-left:4px solid #28a745 !important; }
+        .mission-row-inactive{ border-left:4px solid #aaa !important; opacity:.75; }
+        .img-thumb      { width:40px;height:40px;object-fit:cover;border-radius:5px;border:1px solid #eee; }
+        .img-placeholder{ width:40px;height:40px;border-radius:5px;border:1px dashed #ccc;display:flex;align-items:center;justify-content:center;color:#bbb; }
+        .file-preview   { width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid #ddd;margin-top:4px; }
+        .status-toggle  { width:36px;height:20px;cursor:pointer;accent-color:#28a745; }
+        .period-badge-daily  { background:#e3f2fd;color:#0d47a1; }
+        .period-badge-weekly { background:#f3e5f5;color:#4a148c; }
+
+        .form-section      { background:#f8f9fa;border-radius:8px;padding:14px 16px;margin-bottom:14px;border:1px solid #e9ecef; }
+        .form-section-title{ font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#6c757d;margin-bottom:10px;display:flex;align-items:center;gap:5px; }
+        .form-section-title .material-icons{ font-size:14px; }
+
+        .target-kv-wrapper{ border:1px solid #e0e0e0;border-radius:6px;overflow:hidden; }
+        .target-kv-header { display:flex;background:#f8f9fa;padding:6px 10px;border-bottom:1px solid #e0e0e0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#6c757d; }
+        .target-kv-body   { background:#fcfcfc;max-height:180px;overflow-y:auto;padding:6px; }
+        .target-kv-row    { display:flex;align-items:center;margin-bottom:4px;background:#fff;border:1px solid #dee2e6;border-radius:4px; }
+        .target-kv-row .key-input{ flex:0 0 40%;border:0;background:transparent;font-weight:700;font-size:12px;color:#495057;box-shadow:none !important;border-right:1px solid #e9ecef; }
+        .target-kv-row .val-input{ flex:1;border:0;background:transparent;font-family:monospace;font-size:12px;color:#2e7d32;box-shadow:none !important; }
+        .target-kv-row .btn-kv-del{ width:26px;height:26px;padding:0;background:transparent;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#adb5bd;flex-shrink:0;border-left:1px solid #e9ecef; }
+        .target-kv-row .btn-kv-del:hover{ color:#dc3545;background:#fff5f5; }
+
+        .tpl-chip{ display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:12px;font-size:10px;font-weight:600;cursor:pointer;border:1px solid;background:#fff;transition:all .15s; }
+        .tpl-chip:hover{ color:#fff !important; }
+        .tpl-chip-blue { border-color:#0d6efd;color:#0d6efd; } .tpl-chip-blue:hover { background:#0d6efd; }
+        .tpl-chip-green{ border-color:#198754;color:#198754; } .tpl-chip-green:hover{ background:#198754; }
+        .tpl-chip-gold { border-color:#d4a017;color:#d4a017; } .tpl-chip-gold:hover { background:#d4a017; }
+        .tpl-chip-gray { border-color:#6c757d;color:#6c757d; } .tpl-chip-gray:hover { background:#6c757d; }
+
+        /* Progress modal */
+        .progress-status-IN_PROGRESS{ background:#fff3cd;color:#856404;border:1px solid #ffc107; }
+        .progress-status-COMPLETED  { background:#d1e7dd;color:#0a3622;border:1px solid #28a745; }
+        .progress-status-CLAIMED    { background:#cff4fc;color:#055160;border:1px solid #0dcaf0; }
+        .progress-row-IN_PROGRESS{ border-left:3px solid #ffc107; }
+        .progress-row-COMPLETED  { border-left:3px solid #28a745; }
+        .progress-row-CLAIMED    { border-left:3px solid #0dcaf0; }
+        .progress-bar-wrap{ height:6px;background:#e9ecef;border-radius:3px;overflow:hidden; }
+        .progress-bar-fill{ height:100%;background:#28a745;border-radius:3px;transition:width .3s; }
     </style>
 </head>
 <body>
 <div layout:fragment="content">
 
-    <div th:if="${successMessage}" class="alert alert-success mb-3">
-        <i class="material-icons align-middle">check_circle</i>
-        <span th:text="${successMessage}"></span>
+    <div th:if="${successMessage}" class="flash-success">
+        <i class="material-icons">check_circle</i>
+        <span th:text="${successMessage}" class="font-weight-bold"></span>
+        <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
     </div>
-    <div th:if="${errorMessage}" class="alert alert-danger mb-3">
-        <i class="material-icons align-middle">error</i>
-        <span th:text="${errorMessage}"></span>
+    <div th:if="${errorMessage}" class="flash-error">
+        <i class="material-icons">error_outline</i>
+        <div><div class="font-weight-bold">Có lỗi xảy ra</div>
+             <small th:text="${errorMessage}"></small></div>
+        <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
     </div>
 
-    <!-- Stats -->
+    <!-- Stats — 2 rows: mission stats + global progress stats -->
     <div class="mdc-layout-grid__inner mb-3">
-        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-4">
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-2">
             <div class="mdc-card info-card info-card--success p-3">
                 <div class="d-flex align-items-center">
-                    <div>
-                        <h5 class="card-title">Đang hoạt động</h5>
-                        <h3 class="font-weight-light mb-0" th:text="${missionStats.totalActive}">0</h3>
-                    </div>
-                    <div class="ml-auto"><i class="material-icons text-success" style="font-size:36px;">check_circle</i></div>
+                    <div><h5 class="card-title">Đang bật</h5>
+                         <h3 class="font-weight-light mb-0" th:text="${missionStats.totalActive}">0</h3></div>
+                    <div class="ml-auto"><i class="material-icons text-success" style="font-size:32px;">check_circle</i></div>
                 </div>
             </div>
         </div>
-        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-4">
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-2">
             <div class="mdc-card info-card info-card--secondary p-3">
                 <div class="d-flex align-items-center">
-                    <div>
-                        <h5 class="card-title">Đã tắt</h5>
-                        <h3 class="font-weight-light mb-0" th:text="${missionStats.totalInactive}">0</h3>
-                    </div>
-                    <div class="ml-auto"><i class="material-icons text-secondary" style="font-size:36px;">block</i></div>
+                    <div><h5 class="card-title">Đã tắt</h5>
+                         <h3 class="font-weight-light mb-0" th:text="${missionStats.totalInactive}">0</h3></div>
+                    <div class="ml-auto"><i class="material-icons text-secondary" style="font-size:32px;">block</i></div>
                 </div>
             </div>
         </div>
-        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-4">
+        <!-- Global progress stats từ mission_progress table -->
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-2-tablet mdc-layout-grid__cell--span-2-desktop">
+            <div class="mdc-card p-3" style="border-left:4px solid #ffc107;">
+                <div class="d-flex align-items-center">
+                    <div><h5 class="card-title" style="font-size:11px;">Đang làm</h5>
+                         <h3 class="font-weight-light mb-0 text-warning" th:text="${globalProgressStats.totalInProgress}">0</h3></div>
+                    <div class="ml-auto"><i class="material-icons text-warning" style="font-size:28px;">pending</i></div>
+                </div>
+            </div>
+        </div>
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-2-tablet mdc-layout-grid__cell--span-2-desktop">
+            <div class="mdc-card p-3" style="border-left:4px solid #28a745;">
+                <div class="d-flex align-items-center">
+                    <div><h5 class="card-title" style="font-size:11px;">Hoàn thành</h5>
+                         <h3 class="font-weight-light mb-0 text-success" th:text="${globalProgressStats.totalCompleted}">0</h3></div>
+                    <div class="ml-auto"><i class="material-icons text-success" style="font-size:28px;">task_alt</i></div>
+                </div>
+            </div>
+        </div>
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-2-tablet mdc-layout-grid__cell--span-2-desktop">
+            <div class="mdc-card p-3" style="border-left:4px solid #0dcaf0;">
+                <div class="d-flex align-items-center">
+                    <div><h5 class="card-title" style="font-size:11px;">Đã nhận thưởng</h5>
+                         <h3 class="font-weight-light mb-0 text-info" th:text="${globalProgressStats.totalClaimed}">0</h3></div>
+                    <div class="ml-auto"><i class="material-icons text-info" style="font-size:28px;">redeem</i></div>
+                </div>
+            </div>
+        </div>
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-2-tablet mdc-layout-grid__cell--span-2-desktop">
             <div class="mdc-card p-3">
                 <div class="d-flex align-items-center">
-                    <div>
-                        <h5 class="card-title">Tổng nhiệm vụ</h5>
-                        <h3 class="font-weight-light mb-0"
-                            th:text="${(missionStats.totalActive != null ? missionStats.totalActive : 0) + (missionStats.totalInactive != null ? missionStats.totalInactive : 0)}">0</h3>
-                    </div>
-                    <div class="ml-auto"><i class="material-icons text-primary" style="font-size:36px;">assignment</i></div>
+                    <div><h5 class="card-title" style="font-size:11px;">Tổng NV</h5>
+                         <h3 class="font-weight-light mb-0"
+                             th:text="${(missionStats.totalActive != null ? missionStats.totalActive : 0)
+                                      + (missionStats.totalInactive != null ? missionStats.totalInactive : 0)}">0</h3></div>
+                    <div class="ml-auto"><i class="material-icons text-primary" style="font-size:28px;">assignment</i></div>
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- Table card -->
     <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
         <div class="mdc-card p-0">
-
             <div class="d-flex justify-content-between align-items-center p-3 border-bottom flex-wrap" style="gap:6px;">
                 <h6 class="card-title mb-0">Danh sách Nhiệm vụ</h6>
                 <div class="d-flex align-items-center flex-wrap" style="gap:6px;">
-
                     <form action="/admin/promotions/missions" method="get" class="d-flex align-items-center" style="gap:6px;">
-                        <div class="mdc-text-field mdc-text-field--outlined mdc-text-field--dense mdc-text-field--with-leading-icon"
-                             style="height:36px; width:180px;">
+                        <div class="mdc-text-field mdc-text-field--outlined mdc-text-field--dense mdc-text-field--with-leading-icon" style="height:36px;width:200px;">
                             <i class="material-icons mdc-text-field__icon">search</i>
-                            <input class="mdc-text-field__input" type="text" name="keyword"
-                                   th:value="${keyword}" placeholder="Tên / Mã...">
-                            <div class="mdc-notched-outline">
-                                <div class="mdc-notched-outline__leading"></div>
-                                <div class="mdc-notched-outline__trailing"></div>
-                            </div>
+                            <input class="mdc-text-field__input" type="text" name="keyword" th:value="${keyword}" placeholder="Tên / Mã...">
+                            <div class="mdc-notched-outline"><div class="mdc-notched-outline__leading"></div><div class="mdc-notched-outline__trailing"></div></div>
                         </div>
-                        <select class="form-control form-control-sm" name="period" style="width:110px; height:36px;">
+                        <select class="form-control form-control-sm" name="period" style="width:110px;height:36px;">
                             <option value="">-- Period --</option>
                             <option value="DAILY"  th:selected="${period == 'DAILY'}">DAILY</option>
                             <option value="WEEKLY" th:selected="${period == 'WEEKLY'}">WEEKLY</option>
                         </select>
-                        <button type="submit" class="mdc-button mdc-button--outlined mdc-button--dense">
-                            <i class="material-icons mdc-button__icon">search</i>
-                        </button>
-                        <a th:href="@{/admin/promotions/missions}"
-                           class="mdc-button mdc-button--outlined mdc-button--dense"
-                           style="border-color:#ff3d00; color:#ff3d00;">
-                            <i class="material-icons mdc-button__icon">refresh</i>
-                        </a>
+                        <button type="submit" class="mdc-button mdc-button--outlined mdc-button--dense"><i class="material-icons mdc-button__icon">search</i></button>
+                        <a th:href="@{/admin/promotions/missions}" class="mdc-button mdc-button--outlined mdc-button--dense" style="border-color:#ff3d00;color:#ff3d00;"><i class="material-icons mdc-button__icon">refresh</i></a>
                     </form>
-
-                    <!-- Status filter -->
-                    <a th:href="@{/admin/promotions/missions(keyword=${keyword}, period=${period})}"
-                       class="mdc-button mdc-button--dense"
-                       th:classappend="${isActive == null} ? 'mdc-button--raised' : 'mdc-button--outlined'">Tất cả</a>
-                    <a th:href="@{/admin/promotions/missions(isActive=true, keyword=${keyword}, period=${period})}"
-                       class="mdc-button mdc-button--dense ml-1 text-success"
-                       th:classappend="${isActive == true} ? 'mdc-button--raised text-white' : 'mdc-button--outlined'"
-                       style="border-color:#28a745;">Bật</a>
-                    <a th:href="@{/admin/promotions/missions(isActive=false, keyword=${keyword}, period=${period})}"
-                       class="mdc-button mdc-button--dense ml-1"
-                       th:classappend="${isActive == false} ? 'mdc-button--raised' : 'mdc-button--outlined'">Tắt</a>
-
-                    <button class="mdc-button mdc-button--raised filled-button--success mdc-button--dense ml-2"
-                            onclick="openMissionModal('create')">
+                    <a th:href="@{/admin/promotions/missions(keyword=${keyword},period=${period})}"         class="mdc-button mdc-button--dense" th:classappend="${isActive == null}  ? 'mdc-button--raised' : 'mdc-button--outlined'">Tất cả</a>
+                    <a th:href="@{/admin/promotions/missions(isActive=true,keyword=${keyword},period=${period})}"  class="mdc-button mdc-button--dense text-success" th:classappend="${isActive == true}  ? 'mdc-button--raised text-white' : 'mdc-button--outlined'" style="border-color:#28a745;">Bật</a>
+                    <a th:href="@{/admin/promotions/missions(isActive=false,keyword=${keyword},period=${period})}" class="mdc-button mdc-button--dense" th:classappend="${isActive == false} ? 'mdc-button--raised' : 'mdc-button--outlined'">Tắt</a>
+                    <button class="mdc-button mdc-button--raised filled-button--success mdc-button--dense" onclick="openMissionModal('create')">
                         <i class="material-icons mdc-button__icon">add</i> Tạo mới
                     </button>
                 </div>
@@ -117,67 +162,86 @@
                 <table class="table table-hoverable">
                     <thead class="bg-light">
                         <tr>
+                            <th style="width:44px;">Ảnh</th>
                             <th>Mã / Tên</th>
                             <th class="text-center">Chu kỳ</th>
-                            <th>Target JSON</th>
+                            <th>Mục tiêu</th>
                             <th class="text-right">Thưởng CHIP</th>
-                            <th class="text-center">Trạng thái</th>
-                            <th class="text-center">Thao tác</th>
+                            <th class="text-center" style="width:90px;">Trạng thái</th>
+                            <!-- Thêm cột Tiến độ — hiển thị nút mở progress modal -->
+                            <th class="text-center" style="width:90px;">Tiến độ</th>
+                            <th class="text-center" style="width:90px;">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr th:if="${missionPage == null or missionPage.isEmpty()}">
-                            <td colspan="6" class="text-center text-muted py-5">
-                                <i class="material-icons" style="font-size:48px; color:#ccc;">assignment</i>
+                            <td colspan="8" class="text-center text-muted py-5">
+                                <i class="material-icons" style="font-size:48px;color:#ccc;">assignment</i>
                                 <p class="mt-2">Chưa có nhiệm vụ nào.</p>
                             </td>
                         </tr>
                         <tr th:each="m : ${missionPage}"
                             th:classappend="${m.isActive} ? 'mission-row-active' : 'mission-row-inactive'">
                             <td>
+                                <img th:if="${m.thumbnailUrl != null and !#strings.isEmpty(m.thumbnailUrl)}"
+                                     th:src="${m.thumbnailUrl}" class="img-thumb" alt=""
+                                     onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                                <div class="img-placeholder" th:style="${m.thumbnailUrl != null and !#strings.isEmpty(m.thumbnailUrl)} ? 'display:none' : ''">
+                                    <i class="material-icons" style="font-size:16px;">image</i>
+                                </div>
+                            </td>
+                            <td>
                                 <code class="text-primary" th:text="${m.code}" style="font-size:11px;"></code>
                                 <div class="font-weight-bold" th:text="${m.name}"></div>
                             </td>
                             <td class="text-center">
-                                <span th:if="${m.period == 'DAILY'}"
-                                      class="badge period-badge-daily px-2">📅 DAILY</span>
-                                <span th:if="${m.period == 'WEEKLY'}"
-                                      class="badge period-badge-weekly px-2">📆 WEEKLY</span>
+                                <span th:if="${m.period == 'DAILY'}"  class="badge period-badge-daily  px-2">📅 DAILY</span>
+                                <span th:if="${m.period == 'WEEKLY'}" class="badge period-badge-weekly px-2">📆 WEEKLY</span>
                             </td>
                             <td>
-                                <code style="font-size:10px; word-break:break-all;"
-                                      th:text="${#strings.abbreviate(m.targetJson, 60)}"
-                                      th:title="${m.targetJson}"></code>
+                                <div class="mission-target-display" th:data-json="${m.targetJson}" style="font-size:11px;"></div>
                             </td>
                             <td class="text-right font-weight-bold text-success">
                                 <span th:text="${#numbers.formatDecimal(m.rewardChip, 0, 'COMMA', 0, 'POINT')}"></span>
                                 <small class="text-muted">CHIP</small>
                             </td>
                             <td class="text-center">
-                                <span th:if="${m.isActive}"   class="badge badge-success">BẬT</span>
-                                <span th:unless="${m.isActive}" class="badge badge-secondary">TẮT</span>
+                                <form th:action="@{/admin/promotions/missions/{id}/toggle(id=${m.id})}" method="post">
+                                    <input type="checkbox" class="status-toggle"
+                                           th:checked="${m.isActive}" th:data-active="${m.isActive}"
+                                           onchange="submitMissionToggle(this)"
+                                           th:title="${m.isActive} ? 'Đang BẬT — click để tắt' : 'Đang TẮT — click để bật'">
+                                    <div class="small mt-1"
+                                         th:text="${m.isActive} ? 'BẬT' : 'TẮT'"
+                                         th:class="${m.isActive} ? 'text-success small mt-1' : 'text-muted small mt-1'"></div>
+                                </form>
+                            </td>
+                            <!-- Nút mở progress modal — data-mission-id truyền vào JS -->
+                            <td class="text-center">
+                                <button class="btn btn-sm btn-outline-info py-0 px-2"
+                                        th:data-mission-id="${m.id}"
+                                        th:data-mission-name="${m.name}"
+                                        onclick="openProgressModal(this.dataset.missionId, this.dataset.missionName)"
+                                        title="Xem tiến độ user">
+                                    <i class="material-icons align-middle" style="font-size:13px;">people</i>
+                                    Tiến độ
+                                </button>
                             </td>
                             <td class="text-center">
-                                <div class="d-flex justify-content-center" style="gap:4px;">
-                                    <button class="mdc-button mdc-button--dense mdc-button--outlined"
-                                            th:data-m-id="${m.id}"
-                                            th:data-m-code="${m.code}"
-                                            th:data-m-name="${m.name}"
-                                            th:data-m-period="${m.period}"
-                                            th:data-m-target="${m.targetJson}"
+                                <div class="d-flex justify-content-center flex-wrap" style="gap:3px;">
+                                    <button class="mdc-button mdc-button--dense mdc-button--outlined" title="Chỉnh sửa"
+                                            th:data-m-id="${m.id}" th:data-m-name="${m.name}"
+                                            th:data-m-period="${m.period}" th:data-m-target="${m.targetJson}"
                                             th:data-m-reward="${m.rewardChip}"
                                             th:data-m-thumbnail="${m.thumbnailUrl != null ? m.thumbnailUrl : ''}"
                                             th:data-m-banner="${m.bannerUrl != null ? m.bannerUrl : ''}"
                                             onclick="openMissionModalFromData(this)">
                                         <i class="material-icons" style="font-size:16px;">edit</i>
                                     </button>
-                                    <form th:action="@{/admin/promotions/missions/{id}/toggle(id=${m.id})}" method="post">
-                                        <button type="submit"
-                                                th:class="${m.isActive} ? 'mdc-button mdc-button--dense mdc-button--outlined text-warning' : 'mdc-button mdc-button--dense mdc-button--outlined text-success'"
-                                                th:title="${m.isActive} ? 'Tắt' : 'Bật'"
-                                                onclick="return confirm('Thay đổi trạng thái nhiệm vụ này?')">
-                                            <i class="material-icons" style="font-size:16px;"
-                                               th:text="${m.isActive} ? 'visibility_off' : 'visibility'"></i>
+                                    <form th:action="@{/admin/promotions/missions/{id}/delete(id=${m.id})}" method="post"
+                                          th:data-name="${m.name}" onsubmit="return confirmDeleteMission(this)">
+                                        <button type="submit" class="mdc-button mdc-button--dense mdc-button--outlined text-danger" title="Xóa">
+                                            <i class="material-icons" style="font-size:16px;">delete</i>
                                         </button>
                                     </form>
                                 </div>
@@ -187,100 +251,239 @@
                 </table>
             </div>
 
-            <!-- Pagination -->
             <div class="d-flex justify-content-between align-items-center p-3 border-top"
                  th:if="${missionPage != null and missionPage.totalPages > 0}">
                 <div class="text-muted small">
-                    Trang <span th:text="${missionPage.number + 1}"></span>/<span th:text="${missionPage.totalPages}"></span>
+                    Trang <span th:text="${missionPage.number+1}"></span>/<span th:text="${missionPage.totalPages}"></span>
                     &nbsp;·&nbsp; Tổng <span th:text="${missionPage.totalElements}"></span> nhiệm vụ
                 </div>
                 <div class="d-flex">
                     <a class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
                        th:classappend="${missionPage.first} ? 'disabled'"
-                       th:style="${missionPage.first} ? 'pointer-events:none;opacity:0.5;' : ''"
-                       th:href="@{/admin/promotions/missions(page=${missionPage.number - 1}, keyword=${keyword}, period=${period}, isActive=${isActive})}">
+                       th:style="${missionPage.first} ? 'pointer-events:none;opacity:.5' : ''"
+                       th:href="@{/admin/promotions/missions(page=${missionPage.number-1},keyword=${keyword},period=${period},isActive=${isActive})}">
                         <i class="material-icons mdc-button__icon">chevron_left</i> Trước
                     </a>
                     <a class="mdc-button mdc-button--raised mdc-button--dense"
                        th:classappend="${missionPage.last} ? 'disabled'"
-                       th:style="${missionPage.last} ? 'pointer-events:none;opacity:0.5;' : ''"
-                       th:href="@{/admin/promotions/missions(page=${missionPage.number + 1}, keyword=${keyword}, period=${period}, isActive=${isActive})}">
+                       th:style="${missionPage.last} ? 'pointer-events:none;opacity:.5' : ''"
+                       th:href="@{/admin/promotions/missions(page=${missionPage.number+1},keyword=${keyword},period=${period},isActive=${isActive})}">
                         Sau <i class="material-icons mdc-button__icon">chevron_right</i>
                     </a>
                 </div>
             </div>
-
         </div>
     </div>
 
-    <!-- Modal tạo/sửa mission -->
-    <div id="missionModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;
-         background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center;">
-        <div class="mdc-card p-4" style="width:580px; max-width:95%; max-height:90vh; overflow-y:auto;">
+    <!-- ===== MODAL TẠO / SỬA ===== (giống file hiện tại — giữ nguyên) -->
+    <div id="createMissionModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.55);z-index:9999;align-items:flex-start;justify-content:center;overflow-y:auto;padding:20px 0;">
+        <div class="mdc-card p-4" style="width:720px;max-width:95%;margin:auto;">
             <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
-                <h5 class="mb-0 text-primary" id="missionModalTitle">
-                    <i class="material-icons align-middle mr-1">assignment</i> Tạo nhiệm vụ
-                </h5>
-                <button type="button" class="btn btn-sm btn-light" onclick="closeMissionModal()">✕</button>
+                <h5 class="mb-0 text-primary"><i class="material-icons align-middle mr-1">add_circle</i> Tạo nhiệm vụ mới</h5>
+                <button type="button" class="btn btn-sm btn-light" onclick="closeMissionModal('createMissionModal')">✕</button>
             </div>
-            <form id="missionForm" method="POST" action="">
-                <div class="row">
-                    <div class="col-md-5 mb-3" id="codeSection">
-                        <label class="small font-weight-bold">Mã nhiệm vụ <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control form-control-sm" name="code" id="missionCode"
-                               placeholder="VD: DAILY_BET_10" style="text-transform:uppercase;">
-                        <small class="text-muted">Tự động viết hoa. Không đổi được sau tạo.</small>
+            <form method="POST" action="/admin/promotions/missions/create" enctype="multipart/form-data"
+                  onsubmit="return validateMissionForm('create')">
+                <div class="form-section">
+                    <div class="form-section-title"><i class="material-icons">info</i> Thông tin cơ bản</div>
+                    <div class="row">
+                        <div class="col-md-4 mb-2">
+                            <label class="small font-weight-bold">Mã nhiệm vụ <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm" name="code" id="createCode" required
+                                   placeholder="VD: DAILY_BET_10"
+                                   oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9_]/g,'')"
+                                   onblur="validateCode(this,'createCodeErr')">
+                            <small id="createCodeErr" class="text-danger" style="display:none;"></small>
+                            <small class="text-muted" style="font-size:10px;">Chỉ HOA, số, _. Không đổi sau tạo.</small>
+                        </div>
+                        <div class="col-md-8 mb-2">
+                            <label class="small font-weight-bold">Tên nhiệm vụ <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm" name="name" id="createName" required
+                                   placeholder="VD: Đặt cược 10 ván mỗi ngày"
+                                   onblur="validateRequired(this,'createNameErr','Tên không được để trống')">
+                            <small id="createNameErr" class="text-danger" style="display:none;"></small>
+                        </div>
                     </div>
-                    <div class="col-md-7 mb-3">
-                        <label class="small font-weight-bold">Tên nhiệm vụ <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control form-control-sm" name="name" id="missionName" required
-                               placeholder="VD: Đặt cược 10 ván mỗi ngày">
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-4 mb-3">
-                        <label class="small font-weight-bold">Chu kỳ <span class="text-danger">*</span></label>
-                        <select class="form-control form-control-sm" name="period" id="missionPeriod" required>
-                            <option value="DAILY">📅 DAILY</option>
-                            <option value="WEEKLY">📆 WEEKLY</option>
-                        </select>
-                    </div>
-                    <div class="col-md-4 mb-3">
-                        <label class="small font-weight-bold">Thưởng CHIP <span class="text-danger">*</span></label>
-                        <input type="number" class="form-control form-control-sm" name="rewardChip"
-                               id="missionRewardChip" min="1" required placeholder="5000">
-                    </div>
-                    <div class="col-md-4 mb-3">
-                        <label class="small font-weight-bold">Thumbnail URL</label>
-                        <input type="text" class="form-control form-control-sm" name="thumbnailUrl"
-                               id="missionThumbnail" placeholder="/img/mission.jpg">
-                    </div>
-                </div>
-                <div class="mb-3">
-                    <label class="small font-weight-bold">Target JSON <span class="text-danger">*</span></label>
-                    <textarea class="form-control form-control-sm" name="targetJson" id="missionTarget" rows="3"
-                              style="font-family:monospace; font-size:12px;"
-                              placeholder='{"type":"BET_COUNT","target":10}'></textarea>
-                    <div class="alert alert-light border py-1 mt-1" style="font-size:11px;">
-                        <strong>Template:</strong>
-                        <code>{"type":"BET_COUNT","target":10}</code> |
-                        <code>{"type":"WIN_COUNT","target":5}</code> |
-                        <code>{"type":"BET_AMOUNT","target":100000}</code>
+                    <div class="row">
+                        <div class="col-md-4 mb-0">
+                            <label class="small font-weight-bold">Chu kỳ <span class="text-danger">*</span></label>
+                            <select class="form-control form-control-sm" name="period" id="createPeriod" required>
+                                <option value="DAILY">📅 DAILY — Mỗi ngày</option>
+                                <option value="WEEKLY">📆 WEEKLY — Mỗi tuần</option>
+                            </select>
+                        </div>
+                        <div class="col-md-8 mb-0">
+                            <label class="small font-weight-bold">Thưởng CHIP <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control form-control-sm" name="rewardChip" id="createRewardChip"
+                                   min="1" required placeholder="5000"
+                                   oninput="updateChipConversion('createRewardChip','createChipVnd')"
+                                   onblur="validateChip('createRewardChip','createChipErr')">
+                            <div class="d-flex align-items-center" style="gap:6px;margin-top:2px;">
+                                <small class="text-muted" style="font-size:10px;">= <span id="createChipVnd" class="text-success font-weight-bold">0đ</span> (1 CHIP = 1.000đ)</small>
+                                <small id="createChipErr" class="text-danger" style="display:none;font-size:10px;"></small>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <div class="mb-3">
-                    <label class="small font-weight-bold">Banner URL</label>
-                    <input type="text" class="form-control form-control-sm" name="bannerUrl"
-                           id="missionBanner" placeholder="/img/banner.jpg">
+                <div class="form-section">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="form-section-title mb-0" style="margin-bottom:0!important;"><i class="material-icons">flag</i> Mục tiêu <span class="text-danger">*</span></div>
+                        <div class="d-flex align-items-center flex-wrap" style="gap:4px;">
+                            <span class="tpl-chip tpl-chip-blue"  onclick="fillTarget('create','BET_COUNT',10)">📊 Đặt cược</span>
+                            <span class="tpl-chip tpl-chip-green" onclick="fillTarget('create','WIN_COUNT',5)">🏆 Thắng</span>
+                            <span class="tpl-chip tpl-chip-gold"  onclick="fillTarget('create','BET_AMOUNT',100000)">💰 Tổng cược</span>
+                            <span class="tpl-chip tpl-chip-gray"  onclick="addTargetRow('create','','')">+ Thêm dòng</span>
+                        </div>
+                    </div>
+                    <div class="target-kv-wrapper">
+                        <div class="target-kv-header"><div style="flex:0 0 40%;padding-left:4px;">Key</div><div style="flex:1;padding-left:8px;">Value</div><div style="width:28px;"></div></div>
+                        <div id="createTargetBody" class="target-kv-body"></div>
+                    </div>
+                    <input type="hidden" name="targetJson" id="createTargetHidden">
+                    <div class="d-flex align-items-center mt-1" style="gap:6px;">
+                        <small class="text-muted">JSON:</small>
+                        <code id="createTargetPreview" style="font-size:10px;color:#6200ea;">{}</code>
+                        <small id="createTargetErr" class="text-danger ml-2" style="display:none;font-size:10px;"></small>
+                    </div>
                 </div>
-                <div class="d-flex justify-content-end">
-                    <button type="button" class="mdc-button mdc-button--outlined mr-2" onclick="closeMissionModal()">Hủy</button>
-                    <button type="submit" class="mdc-button mdc-button--raised filled-button--success">
-                        <i class="material-icons mdc-button__icon">save</i>
-                        <span id="missionSaveLabel">Tạo mới</span>
-                    </button>
+                <div class="form-section">
+                    <div class="form-section-title"><i class="material-icons">image</i> Hình ảnh <span class="font-weight-normal text-muted ml-1" style="text-transform:none;letter-spacing:0;">(tùy chọn)</span></div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="small font-weight-bold">Thumbnail</label>
+                            <input type="file" class="form-control-file form-control-sm" name="thumbnailFile" accept=".jpg,.jpeg,.png,.webp,.gif" onchange="previewImg(this,'createThumbPreview')">
+                            <img id="createThumbPreview" class="file-preview" alt="" style="display:none;">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="small font-weight-bold">Banner</label>
+                            <input type="file" class="form-control-file form-control-sm" name="bannerFile" accept=".jpg,.jpeg,.png,.webp,.gif" onchange="previewImg(this,'createBannerPreview')">
+                            <img id="createBannerPreview" class="file-preview" alt="" style="display:none;">
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end" style="gap:8px;">
+                    <button type="button" class="mdc-button mdc-button--outlined" onclick="closeMissionModal('createMissionModal')">Hủy</button>
+                    <button type="submit" class="mdc-button mdc-button--raised filled-button--success"><i class="material-icons mdc-button__icon">save</i> Tạo mới</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <div id="editMissionModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.55);z-index:9999;align-items:flex-start;justify-content:center;overflow-y:auto;padding:20px 0;">
+        <div class="mdc-card p-4" style="width:720px;max-width:95%;margin:auto;">
+            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                <h5 class="mb-0 text-primary"><i class="material-icons align-middle mr-1">edit</i> Chỉnh sửa nhiệm vụ <small id="editMissionCodeLabel" class="text-muted font-weight-normal" style="font-size:12px;"></small></h5>
+                <button type="button" class="btn btn-sm btn-light" onclick="closeMissionModal('editMissionModal')">✕</button>
+            </div>
+            <form method="POST" id="editMissionForm" action="" enctype="multipart/form-data" onsubmit="return validateMissionForm('edit')">
+                <div class="form-section">
+                    <div class="form-section-title"><i class="material-icons">info</i> Thông tin cơ bản</div>
+                    <div class="mb-2">
+                        <label class="small font-weight-bold">Tên nhiệm vụ <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control form-control-sm" name="name" id="editName" required onblur="validateRequired(this,'editNameErr','Tên không được để trống')">
+                        <small id="editNameErr" class="text-danger" style="display:none;"></small>
+                    </div>
+                    <div class="row mb-0">
+                        <div class="col-md-4">
+                            <label class="small font-weight-bold">Chu kỳ</label>
+                            <select class="form-control form-control-sm" name="period" id="editPeriod" required>
+                                <option value="DAILY">📅 DAILY</option>
+                                <option value="WEEKLY">📆 WEEKLY</option>
+                            </select>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="small font-weight-bold">Thưởng CHIP <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control form-control-sm" name="rewardChip" id="editRewardChip" min="1" required
+                                   oninput="updateChipConversion('editRewardChip','editChipVnd')" onblur="validateChip('editRewardChip','editChipErr')">
+                            <div class="d-flex align-items-center" style="gap:6px;margin-top:2px;">
+                                <small class="text-muted" style="font-size:10px;">= <span id="editChipVnd" class="text-success font-weight-bold">0đ</span></small>
+                                <small id="editChipErr" class="text-danger" style="display:none;font-size:10px;"></small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-section">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="form-section-title mb-0" style="margin-bottom:0!important;"><i class="material-icons">flag</i> Mục tiêu <span class="text-danger">*</span></div>
+                        <div class="d-flex align-items-center flex-wrap" style="gap:4px;">
+                            <span class="tpl-chip tpl-chip-blue"  onclick="fillTarget('edit','BET_COUNT',10)">📊 Đặt cược</span>
+                            <span class="tpl-chip tpl-chip-green" onclick="fillTarget('edit','WIN_COUNT',5)">🏆 Thắng</span>
+                            <span class="tpl-chip tpl-chip-gold"  onclick="fillTarget('edit','BET_AMOUNT',100000)">💰 Tổng cược</span>
+                            <span class="tpl-chip tpl-chip-gray"  onclick="addTargetRow('edit','','')">+ Thêm dòng</span>
+                        </div>
+                    </div>
+                    <div class="target-kv-wrapper">
+                        <div class="target-kv-header"><div style="flex:0 0 40%;padding-left:4px;">Key</div><div style="flex:1;padding-left:8px;">Value</div><div style="width:28px;"></div></div>
+                        <div id="editTargetBody" class="target-kv-body"></div>
+                    </div>
+                    <input type="hidden" name="targetJson" id="editTargetHidden">
+                    <div class="d-flex align-items-center mt-1" style="gap:6px;">
+                        <small class="text-muted">JSON:</small>
+                        <code id="editTargetPreview" style="font-size:10px;color:#6200ea;">{}</code>
+                        <small id="editTargetErr" class="text-danger ml-2" style="display:none;font-size:10px;"></small>
+                    </div>
+                </div>
+                <div class="form-section">
+                    <div class="form-section-title"><i class="material-icons">image</i> Hình ảnh <span class="font-weight-normal text-muted ml-1" style="text-transform:none;letter-spacing:0;">(để trống = giữ ảnh cũ)</span></div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="small font-weight-bold">Thumbnail</label>
+                            <div class="d-flex align-items-center mb-1" style="gap:6px;">
+                                <img id="editThumbCurrent" class="file-preview" alt="hiện tại" style="display:none;">
+                                <img id="editThumbPreview" class="file-preview" alt="mới" style="display:none;border:2px solid #28a745;">
+                            </div>
+                            <input type="file" class="form-control-file form-control-sm" name="thumbnailFile" accept=".jpg,.jpeg,.png,.webp,.gif" onchange="previewImg(this,'editThumbPreview')">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="small font-weight-bold">Banner</label>
+                            <div class="d-flex align-items-center mb-1" style="gap:6px;">
+                                <img id="editBannerCurrent" class="file-preview" alt="hiện tại" style="display:none;">
+                                <img id="editBannerPreview" class="file-preview" alt="mới" style="display:none;border:2px solid #28a745;">
+                            </div>
+                            <input type="file" class="form-control-file form-control-sm" name="bannerFile" accept=".jpg,.jpeg,.png,.webp,.gif" onchange="previewImg(this,'editBannerPreview')">
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end" style="gap:8px;">
+                    <button type="button" class="mdc-button mdc-button--outlined" onclick="closeMissionModal('editMissionModal')">Hủy</button>
+                    <button type="submit" class="mdc-button mdc-button--raised"><i class="material-icons mdc-button__icon">save</i> Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== PROGRESS MODAL ===== -->
+    <div id="progressModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);z-index:10000;align-items:flex-start;justify-content:center;overflow-y:auto;padding:20px 0;">
+        <div class="mdc-card p-0" style="width:860px;max-width:95%;margin:auto;">
+            <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
+                <div>
+                    <h5 class="mb-0 text-primary">
+                        <i class="material-icons align-middle mr-1">people</i>
+                        Tiến độ nhiệm vụ: <span id="progressMissionName" class="font-italic text-dark"></span>
+                    </h5>
+                    <!-- Stats badges -->
+                    <div id="progressStatsBadges" class="mt-1"></div>
+                </div>
+                <div class="d-flex align-items-center" style="gap:6px;">
+                    <!-- Filter by status -->
+                    <select id="progressStatusFilter" class="form-control form-control-sm" style="width:150px;"
+                            onchange="reloadProgress()">
+                        <option value="">-- Tất cả --</option>
+                        <option value="IN_PROGRESS">⏳ IN_PROGRESS</option>
+                        <option value="COMPLETED">✅ COMPLETED</option>
+                        <option value="CLAIMED">🎁 CLAIMED</option>
+                    </select>
+                    <button type="button" class="btn btn-sm btn-light" onclick="closeProgressModal()">✕</button>
+                </div>
+            </div>
+
+            <!-- Content: loading → table -->
+            <div id="progressContent" class="p-3">
+                <div class="text-center text-muted py-4">
+                    <i class="material-icons" style="font-size:32px;">hourglass_empty</i>
+                    <p class="mt-1">Đang tải...</p>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -288,67 +491,346 @@
 
 <th:block layout:fragment="script">
 <script>
-    // Wrapper đọc data-* từ button, gọi openMissionModal
-    function openMissionModalFromData(btn) {
-        openMissionModal(
-            'edit',
-            btn.dataset.mId,
-            btn.dataset.mCode,
-            btn.dataset.mName,
-            btn.dataset.mPeriod,
-            btn.dataset.mTarget,
-            btn.dataset.mReward,
-            btn.dataset.mThumbnail,
-            btn.dataset.mBanner
-        );
-    }
-
-    function openMissionModal(mode, id, code, name, period, targetJson, rewardChip, thumbnail, banner) {
-        const form = document.getElementById('missionForm');
-        const codeSection = document.getElementById('codeSection');
-        const codeInput = document.getElementById('missionCode');
-
-        if (mode === 'create') {
-            document.getElementById('missionModalTitle').innerHTML = '<i class="material-icons align-middle mr-1">add</i> Tạo nhiệm vụ mới';
-            document.getElementById('missionSaveLabel').textContent = 'Tạo mới';
-            form.action = '/admin/promotions/missions/create';
-            codeSection.style.display = 'block';
-            codeInput.required = true;
-            // Reset fields
-            document.getElementById('missionName').value = '';
-            document.getElementById('missionPeriod').value = 'DAILY';
-            document.getElementById('missionTarget').value = '';
-            document.getElementById('missionRewardChip').value = '';
-            document.getElementById('missionThumbnail').value = '';
-            document.getElementById('missionBanner').value = '';
-        } else {
-            document.getElementById('missionModalTitle').innerHTML = '<i class="material-icons align-middle mr-1">edit</i> Sửa nhiệm vụ';
-            document.getElementById('missionSaveLabel').textContent = 'Lưu thay đổi';
-            form.action = '/admin/promotions/missions/' + id + '/update';
-            codeSection.style.display = 'none';
-            codeInput.required = false;
-            document.getElementById('missionName').value = name || '';
-            document.getElementById('missionPeriod').value = period || 'DAILY';
-            document.getElementById('missionRewardChip').value = rewardChip || '';
-            document.getElementById('missionThumbnail').value = thumbnail || '';
-            document.getElementById('missionBanner').value = banner || '';
-            try {
-                document.getElementById('missionTarget').value =
-                    JSON.stringify(JSON.parse(targetJson), null, 2);
-            } catch {
-                document.getElementById('missionTarget').value = targetJson || '';
+//═══ 1. HIỂN THỊ TARGET JSON ĐẸP TRÊN BẢNG ═══════════════════════════════
+const TYPE_LABELS = { BET_COUNT:'📊 Đặt cược', WIN_COUNT:'🏆 Thắng', BET_AMOUNT:'💰 Tổng cược' };
+const KEY_LABELS = {
+    'target': 'Mục tiêu',
+    'targetAmount': 'Mức cược yêu cầu',
+    'minBet': 'Cược tối thiểu/ván',
+    'game': 'Game áp dụng',
+    'bonusChip': 'Thưởng thêm'
+};
+ 
+document.querySelectorAll('.mission-target-display').forEach(el => {
+    const raw = el.dataset.json || '{}';
+    try {
+        const obj = JSON.parse(raw);
+        let html = '';
+        for (const [k, v] of Object.entries(obj)) {
+            if (k === 'type') {
+                // Hiện label thân thiện cho TYPE field
+                html += '<div><strong>' + (TYPE_LABELS[v] || v) + '</strong></div>';
+            } else {
+                // FIX: Kiểm tra trước khi format số — tránh "NaN" khi v là string
+                const isNum = v !== null && v !== '' && typeof v === 'number';
+                const displayVal = isNum
+                    ? Number(v).toLocaleString('vi-VN')
+                    : String(v !== null && v !== undefined ? v : '—');
+                const displayKey = KEY_LABELS[k] || k;
+                html += '<div><span class="text-muted">' + displayKey + ': </span><strong>' + displayVal + '</strong></div>';
             }
         }
-        document.getElementById('missionModal').style.display = 'flex';
+        el.innerHTML = html || '<span class="text-muted">—</span>';
+    } catch {
+        el.innerHTML = '<code style="font-size:10px; color:#6c757d;">' + raw.substring(0,50) + '</code>';
     }
+});
 
-    function closeMissionModal() {
-        document.getElementById('missionModal').style.display = 'none';
-    }
-
-    document.getElementById('missionModal').addEventListener('click', function(e) {
-        if (e.target === this) closeMissionModal();
+// ═══ 2. CRUD MODALS ═══════════════════════════════════════════════════════
+['createMissionModal','editMissionModal','progressModal'].forEach(id => {
+    document.getElementById(id).addEventListener('click', function(e) {
+        if (e.target === this) {
+            if (id === 'progressModal') closeProgressModal();
+            else closeMissionModal(id);
+        }
     });
+});
+
+function closeMissionModal(id) { document.getElementById(id).style.display = 'none'; }
+
+function openMissionModal(mode) {
+    if (mode !== 'create') return;
+    document.querySelector('#createMissionModal form').reset();
+    ['createThumbPreview','createBannerPreview'].forEach(id => { const el=document.getElementById(id); if(el){el.src='';el.style.display='none';} });
+    clearErrors('create');
+    fillTarget('create','BET_COUNT',10);
+    updateChipConversion('createRewardChip','createChipVnd');
+    document.getElementById('createMissionModal').style.display = 'flex';
+}
+
+function openMissionModalFromData(btn) {
+    const {mId,mName,mPeriod,mTarget,mReward,mThumbnail,mBanner} = btn.dataset;
+    document.getElementById('editMissionForm').action = '/admin/promotions/missions/' + mId + '/update';
+    document.getElementById('editMissionCodeLabel').textContent = ' (ID #' + mId + ')';
+    document.getElementById('editName').value       = mName   || '';
+    document.getElementById('editPeriod').value     = mPeriod || 'DAILY';
+    document.getElementById('editRewardChip').value = mReward || '';
+    updateChipConversion('editRewardChip','editChipVnd');
+    clearErrors('edit');
+    setCurrentImg('editThumbCurrent',  mThumbnail || '');
+    setCurrentImg('editBannerCurrent', mBanner    || '');
+    ['editThumbPreview','editBannerPreview'].forEach(id => { const el=document.getElementById(id); if(el){el.src='';el.style.display='none';} });
+    populateTargetRows('edit', mTarget);
+    document.getElementById('editMissionModal').style.display = 'flex';
+}
+
+// ═══ 3. TARGET KV EDITOR ══════════════════════════════════════════════════
+function fillTarget(prefix, type, target) {
+    document.getElementById(prefix + 'TargetBody').innerHTML = '';
+    addTargetRow(prefix,'type',type); addTargetRow(prefix,'target',target);
+    refreshTargetPreview(prefix);
+}
+function addTargetRow(prefix, key, value) {
+    const body = document.getElementById(prefix + 'TargetBody');
+    const row  = document.createElement('div'); row.className = 'target-kv-row';
+    row.innerHTML =
+        '<input type="text" class="form-control form-control-sm key-input" placeholder="key..." value="' + escHtml(String(key)) + '" oninput="refreshTargetPreview(\'' + prefix + '\')">' +
+        '<input type="text" class="form-control form-control-sm val-input" placeholder="value..." value="' + escHtml(String(value)) + '" oninput="refreshTargetPreview(\'' + prefix + '\')">' +
+        '<button type="button" class="btn-kv-del" onclick="this.parentElement.remove();refreshTargetPreview(\'' + prefix + '\')"><i class="material-icons" style="font-size:14px;">close</i></button>';
+    body.appendChild(row); refreshTargetPreview(prefix);
+}
+function populateTargetRows(prefix, jsonStr) {
+    document.getElementById(prefix + 'TargetBody').innerHTML = '';
+    try {
+        const obj = JSON.parse(jsonStr || '{}');
+        if (!Object.keys(obj).length) addTargetRow(prefix,'','');
+        else for (const [k,v] of Object.entries(obj)) addTargetRow(prefix,k,v);
+    } catch { addTargetRow(prefix,'',''); }
+    refreshTargetPreview(prefix);
+}
+function buildTargetObj(prefix) {
+    const obj = {};
+    document.querySelectorAll('#' + prefix + 'TargetBody .target-kv-row').forEach(row => {
+        const k = row.querySelector('.key-input').value.trim();
+        const v = row.querySelector('.val-input').value.trim();
+        if (k) obj[k] = (!isNaN(v) && v !== '') ? Number(v) : v;
+    });
+    return obj;
+}
+function refreshTargetPreview(prefix) {
+    const obj = buildTargetObj(prefix);
+    document.getElementById(prefix + 'TargetPreview').textContent = JSON.stringify(obj);
+    if (Object.keys(obj).length > 0) hideErr(prefix + 'TargetErr');
+}
+
+// ═══ 4. VALIDATION ════════════════════════════════════════════════════════
+function validateCode(input, errId) {
+    if (!input.value.trim()) return showErr(errId,'⚠ Mã không được để trống');
+    if (!/^[A-Z0-9_]+$/.test(input.value.trim())) return showErr(errId,'⚠ Chỉ HOA, số và _');
+    hideErr(errId); return true;
+}
+function validateRequired(input, errId, msg) {
+    if (!input.value.trim()) return showErr(errId, '⚠ ' + msg);
+    hideErr(errId); return true;
+}
+function validateChip(inputId, errId) {
+    const v = parseInt(document.getElementById(inputId).value);
+    if (!v || v <= 0) return showErr(errId,'⚠ Phải > 0');
+    hideErr(errId); return true;
+}
+function validateMissionForm(prefix) {
+    let ok = true;
+    if (prefix === 'create') {
+        ok = validateCode(document.getElementById('createCode'),'createCodeErr') && ok;
+        ok = validateRequired(document.getElementById('createName'),'createNameErr','Tên không được trống') && ok;
+        ok = validateChip('createRewardChip','createChipErr') && ok;
+    } else {
+        ok = validateRequired(document.getElementById('editName'),'editNameErr','Tên không được trống') && ok;
+        ok = validateChip('editRewardChip','editChipErr') && ok;
+    }
+    const obj = buildTargetObj(prefix);
+    if (!Object.keys(obj).length) { showErr(prefix+'TargetErr','⚠ Cần ít nhất 1 mục tiêu'); ok = false; }
+    else { hideErr(prefix+'TargetErr'); document.getElementById(prefix+'TargetHidden').value = JSON.stringify(obj); }
+    return ok;
+}
+function showErr(id,msg){ const el=document.getElementById(id); if(el){el.textContent=msg;el.style.display='inline';} return false; }
+function hideErr(id){ const el=document.getElementById(id); if(el){el.style.display='none';el.textContent='';} }
+function clearErrors(prefix){ [prefix+'CodeErr',prefix+'NameErr',prefix+'ChipErr',prefix+'TargetErr'].forEach(hideErr); }
+
+// ═══ 5. IMAGE HELPERS ═════════════════════════════════════════════════════
+function previewImg(input, previewId) {
+    const preview = document.getElementById(previewId);
+    if (input.files && input.files[0]) {
+        const r = new FileReader(); r.onload = e => { preview.src=e.target.result; preview.style.display='block'; };
+        r.readAsDataURL(input.files[0]);
+    } else preview.style.display = 'none';
+}
+function setCurrentImg(imgId, url) {
+    const img = document.getElementById(imgId); if(!img) return;
+    if (url) { img.src=url; img.style.display='block'; } else { img.src=''; img.style.display='none'; }
+}
+
+// ═══ 6. TOGGLE ════════════════════════════════════════════════════════════
+function submitMissionToggle(checkbox) {
+    const active = checkbox.dataset.active === 'true';
+    if (!confirm(checkbox.checked ? 'Bật nhiệm vụ này?' : 'Tắt nhiệm vụ này?')) { checkbox.checked = active; return; }
+    checkbox.closest('form').submit();
+}
+
+// ═══ 7. CHIP CONVERSION ════════════════════════════════════════════════════
+function updateChipConversion(inputId, displayId) {
+    const chip = parseInt(document.getElementById(inputId).value) || 0;
+    document.getElementById(displayId).textContent = (chip * 1000).toLocaleString('vi-VN') + 'đ';
+}
+
+// ═══ 8. DELETE CONFIRM ════════════════════════════════════════════════════
+function confirmDeleteMission(form) {
+    return confirm('⚠ Xóa nhiệm vụ "' + (form.dataset.name||'này') + '"?\n\n• Lịch sử tiến độ (COMPLETED) bị xóa\n• Ảnh trên server bị xóa\n• KHÔNG THỂ hoàn tác\n\nHệ thống từ chối nếu còn user IN_PROGRESS.\nBạn chắc chắn?');
+}
+
+// ═══ 9. PROGRESS MODAL ════════════════════════════════════════════════════
+let _progressMissionId = null;
+
+function openProgressModal(missionId, missionName) {
+    _progressMissionId = missionId;
+    document.getElementById('progressMissionName').textContent = missionName;
+    document.getElementById('progressStatusFilter').value = '';
+    document.getElementById('progressStatsBadges').innerHTML = '';
+    document.getElementById('progressContent').innerHTML =
+        '<div class="text-center text-muted py-4"><i class="material-icons" style="font-size:32px;">hourglass_empty</i><p class="mt-1">Đang tải...</p></div>';
+    document.getElementById('progressModal').style.display = 'flex';
+    loadProgressData('');
+}
+
+function closeProgressModal() {
+    document.getElementById('progressModal').style.display = 'none';
+    _progressMissionId = null;
+}
+
+function reloadProgress() {
+    if (_progressMissionId) loadProgressData(document.getElementById('progressStatusFilter').value);
+}
+
+function loadProgressData(statusFilter) {
+    if (!_progressMissionId) return;
+    const url = '/admin/promotions/missions/' + _progressMissionId + '/progress-data'
+              + (statusFilter ? '?statusFilter=' + encodeURIComponent(statusFilter) : '');
+    fetch(url)
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(renderProgress)
+        .catch(err => {
+            document.getElementById('progressContent').innerHTML =
+                '<div class="alert alert-danger m-3">Lỗi tải dữ liệu: ' + err.message + '</div>';
+        });
+}
+
+//Mapping type → label + icon + màu
+const PROGRESS_TYPE_META = {
+    BET_COUNT:  { label: 'Số ván cược',   icon: '🎲', unit: 'ván',  color: '#0d6efd' },
+    WIN_COUNT:  { label: 'Số ván thắng',  icon: '🏆', unit: 'ván',  color: '#198754' },
+    BET_AMOUNT: { label: 'Tổng đặt cược', icon: '💰', unit: 'chip', color: '#d4a017' },
+};
+ 
+function renderProgress(data) {
+    const { progress, stats } = data;
+ 
+    // ── Stats badges ──────────────────────────────────────────────────
+    document.getElementById('progressStatsBadges').innerHTML =
+        '<span class="badge badge-secondary mr-1">Tổng: ' + (stats.total || 0) + '</span>' +
+        '<span class="badge badge-warning   mr-1">⏳ In Progress: ' + (stats.inProgress || 0) + '</span>' +
+        '<span class="badge badge-success   mr-1">✅ Completed: '   + (stats.completed || 0) + '</span>' +
+        '<span class="badge badge-info">🎁 Claimed: ' + (stats.claimed || 0) + '</span>';
+ 
+    if (!progress || progress.length === 0) {
+        document.getElementById('progressContent').innerHTML =
+            '<div class="text-center text-muted py-4">' +
+            '<i class="material-icons" style="font-size:40px;color:#ccc;">people_outline</i>' +
+            '<p class="mt-2">Chưa có user nào tham gia nhiệm vụ này.</p></div>';
+        return;
+    }
+ 
+    const STATUS_BADGE = {
+        IN_PROGRESS: '<span class="badge px-2 py-1" style="background:#fff3cd;color:#856404;border:1px solid #ffc107;">⏳ Đang làm</span>',
+        COMPLETED:   '<span class="badge px-2 py-1" style="background:#d1e7dd;color:#0a3622;border:1px solid #28a745;">✅ Hoàn thành</span>',
+        CLAIMED:     '<span class="badge px-2 py-1" style="background:#cff4fc;color:#055160;border:1px solid #0dcaf0;">🎁 Đã nhận</span>',
+    };
+ 
+    let html =
+        '<div class="table-responsive">' +
+        '<table class="table table-sm mb-0" style="border-collapse:separate;border-spacing:0 4px;">' +
+        '<thead><tr class="bg-light">' +
+        '<th style="width:180px;">User</th>' +
+        '<th style="width:120px;">Trạng thái</th>' +
+        '<th>Tiến độ</th>' +
+        '<th style="width:110px;text-align:right;">Cập nhật</th>' +
+        '</tr></thead><tbody>';
+ 
+    progress.forEach(p => {
+        let progressHtml = '<span class="text-muted small">—</span>';
+ 
+        try {
+            const obj = JSON.parse(p.progressJson || '{}');
+            const type    = obj.type    || '';
+            const current = Number(obj.current ?? obj.betAmount ?? 0);
+            const target  = Number(obj.target  ?? obj.targetAmount ?? 0);
+            const meta    = PROGRESS_TYPE_META[type] || { label: type, icon: '📊', unit: '', color: '#6c757d' };
+ 
+            if (target > 0) {
+                const pct     = Math.min(100, Math.round(current / target * 100));
+                const isChip  = meta.unit === 'chip';
+                const fmtCur  = isChip ? current.toLocaleString('vi-VN') + ' chip'
+                                       : current.toLocaleString('vi-VN') + ' ' + meta.unit;
+                const fmtTgt  = isChip ? target.toLocaleString('vi-VN') + ' chip'
+                                       : target.toLocaleString('vi-VN') + ' ' + meta.unit;
+ 
+                // Bar màu theo status
+                const barColor = p.status === 'COMPLETED' || p.status === 'CLAIMED'
+                    ? '#28a745' : meta.color;
+ 
+                progressHtml =
+                    // Type label + icon
+                    '<div style="font-size:11px;color:#6c757d;margin-bottom:3px;">' +
+                        meta.icon + ' ' + meta.label +
+                    '</div>' +
+                    // Current / Target số
+                    '<div class="d-flex align-items-center" style="gap:8px;">' +
+                        '<span style="font-weight:700;font-size:13px;color:' + barColor + ';">' + fmtCur + '</span>' +
+                        '<span style="color:#adb5bd;font-size:11px;">/ ' + fmtTgt + '</span>' +
+                        '<span class="ml-auto" style="font-size:12px;font-weight:700;color:' + barColor + ';">' + pct + '%</span>' +
+                    '</div>' +
+                    // Progress bar
+                    '<div style="height:6px;background:#e9ecef;border-radius:3px;overflow:hidden;margin-top:4px;">' +
+                        '<div style="height:100%;width:' + pct + '%;background:' + barColor + ';border-radius:3px;transition:width .3s;"></div>' +
+                    '</div>';
+ 
+            } else if (type) {
+                // Có type nhưng không có target rõ ràng — hiện đơn giản
+                progressHtml = '<span style="font-size:12px;">' + meta.icon + ' ' + meta.label + '</span>';
+            }
+        } catch (e) {
+            // Fallback: raw JSON rút gọn
+            const raw = p.progressJson || '{}';
+            progressHtml = '<code style="font-size:10px;color:#6c757d;" title="' + escHtml(raw) + '">' +
+                escHtml(raw.length > 55 ? raw.substring(0, 55) + '…' : raw) + '</code>';
+        }
+ 
+        // Row border-left theo status
+        const borderColor = p.status === 'COMPLETED' ? '#28a745'
+                          : p.status === 'CLAIMED'   ? '#0dcaf0'
+                          : '#ffc107';
+ 
+        html +=
+            '<tr style="border-left:3px solid ' + borderColor + ';background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.06);">' +
+            // User
+            '<td style="vertical-align:middle;padding:10px 12px;">' +
+                '<a href="/admin/wallets/by-user/' + p.userId + '" target="_blank" ' +
+                   'class="font-weight-bold text-primary" style="font-size:13px;">' +
+                   escHtml(p.username || '—') + '</a>' +
+                '<div style="font-size:10px;color:#adb5bd;">' + escHtml(p.email || '') + '</div>' +
+            '</td>' +
+            // Status badge
+            '<td style="vertical-align:middle;padding:10px 8px;">' +
+                (STATUS_BADGE[p.status] || '<span class="badge badge-light border">' + p.status + '</span>') +
+            '</td>' +
+            // Progress (the visual part)
+            '<td style="vertical-align:middle;padding:10px 12px;min-width:220px;">' +
+                progressHtml +
+            '</td>' +
+            // Timestamp
+            '<td style="vertical-align:middle;padding:10px 8px;text-align:right;font-size:11px;color:#6c757d;white-space:nowrap;">' +
+                (p.updatedAt || '—') +
+            '</td>' +
+            '</tr>';
+    });
+ 
+    html += '</tbody></table></div>';
+    document.getElementById('progressContent').innerHTML = html;
+}
+
+// ═══ 10. UTILITIES ════════════════════════════════════════════════════════
+function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
 </script>
 </th:block>
 </body>

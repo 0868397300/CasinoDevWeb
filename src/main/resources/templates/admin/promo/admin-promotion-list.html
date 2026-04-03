@@ -262,7 +262,7 @@
 
     <!-- ===== MODAL TẠO MỚI ===== -->
     <div id="createModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.55);z-index:9999;align-items:flex-start;justify-content:center;overflow-y:auto;padding:20px 0;">
-        <div class="mdc-card p-4" style="width:660px;max-width:95%;margin:auto;">
+        <div class="mdc-card p-4" style="width:760px;max-width:95%;margin:auto;">
             <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
                 <h5 class="mb-0 text-primary"><i class="material-icons align-middle mr-1">add_circle</i> Tạo khuyến mãi mới</h5>
                 <button type="button" class="btn btn-sm btn-light" onclick="closeModal('createModal')">✕</button>
@@ -353,7 +353,7 @@
 
     <!-- ===== MODAL CHỈNH SỬA ===== -->
     <div id="editModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.55);z-index:9999;align-items:flex-start;justify-content:center;overflow-y:auto;padding:20px 0;">
-        <div class="mdc-card p-4" style="width:660px;max-width:95%;margin:auto;">
+        <div class="mdc-card p-4" style="width:760px;max-width:95%;margin:auto;">
             <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
                 <h5 class="mb-0 text-primary">
                     <i class="material-icons align-middle mr-1">edit</i> Chỉnh sửa khuyến mãi
@@ -441,7 +441,7 @@
 
     <!-- ===== MODAL RULES ===== -->
     <div id="rulesModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center;">
-        <div class="mdc-card p-4" style="width:720px;max-width:95%;max-height:92vh;overflow-y:auto;">
+        <div class="mdc-card p-4" style="width:760px;max-width:95%;max-height:92vh;overflow-y:auto;">
             <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
                 <h5 class="mb-0 text-primary">
                     <i class="material-icons align-middle mr-1">tune</i>
@@ -471,6 +471,9 @@
                             <label class="d-flex align-items-center" style="gap:4px;cursor:pointer;">
                                 <input type="radio" name="ruleType" value="DEPOSIT_AMOUNT" onchange="onRuleTypeChange()"> 💎 Nạp đạt mốc
                             </label>
+                            <label class="d-flex align-items-center" style="gap:4px;cursor:pointer;">
+                                <input type="radio" name="ruleType" value="PROMO_CODE" onchange="onRuleTypeChange()"> 🎟 Nhập mã code
+                            </label>
                         </div>
                         <div id="ruleTypeDesc" class="alert alert-light border py-1 mt-2 mb-0" style="font-size:11px;"></div>
                     </div>
@@ -496,6 +499,23 @@
                             <label class="small font-weight-bold">Tối đa lượt/user</label>
                             <input type="number" class="form-control form-control-sm" name="maxClaimsPerUser" value="1" min="0" step="1">
                             <small class="text-muted" style="font-size:10px;">0 = không giới hạn</small>
+                        </div>
+                    </div>
+                    <!-- PROMO_CODE fields — hiện khi chọn rule type PROMO_CODE -->
+                    <div id="promoCodeSection" style="display:none;">
+                        <div class="mb-3">
+                            <label class="small font-weight-bold">Mã promo code <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm" id="rulePromoCode"
+                                   placeholder="VD: SUMMER50"
+                                   oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9_]/g,'')"
+                                   onblur="checkPromoCode()">
+                            <small class="text-muted" style="font-size:10px;">Chỉ HOA, số, _. Mỗi promotion nên dùng mã khác nhau.</small>
+                            <div id="promoCodeLookupResult" style="margin-top:4px;"></div>
+                        </div>
+                        <div class="alert alert-info py-2 mb-3" style="font-size:11px;">
+                            <i class="material-icons align-middle" style="font-size:14px;">info</i>
+                            <strong>Cách hoạt động:</strong> User nhập mã này tại trang khuyến mãi để nhận thưởng.
+                            Khi dùng loại này, "Nạp tối thiểu" sẽ được bỏ qua (đặt là 0).
                         </div>
                     </div>
                     <div class="d-flex align-items-center mb-3 p-2" id="bonusRatioBar"
@@ -685,7 +705,7 @@ function renderRules(rules) {
             '<p class="mt-1 small mb-0">Chưa có điều kiện nào. Thêm mới bên dưới.</p></div>';
         return;
     }
-    const labels = {'FIRST_DEPOSIT':'🎯 Nạp đầu tiên','DAILY_FIRST_DEPOSIT':'📅 Nạp đầu ngày','WEEKEND_DEPOSIT':'🎉 Cuối tuần','DEPOSIT_AMOUNT':'💎 Nạp đạt mốc'};
+    const labels = {'FIRST_DEPOSIT':'🎯 Nạp đầu tiên','DAILY_FIRST_DEPOSIT':'📅 Nạp đầu ngày','WEEKEND_DEPOSIT':'🎉 Cuối tuần','DEPOSIT_AMOUNT':'💎 Nạp đạt mốc','PROMO_CODE':'🎟 Nhập mã code'};
     let html = '<div class="table-responsive"><table class="table table-sm table-bordered mb-0 bg-white">' +
         '<thead class="bg-light"><tr><th>Loại</th><th>Điều kiện</th><th class="text-center">Max/User</th><th class="text-center" style="width:50px;">Xóa</th></tr></thead><tbody>';
     rules.forEach(r => {
@@ -693,6 +713,10 @@ function renderRules(rules) {
         try {
             const p = JSON.parse(r.paramsJson);
             const pts = [];
+            // PROMO_CODE rule display
+            if (p.promoCode !== undefined) {
+                pts.push('Mã: <strong class="text-primary">' + p.promoCode + '</strong>');
+            }
             if (p.minAmount !== undefined) {
                 const chipEquiv = Math.round(p.minAmount / 1000);
                 pts.push('Nạp từ <strong>' + Number(p.minAmount).toLocaleString('vi-VN') + 'đ</strong> <small class="text-muted">(≈' + chipEquiv.toLocaleString('vi-VN') + ' CHIP)</small>');
@@ -722,26 +746,61 @@ const RULE_DESCS = {
     'FIRST_DEPOSIT':       'Áp dụng duy nhất <strong>1 lần đầu tiên</strong> tài khoản nạp tiền vào hệ thống.',
     'DAILY_FIRST_DEPOSIT': 'Áp dụng cho <strong>đơn nạp đầu tiên mỗi ngày</strong>. Reset lúc 00:00 mỗi ngày.',
     'WEEKEND_DEPOSIT':     'Chỉ áp dụng vào <strong>Thứ 7 và Chủ nhật</strong>.',
-    'DEPOSIT_AMOUNT':      'Áp dụng khi đơn nạp đạt <strong>mức tối thiểu</strong>. Không giới hạn ngày.'
+    'DEPOSIT_AMOUNT':      'Áp dụng khi đơn nạp đạt <strong>mức tối thiểu</strong>. Không giới hạn ngày.',
+    'PROMO_CODE':          'User <strong>nhập mã code</strong> ở trang khuyến mãi để nhận thưởng. Giới hạn lượt theo <em>maxClaimsPerUser</em>.'
 };
 // Defaults theo tỉ lệ 1 CHIP = 1.000 VND, bonus ~40-50%
-// VD: nạp 100.000đ = 100 CHIP, thưởng thêm 50 CHIP (= 50.000đ, tỉ lệ 50%)
 const RULE_DEFAULTS = {
     'FIRST_DEPOSIT':       { min: 100000,  chip: 50  }, // 50% bonus
     'DAILY_FIRST_DEPOSIT': { min: 50000,   chip: 20  }, // 40% bonus
     'WEEKEND_DEPOSIT':     { min: 200000,  chip: 100 }, // 50% bonus
-    'DEPOSIT_AMOUNT':      { min: 500000,  chip: 200 }  // 40% bonus
+    'DEPOSIT_AMOUNT':      { min: 500000,  chip: 200 }, // 40% bonus
+    'PROMO_CODE':          { min: 0,       chip: 100 }  // flat reward, không cần min deposit
 };
 
 function onRuleTypeChange() {
     const type = document.querySelector('#addRuleForm input[name="ruleType"]:checked')?.value || 'FIRST_DEPOSIT';
     document.getElementById('ruleTypeDesc').innerHTML = RULE_DESCS[type] || '';
+
+    const isPromoCode = (type === 'PROMO_CODE');
+    const minAmountRow = document.querySelector('#addRuleForm .row > .col-md-4:has(#ruleMinAmount)');
+    const promoCodeSection = document.getElementById('promoCodeSection');
+
+    if (minAmountRow) minAmountRow.style.display = isPromoCode ? 'none' : '';
+    if (promoCodeSection) promoCodeSection.style.display = isPromoCode ? '' : 'none';
+
     const def = RULE_DEFAULTS[type] || { min: 100000, chip: 50 };
     const minEl  = document.getElementById('ruleMinAmount');
     const chipEl = document.getElementById('ruleBonusChip');
-    if (minEl  && !minEl.value)  minEl.value  = def.min;
+    if (isPromoCode) {
+        if (minEl) minEl.value = 0; // Promo code không yêu cầu nạp
+    } else {
+        if (minEl  && !minEl.value)  minEl.value  = def.min;
+    }
     if (chipEl && !chipEl.value) chipEl.value = def.chip;
     updateConversion();
+}
+
+/** Lookup promo code để kiểm tra trùng lặp trước khi lưu */
+function checkPromoCode() {
+    const code = document.getElementById('rulePromoCode').value.trim();
+    const resultEl = document.getElementById('promoCodeLookupResult');
+    if (!code) { resultEl.innerHTML = ''; return; }
+    resultEl.innerHTML = '<small class="text-muted">Đang kiểm tra...</small>';
+    fetch('/admin/promotions/promo-code-lookup?code=' + encodeURIComponent(code))
+        .then(r => r.json())
+        .then(d => {
+            if (d.found) {
+                resultEl.innerHTML = '<div class="alert alert-warning py-1 mb-0" style="font-size:11px;">' +
+                    '⚠ Mã này đã được dùng bởi KM <strong>' + d.promoCode + ' – ' + d.promoName + '</strong> ' +
+                    '(đã claim: ' + d.totalClaims + ' lần). ' +
+                    (d.isActive ? '<span class="badge badge-success">ACTIVE</span>' : '<span class="badge badge-secondary">INACTIVE</span>') +
+                    '</div>';
+            } else {
+                resultEl.innerHTML = '<small class="text-success">✓ Mã chưa được sử dụng.</small>';
+            }
+        })
+        .catch(() => resultEl.innerHTML = '');
 }
 
 function updateConversion() {
@@ -767,11 +826,24 @@ function updateConversion() {
 }
 
 function buildRuleJson(form) {
-    const min  = parseInt(document.getElementById('ruleMinAmount').value);
+    const type = document.querySelector('#addRuleForm input[name="ruleType"]:checked')?.value || 'FIRST_DEPOSIT';
+
     const chip = parseInt(document.getElementById('ruleBonusChip').value);
     if (!chip || chip <= 0) { alert('Vui lòng nhập số CHIP thưởng hợp lệ (> 0)!'); return false; }
-    if (isNaN(min) || min < 0) { alert('Vui lòng nhập số tiền nạp tối thiểu hợp lệ (≥ 0)!'); return false; }
-    document.getElementById('paramsJsonHidden').value = JSON.stringify({ minAmount: min, bonusChip: chip });
+
+    let params = { bonusChip: chip };
+
+    if (type === 'PROMO_CODE') {
+        const code = document.getElementById('rulePromoCode').value.trim();
+        if (!code) { alert('Vui lòng nhập mã promo code!'); return false; }
+        params.promoCode = code;
+    } else {
+        const min = parseInt(document.getElementById('ruleMinAmount').value);
+        if (isNaN(min) || min < 0) { alert('Vui lòng nhập số tiền nạp tối thiểu hợp lệ (≥ 0)!'); return false; }
+        if (min > 0) params.minAmount = min;
+    }
+
+    document.getElementById('paramsJsonHidden').value = JSON.stringify(params);
     return true;
 }
 

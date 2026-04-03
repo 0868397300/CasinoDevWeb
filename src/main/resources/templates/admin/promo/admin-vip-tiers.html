@@ -3,17 +3,148 @@
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{admin/layout/master}">
 <head>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/noUiSlider/15.7.1/nouislider.min.css" rel="stylesheet">
     <title>Quản lý VIP | Casino Admin</title>
     <style>
-        .vip-tier-card { border-left: 6px solid #ffc107; transition: transform 0.2s; }
-        .vip-tier-card:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.1); }
-        .vip-tier-card.bronze  { border-color: #cd7f32; }
-        .vip-tier-card.silver  { border-color: #aaa; }
-        .vip-tier-card.gold    { border-color: #ffd700; }
-        .vip-tier-card.platinum{ border-color: #e5e4e2; }
-        .vip-badge-xl { display: inline-flex; align-items: center; justify-content: center;
-                        width: 48px; height: 48px; border-radius: 50%; font-weight: 800;
-                        font-size: 16px; color: white; }
+    /* ── CSS Bổ sung cho Tabs (Thay thế Bootstrap) ── */
+		.nav-tabs { 
+		    display: flex; border-bottom: 1px solid #dee2e6; list-style: none; padding: 0; margin-bottom: 1rem; 
+		}
+		.nav-tabs .nav-link { 
+		    border: 1px solid transparent; border-top-left-radius: .25rem; border-top-right-radius: .25rem; 
+		    padding: 0.5rem 1rem; cursor: pointer; background: transparent; outline: none;
+		}
+		.nav-tabs .nav-link.active { 
+		    color: #495057 !important; background-color: #fff; 
+		    border-color: #dee2e6 #dee2e6 #fff; margin-bottom: -1px; 
+		}
+		.tab-content > .tab-pane { display: none; }
+		.tab-content > .tab-pane.active { display: block; }
+        /* ── VIP tier grid - Tự động điều chỉnh số cột ── */
+		.vip-grid {
+		    display: grid;
+		    /* Tự động tính toán số cột dựa trên chiều rộng tối thiểu 280px */
+		    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); 
+		    gap: 12px;
+		}
+		
+		.vip-card {
+		    border-radius: 8px;
+		    border: 1px solid #e9ecef;
+		    border-left: 4px solid #ffc107;
+		    padding: 10px 12px; /* Giảm padding */
+		    background: #fff;
+		    transition: all .2s ease;
+		    display: flex;
+		    flex-direction: column;
+		    gap: 6px;
+		    min-height: 180px; /* Khống chế chiều cao tối thiểu */
+		}
+		
+		.vip-card:hover {
+		    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+		    transform: translateY(-2px);
+		}
+		
+		/* Tier colours - Giữ nguyên logic cũ nhưng làm màu đậm hơn chút cho rõ */
+		.vip-card.t-bronze   { border-left-color: #cd7f32; }
+		.vip-card.t-silver   { border-left-color: #9e9e9e; }
+		.vip-card.t-gold     { border-left-color: #ffd700; }
+		.vip-card.t-platinum { border-left-color: #78909c; }
+		.vip-card.t-diamond  { border-left-color: #00bcd4; }
+		.vip-card.t-vip0     { border-left-color: #6200ea; }
+		
+		/* Header: Làm gọn icon và text */
+		.vip-card-head { display: flex; align-items: center; gap: 8px; }
+		.vip-badge {
+		    width: 32px; height: 32px; border-radius: 50%;
+		    display: flex; align-items: center; justify-content: center;
+		    font-weight: 800; font-size: 11px; color: #fff;
+		    flex-shrink: 0;
+		}
+		.vip-card-name { 
+		    font-weight: 700; font-size: 13px; color: #212529;
+		    line-height: 1.2;
+		}
+		.vip-card-code { font-size: 10px; color: #adb5bd; font-family: monospace; }
+		
+		/* Points: Nhấn mạnh con số */
+		.vip-points {
+		    font-size: 12px; color: #444;
+		    display: flex; align-items: center; gap: 4px;
+		    background: #fff9e6;
+		    padding: 2px 6px;
+		    border-radius: 4px;
+		    width: fit-content;
+		}
+		.vip-points .material-icons { font-size: 14px; color: #ffa000; }
+		
+		/* Benefits: Giới hạn dòng để không bị tràn card */
+		.vip-benefits {
+		    font-size: 11px; color: #555;
+		    background: #f1f3f5; border-radius: 4px;
+		    padding: 6px; 
+		    line-height: 1.4;
+		    flex: 1;
+		    font-family: 'Courier New', Courier, monospace;
+		    word-break: break-all;
+		    overflow: hidden;
+		    display: -webkit-box;
+		    -webkit-line-clamp: 3; /* Hiển thị tối đa 3 dòng JSON */
+		    -webkit-box-orient: vertical;
+		}
+		
+		.vip-benefits-container {
+		    font-size: 11px;
+		    background: #f8f9fa;
+		    border-radius: 6px;
+		    padding: 8px;
+		    flex: 1;
+		    display: flex;
+		    flex-direction: column;
+		    gap: 4px;
+		    border: 1px dashed #dee2e6;
+		}
+		
+		.benefit-item {
+		    display: flex;
+		    justify-content: space-between;
+		    border-bottom: 1px inset #eee;
+		    padding-bottom: 2px;
+		}
+		
+		.benefit-key {
+		    color: #6c757d;
+		    font-weight: 500;
+		    text-transform: capitalize; /* Viết hoa chữ cái đầu cho đẹp */
+		}
+		
+		.benefit-value {
+		    color: #2e7d32; /* Màu xanh lá cho giá trị */
+		    font-weight: 700;
+		    font-family: monospace;
+		}
+		
+		/* Button: Nhỏ gọn hơn */
+		.vip-edit-btn {
+		    display: flex; align-items: center; justify-content: center; gap: 4px;
+		    padding: 4px 0; font-size: 11px; font-weight: 600;
+		    border: 1px solid #dee2e6; border-radius: 4px;
+		    background: #fff; color: #495057; cursor: pointer;
+		    margin-top: auto; /* Đẩy nút xuống dưới cùng */
+		}
+		.vip-edit-btn:hover { background: #6200ea; border-color: #6200ea; color: #fff; }
+		.vip-edit-btn .material-icons { font-size: 14px; }
+
+        /* Responsive */
+        @media (max-width: 992px) { .vip-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 576px) { .vip-grid { grid-template-columns: 1fr; } }
+
+        /* noUiSlider custom */
+        .noUi-connect { background: #1e88e5; }
+        .noUi-handle { border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,0.2); border: 2px solid #fff; }
+        .noUi-target { border-radius: 4px; background: #e9ecef; border: 1px solid #ced4da; box-shadow: none; }
+        .noUi-horizontal { height: 8px; } .noUi-horizontal .noUi-handle { width: 20px; height: 20px; right: -10px; top: -7px; }
     </style>
 </head>
 <body>
@@ -27,172 +158,262 @@
         <i class="material-icons align-middle">error</i>
         <span th:text="${errorMessage}"></span>
     </div>
+    
+    <ul class="nav nav-tabs mb-3" id="vipTabs" role="tablist">
+	    <li class="nav-item" role="presentation">
+	        <button class="nav-link active font-weight-bold" id="config-tab" data-toggle="tab" data-target="#config-panel" type="button" role="tab" style="color: #495057;">
+	            <i class="material-icons align-middle mr-1" style="font-size: 18px;">stars</i> Cấu hình VIP Tiers
+	        </button>
+	    </li>
+	    <li class="nav-item" role="presentation">
+	        <button class="nav-link font-weight-bold" id="users-tab" data-toggle="tab" data-target="#users-panel" type="button" role="tab" style="color: #495057;">
+	            <i class="material-icons align-middle mr-1" style="font-size: 18px;">people</i> Danh sách User VIP
+	        </button>
+	    </li>
+	</ul>
+	
+	<div class="tab-content" id="vipTabsContent">
+	    <div class="tab-pane fade show active" id="config-panel" role="tabpanel">
+	        <!-- VIP Tiers grid -->
+		    <div class="mdc-layout-grid__inner mb-4">
+		        <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
+		            <div class="mdc-card p-3">
+		                <div class="d-flex justify-content-between align-items-center mb-3">
+		                    <h6 class="card-title mb-0">
+		                        <i class="material-icons align-middle text-warning mr-1">stars</i>
+		                        Cấu hình VIP Tiers
+		                        <span class="badge badge-light border ml-1" th:if="${vipTiers != null}"
+		                              th:text="${#lists.size(vipTiers)} + ' tiers'"
+		                              style="font-size:11px;font-weight:500;"></span>
+		                    </h6>
+		                    <small class="text-muted">
+		                        <i class="material-icons align-middle" style="font-size:13px;">info</i>
+		                        Bấm "Sửa" để chỉnh điểm yêu cầu và quyền lợi
+		                    </small>
+		                </div>
+		
+		                <!-- 3-column grid -->
+		                <div class="vip-grid" th:if="${vipTiers != null and !#lists.isEmpty(vipTiers)}">
+		                    <div th:each="tier : ${vipTiers}"
+		                         class="vip-card"
+		                         th:classappend="
+		                            ${#strings.toLowerCase(tier.code).contains('bronze') or #strings.toLowerCase(tier.name).contains('bronze')} ? 't-bronze' :
+		                            (${#strings.toLowerCase(tier.code).contains('silver') or #strings.toLowerCase(tier.name).contains('silver')} ? 't-silver' :
+		                            (${#strings.toLowerCase(tier.code).contains('gold')   or #strings.toLowerCase(tier.name).contains('gold')}   ? 't-gold' :
+		                            (${#strings.toLowerCase(tier.code).contains('platinum') or #strings.toLowerCase(tier.name).contains('platinum')} ? 't-platinum' :
+		                            (${#strings.toLowerCase(tier.code).contains('diamond')  or #strings.toLowerCase(tier.name).contains('diamond')}  ? 't-diamond' : 't-vip0'))))">
+		
+		                        <!-- Header: badge + name + code -->
+		                        <div class="vip-card-head">
+		                            <div class="vip-badge"
+		                                 th:style="'background:' +
+		                                    (${#strings.toLowerCase(tier.code).contains('bronze') or #strings.toLowerCase(tier.name).contains('bronze')} ? '#cd7f32' :
+		                                    (${#strings.toLowerCase(tier.code).contains('silver') or #strings.toLowerCase(tier.name).contains('silver')} ? '#9e9e9e' :
+		                                    (${#strings.toLowerCase(tier.code).contains('gold')   or #strings.toLowerCase(tier.name).contains('gold')}   ? '#daa520' :
+		                                    (${#strings.toLowerCase(tier.code).contains('platinum') or #strings.toLowerCase(tier.name).contains('platinum')} ? '#78909c' :
+		                                    (${#strings.toLowerCase(tier.code).contains('diamond')  or #strings.toLowerCase(tier.name).contains('diamond')}  ? '#00bcd4' : '#6200ea')))))">
+		                                <span th:text="${#strings.substring(tier.code, 0, 2)}">V0</span>
+		                            </div>
+		                            <div class="vip-card-info">
+		                                <div class="vip-card-name" th:text="${tier.name}"></div>
+		                                <div class="vip-card-code" th:text="${tier.code}"></div>
+		                            </div>
+		                        </div>
+		
+		                        <!-- Points threshold -->
+		                        <div class="vip-points">
+		                            <i class="material-icons">grade</i>
+		                            Từ <strong style="margin:0 3px;" th:text="${#numbers.formatDecimal(tier.minPoints, 0, 'COMMA', 0, 'POINT')}"></strong> điểm
+		                        </div>
+		
+		                        <!-- Benefits preview -->
+		                        <div class="vip-benefits-container" 
+							     th:data-json="${tier.benefitsJson}" 
+							     style="min-height: 60px;">
+							    </div>
+		
+		                        <!-- Edit button -->
+		                        <button class="vip-edit-btn"
+		                                th:data-tier-id="${tier.id}"
+		                                th:data-tier-name="${tier.name}"
+		                                th:data-tier-minpoints="${tier.minPoints}"
+		                                th:data-tier-benefits="${tier.benefitsJson}"
+		                                onclick="openEditTierModalFromData(this)">
+		                            <i class="material-icons">edit</i> Sửa
+		                        </button>
+		                    </div>
+		                </div>
+		
+		                <p class="text-muted text-center py-3" th:if="${#lists.isEmpty(vipTiers)}">Chưa có VIP tier nào.</p>
+		            </div>
+		        </div>
+		    </div>
+	    </div>
+	
+	    <div class="tab-pane fade" id="users-panel" role="tabpanel">
+	        <!-- User VIP list -->
 
-    <!-- VIP Tiers grid -->
-    <div class="mdc-layout-grid__inner mb-4">
-        <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
-            <div class="mdc-card p-3">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h6 class="card-title mb-0">
-                        <i class="material-icons align-middle text-warning mr-1">stars</i>
-                        Cấu hình VIP Tiers
-                    </h6>
-                    <small class="text-muted">
-                        <i class="material-icons align-middle" style="font-size:13px;">info</i>
-                        Bấm "Sửa" để chỉnh điểm yêu cầu và quyền lợi
-                    </small>
-                </div>
-                <div class="row">
-                    <div class="col-lg-3 col-md-4 col-sm-6 mb-3" th:each="tier : ${vipTiers}">
-                        <div class="mdc-card p-3 vip-tier-card"
-                             th:classappend="${#strings.toLowerCase(tier.code).contains('bronze') or #strings.toLowerCase(tier.name).contains('bronze')} ? 'bronze' :
-                                            (${#strings.toLowerCase(tier.code).contains('silver') or #strings.toLowerCase(tier.name).contains('silver')} ? 'silver' :
-                                            (${#strings.toLowerCase(tier.code).contains('gold') or #strings.toLowerCase(tier.name).contains('gold')} ? 'gold' :
-                                            (${#strings.toLowerCase(tier.code).contains('platinum') or #strings.toLowerCase(tier.name).contains('platinum')} ? 'platinum' : '')))">
-                            <div class="d-flex align-items-center mb-2">
-                                <div class="vip-badge-xl mr-2"
-                                     th:style="'background:' + (${#strings.toLowerCase(tier.code).contains('bronze') or #strings.toLowerCase(tier.name).contains('bronze')} ? '#cd7f32' :
-                                              (${#strings.toLowerCase(tier.code).contains('silver') or #strings.toLowerCase(tier.name).contains('silver')} ? '#aaa' :
-                                              (${#strings.toLowerCase(tier.code).contains('gold') or #strings.toLowerCase(tier.name).contains('gold')} ? '#ffd700; color:#555' :
-                                              (${#strings.toLowerCase(tier.code).contains('platinum') or #strings.toLowerCase(tier.name).contains('platinum')} ? '#b0c4de' :
-                                              '#6200ea'))))">
-                                    <span th:text="${#strings.substring(tier.code, 0, 1)}">B</span>
+            <!-- Stats Cards -->
+            <div class="mdc-layout-grid__inner mb-4">
+                <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
+                    <div class="mdc-card p-3" style="border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="mb-0 text-dark font-weight-bold"><i class="material-icons align-middle text-warning mr-1" style="font-size: 18px;">donut_large</i> Phân bổ theo cấp bậc</h6>
+                            <span class="text-muted font-weight-bold">Tổng cộng: <span class="text-primary" th:text="${vipStats.totalVipUsers}">0</span> user</span>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center" style="gap: 12px; overflow-x: auto; padding-bottom: 4px;">
+                            <a th:each="ts : ${vipStats.tierStats}" href="javascript:void(0)"
+                               th:attr="data-tier-id=${ts.tierId}" onclick="toggleTier(this)"
+                               class="d-flex align-items-center px-3 py-2 text-decoration-none" style="min-width: 140px; transition: all .2s ease; cursor: pointer;" 
+                               th:styleappend="${#lists.contains(tierIds, ts.tierId)} ? 'background: #e3f2fd; border-radius: 8px; border: 1px solid #90caf9;' : 'background: #f8f9fa; border-radius: 8px; border: 1px solid #e9ecef;'">
+                                <div class="mr-3">
+                                    <i class="material-icons" th:classappend="${#lists.contains(tierIds, ts.tierId)} ? 'text-primary' : 'text-warning'" style="font-size: 28px;">stars</i>
                                 </div>
                                 <div>
-                                    <div class="font-weight-bold" th:text="${tier.name}"></div>
-                                    <code class="text-muted" style="font-size:10px;" th:text="${tier.code}"></code>
+                                    <div class="font-weight-bold text-uppercase" th:classappend="${#lists.contains(tierIds, ts.tierId)} ? 'text-primary' : 'text-muted'" style="font-size: 11px;" th:text="${ts.tierName}">TIER</div>
+                                    <div class="font-weight-bold" th:classappend="${#lists.contains(tierIds, ts.tierId)} ? 'text-primary' : 'text-dark'" style="font-size: 16px;" th:text="${ts.count} + ' user'">0 user</div>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+		    <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
+		        <div class="mdc-card p-0" style="border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); overflow: hidden;">
+		            <div class="d-flex justify-content-between align-items-center p-3 border-bottom bg-light flex-wrap" style="gap:6px;">
+		                <h6 class="card-title mb-0 font-weight-bold"><i class="material-icons align-middle text-primary mr-1" style="font-size: 20px;">view_list</i> Danh sách User VIP</h6>
+		            </div>
+
+                    <div class="p-3 border-bottom">
+                        <form action="/admin/promotions/vip" method="get" class="d-flex flex-wrap align-items-end" style="gap: 16px; margin: 0;">
+                            <th:block th:if="${tierIds != null}" th:each="id : ${tierIds}">
+                                <input type="hidden" name="tierIds" th:value="${id}">
+                            </th:block>
+                            <!-- Text Field -->
+                            <div>
+                                <div class="mdc-text-field mdc-text-field--outlined mdc-text-field--dense mdc-text-field--with-leading-icon" style="height:36px; width:220px;">
+                                    <i class="material-icons mdc-text-field__icon">search</i>
+                                    <input class="mdc-text-field__input" type="text" name="keyword" th:value="${keyword}" placeholder="Tìm username, email...">
+                                    <div class="mdc-notched-outline">
+                                        <div class="mdc-notched-outline__leading"></div>
+                                        <div class="mdc-notched-outline__trailing"></div>
+                                    </div>
                                 </div>
                             </div>
-                            <div class="text-muted small mb-2">
-                                <i class="material-icons align-middle" style="font-size:13px;">grade</i>
-                                Từ <strong th:text="${#numbers.formatDecimal(tier.minPoints, 0, 'COMMA', 0, 'POINT')}"></strong> điểm
+                            <!-- Min-Max Points -->
+                            <div>
+                                <label class="small font-weight-bold text-muted mb-1">Điểm VIP</label>
+                                <div class="d-flex align-items-center" style="gap: 8px;">
+                                    <input type="number" class="form-control form-control-sm" name="minPts" id="minPtsInput" th:value="${minPts}" placeholder="Min..." style="width: 90px; height: 36px; border-color: rgba(0,0,0,0.38); border-radius: 4px;">
+                                    <span class="text-muted font-weight-bold">-</span>
+                                    <input type="number" class="form-control form-control-sm" name="maxPts" id="maxPtsInput" th:value="${maxPts}" placeholder="Max..." style="width: 90px; height: 36px; border-color: rgba(0,0,0,0.38); border-radius: 4px;">
+                                </div>
                             </div>
-                            <div class="text-muted small mb-2" style="overflow:hidden; max-height:40px; font-size:11px;"
-                                 th:text="${#strings.abbreviate(tier.benefitsJson, 80)}"></div>
-                            <button class="mdc-button mdc-button--outlined mdc-button--dense w-100"
-                                    th:data-tier-id="${tier.id}"
-                                    th:data-tier-name="${tier.name}"
-                                    th:data-tier-minpoints="${tier.minPoints}"
-                                    th:data-tier-benefits="${tier.benefitsJson}"
-                                    onclick="openEditTierModalFromData(this)">
-                                <i class="material-icons mdc-button__icon">edit</i> Sửa
-                            </button>
-                        </div>
-                    </div>
-                    <div class="col-12" th:if="${#lists.isEmpty(vipTiers)}">
-                        <p class="text-muted text-center py-3">Chưa có VIP tier nào.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- User VIP list -->
-    <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
-        <div class="mdc-card p-0">
-            <div class="d-flex justify-content-between align-items-center p-3 border-bottom flex-wrap" style="gap:6px;">
-                <h6 class="card-title mb-0">Danh sách User VIP</h6>
-                <form action="/admin/promotions/vip" method="get" class="d-flex align-items-center" style="gap:6px;">
-                    <div class="mdc-text-field mdc-text-field--outlined mdc-text-field--dense mdc-text-field--with-leading-icon"
-                         style="height:36px; width:200px;">
-                        <i class="material-icons mdc-text-field__icon">search</i>
-                        <input class="mdc-text-field__input" type="text" name="keyword"
-                               th:value="${keyword}" placeholder="Tìm User...">
-                        <div class="mdc-notched-outline">
-                            <div class="mdc-notched-outline__leading"></div>
-                            <div class="mdc-notched-outline__trailing"></div>
-                        </div>
-                    </div>
-                    <select class="form-control form-control-sm" name="tierId" style="width:160px; height:36px;">
-                        <option value="">-- Tất cả tier --</option>
-                        <option th:each="t : ${vipTiers}"
-                                th:value="${t.id}"
-                                th:text="${t.name}"
-                                th:selected="${t.id == tierId}"></option>
-                    </select>
-                    <button type="submit" class="mdc-button mdc-button--outlined mdc-button--dense">
-                        <i class="material-icons mdc-button__icon">search</i>
-                    </button>
-                    <a th:href="@{/admin/promotions/vip}"
-                       class="mdc-button mdc-button--outlined mdc-button--dense"
-                       style="border-color:#ff3d00; color:#ff3d00;">
-                        <i class="material-icons mdc-button__icon">refresh</i>
-                    </a>
-                </form>
-            </div>
-
-            <div class="table-responsive">
-                <table class="table table-hoverable">
-                    <thead class="bg-light">
-                        <tr>
-                            <th>User</th>
-                            <th class="text-center">VIP Tier</th>
-                            <th class="text-right">VIP Points</th>
-                            <th>Cập nhật lần cuối</th>
-                            <th>Ví</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr th:if="${userVipPage == null or userVipPage.isEmpty()}">
-                            <td colspan="5" class="text-center text-muted py-4">
-                                <i class="material-icons" style="font-size:40px; color:#ccc;">stars</i>
-                                <p class="mt-2">Không có dữ liệu.</p>
-                            </td>
-                        </tr>
-                        <tr th:each="v : ${userVipPage}">
-                            <td>
-                                <div class="font-weight-bold" th:text="${v.user.username}"></div>
-                                <small class="text-muted" th:text="${v.user.email}"></small>
-                            </td>
-                            <td class="text-center">
-                                <span class="badge badge-warning px-2 py-1" style="font-size:12px;"
-                                      th:text="${v.vipTier.name}"></span>
-                                <br>
-                                <small class="text-muted" th:text="${v.vipTier.code}" style="font-size:10px;"></small>
-                            </td>
-                            <td class="text-right font-weight-bold">
-                                <span th:text="${#numbers.formatDecimal(v.vipPoints, 0, 'COMMA', 0, 'POINT')}"></span>
-                                <small class="text-muted">pts</small>
-                            </td>
-                            <td class="small text-muted"
-                                th:text="${#temporals.format(v.updatedAt, 'dd/MM/yyyy HH:mm')}"></td>
-                            <td>
-                                <a th:href="@{/admin/wallets/by-user/{id}(id=${v.user.id})}"
-                                   class="mdc-button mdc-button--outlined mdc-button--dense"
-                                   target="_blank">
-                                    <i class="material-icons mdc-button__icon">account_balance_wallet</i>
-                                    Ví
+                            <div>
+                                <div id="points-slider" style="width: 200px; margin-bottom: 14px;"></div>
+                            </div>
+                            <!-- Actions -->
+                            <div class="ml-auto d-flex" style="gap: 8px;">
+                                <button type="submit" class="mdc-button mdc-button--raised mdc-button--dense" style="height: 36px; background-color: #1e88e5;">
+                                    <i class="material-icons mdc-button__icon">filter_alt</i> TÌM KIẾM
+                                </button>
+                                <a th:href="@{/admin/promotions/vip(page=0)}" class="mdc-button mdc-button--outlined mdc-button--dense text-danger border-danger" style="height: 36px;" title="Xóa bộ lọc">
+                                    <i class="material-icons mdc-button__icon">clear</i> XÓA
                                 </a>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+                            </div>
+                        </form>
+                    </div>
+		
+		            <div class="table-responsive">
+		                <table class="table table-hoverable">
+		                    <thead>
+		                        <tr>
+		                            <th class="text-left">User</th>
+		                            <th class="text-center">VIP Tier</th>
+		                            <th class="text-right">VIP Points</th>
+		                            <th class="text-center">Cập nhật lần cuối</th>
+		                            <th class="text-center">Ví</th>
+		                        </tr>
+		                    </thead>
+		                    <tbody>
+		                        <tr th:if="${userVipPage == null or userVipPage.isEmpty()}">
+		                            <td colspan="5" class="text-center text-muted py-4">
+		                                <i class="material-icons" style="font-size:48px; color:#e0e0e0;">people_outline</i>
+		                                <p class="mt-2">Không có dữ liệu.</p>
+		                            </td>
+		                        </tr>
+		                        <tr th:each="v : ${userVipPage}">
+		                            <td class="text-left">
+		                                <div class="d-flex align-items-center">
+                                            <div class="mr-3 d-flex align-items-center justify-content-center text-white rounded-circle" 
+                                                 style="width: 36px; height: 36px; font-weight: bold; font-size: 16px; background: linear-gradient(135deg, #7e57c2, #512da8);">
+                                                <span th:text="${#strings.substring(v.user.username, 0, 1).toUpperCase()}">U</span>
+                                            </div>
+                                            <div class="text-left">
+                                                <div class="font-weight-bold text-dark" th:text="${v.user.username}" style="font-size: 14px;"></div>
+                                                <small class="text-muted" th:text="${v.user.email}"></small>
+                                            </div>
+                                        </div>
+		                            </td>
+		                            <td class="text-center">
+		                                <div class="d-inline-flex align-items-center justify-content-center px-2 py-1 rounded" style="background: #fff8e1; border: 1px solid #ffecb3;">
+                                            <i class="material-icons text-warning mr-1" style="font-size: 14px;">stars</i>
+                                            <span class="font-weight-bold text-dark" style="font-size:12px;" th:text="${v.vipTier.name}"></span>
+                                        </div>
+                                        <div class="mt-1">
+                                            <small class="text-muted font-weight-bold" th:text="${v.vipTier.code}" style="font-size:10px;"></small>
+                                        </div>
+		                            </td>
+		                            <td class="text-right font-weight-bold">
+		                                <span th:text="${#numbers.formatDecimal(v.vipPoints, 0, 'COMMA', 0, 'POINT')}"></span>
+		                                <small class="text-muted">pts</small>
+		                            </td>
+		                            <td class="small text-muted text-center"
+		                                th:text="${#temporals.format(v.updatedAt, 'dd/MM/yyyy HH:mm')}"></td>
+		                            <td class="text-center">
+		                                <a th:href="@{/admin/wallets/by-user/{id}(id=${v.user.id})}"
+		                                   class="mdc-button mdc-button--outlined mdc-button--dense border-primary text-primary"
+		                                   target="_blank">
+		                                    <i class="material-icons mdc-button__icon" style="font-size: 16px;">account_balance_wallet</i>
+		                                    Ví
+		                                </a>
+		                            </td>
+		                        </tr>
+		                    </tbody>
+		                </table>
+		            </div>
+		
+		            <!-- Pagination -->
+		            <div class="d-flex justify-content-between align-items-center p-3 border-top"
+		                 th:if="${userVipPage != null and userVipPage.totalPages > 0}">
+		                <div class="text-muted small">
+		                    Trang <span th:text="${userVipPage.number + 1}"></span>/<span th:text="${userVipPage.totalPages}"></span>
+		                    &nbsp;·&nbsp; Tổng <span th:text="${userVipPage.totalElements}"></span> user
+		                </div>
+		                <div class="d-flex">
+		                    <a class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
+		                       th:classappend="${userVipPage.first} ? 'disabled'"
+		                       th:style="${userVipPage.first} ? 'pointer-events:none;opacity:0.5;' : ''"
+		                       th:href="@{/admin/promotions/vip(page=${userVipPage.number - 1}, keyword=${keyword}, tierIds=${tierIds}, minPts=${minPts}, maxPts=${maxPts})}">
+		                        <i class="material-icons mdc-button__icon">chevron_left</i> Trước
+		                    </a>
+		                    <a class="mdc-button mdc-button--raised mdc-button--dense"
+		                       th:classappend="${userVipPage.last} ? 'disabled'"
+		                       th:style="${userVipPage.last} ? 'pointer-events:none;opacity:0.5;' : ''"
+		                       th:href="@{/admin/promotions/vip(page=${userVipPage.number + 1}, keyword=${keyword}, tierIds=${tierIds}, minPts=${minPts}, maxPts=${maxPts})}">
+		                        Sau <i class="material-icons mdc-button__icon">chevron_right</i>
+		                    </a>
+		                </div>
+		            </div>
+		        </div>
+		    </div>
+	    </div>
+	</div>
 
-            <!-- Pagination -->
-            <div class="d-flex justify-content-between align-items-center p-3 border-top"
-                 th:if="${userVipPage != null and userVipPage.totalPages > 0}">
-                <div class="text-muted small">
-                    Trang <span th:text="${userVipPage.number + 1}"></span>/<span th:text="${userVipPage.totalPages}"></span>
-                    &nbsp;·&nbsp; Tổng <span th:text="${userVipPage.totalElements}"></span> user
-                </div>
-                <div class="d-flex">
-                    <a class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
-                       th:classappend="${userVipPage.first} ? 'disabled'"
-                       th:style="${userVipPage.first} ? 'pointer-events:none;opacity:0.5;' : ''"
-                       th:href="@{/admin/promotions/vip(page=${userVipPage.number - 1}, keyword=${keyword}, tierId=${tierId})}">
-                        <i class="material-icons mdc-button__icon">chevron_left</i> Trước
-                    </a>
-                    <a class="mdc-button mdc-button--raised mdc-button--dense"
-                       th:classappend="${userVipPage.last} ? 'disabled'"
-                       th:style="${userVipPage.last} ? 'pointer-events:none;opacity:0.5;' : ''"
-                       th:href="@{/admin/promotions/vip(page=${userVipPage.number + 1}, keyword=${keyword}, tierId=${tierId})}">
-                        Sau <i class="material-icons mdc-button__icon">chevron_right</i>
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
+    
+
+    
 
     <!-- Modal sửa VIP Tier -->
     <div id="editTierModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;
@@ -216,12 +437,29 @@
                     <small class="text-muted">User cần đạt số điểm này để vào tier</small>
                 </div>
                 <div class="mb-3">
-                    <label class="small font-weight-bold">Benefits JSON</label>
-                    <textarea class="form-control form-control-sm" name="benefitsJson" id="tierBenefits" rows="5"
-                              style="font-family: monospace; font-size: 12px;"
-                              placeholder='{"withdrawLimit": 50000000, "bonusMultiplier": 1.0}'></textarea>
-                    <small class="text-muted">JSON mô tả quyền lợi: withdrawLimit, bonusMultiplier, supportPriority, etc.</small>
-                </div>
+				    <div class="d-flex justify-content-between align-items-center mb-2">
+				        <label class="small font-weight-bold mb-0">Quyền lợi (Benefits)</label>
+				        <button type="button" class="btn btn-sm btn-outline-primary d-flex align-items-center" onclick="addBenefitRow('', '')" style="padding: 2px 8px; font-size: 11px;">
+				            <i class="material-icons mr-1" style="font-size: 14px;">add</i> Thêm dòng mới
+				        </button>
+				    </div>
+				    
+				    <div class="benefits-wrapper" style="border: 1px solid #e0e0e0; border-radius: 6px; overflow: hidden;">
+				        
+				        <div class="d-flex bg-light text-muted p-2 border-bottom" style="font-size: 11px; font-weight: 600; text-transform: uppercase;">
+				            <div style="flex: 0 0 45%; padding-left: 8px;">Tên Thuộc Tính</div>
+				            <div style="flex: 1; padding-left: 8px;">Giá Trị</div>
+				            <div style="width: 32px; text-align: center;" title="Đưa về 0">Hủy</div>
+				        </div>
+				        
+				        <div id="dynamicBenefitsContainer" class="p-2" style="background: #f8f9fa; max-height: 250px; overflow-y: auto;">
+				            </div>
+				        
+				    </div>
+				    
+				    <input type="hidden" name="benefitsJson" id="tierBenefitsHidden">
+				    <small class="text-muted d-block mt-1">Lưu ý: Nếu lỡ tạo thừa dòng, bạn chỉ cần xóa trống ô "Tên Thuộc Tính", hệ thống sẽ tự động bỏ qua dòng đó.</small>
+				</div>
                 <div class="alert alert-warning py-2" style="font-size:12px;">
                     <i class="material-icons align-middle" style="font-size:14px;">warning</i>
                     Thay đổi <strong>minPoints</strong> không tự động re-rank các user hiện có — chỉ ảnh hưởng logic upgrade tier về sau.
@@ -239,36 +477,212 @@
 </div>
 
 <th:block layout:fragment="script">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/noUiSlider/15.7.1/nouislider.min.js"></script>
 <script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // ----------------------------------------------------
+        // 1. FORMAT QUYỀN LỢI JSON TRÊN CARD CHO ĐẸP
+        // ----------------------------------------------------
+        const containers = document.querySelectorAll('.vip-benefits-container');
+        containers.forEach(container => {
+            const rawJson = container.getAttribute('data-json');
+            try {
+                const data = JSON.parse(rawJson);
+                let htmlContent = '';
+                for (const [key, value] of Object.entries(data)) {
+                    const formattedKey = key.replace(/([A-Z])/g, ' $1').trim();
+                    const formattedValue = typeof value === 'number' ? value.toLocaleString() : value;
+                    htmlContent += `
+                        <div class="benefit-item">
+                            <span class="benefit-key">${formattedKey}</span>
+                            <span class="benefit-value">${formattedValue}</span>
+                        </div>
+                    `;
+                }
+                container.innerHTML = htmlContent || '<small class="text-muted">Không có quyền lợi</small>';
+            } catch (e) {
+                container.innerHTML = `<small class="text-danger">Lỗi định dạng JSON</small>`;
+            }
+        });
+
+        // ----------------------------------------------------
+        // 2. LOGIC ĐIỀU HƯỚNG TABS
+        // ----------------------------------------------------
+        const urlParams = new URLSearchParams(window.location.search);
+        // Nếu có param lọc, mở luôn tab danh sách User
+        if (urlParams.has('keyword') || urlParams.has('page') || urlParams.has('tierIds') || urlParams.has('minPts') || urlParams.has('maxPts')) {
+            document.getElementById('config-tab').classList.remove('active');
+            document.getElementById('config-panel').classList.remove('show', 'active');
+            
+            document.getElementById('users-tab').classList.add('active');
+            document.getElementById('users-panel').classList.add('show', 'active');
+        }
+
+        const tabs = document.querySelectorAll('.nav-link');
+        tabs.forEach(tab => {
+            tab.addEventListener('click', function(e) {
+                e.preventDefault();
+                // Bỏ active tất cả
+                document.querySelectorAll('.nav-link').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('show', 'active'));
+                
+                // Active tab hiện tại
+                this.classList.add('active');
+                const targetPanel = document.querySelector(this.getAttribute('data-target'));
+                targetPanel.classList.add('show', 'active');
+            });
+        });
+
+        // ----------------------------------------------------
+        // 3. LOGIC SLIDER ĐIỂM VIP
+        // ----------------------------------------------------
+        const sliderEl = document.getElementById('points-slider');
+        if (sliderEl) {
+            const minInput = document.getElementById('minPtsInput');
+            const maxInput = document.getElementById('maxPtsInput');
+
+            let maxPointsOnPage = 0;
+            document.querySelectorAll('td.text-right.font-weight-bold > span').forEach(el => {
+                const points = parseInt(String(el.textContent).replace(/\./g, ''));
+                if (!isNaN(points) && points > maxPointsOnPage) maxPointsOnPage = points;
+            });
+            const sliderMax = Math.max(500000, maxPointsOnPage);
+
+            noUiSlider.create(sliderEl, {
+                start: [minInput.value || 0, maxInput.value || sliderMax],
+                connect: true,
+                step: 100,
+                range: { 'min': 0, 'max': sliderMax },
+                format: { to: v => Math.round(v), from: v => Math.round(v) },
+                tooltips: [true, true]
+            });
+
+            sliderEl.noUiSlider.on('update', function (values, handle) {
+                const [minVal, maxVal] = values;
+                minInput.value = (minVal > 0) ? minVal : '';
+                maxInput.value = (maxVal < sliderMax) ? maxVal : '';
+            });
+
+            minInput.addEventListener('change', function () { sliderEl.noUiSlider.set([this.value, null]); });
+            maxInput.addEventListener('change', function () { sliderEl.noUiSlider.set([null, this.value]); });
+        }
+    });
+
+    // ----------------------------------------------------
+    // 3. LOGIC FORM MODAL: ĐỔI JSON THÀNH CÁC Ô INPUT
+    // ----------------------------------------------------
+    const dynamicContainer = document.getElementById('dynamicBenefitsContainer');
+
     function openEditTierModalFromData(btn) {
         const id       = btn.dataset.tierId;
         const name     = btn.dataset.tierName;
         const minPts   = btn.dataset.tierMinpoints;
         const benefits = btn.dataset.tierBenefits;
-        openEditTierModal(id, name, minPts, benefits);
-    }
-
-    function openEditTierModal(id, name, minPoints, benefitsJson) {
+        
         document.getElementById('editTierForm').action = '/admin/promotions/vip/' + id + '/update';
         document.getElementById('tierName').textContent = name;
         document.getElementById('tierNameInput').value = name;
-        document.getElementById('tierMinPoints').value = minPoints;
-        // Pretty-print JSON
+        
+        // Sửa lỗi sai tên biến minPoints thành minPts ở đây
+        document.getElementById('tierMinPoints').value = minPts; 
+
+        dynamicContainer.innerHTML = ''; // Xóa dữ liệu input cũ
+        
         try {
-            document.getElementById('tierBenefits').value = JSON.stringify(JSON.parse(benefitsJson), null, 2);
-        } catch {
-            document.getElementById('tierBenefits').value = benefitsJson;
+            const data = JSON.parse(benefits);
+            if(Object.keys(data).length === 0) {
+                addBenefitRow('', '');
+            } else {
+                for (const [key, value] of Object.entries(data)) {
+                    addBenefitRow(key, value);
+                }
+            }
+        } catch (e) {
+            addBenefitRow('', '');
         }
+
         document.getElementById('editTierModal').style.display = 'flex';
     }
+
+    function addBenefitRow(key, value) {
+        const row = document.createElement('div');
+        // Định dạng Row thành một khối trắng, có viền bo góc nhẹ
+        row.className = 'd-flex align-items-center mb-2 benefit-input-row bg-white';
+        row.style.border = '1px solid #dee2e6';
+        row.style.borderRadius = '4px';
+        row.style.boxShadow = '0 1px 2px rgba(0,0,0,0.02)';
+        
+        row.innerHTML = `
+            <div style="flex: 0 0 45%;">
+                <input type="text" class="form-control form-control-sm key-input border-0 bg-transparent font-weight-bold" 
+                       style="color: #495057; box-shadow: none;" 
+                       placeholder="Nhập tên key..." value="${key}">
+            </div>
+            
+            <div style="width: 1px; height: 20px; background: #e9ecef;"></div>
+            
+            <div style="flex: 1;">
+                <input type="text" class="form-control form-control-sm val-input border-0 bg-transparent" 
+                       style="color: #2e7d32; font-family: monospace; font-size: 13px; box-shadow: none;" 
+                       placeholder="Nhập giá trị..." value="${value}">
+            </div>
+            
+            <button type="button" class="btn btn-sm btn-light text-muted d-flex align-items-center justify-content-center border-0 mr-1" 
+                    title="Đưa giá trị về 0" 
+                    onclick="this.parentElement.querySelector('.val-input').value = '0'" 
+                    style="width: 24px; height: 24px; border-radius: 4px; padding: 0; background: transparent;">
+                <i class="material-icons" style="font-size: 16px;">clear</i>
+            </button>
+        `;
+        dynamicContainer.appendChild(row);
+    }
+
+    // Gom dữ liệu từ các input thành 1 chuỗi JSON duy nhất trước khi Submit
+    document.getElementById('editTierForm').addEventListener('submit', function(e) {
+        const rows = document.querySelectorAll('.benefit-input-row');
+        let resultObj = {};
+        
+        rows.forEach(row => {
+            const key = row.querySelector('.key-input').value.trim();
+            const val = row.querySelector('.val-input').value.trim();
+            
+            if (key !== '') {
+                if (!isNaN(val) && val !== '') {
+                    resultObj[key] = Number(val);
+                } else {
+                    resultObj[key] = val;
+                }
+            }
+        });
+
+        document.getElementById('tierBenefitsHidden').value = JSON.stringify(resultObj);
+    });
 
     function closeTierModal() {
         document.getElementById('editTierModal').style.display = 'none';
     }
 
-    document.getElementById('editTierModal').addEventListener('click', function(e) {
-        if (e.target === this) closeTierModal();
-    });
+    // ----------------------------------------------------
+    // 4. LOGIC MULTI-SELECT TIER
+    // ----------------------------------------------------
+    function toggleTier(element) {
+        const tierId = parseInt(element.dataset.tierId);
+        if (isNaN(tierId)) return;
+
+        const url = new URL(window.location.href);
+        let tierIds = url.searchParams.getAll('tierIds').map(Number);
+
+        if (tierIds.includes(tierId)) {
+            tierIds = tierIds.filter(id => id !== tierId);
+        } else {
+            tierIds.push(tierId);
+        }
+
+        url.searchParams.delete('tierIds');
+        tierIds.forEach(id => url.searchParams.append('tierIds', id));
+        url.searchParams.set('page', '0'); // Reset về trang đầu khi đổi filter
+        window.location.href = url.toString();
+    }
 </script>
 </th:block>
 </body>
