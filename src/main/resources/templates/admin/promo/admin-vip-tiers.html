@@ -6,6 +6,13 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/noUiSlider/15.7.1/nouislider.min.css" rel="stylesheet">
     <title>Quản lý VIP | Casino Admin</title>
     <style>
+        .flash-success,.flash-error{border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:10px;animation:slideDown .3s ease;margin-bottom:12px;}
+        .flash-success{border-left:5px solid #28a745;background:#d4edda;color:#155724;box-shadow:0 3px 10px rgba(40,167,69,.2);}
+        .flash-error{border-left:5px solid #dc3545;background:#f8d7da;color:#721c24;box-shadow:0 3px 10px rgba(220,53,69,.2);}
+        .flash-success .material-icons{color:#28a745;font-size:22px;}.flash-error .material-icons{color:#dc3545;font-size:22px;}
+        .flash-close{margin-left:auto;cursor:pointer;opacity:.6;font-size:18px;background:none;border:none;color:inherit;line-height:1;}
+        .flash-close:hover{opacity:1;}
+        @keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
     /* ── CSS Bổ sung cho Tabs (Thay thế Bootstrap) ── */
 		.nav-tabs { 
 		    display: flex; border-bottom: 1px solid #dee2e6; list-style: none; padding: 0; margin-bottom: 1rem; 
@@ -150,13 +157,16 @@
 <body>
 <div layout:fragment="content">
 
-    <div th:if="${successMessage}" class="alert alert-success mb-3">
-        <i class="material-icons align-middle">check_circle</i>
-        <span th:text="${successMessage}"></span>
+    <div th:if="${successMessage}" class="flash-success">
+        <i class="material-icons">check_circle</i>
+        <span th:text="${successMessage}" class="font-weight-bold"></span>
+        <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
     </div>
-    <div th:if="${errorMessage}" class="alert alert-danger mb-3">
-        <i class="material-icons align-middle">error</i>
-        <span th:text="${errorMessage}"></span>
+    <div th:if="${errorMessage}" class="flash-error">
+        <i class="material-icons">error_outline</i>
+        <div><div class="font-weight-bold">Có lỗi xảy ra</div>
+             <small th:text="${errorMessage}"></small></div>
+        <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
     </div>
     
     <ul class="nav nav-tabs mb-3" id="vipTabs" role="tablist">
@@ -186,10 +196,15 @@
 		                              th:text="${#lists.size(vipTiers)} + ' tiers'"
 		                              style="font-size:11px;font-weight:500;"></span>
 		                    </h6>
-		                    <small class="text-muted">
-		                        <i class="material-icons align-middle" style="font-size:13px;">info</i>
-		                        Bấm "Sửa" để chỉnh điểm yêu cầu và quyền lợi
-		                    </small>
+		                    <div class="d-flex align-items-center" style="gap:12px;">
+		                        <small class="text-muted">
+		                            <i class="material-icons align-middle" style="font-size:13px;">info</i>
+		                            Bấm "Sửa" để chỉnh điểm yêu cầu và quyền lợi
+		                        </small>
+		                        <button class="mdc-button mdc-button--raised filled-button--success mdc-button--dense" onclick="openCreateTierModal()">
+		                            <i class="material-icons mdc-button__icon">add</i> Tạo mới
+		                        </button>
+		                    </div>
 		                </div>
 		
 		                <!-- 3-column grid -->
@@ -232,15 +247,22 @@
 							     style="min-height: 60px;">
 							    </div>
 		
-		                        <!-- Edit button -->
-		                        <button class="vip-edit-btn"
-		                                th:data-tier-id="${tier.id}"
-		                                th:data-tier-name="${tier.name}"
-		                                th:data-tier-minpoints="${tier.minPoints}"
-		                                th:data-tier-benefits="${tier.benefitsJson}"
-		                                onclick="openEditTierModalFromData(this)">
-		                            <i class="material-icons">edit</i> Sửa
-		                        </button>
+		                        <!-- Action buttons -->
+                                <div class="d-flex" style="gap:6px; margin-top:auto;">
+                                    <button class="vip-edit-btn flex-grow-1" style="margin-top:0;"
+                                            th:data-tier-id="${tier.id}"
+                                            th:data-tier-name="${tier.name}"
+                                            th:data-tier-minpoints="${tier.minPoints}"
+                                            th:data-tier-benefits="${tier.benefitsJson}"
+                                            onclick="openEditTierModalFromData(this)">
+                                        <i class="material-icons">edit</i> Sửa
+                                    </button>
+                                    <form th:action="@{/admin/promotions/vip/{id}/delete(id=${tier.id})}" method="post" style="margin:0;" onsubmit="return confirm('Bạn có chắc muốn xóa VIP Tier này không? Hệ thống sẽ chặn nếu có user đang ở bậc này.');">
+                                        <button type="submit" class="vip-edit-btn text-danger border-danger" style="margin-top:0; padding: 4px 8px;" title="Xóa">
+                                            <i class="material-icons">delete</i>
+                                        </button>
+                                    </form>
+                                </div>
 		                    </div>
 		                </div>
 		
@@ -427,47 +449,135 @@
                 <button type="button" class="btn btn-sm btn-light" onclick="closeTierModal()">✕</button>
             </div>
             <form id="editTierForm" method="POST" action="">
-                <div class="mb-3">
-                    <label class="small font-weight-bold">Tên hiển thị</label>
-                    <input type="text" class="form-control form-control-sm" name="name" id="tierNameInput" required>
+                <div class="form-group row align-items-center mb-3">
+                    <label class="col-sm-4 col-form-label small font-weight-bold mb-0">Tên hiển thị</label>
+                    <div class="col-sm-8">
+                        <input type="text" class="form-control form-control-sm" name="name" id="tierNameInput" required>
+                    </div>
                 </div>
-                <div class="mb-3">
-                    <label class="small font-weight-bold">Điểm tối thiểu</label>
-                    <input type="number" class="form-control form-control-sm" name="minPoints" id="tierMinPoints" min="0" required>
-                    <small class="text-muted">User cần đạt số điểm này để vào tier</small>
+                <div class="form-group row align-items-center mb-3">
+                    <label class="col-sm-4 col-form-label small font-weight-bold mb-0">Điểm tối thiểu</label>
+                    <div class="col-sm-8">
+                        <input type="number" class="form-control form-control-sm" name="minPoints" id="tierMinPoints" min="0" required>
+                        <small class="text-muted d-block mt-1">User cần đạt số điểm này để vào tier</small>
+                    </div>
                 </div>
-                <div class="mb-3">
-				    <div class="d-flex justify-content-between align-items-center mb-2">
-				        <label class="small font-weight-bold mb-0">Quyền lợi (Benefits)</label>
-				        <button type="button" class="btn btn-sm btn-outline-primary d-flex align-items-center" onclick="addBenefitRow('', '')" style="padding: 2px 8px; font-size: 11px;">
-				            <i class="material-icons mr-1" style="font-size: 14px;">add</i> Thêm dòng mới
-				        </button>
-				    </div>
-				    
-				    <div class="benefits-wrapper" style="border: 1px solid #e0e0e0; border-radius: 6px; overflow: hidden;">
-				        
-				        <div class="d-flex bg-light text-muted p-2 border-bottom" style="font-size: 11px; font-weight: 600; text-transform: uppercase;">
-				            <div style="flex: 0 0 45%; padding-left: 8px;">Tên Thuộc Tính</div>
-				            <div style="flex: 1; padding-left: 8px;">Giá Trị</div>
-				            <div style="width: 32px; text-align: center;" title="Đưa về 0">Hủy</div>
-				        </div>
-				        
-				        <div id="dynamicBenefitsContainer" class="p-2" style="background: #f8f9fa; max-height: 250px; overflow-y: auto;">
-				            </div>
-				        
-				    </div>
-				    
-				    <input type="hidden" name="benefitsJson" id="tierBenefitsHidden">
-				    <small class="text-muted d-block mt-1">Lưu ý: Nếu lỡ tạo thừa dòng, bạn chỉ cần xóa trống ô "Tên Thuộc Tính", hệ thống sẽ tự động bỏ qua dòng đó.</small>
-				</div>
-                <div class="alert alert-warning py-2" style="font-size:12px;">
-                    <i class="material-icons align-middle" style="font-size:14px;">warning</i>
-                    Thay đổi <strong>minPoints</strong> không tự động re-rank các user hiện có — chỉ ảnh hưởng logic upgrade tier về sau.
+                <div class="form-group row mb-3">
+                    <label class="col-sm-4 col-form-label small font-weight-bold mb-0">Quyền lợi (Benefits)</label>
+                    <div class="col-sm-8">
+                        <div class="benefits-wrapper" style="border: 1px solid #e0e0e0; border-radius: 6px; background: #f8f9fa; padding: 12px;">
+                            <div class="form-group row align-items-center mb-2">
+                                <label class="col-sm-7 col-form-label small text-muted mb-0 font-weight-bold" title="withdrawDailyLimit">Rút tối đa/ngày</label>
+                                <div class="col-sm-5">
+                                    <input type="number" class="form-control form-control-sm" id="benefitWithdraw" value="0">
+                                </div>
+                            </div>
+                            <div class="form-group row align-items-center mb-2">
+                                <label class="col-sm-7 col-form-label small text-muted mb-0 font-weight-bold" title="bonusRate">Tỉ lệ thưởng (%)</label>
+                                <div class="col-sm-5">
+                                    <input type="number" class="form-control form-control-sm" id="benefitBonus" value="0" step="0.01">
+                                </div>
+                            </div>
+                            <div class="form-group row align-items-center mb-2">
+                                <label class="col-sm-7 col-form-label small text-muted mb-0 font-weight-bold" title="minDeposit">Nạp tối thiểu</label>
+                                <div class="col-sm-5">
+                                    <input type="number" class="form-control form-control-sm" id="benefitMinDeposit" value="0">
+                                </div>
+                            </div>
+                            <div class="form-group row align-items-center mb-0">
+                                <label class="col-sm-7 col-form-label small text-muted mb-0 font-weight-bold" title="minBet">Cược tối thiểu</label>
+                                <div class="col-sm-5">
+                                    <input type="number" class="form-control form-control-sm" id="benefitMinBet" value="0">
+                                </div>
+                            </div>
+                        </div>
+                        <input type="hidden" name="benefitsJson" id="tierBenefitsHidden">
+                    </div>
+                </div>
+                <div class="alert alert-warning d-flex align-items-center mb-4" style="padding: 12px 16px; font-size: 13px; border-left: 4px solid #ff9800; background-color: #fff3e0; color: #e65100; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                    <i class="material-icons mr-3" style="font-size: 24px;">warning</i>
+                    <div>
+                        <strong class="d-block mb-1" style="font-size: 14px;">Lưu ý quan trọng:</strong> 
+                        Thay đổi <strong>Điểm tối thiểu</strong> sẽ kích hoạt hệ thống tự động quét và cập nhật lại (re-rank) cấp bậc của <strong>toàn bộ</strong> người chơi hiện có!
+                    </div>
                 </div>
                 <div class="d-flex justify-content-end">
                     <button type="button" class="mdc-button mdc-button--outlined mr-2" onclick="closeTierModal()">Hủy</button>
                     <button type="submit" class="mdc-button mdc-button--raised">
                         <i class="material-icons mdc-button__icon">save</i> Lưu
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal tạo VIP Tier -->
+    <div id="createTierModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+         background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center;">
+        <div class="mdc-card p-4" style="width:520px; max-width:95%; max-height:88vh; overflow-y:auto;">
+            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                <h5 class="mb-0 text-success">
+                    <i class="material-icons align-middle mr-1">add_circle</i>
+                    Tạo VIP Tier Mới
+                </h5>
+                <button type="button" class="btn btn-sm btn-light" onclick="closeCreateTierModal()">✕</button>
+            </div>
+            <form id="createTierForm" method="POST" action="/admin/promotions/vip/create">
+                <div class="form-group row align-items-center mb-3">
+                    <label class="col-sm-4 col-form-label small font-weight-bold mb-0">Mã VIP</label>
+                    <div class="col-sm-8">
+                        <input type="text" class="form-control form-control-sm" name="code" id="createTierCode" required placeholder="VD: VIP1, BRONZE...">
+                    </div>
+                </div>
+                <div class="form-group row align-items-center mb-3">
+                    <label class="col-sm-4 col-form-label small font-weight-bold mb-0">Tên hiển thị</label>
+                    <div class="col-sm-8">
+                        <input type="text" class="form-control form-control-sm" name="name" id="createTierName" required>
+                    </div>
+                </div>
+                <div class="form-group row align-items-center mb-3">
+                    <label class="col-sm-4 col-form-label small font-weight-bold mb-0">Điểm tối thiểu</label>
+                    <div class="col-sm-8">
+                        <input type="number" class="form-control form-control-sm" name="minPoints" id="createTierMinPoints" min="0" required>
+                        <small class="text-muted d-block mt-1">User cần đạt số điểm này để vào tier</small>
+                    </div>
+                </div>
+                <div class="form-group row mb-3">
+                    <label class="col-sm-4 col-form-label small font-weight-bold mb-0">Quyền lợi (Benefits)</label>
+                    <div class="col-sm-8">
+                        <div class="benefits-wrapper" style="border: 1px solid #e0e0e0; border-radius: 6px; background: #f8f9fa; padding: 12px;">
+                            <div class="form-group row align-items-center mb-2">
+                                <label class="col-sm-7 col-form-label small text-muted mb-0 font-weight-bold" title="withdrawDailyLimit">Rút tối đa/ngày</label>
+                                <div class="col-sm-5">
+                                    <input type="number" class="form-control form-control-sm" id="createBenefitWithdraw" value="0">
+                                </div>
+                            </div>
+                            <div class="form-group row align-items-center mb-2">
+                                <label class="col-sm-7 col-form-label small text-muted mb-0 font-weight-bold" title="bonusRate">Tỉ lệ thưởng (%)</label>
+                                <div class="col-sm-5">
+                                    <input type="number" class="form-control form-control-sm" id="createBenefitBonus" value="0" step="0.01">
+                                </div>
+                            </div>
+                            <div class="form-group row align-items-center mb-2">
+                                <label class="col-sm-7 col-form-label small text-muted mb-0 font-weight-bold" title="minDeposit">Nạp tối thiểu</label>
+                                <div class="col-sm-5">
+                                    <input type="number" class="form-control form-control-sm" id="createBenefitMinDeposit" value="0">
+                                </div>
+                            </div>
+                            <div class="form-group row align-items-center mb-0">
+                                <label class="col-sm-7 col-form-label small text-muted mb-0 font-weight-bold" title="minBet">Cược tối thiểu</label>
+                                <div class="col-sm-5">
+                                    <input type="number" class="form-control form-control-sm" id="createBenefitMinBet" value="0">
+                                </div>
+                            </div>
+                        </div>
+                        <input type="hidden" name="benefitsJson" id="createTierBenefitsHidden">
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end">
+                    <button type="button" class="mdc-button mdc-button--outlined mr-2" onclick="closeCreateTierModal()">Hủy</button>
+                    <button type="submit" class="mdc-button mdc-button--raised filled-button--success">
+                        <i class="material-icons mdc-button__icon">save</i> Tạo mới
                     </button>
                 </div>
             </form>
@@ -484,17 +594,24 @@
         // 1. FORMAT QUYỀN LỢI JSON TRÊN CARD CHO ĐẸP
         // ----------------------------------------------------
         const containers = document.querySelectorAll('.vip-benefits-container');
+        const fixedKeys = [
+            { key: 'withdrawDailyLimit', label: 'Rút tối đa/ngày' },
+            { key: 'bonusRate', label: 'Tỉ lệ thưởng thêm (%)' },
+            { key: 'minDeposit', label: 'Nạp tối thiểu' },
+            { key: 'minBet', label: 'Cược tối thiểu' }
+        ];
+
         containers.forEach(container => {
             const rawJson = container.getAttribute('data-json');
             try {
                 const data = JSON.parse(rawJson);
                 let htmlContent = '';
-                for (const [key, value] of Object.entries(data)) {
-                    const formattedKey = key.replace(/([A-Z])/g, ' $1').trim();
-                    const formattedValue = typeof value === 'number' ? value.toLocaleString() : value;
+                for (const item of fixedKeys) {
+                    const value = data[item.key] !== undefined ? data[item.key] : 0;
+                    const formattedValue = typeof value === 'number' ? value.toLocaleString('vi-VN') : value;
                     htmlContent += `
                         <div class="benefit-item">
-                            <span class="benefit-key">${formattedKey}</span>
+                            <span class="benefit-key">${item.label}</span>
                             <span class="benefit-value">${formattedValue}</span>
                         </div>
                     `;
@@ -571,8 +688,6 @@
     // ----------------------------------------------------
     // 3. LOGIC FORM MODAL: ĐỔI JSON THÀNH CÁC Ô INPUT
     // ----------------------------------------------------
-    const dynamicContainer = document.getElementById('dynamicBenefitsContainer');
-
     function openEditTierModalFromData(btn) {
         const id       = btn.dataset.tierId;
         const name     = btn.dataset.tierName;
@@ -582,84 +697,54 @@
         document.getElementById('editTierForm').action = '/admin/promotions/vip/' + id + '/update';
         document.getElementById('tierName').textContent = name;
         document.getElementById('tierNameInput').value = name;
-        
-        // Sửa lỗi sai tên biến minPoints thành minPts ở đây
         document.getElementById('tierMinPoints').value = minPts; 
 
-        dynamicContainer.innerHTML = ''; // Xóa dữ liệu input cũ
-        
+        let data = {};
         try {
-            const data = JSON.parse(benefits);
-            if(Object.keys(data).length === 0) {
-                addBenefitRow('', '');
-            } else {
-                for (const [key, value] of Object.entries(data)) {
-                    addBenefitRow(key, value);
-                }
-            }
-        } catch (e) {
-            addBenefitRow('', '');
-        }
+            data = JSON.parse(benefits);
+        } catch (e) {}
+
+        document.getElementById('benefitWithdraw').value = data.withdrawDailyLimit || 0;
+        document.getElementById('benefitBonus').value = data.bonusRate || 0;
+        document.getElementById('benefitMinDeposit').value = data.minDeposit || 0;
+        document.getElementById('benefitMinBet').value = data.minBet || 0;
 
         document.getElementById('editTierModal').style.display = 'flex';
     }
 
-    function addBenefitRow(key, value) {
-        const row = document.createElement('div');
-        // Định dạng Row thành một khối trắng, có viền bo góc nhẹ
-        row.className = 'd-flex align-items-center mb-2 benefit-input-row bg-white';
-        row.style.border = '1px solid #dee2e6';
-        row.style.borderRadius = '4px';
-        row.style.boxShadow = '0 1px 2px rgba(0,0,0,0.02)';
-        
-        row.innerHTML = `
-            <div style="flex: 0 0 45%;">
-                <input type="text" class="form-control form-control-sm key-input border-0 bg-transparent font-weight-bold" 
-                       style="color: #495057; box-shadow: none;" 
-                       placeholder="Nhập tên key..." value="${key}">
-            </div>
-            
-            <div style="width: 1px; height: 20px; background: #e9ecef;"></div>
-            
-            <div style="flex: 1;">
-                <input type="text" class="form-control form-control-sm val-input border-0 bg-transparent" 
-                       style="color: #2e7d32; font-family: monospace; font-size: 13px; box-shadow: none;" 
-                       placeholder="Nhập giá trị..." value="${value}">
-            </div>
-            
-            <button type="button" class="btn btn-sm btn-light text-muted d-flex align-items-center justify-content-center border-0 mr-1" 
-                    title="Đưa giá trị về 0" 
-                    onclick="this.parentElement.querySelector('.val-input').value = '0'" 
-                    style="width: 24px; height: 24px; border-radius: 4px; padding: 0; background: transparent;">
-                <i class="material-icons" style="font-size: 16px;">clear</i>
-            </button>
-        `;
-        dynamicContainer.appendChild(row);
-    }
-
     // Gom dữ liệu từ các input thành 1 chuỗi JSON duy nhất trước khi Submit
     document.getElementById('editTierForm').addEventListener('submit', function(e) {
-        const rows = document.querySelectorAll('.benefit-input-row');
-        let resultObj = {};
-        
-        rows.forEach(row => {
-            const key = row.querySelector('.key-input').value.trim();
-            const val = row.querySelector('.val-input').value.trim();
-            
-            if (key !== '') {
-                if (!isNaN(val) && val !== '') {
-                    resultObj[key] = Number(val);
-                } else {
-                    resultObj[key] = val;
-                }
-            }
-        });
-
+        const resultObj = {
+            withdrawDailyLimit: Number(document.getElementById('benefitWithdraw').value),
+            bonusRate: Number(document.getElementById('benefitBonus').value),
+            minDeposit: Number(document.getElementById('benefitMinDeposit').value),
+            minBet: Number(document.getElementById('benefitMinBet').value)
+        };
         document.getElementById('tierBenefitsHidden').value = JSON.stringify(resultObj);
     });
 
     function closeTierModal() {
         document.getElementById('editTierModal').style.display = 'none';
+    }
+
+    // Form tạo mới
+    document.getElementById('createTierForm').addEventListener('submit', function(e) {
+        const resultObj = {
+            withdrawDailyLimit: Number(document.getElementById('createBenefitWithdraw').value),
+            bonusRate: Number(document.getElementById('createBenefitBonus').value),
+            minDeposit: Number(document.getElementById('createBenefitMinDeposit').value),
+            minBet: Number(document.getElementById('createBenefitMinBet').value)
+        };
+        document.getElementById('createTierBenefitsHidden').value = JSON.stringify(resultObj);
+    });
+
+    function openCreateTierModal() {
+        document.getElementById('createTierForm').reset();
+        document.getElementById('createTierModal').style.display = 'flex';
+    }
+
+    function closeCreateTierModal() {
+        document.getElementById('createTierModal').style.display = 'none';
     }
 
     // ----------------------------------------------------

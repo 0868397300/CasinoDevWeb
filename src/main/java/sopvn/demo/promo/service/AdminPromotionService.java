@@ -295,6 +295,70 @@ public class AdminPromotionService {
         tier.setMinPoints(minPoints);
         tier.setBenefitsJson(benefitsJson == null || benefitsJson.isBlank() ? "{}" : benefitsJson.trim());
         vipTierRepository.save(tier);
+        entityManager.flush();
+        recalculateAllUserVipTiers();
+    }
+
+    @Transactional
+    public void createVipTier(String code, String name, Long minPoints, String benefitsJson) {
+        Number count = (Number) entityManager.createQuery("SELECT COUNT(t) FROM VipTierEntity t WHERE UPPER(t.code) = :code")
+                .setParameter("code", code.trim().toUpperCase())
+                .getSingleResult();
+        if (count.longValue() > 0) {
+            throw new RuntimeException("Mã VIP '" + code.trim().toUpperCase() + "' đã tồn tại.");
+        }
+        VipTierEntity tier = new VipTierEntity();
+        tier.setCode(code.trim().toUpperCase());
+        tier.setName(name.trim());
+        tier.setMinPoints(minPoints != null ? minPoints : 0L);
+        tier.setBenefitsJson(benefitsJson == null || benefitsJson.isBlank() ? "{}" : benefitsJson.trim());
+        vipTierRepository.save(tier);
+        entityManager.flush();
+        recalculateAllUserVipTiers();
+    }
+
+    @Transactional
+    public void deleteVipTier(Long id) {
+        VipTierEntity tier = vipTierRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy VIP tier #" + id));
+        Number count = (Number) entityManager.createQuery("SELECT COUNT(v) FROM UserVipEntity v WHERE v.vipTier.id = :id")
+                .setParameter("id", id)
+                .getSingleResult();
+        if (count.longValue() > 0) {
+            throw new RuntimeException("Không thể xóa: Có " + count.longValue() + " người dùng đang ở mức VIP này.");
+        }
+        vipTierRepository.delete(tier);
+    }
+
+    private void recalculateAllUserVipTiers() {
+        List<VipTierEntity> tiersAsc = vipTierRepository.findAllByOrderByMinPointsAsc();
+        if (tiersAsc.isEmpty()) return;
+
+        List<UserVipEntity> userVips = userVipRepository.findAll();
+        List<UserVipEntity> toUpdate = new ArrayList<>();
+
+        for (UserVipEntity uv : userVips) {
+            long pts = uv.getVipPoints() != null ? uv.getVipPoints() : 0L;
+            VipTierEntity targetTier = tiersAsc.get(0); // Mặc định rớt về tier thấp nhất nếu không đủ điểm
+
+            // Tìm tier cao nhất mà user đủ điều kiện điểm
+            for (int i = tiersAsc.size() - 1; i >= 0; i--) {
+                if (pts >= tiersAsc.get(i).getMinPoints()) {
+                    targetTier = tiersAsc.get(i);
+                    break;
+                }
+            }
+
+            // Nếu tier bị thay đổi, đưa vào danh sách cần update
+            if (uv.getVipTier() == null || !uv.getVipTier().getId().equals(targetTier.getId())) {
+                uv.setVipTier(targetTier);
+                toUpdate.add(uv);
+            }
+        }
+
+        if (!toUpdate.isEmpty()) {
+            userVipRepository.saveAll(toUpdate);
+        }
     }
 
     // ─── 5. User VIP ─────────────────────────────────────────────────────────

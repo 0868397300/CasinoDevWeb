@@ -202,6 +202,22 @@ public class AdminPromotionViewController {
         return "redirect:/admin/promotions/vip";
     }
 
+    @PostMapping("/vip/create")
+    public String createVipTier(@RequestParam String code, @RequestParam String name,
+                                @RequestParam Long minPoints, @RequestParam String benefitsJson,
+                                RedirectAttributes ra) {
+        try { promoService.createVipTier(code, name, minPoints, benefitsJson); ra.addFlashAttribute("successMessage", "Tạo VIP Tier thành công!"); }
+        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage()); }
+        return "redirect:/admin/promotions/vip";
+    }
+
+    @PostMapping("/vip/{id}/delete")
+    public String deleteVipTier(@PathVariable Long id, RedirectAttributes ra) {
+        try { promoService.deleteVipTier(id); ra.addFlashAttribute("successMessage", "Đã xóa VIP Tier thành công!"); }
+        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage()); }
+        return "redirect:/admin/promotions/vip";
+    }
+
     // ── 6. MISSIONS ─────────────────────────────────────────────────────────
 
     @GetMapping("/missions")

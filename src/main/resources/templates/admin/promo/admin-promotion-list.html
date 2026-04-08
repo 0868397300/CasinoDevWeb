@@ -56,6 +56,52 @@
         .is-green .preview-card-reward{color:#69f0ae;}
         .is-red .preview-card-reward{color:#ff5252;}
         .is-purple .preview-card-reward{color:#ce93d8;}
+
+        /* Styles dành riêng cho Preview Modal mô phỏng giao diện client thực tế */
+        .promo-center-card { display: flex; flex-direction: column; min-height: 100%; border-radius: 24px; overflow: hidden; background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.04)); color: #fff; text-decoration: none; position: relative; border: 1px solid rgba(255,255,255,.15); box-shadow: 0 14px 34px rgba(0,0,0,.22); font-family: system-ui, -apple-system, sans-serif; }
+        .promo-center-card__thumb { min-height: 210px; background-size: cover; background-position: center; position: relative; background-color: #1e293b; }
+        .promo-center-card__thumb::after { content:""; position:absolute; inset:0; background: linear-gradient(180deg, rgba(0,0,0,.08), rgba(0,0,0,.32)); }
+        .promo-center-card__badge { position: absolute; top: 12px; left: 12px; z-index: 1; min-height: 34px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; background: linear-gradient(135deg, #facc15, #f59e0b); color: #15321c; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+        .promo-center-card__body { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #0f172a; flex: 1; }
+        .promo-center-card__title { font-size: 20px; line-height: 1.2; font-weight: 800; margin: 0; color: #fff; }
+        .promo-center-card__reward { font-size: 17px; font-weight: 800; color: #facc15; margin: 0; }
+        .promo-center-card__cond { font-size: 13px; color: rgba(234,247,242,.84); margin: 0; }
+        .promo-center-card__desc { font-size: 14px; color: rgba(234,247,242,.76); margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.55; }
+        .promo-center-card__cta { font-size: 13px; font-weight: 800; color: #bbf7d0; margin-top: auto; }
+
+        .promo-detail-hero { border-radius: 28px; overflow: hidden; position: relative; margin-bottom: 20px; border: 1px solid rgba(255,255,255,.12); font-family: system-ui, -apple-system, sans-serif; }
+        .promo-detail-hero__wrap { position: relative; padding: 34px; background-size: cover; background-position: center; min-height: 360px; display: flex; align-items: center; z-index: 1; background-color: #0f172a; }
+        .promo-detail-hero__overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.62), rgba(0,0,0,.22)); z-index: -1; }
+        .promo-detail-hero__content { position: relative; z-index: 2; max-width: 600px; }
+        .promo-detail-hero__badge { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; background: linear-gradient(135deg, #facc15, #f59e0b); color: #15321c; padding: 0 14px; border-radius: 999px; font-size: 12px; font-weight: 800; margin-bottom: 16px; }
+        .promo-detail-hero__title { font-size: 34px; font-weight: 800; color: #fff; margin: 0 0 10px 0; line-height: 1.05; }
+        .promo-detail-hero__subtitle { font-size: 22px; color: #facc15; margin: 0 0 12px 0; font-weight: 800; }
+        .promo-detail-hero__desc { font-size: 14px; color: rgba(234,247,242,.85); margin: 0; line-height: 1.5; }
+        
+        .promo-center-card.is-gold { border-color: #ffd700; } .promo-center-card.is-gold .promo-center-card__reward { color: #ffd700; }
+        .promo-center-card.is-green { border-color: #69f0ae; } .promo-center-card.is-green .promo-center-card__reward { color: #69f0ae; }
+        .promo-center-card.is-red { border-color: #ff5252; } .promo-center-card.is-red .promo-center-card__reward { color: #ff5252; }
+        .promo-center-card.is-purple { border-color: #b388ff; } .promo-center-card.is-purple .promo-center-card__reward { color: #b388ff; }
+
+        /* Modal Info container adjustments */
+        .preview-info-box { background: #0f172a; border-radius: 20px; padding: 24px; border: 1px solid rgba(255,255,255,.1); font-family: system-ui, -apple-system, sans-serif; }
+        .preview-info-box h6 { color: #fff; font-size: 16px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; }
+        .preview-info-box .badge { font-size: 11px; padding: 4px 10px; }
+        .preview-info-inner { background: rgba(255,255,255,.05); border-radius: 16px; padding: 18px; height: 100%; border: 1px solid rgba(255,255,255,.05); }
+        .preview-info-inner h6 { color: #69f0ae; font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+        .preview-info-inner div { font-size: 13px; color: #cbd5e1; margin-bottom: 8px; line-height: 1.5; }
+        /* --- CSS MÔ PHỎNG CHI TIẾT KHUYẾN MÃI (CLIENT) --- */
+        .promo-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; align-items: start; }
+        .promo-detail-card { background: #1c1c1e; border-radius: 16px; padding: 24px; border: 1px solid #2c2c2e; font-family: system-ui, -apple-system, sans-serif; }
+        .promo-detail-card__title { font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 16px; }
+        .promo-detail-card__pill { font-size: 13px; font-weight: 600; color: #d4d4d8; background: #27272a; padding: 6px 12px; border-radius: 20px; display: inline-flex; margin-bottom: 12px; }
+        .promo-detail-card__reward { font-size: 20px; font-weight: 800; color: #facc15; margin-bottom: 16px; }
+        .promo-detail-card__time { font-size: 12px; color: #71717a; margin-top: 16px; padding-top: 16px; border-top: 1px solid #2c2c2e; }
+        .promo-detail-steps { padding-left: 18px; margin: 0; font-size: 13px; color: #d4d4d8; line-height: 1.8; }
+        .promo-detail-steps li { margin-bottom: 8px; }
+        
+        /* Chỉnh lại độ rộng Modal Preview cho thoải mái */
+        #previewModal > div { width: 1200px !important; }
     </style>
 </head>
 <body>
@@ -537,14 +583,14 @@
 
     <!-- ===== PREVIEW MODAL ===== -->
     <div id="previewModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.75);z-index:10000;align-items:flex-start;justify-content:center;overflow-y:auto;padding:20px 0;">
-        <div style="width:900px;max-width:95%;margin:auto;">
+        <div style="width:1100px; max-width:95%; margin:auto; background: #0f172a; padding: 24px; border-radius: 20px; box-shadow: 0 24px 48px rgba(0,0,0,0.5); border: 1px solid #1e293b;">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <div>
-                    <h5 class="text-white mb-0"><i class="material-icons align-middle mr-1">preview</i> Preview — Client view</h5>
-                    <small class="text-white-50">Đây là cách khuyến mãi hiển thị với người chơi</small>
+                    <h5 class="text-white mb-0" style="color: rgba(255,255,255,0.7);"><i class="material-icons align-middle mr-1">preview</i> Preview — Client view</h5>
+                    
                 </div>
                 <div class="d-flex align-items-center" style="gap:8px;">
-                    <a id="previewClientLink" href="#" target="_blank" class="btn btn-sm btn-outline-light">
+                    <a id="previewClientLink" href="#" target="_blank" class="btn btn-sm btn-outline-light" style="color: rgba(255,255,255,0.7);">
                         <i class="material-icons align-middle" style="font-size:14px;">open_in_new</i> Mở trang client
                     </a>
                     <button type="button" class="btn btn-sm btn-light" onclick="closeModal('previewModal')">✕</button>
@@ -871,89 +917,87 @@ function openPreview(promoId) {
 function renderPreview(d) {
     document.getElementById('previewClientLink').href = '/promotions/' + d.code;
 
-    const statusHtml = d.expired ? '<span style="background:#dc3545;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;">HẾT HẠN</span>'
-        : d.future ? '<span style="background:#0d6efd;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;color:#fff;">SẮP DIỄN RA</span>'
-        : d.active ? '<span style="background:#28a745;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;color:#fff;">ĐANG CHẠY</span>'
-        : '<span style="background:#6c757d;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;color:#fff;">TẮT</span>';
+    const statusHtml = d.expired ? '<span class="badge badge-danger">HẾT HẠN</span>'
+        : d.future ? '<span class="badge badge-primary">SẮP DIỄN RA</span>'
+        : d.active ? '<span class="badge badge-success">ĐANG CHẠY</span>'
+        : '<span class="badge badge-secondary">TẮT</span>';
 
-    const thumbHtml = d.thumbnailUrl
-        ? '<img src="' + d.thumbnailUrl + '" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display=\'none\'">'
-        : '<span style="font-size:48px;">🎁</span>';
+    const thumbStyle = d.thumbnailUrl ? `background-image:url(${d.thumbnailUrl})` : 'background-color:#2a2a4a; display:flex; align-items:center; justify-content:center; font-size:40px;';
+    const thumbContent = d.thumbnailUrl ? '' : '<div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:50px;">🎁</div>';
+    const bannerStyle = d.bannerUrl ? `background-image:url(${d.bannerUrl})` : 'background-color:#16213e;';
 
-    const badgeColors = { 'is-gold':'#b8860b','is-green':'#1b5e20','is-red':'#7f0000','is-purple':'#4a148c' };
-    const badgeColor = badgeColors[d.accentClass] || '#1a237e';
-
-    const stepText = {
-        'FIRST_DEPOSIT':       'Thưởng cộng tự động khi đơn nạp đầu tiên thành công.',
-        'DAILY_FIRST_DEPOSIT': 'Chỉ đơn nạp đầu tiên trong ngày mới nhận thưởng.',
-        'WEEKEND_DEPOSIT':     'Chỉ áp dụng Thứ 7 và Chủ nhật theo giờ máy chủ.',
-        'DEPOSIT_AMOUNT':      'Thưởng cộng tự động sau khi đơn nạp thành công.'
-    };
     const steps = [
-        '1. Đăng nhập và vào khu vực nạp tiền.',
-        '2. Tạo đơn nạp hợp lệ theo điều kiện chương trình.',
-        '3. ' + (stepText[d.ruleType] || 'Thưởng cộng tự động.'),
-        '4. Xem phần thưởng trong lịch sử ví.'
+        '1. Đăng nhập tài khoản và vào khu vực nạp tiền.',
+        '2. Tạo đơn nạp hợp lệ theo đúng điều kiện của chương trình.',
+        '3. Khi đơn nạp thành công, thưởng sẽ cộng tự động vào ví CHIP.',
+        '4. Bạn có thể xem phần thưởng trong lịch sử ví và khu vực khuyến mãi.'
     ];
 
     document.getElementById('previewContent').innerHTML = `
-    <div class="row">
-        <div class="col-md-5">
-            <p class="text-white-50 small mb-2 text-center">📱 Thẻ khuyến mãi (promo card)</p>
-            <div class="preview-client-card ${d.accentClass || ''}">
-                <div class="preview-card-thumb">
-                    ${thumbHtml}
-                    <span class="preview-badge-pill" style="background:${badgeColor};color:#fff;">${d.badge || 'HOT'}</span>
+    <div style="display: flex; gap: 32px; align-items: flex-start; flex-wrap: nowrap; width: 100%;">
+        
+        <div style="flex: 0 0 320px; width: 320px;">
+            <p class="small mb-3 text-center" style="font-weight:600; color: rgba(255,255,255,0.7);">📱 Card ở danh sách KM</p>
+            <div class="promo-center-card ${d.accentClass || ''}" style="margin: 0; height: fit-content;">
+                <div class="promo-center-card__thumb" style="${thumbStyle}">${thumbContent}
+                    <span class="promo-center-card__badge">${d.badge || 'HOT'}</span>
                 </div>
-                <div class="preview-card-body">
-                    <div class="preview-card-name">${d.name}</div>
-                    <div class="preview-card-reward">${d.rewardText || '—'}</div>
-                    <div class="preview-card-cond">${d.conditionText || '—'}</div>
-                    ${d.description ? '<div class="preview-card-desc">' + (d.description.length > 100 ? d.description.substring(0,100)+'...' : d.description) + '</div>' : ''}
-                    <div class="preview-card-time">
-                        <span>▶ ${d.startAtFormatted}</span><span>⏹ ${d.endAtFormatted}</span>
-                    </div>
+                <div class="promo-center-card__body">
+                    <div class="promo-center-card__title">${d.name}</div>
+                    <div class="promo-center-card__reward">${d.rewardText || 'Thưởng thêm CHIP'}</div>
+                    <div class="promo-center-card__cond">${d.conditionText || 'Áp dụng khi nạp tiền'}</div>
+                    ${d.description ? `<div class="promo-center-card__desc">${d.description}</div>` : ''}
+                    <div class="promo-center-card__cta">Xem chi tiết</div>
                 </div>
             </div>
         </div>
-        <div class="col-md-7">
-            <p class="text-white-50 small mb-2">🖥 Trang chi tiết</p>
-            <div style="background:#0d1b2a;border-radius:10px;padding:16px;">
-                <div class="d-flex align-items-start justify-content-between mb-3">
-                    <div>
-                        <h5 style="color:#fff;margin-bottom:2px;">${d.name}</h5>
-                        <small style="color:#adb5bd;">Code: <code style="color:#69f0ae;">${d.code}</code></small>
+
+        <div style="flex: 1; min-width: 0;">
+            <p class="small mb-3" style="font-weight:600; color: rgba(255,255,255,0.7);">🖥 Trang Chi tiết Khuyến mãi</p>
+            
+            <div style="background:#09090b; border-radius: 20px; padding: 24px; border: 1px solid #27272a;">
+                
+                <div class="promo-detail-hero ${d.accentClass || ''}">
+                    <div class="promo-detail-hero__wrap" style="${bannerStyle}; min-height: 260px; padding: 30px;">
+                        <div class="promo-detail-hero__overlay"></div>
+                        <div class="promo-detail-hero__content">
+                            <div class="promo-detail-hero__badge">${d.badge || 'Nạp đầu'}</div>
+                            <h1 class="promo-detail-hero__title">${d.name}</h1>
+                            <div class="promo-detail-hero__subtitle">${d.rewardText || 'Thưởng thêm CHIP'}</div>
+                            ${d.description ? `<p class="promo-detail-hero__desc">${d.description}</p>` : ''}
+                        </div>
                     </div>
+                </div>
+                
+                <div class="d-flex align-items-center justify-content-between mb-3 px-2">
+                    <h6 style="color:#fff;margin-bottom:0;display:flex;align-items:center;gap:6px;">
+                        <i class="material-icons text-warning" style="font-size:18px;">info</i> Thông tin hệ thống
+                    </h6>
                     ${statusHtml}
                 </div>
-                ${d.description ? '<p style="color:#adb5bd;font-size:12px;margin-bottom:12px;">' + d.description + '</p>' : ''}
-                <div class="preview-detail-box">
-                    <h6>💰 Điều kiện & Phần thưởng</h6>
-                    <div style="font-size:12px;color:#adb5bd;line-height:1.7;">
-                        <div>📌 ${d.conditionText || '—'}</div>
-                        <div>🎁 ${d.rewardText || '—'}</div>
-                        <div>${d.maxClaimsPerUser > 0 ? '🔄 Tối đa ' + d.maxClaimsPerUser + ' lần/tài khoản' : '🔄 Không giới hạn lượt nhận'}</div>
+                
+                <div class="promo-detail-grid">
+                    <div class="promo-detail-card">
+                        <div class="promo-detail-card__title">Điều kiện áp dụng</div>
+                        <div class="promo-detail-card__pill">📌 ${d.conditionText || 'Áp dụng khi nạp tiền'}</div>
+                        <div class="promo-detail-card__reward">${d.rewardText || 'Thưởng thêm CHIP'}</div>
+                        <div style="font-size:13px; color:#d4d4d8; display:flex; align-items:center; gap:6px;">
+                            <i class="material-icons" style="font-size:16px; color:#3b82f6;">sync</i> 
+                            Tối đa ${d.maxClaimsPerUser > 0 ? d.maxClaimsPerUser + ' lần' : 'không giới hạn'} / tài khoản
+                        </div>
+                        <div class="promo-detail-card__time">
+                            ⏱ Từ: ${d.startAtFormatted}<br>⏱ Đến: ${d.endAtFormatted}
+                        </div>
+                    </div>
+                    
+                    <div class="promo-detail-card">
+                        <div class="promo-detail-card__title">Cách nhận ưu đãi</div>
+                        <ol class="promo-detail-steps">
+                            ${steps.map(s => `<li>${s}</li>`).join('')}
+                        </ol>
                     </div>
                 </div>
-                <div class="preview-detail-box">
-                    <h6>📋 Cách nhận thưởng</h6>
-                    ${steps.map(s => '<div style="font-size:11px;color:#adb5bd;margin-bottom:4px;">' + s + '</div>').join('')}
-                </div>
-                <div class="preview-detail-box">
-                    <h6>⏱ Thời gian hiệu lực</h6>
-                    <div style="font-size:11px;color:#adb5bd;">
-                        Bắt đầu: <strong style="color:#69f0ae;">${d.startAtFormatted}</strong>
-                        &nbsp;&nbsp;Kết thúc: <strong style="color:#ff5252;">${d.endAtFormatted}</strong>
-                    </div>
-                    ${d.future ? '<div style="color:#ffd700;font-size:11px;margin-top:4px;">⏰ Chưa đến ngày bắt đầu — chưa hiện với người chơi</div>' : ''}
-                    ${d.expired ? '<div style="color:#ff5252;font-size:11px;margin-top:4px;">⏹ Đã hết hạn — không hiển thị</div>' : ''}
-                    ${!d.future && !d.expired && !d.active ? '<div style="color:#ffc107;font-size:11px;margin-top:4px;">⚠ Trạng thái TẮT — không hiện với người chơi</div>' : ''}
-                </div>
-            </div>
-            <div class="text-center mt-3">
-                <a href="/promotions/${d.code}" target="_blank" class="btn btn-sm btn-outline-light">
-                    <i class="material-icons align-middle" style="font-size:14px;">open_in_new</i> Xem trang client thật
-                </a>
+                
             </div>
         </div>
     </div>`;
