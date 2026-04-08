@@ -72,6 +72,11 @@
 											style="color: blue; border-color: blue;"> <i
 												class="material-icons mdc-button__icon">leaderboard</i>
 												Leaderboard
+										</a><a th:href="@{/admin/gameTagMap(gameId=${item.id})}"
+											class="mdc-button mdc-button--outlined mdc-button--dense"
+											style="color: green; border-color: green;"> <i
+												class="material-icons mdc-button__icon">local_offer</i>
+												GameTagMap
 										</a> <a th:href="@{/admin/deleteGameAdmin(id=${item.id})}"
 											class="mdc-button mdc-button--outlined mdc-button--dense"
 											style="color: red; border-color: red;"
