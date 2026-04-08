@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{admin/layout/master}">
+<head>
+    <title>Fish Arcade Admin</title>
+    <style>
+        .fish-admin-grid{display:grid;grid-template-columns:1.3fr .9fr;gap:16px}.fish-admin-card{padding:16px;border-radius:16px;background:#fff;box-shadow:0 8px 24px rgba(20,35,90,.08)}
+        .fish-admin-card h5{margin-bottom:12px}.fish-admin-table{max-height:330px;overflow:auto}.fish-admin-table table{width:100%}.fish-admin-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fish-admin-form .full{grid-column:1/-1}.fish-admin-form input,.fish-admin-form select,.fish-admin-form textarea{width:100%;padding:10px;border:1px solid #d9def2;border-radius:10px}.fish-admin-balance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fish-admin-actions{display:flex;gap:8px;flex-wrap:wrap}.fish-admin-table tr{cursor:pointer}.fish-admin-table tr:hover{background:#f6f8ff}.fish-pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#eef4ff;color:#2443a8;font-size:12px}
+        @media (max-width: 1100px){.fish-admin-grid{grid-template-columns:1fr}.fish-admin-balance{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="mdc-layout-grid">
+        <div class="mdc-layout-grid__inner">
+            <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
+                <div class="fish-admin-actions mb-3">
+                    <button class="mdc-button mdc-button--raised filled-button--primary" data-tab="rooms">Room config + balance</button>
+                    <button class="mdc-button mdc-button--outlined" data-tab="events">Event</button>
+                    <button class="mdc-button mdc-button--outlined" data-tab="rewards">Reward</button>
+                    <button class="mdc-button mdc-button--outlined" data-tab="items">Item</button>
+                </div>
+            </div>
+            <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
+                <div class="fish-admin-grid">
+                    <div class="fish-admin-card">
+                        <h5 id="tableTitle">Danh sách room</h5>
+                        <div class="fish-admin-table"><table class="table table-hoverable"><thead id="dataHead"></thead><tbody id="dataBody"></tbody></table></div>
+                    </div>
+                    <div class="fish-admin-card">
+                        <h5 id="formTitle">Chỉnh sửa</h5>
+                        <form id="editorForm" class="fish-admin-form"></form>
+                        <div class="mt-3 fish-admin-actions">
+                            <button id="saveBtn" class="mdc-button mdc-button--raised filled-button--primary" type="button">Lưu</button>
+                            <button id="newBtn" class="mdc-button mdc-button--outlined" type="button">Tạo mới</button>
+                            <span id="saveMsg" class="fish-pill"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="/client/js/games/fish-admin.js"></script>
+</div>
+</body>
+</html>
