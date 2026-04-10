@@ -22,10 +22,10 @@ public interface LeaderBoardRepository extends JpaRepository<LeaderboardEntity, 
 	// CHECK CODE IGNORE SPACE
 	@Query("SELECT COUNT(g) > 0 FROM LeaderboardEntity g WHERE LOWER(REPLACE(g.scope,' ','')) = LOWER(REPLACE(:scope,' ',''))")
 	boolean existsScopeIgnoreSpace(@Param("scope") String code);
-
+	//paging
 	@Query("SELECT g FROM LeaderboardEntity g WHERE g.game.id = :gameId ORDER BY g.periodStart DESC, g.periodEnd DESC")
-	//add leaderboard
 	Page<LeaderboardEntity> findTopLeaderBoard(@Param("gameId") Long gameId, Pageable pageable);
+	//add leaderboard
 	@Query("""
 		    SELECT COUNT(l) > 0
 		    FROM LeaderboardEntity l

@@ -23,7 +23,31 @@ public class GameTagMapEntity {
     @JoinColumn(name = "tag_id", nullable = false)
     private GameTagEntity gameTag;
 
-    // ----- ID class -----
+    public GameEntity getGame() {
+		return game;
+	}
+
+	public void setGame(GameEntity game) {
+		this.game = game;
+	}
+
+	public GameTagEntity getGameTag() {
+		return gameTag;
+	}
+
+	public void setGameTag(GameTagEntity gameTag) {
+		this.gameTag = gameTag;
+	}
+	
+	public GameTagMapId getId() {
+		return id;
+	}
+
+	public void setId(GameTagMapId id) {
+		this.id = id;
+	}
+
+	// ----- ID class -----
     @Embeddable
     @Data
     @NoArgsConstructor

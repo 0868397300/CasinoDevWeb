@@ -66,8 +66,11 @@ public class AdminPaymentViewController {
                                 @RequestParam(defaultValue = "0") int page,
                                 @RequestParam(defaultValue = "20") int size) {
 
-        model.addAttribute("withdrawPage", paymentService.getWithdraws(keyword, status,
-                PageRequest.of(page, size, Sort.by("createdAt").descending())));
+        org.springframework.data.domain.Page<sopvn.demo.payment.entity.WithdrawRequestEntity> pageData = paymentService.getWithdraws(keyword, status,
+                PageRequest.of(page, size, Sort.by("createdAt").descending()));
+
+        model.addAttribute("withdrawPage", pageData);
+        model.addAttribute("riskWarnings", paymentService.calculateRiskWarnings(pageData.getContent()));
         model.addAttribute("pendingReviewCount", paymentService.getPendingWithdrawCount());
         model.addAttribute("keyword", keyword);
         model.addAttribute("currentStatus", status);

@@ -17,7 +17,7 @@ public class GameProviderEntity {
 	}
 
 	public GameProviderEntity(Long id, String code, String name, String website, String logoUrl, String bannerUrl,
-			Boolean isActive) {
+			Boolean isActive, GameCategoryEntity category) {
 		super();
 		this.id = id;
 		this.code = code;
@@ -26,6 +26,15 @@ public class GameProviderEntity {
 		this.logoUrl = logoUrl;
 		this.bannerUrl = bannerUrl;
 		this.isActive = isActive;
+		this.category = category;
+	}
+
+	public GameCategoryEntity getCategory() {
+		return category;
+	}
+
+	public void setCategory(GameCategoryEntity category) {
+		this.category = category;
 	}
 
 	public Long getId() {
@@ -107,4 +116,9 @@ public class GameProviderEntity {
     @Column(name = "is_active")
     @ColumnDefault("1")
     private Boolean isActive;
+    
+    // Mapping các khóa ngoại (Foreign Keys)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id", nullable = false)
+    private GameCategoryEntity category;
 }

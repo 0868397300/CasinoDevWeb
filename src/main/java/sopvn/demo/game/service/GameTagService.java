@@ -1,10 +1,13 @@
 package sopvn.demo.game.service;
 
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+import sopvn.demo.game.entity.GameProviderEntity;
 import sopvn.demo.game.entity.GameTagEntity;
 import sopvn.demo.game.entity.GameTypeEntity;
 import sopvn.demo.game.repository.GameTagMapRepository;
@@ -90,6 +93,14 @@ public class GameTagService {
 		public GameTagEntity getGameTagById(long id) {
 			try {
 				return gameTagRepo.findById(id).orElse(null);
+			} catch (Exception e) {
+				e.printStackTrace();
+				return null;
+			}
+		}
+		public List<GameTagEntity> getActiveTag(int active){
+			try {
+				return gameTagRepo.findByActive(active);
 			} catch (Exception e) {
 				e.printStackTrace();
 				return null;

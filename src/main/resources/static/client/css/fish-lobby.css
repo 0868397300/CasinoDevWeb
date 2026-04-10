@@ -1,0 +1,40 @@
+.fish-lobby{background:linear-gradient(180deg,#071c2f 0%,#08263f 40%,#061521 100%);min-height:100vh;color:#eef8ff;padding-bottom:32px}
+.fish-lobby__hero{position:relative;overflow:hidden;background-size:cover;background-position:center}
+.fish-lobby__hero-overlay{position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,12,21,.88) 0%,rgba(5,34,58,.72) 45%,rgba(6,49,83,.55) 100%)}
+.fish-lobby__hero-inner{position:relative;display:grid;grid-template-columns:1.25fr .75fr;gap:24px;align-items:center;min-height:340px;padding:42px 0}
+.fish-lobby__eyebrow{display:inline-flex;padding:6px 12px;border:1px solid rgba(126,213,255,.35);border-radius:999px;background:rgba(9,36,57,.48);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#93dbff;margin-bottom:14px}
+.fish-lobby__copy h1{font-size:clamp(2rem,4vw,3.5rem);font-weight:800;margin:0 0 12px;text-shadow:0 8px 30px rgba(0,0,0,.25)}
+.fish-lobby__copy p{max-width:760px;font-size:1rem;line-height:1.7;color:#d7f0ff;margin:0 0 20px}
+.fish-lobby__meta{display:inline-flex;align-items:center;gap:10px;padding:12px 18px;border-radius:18px;background:rgba(4,20,37,.52);border:1px solid rgba(149,226,255,.18);backdrop-filter:blur(10px)}
+.fish-lobby__meta strong{font-size:1.45rem;color:#ffe79a}
+.fish-lobby__hero-card{justify-self:end;width:min(100%,380px);padding:24px;border-radius:28px;background:linear-gradient(180deg,rgba(6,32,52,.88),rgba(6,21,38,.94));border:1px solid rgba(170,231,255,.16);box-shadow:0 22px 50px rgba(0,0,0,.28)}
+.fish-lobby__hero-card-title{font-size:.9rem;color:#8fdcff;text-transform:uppercase;letter-spacing:.14em;margin-bottom:12px}
+.fish-lobby__hero-jackpot{font-size:clamp(2rem,3vw,3rem);font-weight:900;color:#ffd76f;text-shadow:0 0 20px rgba(255,204,92,.2);margin-bottom:10px}
+.fish-lobby__hero-sub{color:#d3ebfb;line-height:1.7}
+.fish-lobby__body{margin-top:24px}
+.fish-lobby__toolbar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:22px}
+.fish-lobby__title{font-size:1.4rem;font-weight:800}
+.fish-lobby__subtitle{color:#9ac7df}
+.fish-lobby__refresh{border:none;border-radius:14px;padding:12px 18px;background:linear-gradient(135deg,#2bc2ff,#0b8de2);color:#fff;font-weight:700;box-shadow:0 12px 26px rgba(0,128,255,.22)}
+.fish-lobby__jackpots{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:22px}
+.fish-jackpot-card,.fish-room-card{border-radius:24px;background:linear-gradient(180deg,rgba(9,31,50,.94),rgba(6,22,37,.94));border:1px solid rgba(140,223,255,.12);box-shadow:0 18px 42px rgba(0,0,0,.2)}
+.fish-jackpot-card{padding:18px}
+.fish-jackpot-card__tier{font-size:.8rem;color:#8fdcff;letter-spacing:.12em;text-transform:uppercase}
+.fish-jackpot-card__amount{font-size:1.8rem;font-weight:800;color:#ffe27d;margin:8px 0}
+.fish-jackpot-card__hint{color:#aacfe1;font-size:.9rem}
+.fish-lobby__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:18px}
+.fish-room-card{padding:20px;display:flex;flex-direction:column;gap:14px}
+.fish-room-card__head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.fish-room-card__name{font-size:1.2rem;font-weight:800}
+.fish-room-card__scene{color:#87d9ff}
+.fish-room-card__meta{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.fish-room-card__meta-item{padding:12px;border-radius:16px;background:rgba(255,255,255,.04)}
+.fish-room-card__meta-item span{display:block;color:#8eb9ce;font-size:.8rem;margin-bottom:4px}
+.fish-room-card__meta-item strong{font-size:1rem}
+.fish-room-card__tags{display:flex;flex-wrap:wrap;gap:8px}
+.fish-pill{display:inline-flex;padding:6px 10px;border-radius:999px;background:rgba(46,172,255,.14);border:1px solid rgba(88,206,255,.2);color:#c8f1ff;font-size:.78rem}
+.fish-room-card__summary{color:#b5d6e7;line-height:1.6}
+.fish-room-card__action{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fish-room-card__count{color:#9ad5ee}
+.fish-room-card__enter{display:inline-flex;align-items:center;justify-content:center;padding:12px 16px;border-radius:14px;text-decoration:none;font-weight:800;background:linear-gradient(135deg,#ffd76f,#ff9c33);color:#11263a}
+@media (max-width: 991px){.fish-lobby__hero-inner{grid-template-columns:1fr}.fish-lobby__hero-card{justify-self:stretch}}

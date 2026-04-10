@@ -11,6 +11,7 @@ import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.client.service.BetHistoryService;
 import sopvn.demo.client.service.MyCenterService;
 import sopvn.demo.client.service.VipCenterService;
+import sopvn.demo.client.service.TransactionHistoryService;
 import sopvn.demo.payment.service.WithdrawClientService;
 import sopvn.demo.promo.service.PromotionPageService;
 
@@ -22,17 +23,20 @@ public class MyCenterController {
     private final VipCenterService vipCenterService;
     private final PromotionPageService promotionPageService;
     private final WithdrawClientService withdrawClientService;
+    private final TransactionHistoryService transactionHistoryService;
 
     public MyCenterController(MyCenterService myCenterService,
                               BetHistoryService betHistoryService,
                               VipCenterService vipCenterService,
                               PromotionPageService promotionPageService,
-                              WithdrawClientService withdrawClientService) {
+                              WithdrawClientService withdrawClientService,
+                              TransactionHistoryService transactionHistoryService) {
         this.myCenterService = myCenterService;
         this.betHistoryService = betHistoryService;
         this.vipCenterService = vipCenterService;
         this.promotionPageService = promotionPageService;
         this.withdrawClientService = withdrawClientService;
+        this.transactionHistoryService = transactionHistoryService;
     }
 
     @GetMapping("/me/center")
@@ -148,7 +152,20 @@ public class MyCenterController {
     }
 
     @GetMapping("/me/transactions")
-    public String transactions(HttpSession session, Model model) {
+    public String transactions(HttpSession session,
+                               Model model,
+                               @RequestParam(name = "tab", required = false, defaultValue = "all") String tab,
+                               @RequestParam(name = "range", required = false, defaultValue = "today") String range,
+                               @RequestParam(name = "from", required = false) String from,
+                               @RequestParam(name = "to", required = false) String to,
+                               @RequestParam(name = "status", required = false, defaultValue = "ALL") String status,
+                               @RequestParam(name = "q", required = false) String q) {
+        model.addAttribute("tx_tab", tab);
+        model.addAttribute("tx_range", range);
+        model.addAttribute("tx_from", from);
+        model.addAttribute("tx_to", to);
+        model.addAttribute("tx_status", status);
+        model.addAttribute("tx_q", q);
         return render(session, model, "transactions");
     }
 
@@ -203,6 +220,17 @@ public class MyCenterController {
         }
         if ("deposit".equals(section) || "withdraw".equals(section)) {
             model.addAttribute("withdrawVm", withdrawClientService.build(uid));
+        }
+        if ("transactions".equals(section)) {
+            model.addAttribute("tx", transactionHistoryService.build(
+                    uid,
+                    (String) model.getAttribute("tx_tab"),
+                    (String) model.getAttribute("tx_range"),
+                    (String) model.getAttribute("tx_from"),
+                    (String) model.getAttribute("tx_to"),
+                    (String) model.getAttribute("tx_status"),
+                    (String) model.getAttribute("tx_q")
+            ));
         }
         return "client/layout";
     }

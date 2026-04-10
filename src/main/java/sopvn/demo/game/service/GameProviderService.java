@@ -1,5 +1,6 @@
 package sopvn.demo.game.service;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -7,8 +8,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
-
-import sopvn.demo.game.entity.GameCategoryEntity;
 import sopvn.demo.game.entity.GameProviderEntity;
 import sopvn.demo.game.repository.GameProviderRepository;
 import sopvn.demo.game.util.FileUtility;
@@ -19,7 +18,7 @@ public class GameProviderService {
 	private GameProviderRepository gameProviderRepository;
 
 	// Paging
-	public Page<GameProviderEntity> getPaging(int page, int size) {
+	public Page<GameProviderEntity> getPaging(long cateId, int page, int size) {
 		try {
 			if (page < 0) {
 				page = 0;
@@ -27,13 +26,20 @@ public class GameProviderService {
 			if (size <= 0) {
 				size = 10;
 			}
-			return gameProviderRepository.findAllPaging(PageRequest.of(page, size));
+			return gameProviderRepository.findByCategoryIdPaging(cateId, PageRequest.of(page, size));
 		} catch (Exception e) {
 			e.printStackTrace();
 			return Page.empty();
 		}
 	}
-
+	public List<GameProviderEntity> getActiveProvider(boolean active){
+		try {
+			return gameProviderRepository.findByIsActive(active);
+		} catch (Exception e) {
+			e.printStackTrace();
+			return null;
+		}
+	}
 	// add
 	public int add(GameProviderEntity item) {
 		try {

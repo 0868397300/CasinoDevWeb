@@ -1,5 +1,7 @@
 package sopvn.demo.game.service;
 
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -31,6 +33,14 @@ public class GameTypeService {
 		}
 	}
 
+	public List<GameTypeEntity> getActiveGameType(boolean active){
+		try {
+			return gameTypeRepository.findByIsActive(active);
+		} catch (Exception e) {
+			e.printStackTrace();
+			return null;
+		}
+	}
 	// add
 	public int add(GameTypeEntity item) {
 		try {

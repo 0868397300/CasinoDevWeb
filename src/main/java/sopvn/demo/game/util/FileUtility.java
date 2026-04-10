@@ -29,7 +29,8 @@ public class FileUtility {
 			String fileName = System.currentTimeMillis() + file.getOriginalFilename();
 			String strPath = String.format("%s/%s", folderUpload, fileName);
 			// Resize theo loai anh
-			if (foldername.toLowerCase().contains("icon")) {
+			if (foldername.toLowerCase().contains("icon") || foldername.toLowerCase().contains("logos")
+					|| foldername.toLowerCase().contains("thumbnail")) {
 				// icon nho
 				Thumbnails.of(file.getInputStream()).size(256, 256).toFile(strPath);
 			} else {

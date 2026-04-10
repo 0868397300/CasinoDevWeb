@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{admin/layout/master}">
+<head>
+    <title>Lịch sử Nhận Thưởng | Casino Admin</title>
+    <style>
+        .flash-success,.flash-error{border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:10px;animation:slideDown .3s ease;margin-bottom:12px;}
+        .flash-success{border-left:5px solid #28a745;background:#d4edda;color:#155724;box-shadow:0 3px 10px rgba(40,167,69,.2);}
+        .flash-error{border-left:5px solid #dc3545;background:#f8d7da;color:#721c24;box-shadow:0 3px 10px rgba(220,53,69,.2);}
+        .flash-success .material-icons{color:#28a745;font-size:22px;}.flash-error .material-icons{color:#dc3545;font-size:22px;}
+        .flash-close{margin-left:auto;cursor:pointer;opacity:.6;font-size:18px;background:none;border:none;color:inherit;line-height:1;}
+        .flash-close:hover{opacity:1;}
+        @keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div th:if="${successMessage}" class="flash-success">
+        <i class="material-icons">check_circle</i>
+        <span th:text="${successMessage}" class="font-weight-bold"></span>
+        <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
+    </div>
+    <div th:if="${errorMessage}" class="flash-error">
+        <i class="material-icons">error_outline</i>
+        <div><div class="font-weight-bold">Có lỗi xảy ra</div>
+             <small th:text="${errorMessage}"></small></div>
+        <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
+    </div>
+
+    <!-- Stats — 4 cards, thêm NOT_REQUIRED -->
+    <div class="mdc-layout-grid__inner mb-3">
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3">
+            <div class="mdc-card info-card info-card--primary p-3">
+                <div class="d-flex align-items-center">
+                    <div>
+                        <h5 class="card-title">Lượt nhận hôm nay</h5>
+                        <h3 class="font-weight-light mb-0" th:text="${claimStats.claimsToday}">0</h3>
+                    </div>
+                    <div class="ml-auto"><i class="material-icons text-primary" style="font-size:36px;">today</i></div>
+                </div>
+            </div>
+        </div>
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3">
+            <div class="mdc-card info-card info-card--success p-3">
+                <div class="d-flex align-items-center">
+                    <div>
+                        <h5 class="card-title">CHIP phát hôm nay</h5>
+                        <h3 class="font-weight-light mb-0">
+                            <span th:text="${#numbers.formatDecimal(claimStats.chipGrantedToday != null ? claimStats.chipGrantedToday : 0, 0, 'COMMA', 0, 'POINT')}">0</span>
+                        </h3>
+                    </div>
+                    <div class="ml-auto"><i class="material-icons text-success" style="font-size:36px;">monetization_on</i></div>
+                </div>
+            </div>
+        </div>
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3">
+            <div class="mdc-card info-card info-card--warning p-3">
+                <div class="d-flex align-items-center">
+                    <div>
+                        <h5 class="card-title">Đang hoàn cược</h5>
+                        <h3 class="font-weight-light mb-0" th:text="${claimStats.pendingWagering}">0</h3>
+                        <small class="text-muted">LOCKED / PENDING_WAGER</small>
+                    </div>
+                    <div class="ml-auto"><i class="material-icons text-warning" style="font-size:36px;">hourglass_empty</i></div>
+                </div>
+            </div>
+        </div>
+        <!-- FIX: Thêm card NOT_REQUIRED — trước đây bị bỏ qua hoàn toàn -->
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3">
+            <div class="mdc-card info-card p-3" style="border-left:4px solid #17a2b8;">
+                <div class="d-flex align-items-center">
+                    <div>
+                        <h5 class="card-title">Không cần cược</h5>
+                        <h3 class="font-weight-light mb-0" th:text="${claimStats.notRequired != null ? claimStats.notRequired : 0}">0</h3>
+                        <small class="text-muted">NOT_REQUIRED</small>
+                    </div>
+                    <div class="ml-auto"><i class="material-icons text-info" style="font-size:36px;">done_all</i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="mdc-layout-grid__inner mb-3">
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+            <div class="mdc-card p-3" style="background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%); border-left: 4px solid #6200ea;">
+                <h6 class="mb-2 text-primary"><i class="material-icons align-middle mr-1">emoji_events</i> Top 5 Thợ Săn Khuyến Mãi</h6>
+                <div class="d-flex flex-wrap" style="gap: 12px;">
+                    <div th:each="user, stat : ${topClaimers}" class="bg-white px-3 py-2" style="border-radius: 6px; border: 1px solid #e0e0e0; flex: 1; min-width: 180px;">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong class="text-dark">
+                                <span th:if="${stat.index == 0}">🥇</span>
+                                <span th:if="${stat.index == 1}">🥈</span>
+                                <span th:if="${stat.index == 2}">🥉</span>
+                                <span th:if="${stat.index > 2}">🎖️</span>
+                                <span th:text="${user.username}"></span>
+                            </strong>
+                            <small class="badge badge-light border" th:text="${user.totalClaims} + ' lần'"></small>
+                        </div>
+                        <div class="text-success font-weight-bold" style="font-size: 14px;">
+                            +<span th:text="${#numbers.formatDecimal(user.totalChip, 0, 'COMMA', 0, 'POINT')}"></span> <small class="text-muted">CHIP</small>
+                        </div>
+                    </div>
+                    <div th:if="${topClaimers == null or topClaimers.isEmpty()}" class="text-muted small w-100 text-center py-2">Chưa có dữ liệu thống kê.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+        <div class="mdc-card p-0">
+
+            <div class="d-flex justify-content-between align-items-center p-3 border-bottom flex-wrap" style="gap:8px;">
+                <h6 class="card-title mb-0">Lịch sử nhận thưởng (Claims)</h6>
+
+                <form action="/admin/promotions/claims" method="get" class="d-flex align-items-center flex-wrap" style="gap:6px;">
+                    <div class="mdc-text-field mdc-text-field--outlined mdc-text-field--dense mdc-text-field--with-leading-icon"
+                         style="height:36px; width:180px;">
+                        <i class="material-icons mdc-text-field__icon">search</i>
+                        <input class="mdc-text-field__input" type="text" name="keyword"
+                               th:value="${keyword}" placeholder="Tìm User...">
+                        <div class="mdc-notched-outline">
+                            <div class="mdc-notched-outline__leading"></div>
+                            <div class="mdc-notched-outline__trailing"></div>
+                        </div>
+                    </div>
+
+                    <select class="form-control form-control-sm" name="promotionId" style="width:180px; height:36px;">
+                        <option value="">-- Tất cả KM --</option>
+                        <option th:if="${promotionList != null}"
+                                th:each="p : ${promotionList}"
+                                th:value="${p.id}"
+                                th:text="${p.code + ' - ' + #strings.abbreviate(p.name, 25)}"
+                                th:selected="${p.id == promotionId}"></option>
+                    </select>
+
+                    <!--
+                        FIX: Thêm đủ 5 wagering status:
+                        LOCKED          — mặc định DB, claim vừa tạo chưa rõ cược
+                        PENDING_WAGER   — đã xác nhận cần cược, đang chờ
+                        COMPLETED       — đã hoàn thành cược
+                        EXPIRED         — hết hạn wagering
+                        NOT_REQUIRED    — không cần cược (wagerMultiplier = 0)
+                    -->
+                    <select class="form-control form-control-sm" name="wageringStatus" style="width:160px; height:36px;">
+                        <option value="">-- Wagering --</option>
+                        <option value="LOCKED"        th:selected="${wageringStatus == 'LOCKED'}">🔒 LOCKED</option>
+                        <option value="PENDING_WAGER" th:selected="${wageringStatus == 'PENDING_WAGER'}">⏳ PENDING_WAGER</option>
+                        <option value="COMPLETED"     th:selected="${wageringStatus == 'COMPLETED'}">✅ COMPLETED</option>
+                        <option value="EXPIRED"       th:selected="${wageringStatus == 'EXPIRED'}">⏹ EXPIRED</option>
+                        <option value="NOT_REQUIRED"  th:selected="${wageringStatus == 'NOT_REQUIRED'}">✔ NOT_REQUIRED</option>
+                    </select>
+
+                    <button type="submit" class="mdc-button mdc-button--outlined mdc-button--dense">
+                        <i class="material-icons mdc-button__icon">search</i>
+                    </button>
+                    <a th:href="@{/admin/promotions/claims}"
+                       class="mdc-button mdc-button--outlined mdc-button--dense"
+                       style="border-color:#ff3d00; color:#ff3d00;" title="Xóa bộ lọc">
+                        <i class="material-icons mdc-button__icon">refresh</i>
+                    </a>
+                </form>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hoverable">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>User</th>
+                            <th>Khuyến mãi</th>
+                            <th class="text-right">CHIP nhận</th>
+                            <th>Nguồn</th>
+                            <th>Wagering</th>
+                            <th>Nhận lúc</th>
+                            <th>Hết hạn</th>
+                            <th class="text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${claimPage == null or claimPage.isEmpty()}">
+                            <td colspan="8" class="text-center text-muted py-5">
+                                <i class="material-icons" style="font-size:48px; color:#ccc;">history</i>
+                                <p class="mt-2">Không có dữ liệu.</p>
+                            </td>
+                        </tr>
+                        <tr th:each="c : ${claimPage}">
+                            <td class="text-muted small" th:text="'#' + ${c.id}"></td>
+                            <td>
+                                <a th:href="@{/admin/wallets/by-user/{id}(id=${c.user.id})}"
+                                   class="font-weight-bold text-primary" th:text="${c.user.username}" target="_blank"></a>
+                            </td>
+                            <td>
+                                <span class="badge badge-info" th:text="${c.promotion.code}"></span>
+                                <small class="d-block text-muted" th:text="${#strings.abbreviate(c.promotion.name, 30)}" style="font-size:10px;"></small>
+                            </td>
+                            <td class="text-right font-weight-bold text-success">
+                                +<span th:text="${#numbers.formatDecimal(c.grantedChip, 0, 'COMMA', 0, 'POINT')}"></span>
+                                <small class="text-muted">CHIP</small>
+                            </td>
+                            <td class="small">
+                                <span th:if="${c.refType != null}" class="badge badge-light border" th:text="${c.refType}"></span>
+                                <span th:if="${c.refId != null}" class="text-muted ml-1" th:text="'#' + ${c.refId}"></span>
+                                <span th:if="${c.refType == null}" class="text-muted">—</span>
+                            </td>
+                            <td>
+                                <!-- Badge màu theo wagering status -->
+                                <span th:if="${c.wageringStatus == 'LOCKED'}"        class="badge badge-secondary">LOCKED</span>
+                                <span th:if="${c.wageringStatus == 'PENDING_WAGER'}" class="badge badge-warning">PENDING</span>
+                                <span th:if="${c.wageringStatus == 'COMPLETED'}"     class="badge badge-success">DONE</span>
+                                <span th:if="${c.wageringStatus == 'EXPIRED'}"       class="badge badge-dark">EXPIRED</span>
+                                <span th:if="${c.wageringStatus == 'NOT_REQUIRED'}"  class="badge badge-info">N/A</span>
+
+                                <!-- Tiến độ wagering nếu có yêu cầu -->
+                                <small th:if="${c.requiredWager != null and c.requiredWager > 0}"
+                                       class="d-block text-muted" style="font-size:10px;">
+                                    <span th:text="${#numbers.formatDecimal(c.currentWager != null ? c.currentWager : 0, 0, 'COMMA', 0, 'POINT')}"></span>
+                                    /
+                                    <span th:text="${#numbers.formatDecimal(c.requiredWager, 0, 'COMMA', 0, 'POINT')}"></span>
+                                    <span class="text-muted">chip</span>
+                                </small>
+                            </td>
+                            <td class="small text-muted" th:text="${#temporals.format(c.claimAt, 'dd/MM/yyyy HH:mm')}"></td>
+                            <td class="small">
+                                <span th:if="${c.expiresAt != null}" class="text-warning"
+                                      th:text="${#temporals.format(c.expiresAt, 'dd/MM/yyyy HH:mm')}"></span>
+                                <span th:if="${c.expiresAt == null}" class="text-muted">—</span>
+                            </td>
+                            <td class="text-center">
+							    <div class="d-flex justify-content-center align-items-center" style="gap:6px;" th:if="${c.wageringStatus == 'LOCKED' or c.wageringStatus == 'PENDING_WAGER'}">
+							        <form th:action="@{/admin/promotions/claims/{id}/force-complete(id=${c.id})}" method="post" class="m-0"
+							              onsubmit="return confirm('Đặc cách hoàn thành cược cho đơn này? Người chơi sẽ có thể rút tiền ngay lập tức.');">
+							            <button type="submit" class="mdc-button mdc-button--dense mdc-button--outlined text-success" title="Đặc cách Hoàn thành" 
+							                    style="min-width: 32px; width: 32px; padding: 0; border-color: #28a745;">
+							                <i class="material-icons mdc-button__icon" style="margin: 0; font-size: 18px;">check</i>
+							            </button>
+							        </form>
+							        <form th:action="@{/admin/promotions/claims/{id}/cancel(id=${c.id})}" method="post" class="m-0"
+							              onsubmit="return confirm('Bạn muốn hủy đơn này (chuyển thành EXPIRED)?');">
+							            <button type="submit" class="mdc-button mdc-button--dense mdc-button--outlined text-danger" title="Hủy / Đánh dấu Hết hạn" 
+							                    style="min-width: 32px; width: 32px; padding: 0; border-color: #dc3545;">
+							                <i class="material-icons mdc-button__icon" style="margin: 0; font-size: 18px;">block</i>
+							            </button>
+							        </form>
+							    </div>
+							    
+							    <span th:if="${c.wageringStatus == 'COMPLETED'}" class="text-success small font-weight-bold">
+							        <i class="material-icons align-middle" style="font-size: 14px;">check_circle</i> Đã xong
+							    </span>
+							    <span th:if="${c.wageringStatus == 'EXPIRED'}" class="text-muted small">—</span>
+							</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="d-flex justify-content-between align-items-center p-3 border-top"
+                 th:if="${claimPage != null and claimPage.totalPages > 0}">
+                <div class="text-muted small">
+                    Trang <span th:text="${claimPage.number + 1}"></span>/<span th:text="${claimPage.totalPages}"></span>
+                    &nbsp;·&nbsp; Tổng
+                    <span th:text="${#numbers.formatDecimal(claimPage.totalElements, 0, 'COMMA', 0, 'POINT')}"></span> bản ghi
+                </div>
+                <div class="d-flex">
+                    <a class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
+                       th:classappend="${claimPage.first} ? 'disabled'"
+                       th:style="${claimPage.first} ? 'pointer-events:none;opacity:0.5;' : ''"
+                       th:href="@{/admin/promotions/claims(page=${claimPage.number-1},keyword=${keyword},promotionId=${promotionId},wageringStatus=${wageringStatus})}">
+                        <i class="material-icons mdc-button__icon">chevron_left</i> Trước
+                    </a>
+                    <a class="mdc-button mdc-button--raised mdc-button--dense"
+                       th:classappend="${claimPage.last} ? 'disabled'"
+                       th:style="${claimPage.last} ? 'pointer-events:none;opacity:0.5;' : ''"
+                       th:href="@{/admin/promotions/claims(page=${claimPage.number+1},keyword=${keyword},promotionId=${promotionId},wageringStatus=${wageringStatus})}">
+                        Sau <i class="material-icons mdc-button__icon">chevron_right</i>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+</body>
+</html>

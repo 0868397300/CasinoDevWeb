@@ -18,11 +18,17 @@
 						<div
 							class="d-flex justify-content-between align-items-center mb-4">
 							<h4 class="card-title mb-0">Quản lý Game Provider</h4>
-
-							<a href="/admin/addGameProvider"
+							<div>
+							<!-- Nút Back -->
+							<a href="/admin/gameCategory"
+								class="mdc-button mdc-button--outlined mr-2"> <i
+								class="material-icons mdc-button__icon">arrow_back</i> Quay lại
+								Category
+							</a><a th:href="@{/admin/addGameProvider(cateId=${category.id})}"
 								class="mdc-button mdc-button--raised filled-button--primary">
 								<i class="material-icons mdc-button__icon">add</i> Thêm mới
 							</a>
+							</div>
 						</div>
 						<div th:if="${message}">
 							<p th:text="${message}"
@@ -76,7 +82,7 @@
 											class="mdc-button mdc-button--outlined outlined-button--primary mdc-button--dense">
 												<i class="material-icons mdc-button__icon">visibility</i>
 												Detail
-										</a> <a th:href="@{/admin/deleteGameProvider(id=${item.id})}"
+										</a> <a th:href="@{/admin/deleteGameProvider(id=${item.id}, cateId=${item.category.id})}"
 											class="mdc-button mdc-button--outlined mdc-button--dense"
 											style="color: red; border-color: red;"
 											onclick="return confirm('Are you sure to delete this item ?');">
@@ -106,7 +112,7 @@
 									class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
 									th:classappend="${currentPage == 0} ? 'disabled'"
 									th:href="${currentPage == 0} ? '#'
-                : @{/admin/gameProvider(page=${currentPage - 1})}">
+                : @{/admin/gameProvider(cateId=${category.id},page=${currentPage - 1})}">
 									<i class="material-icons mdc-button__icon">chevron_left</i>
 									Trước
 								</a>
@@ -115,7 +121,7 @@
 								<a class="mdc-button mdc-button--raised mdc-button--dense"
 									th:classappend="${currentPage == totalPage - 1} ? 'disabled'"
 									th:href="${currentPage == totalPage - 1} ? '#'
-                : @{/admin/gameProvider(page=${currentPage + 1})}">
+                : @{/admin/gameProvider(cateId=${category.id},page=${currentPage + 1})}">
 									Sau <i class="material-icons mdc-button__icon">chevron_right</i>
 								</a>
 
