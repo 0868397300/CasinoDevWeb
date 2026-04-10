@@ -334,6 +334,10 @@
                             <label class="small font-weight-bold" id="createTargetLabel">Số lượng yêu cầu <span class="text-danger">*</span></label>
                             <input type="number" class="form-control form-control-sm" id="createTargetValue" required min="1" step="1" oninput="refreshMissionTargetPreview('create')">
                         </div>
+                        <div class="col-md-6 mb-0">
+                            <label class="small font-weight-bold" id="createTargetGameLabel">Mã Game (Tùy chọn)</label>
+                            <input type="text" class="form-control form-control-sm" id="createTargetGame" placeholder="VD: SLOTS_MJ_01" oninput="refreshMissionTargetPreview('create')">
+                        </div>
                     </div>
                     <input type="hidden" name="targetJson" id="createTargetHidden">
                     <div class="d-flex align-items-center mt-1" style="gap:6px;">
@@ -422,6 +426,10 @@
                         <div class="col-md-6 mb-0">
                             <label class="small font-weight-bold" id="editTargetLabel">Số lượng yêu cầu <span class="text-danger">*</span></label>
                             <input type="number" class="form-control form-control-sm" id="editTargetValue" required min="1" step="1" oninput="refreshMissionTargetPreview('edit')">
+                        </div>
+                        <div class="col-md-6 mb-0">
+                            <label class="small font-weight-bold" id="editTargetGameLabel">Mã Game (Tùy chọn)</label>
+                            <input type="text" class="form-control form-control-sm" id="editTargetGame" placeholder="VD: SLOTS_MJ_01" oninput="refreshMissionTargetPreview('edit')">
                         </div>
                     </div>
                     <input type="hidden" name="targetJson" id="editTargetHidden">
@@ -554,6 +562,7 @@ function openMissionModal(mode) {
     
     const defaultRadio = document.querySelector('input[name="createMissionType"][value="BET_COUNT"]');
     if (defaultRadio) defaultRadio.checked = true;
+    document.getElementById('createTargetGame').value = '';
     document.getElementById('createTargetValue').value = 10;
     onMissionTypeChange('create');
     
@@ -576,10 +585,12 @@ function openMissionModalFromData(btn) {
     
     let type = 'BET_COUNT';
     let targetVal = 0;
+    let gameCode = '';
     try {
         const obj = JSON.parse(mTarget || '{}');
         if (obj.type) type = obj.type;
         targetVal = obj.target || obj.targetAmount || obj.current || 0;
+        if (obj.gameCode) gameCode = obj.gameCode;
     } catch(e){}
     
     const radio = document.querySelector(`input[name="editMissionType"][value="${type}"]`);
@@ -590,6 +601,7 @@ function openMissionModalFromData(btn) {
     }
     
     document.getElementById('editTargetValue').value = targetVal;
+    document.getElementById('editTargetGame').value = gameCode;
     onMissionTypeChange('edit');
     
     document.getElementById('editMissionModal').style.display = 'flex';
@@ -609,12 +621,14 @@ function onMissionTypeChange(prefix) {
     const descEl = document.getElementById(`${prefix}TargetDesc`);
     const labelEl = document.getElementById(`${prefix}TargetLabel`);
     const inputEl = document.getElementById(`${prefix}TargetValue`);
+    const gameInputEl = document.getElementById(`${prefix}TargetGame`);
     
     if (descEl) descEl.innerHTML = MISSION_DESCS[type] || '';
     
     if (type === 'BET_AMOUNT') {
         if(labelEl) labelEl.innerHTML = 'Tổng cược yêu cầu (chip) <span class="text-danger">*</span>';
         if(inputEl) { inputEl.readOnly = false; inputEl.removeAttribute('max'); }
+        if(gameInputEl) { gameInputEl.readOnly = false; gameInputEl.style.opacity = '1'; }
     } else if (type === 'LOGIN_COUNT') {
         if(labelEl) labelEl.innerHTML = 'Số ngày/lần yêu cầu <span class="text-danger">*</span>';
         if (period === 'DAILY') {
@@ -624,9 +638,15 @@ function onMissionTypeChange(prefix) {
             if(inputEl) { inputEl.max = 7; inputEl.readOnly = false; if (inputEl.value > 7) inputEl.value = 7; }
             if(descEl) descEl.innerHTML += '<br><strong class="text-info">Nhiệm vụ tuần (WEEKLY) đăng nhập tối đa 7 lần.</strong>';
         }
+        if(gameInputEl) {
+            gameInputEl.value = '';
+            gameInputEl.readOnly = true; 
+            gameInputEl.style.opacity = '0.6';
+        }
     } else {
         if(labelEl) labelEl.innerHTML = 'Số ván yêu cầu <span class="text-danger">*</span>';
         if(inputEl) { inputEl.readOnly = false; inputEl.removeAttribute('max'); }
+        if(gameInputEl) { gameInputEl.readOnly = false; gameInputEl.style.opacity = '1'; }
     }
     refreshMissionTargetPreview(prefix);
 }
@@ -648,6 +668,10 @@ function refreshMissionTargetPreview(prefix) {
     const obj = { type: type };
     if (!isNaN(val) && val > 0) {
         obj.target = val;
+    }
+    const gameCode = document.getElementById(`${prefix}TargetGame`)?.value.trim();
+    if (gameCode && type !== 'LOGIN_COUNT') {
+        obj.gameCode = gameCode;
     }
     
     const previewEl = document.getElementById(`${prefix}TargetPreview`);

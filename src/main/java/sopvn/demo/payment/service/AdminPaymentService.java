@@ -1,5 +1,7 @@
 package sopvn.demo.payment.service;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -20,7 +22,10 @@ import sopvn.demo.support.service.SupportNotificationService;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class AdminPaymentService {
@@ -35,6 +40,8 @@ public class AdminPaymentService {
     @Autowired private PaymentGatewayConfigRepository configRepository;
     @Autowired private PromotionRewardService promotionRewardService;
     @Autowired private SupportNotificationService supportNotificationService;
+
+    @PersistenceContext private EntityManager entityManager;
 
     // ==========================================
     // MODULE: DEPOSIT (NẠP)
@@ -138,6 +145,23 @@ public class AdminPaymentService {
         if (!"PENDING_REVIEW".equals(req.getStatus())) {
             throw new RuntimeException("Lệnh này không ở trạng thái chờ duyệt. Trạng thái hiện tại: " + req.getStatus());
         }
+
+        // --- KIỂM SOÁT RỦI RO (RISK CONTROL) ---
+        try {
+            Long userId = req.getUser().getId();
+            Number totalDepObj = (Number) entityManager.createQuery("SELECT SUM(d.amount) FROM DepositOrderEntity d WHERE d.user.id = :userId AND d.status = 'SUCCESS'")
+                    .setParameter("userId", userId)
+                    .getSingleResult();
+            long totalDepositVnd = totalDepObj != null ? totalDepObj.longValue() : 0L;
+            long totalDepositChip = totalDepositVnd / 1000;
+            long withdrawAmount = req.getAmountChip() != null ? req.getAmountChip() : 0L;
+
+            // Cảnh báo nếu: user nạp 0đ mà rút tiền, hoặc rút nhiều gấp 10 lần nạp
+            if (withdrawAmount > 0 && (totalDepositChip == 0 || withdrawAmount > totalDepositChip * 10)) {
+                String riskNote = String.format("[CẢNH BÁO RỦI RO: Tổng nạp %d CHIP nhưng rút %d CHIP]", totalDepositChip, withdrawAmount);
+                req.setNote((req.getNote() != null ? req.getNote() + " | " : "") + riskNote);
+            }
+        } catch (Exception e) {}
 
         req.setStatus("APPROVED");
         req.setDecidedAt(LocalDateTime.now());
@@ -248,6 +272,46 @@ public class AdminPaymentService {
                 "Lệnh rút đã hoàn tất",
                 "Lệnh rút #" + req.getId() + " đã được xác nhận chuyển khoản thành công.",
                 "{\"withdrawRequestId\":" + req.getId() + "}");
+    }
+
+    /**
+     * Tính toán cảnh báo rủi ro (Nạp ít/Rút nhiều) cho danh sách lệnh rút.
+     * Dùng để hiển thị ngay trên giao diện trước khi duyệt.
+     */
+    public Map<Long, String> calculateRiskWarnings(List<WithdrawRequestEntity> requests) {
+        Map<Long, String> warnings = new HashMap<>();
+        if (requests == null || requests.isEmpty()) return warnings;
+
+        try {
+            List<Long> userIds = requests.stream()
+                    .map(r -> r.getUser().getId())
+                    .distinct()
+                    .collect(Collectors.toList());
+
+            List<Object[]> stats = entityManager.createQuery(
+                    "SELECT d.user.id, SUM(d.amount) FROM DepositOrderEntity d WHERE d.user.id IN :userIds AND d.status = 'SUCCESS' GROUP BY d.user.id",
+                    Object[].class)
+                    .setParameter("userIds", userIds)
+                    .getResultList();
+
+            Map<Long, Long> userTotalDeposits = new HashMap<>();
+            for (Object[] stat : stats) {
+                userTotalDeposits.put(((Number) stat[0]).longValue(), ((Number) stat[1]).longValue());
+            }
+
+            for (WithdrawRequestEntity req : requests) {
+                long totalDepositVnd = userTotalDeposits.getOrDefault(req.getUser().getId(), 0L);
+                long totalDepositChip = totalDepositVnd / 1000;
+                long withdrawAmount = req.getAmountChip() != null ? req.getAmountChip() : 0L;
+
+                if (withdrawAmount > 0 && (totalDepositChip == 0 || withdrawAmount > totalDepositChip * 10)) {
+                    warnings.put(req.getId(), String.format("Nạp %d - Rút %d", totalDepositChip, withdrawAmount));
+                }
+            }
+        } catch (Exception e) {
+            // Bỏ qua lỗi query để không ảnh hưởng đến luồng chính
+        }
+        return warnings;
     }
 
     // ==========================================

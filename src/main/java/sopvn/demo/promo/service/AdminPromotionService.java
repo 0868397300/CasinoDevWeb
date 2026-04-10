@@ -146,6 +146,10 @@ public class AdminPromotionService {
     @Transactional
     public void deletePromotion(Long id) {
         PromotionEntity p = getPromotionById(id);
+        if ("CASHBACK_WEEKLY".equalsIgnoreCase(p.getCode())) {
+            throw new RuntimeException("Không thể xóa chương trình Hoàn trả tự động của hệ thống. Bạn chỉ có thể Tắt nó đi.");
+        }
+        
         long lockedClaims = claimRepository.countLockedClaimsByPromotionId(id);
         if (lockedClaims > 0)
             throw new RuntimeException("Không thể xóa: có " + lockedClaims +
