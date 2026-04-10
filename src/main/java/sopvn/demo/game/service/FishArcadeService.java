@@ -430,6 +430,7 @@ public class FishArcadeService {
 
             long payout = 0L;
             int eventPoints = 0;
+            String skillName = displaySkillName(skill);
             Map<String, Object> result = new LinkedHashMap<>();
             long dynamicChipCost = resolveSkillChipCost(runtime, player, skill);
             if (!"LIGHTNING_NET".equalsIgnoreCase(skill.skillCode())) {
@@ -459,7 +460,7 @@ public class FishArcadeService {
                     }
                     if (eventPoints > 0) {
                         try {
-                            repo.addEventPoints(userId, gameInfo.id(), eventPoints, "FISH_SKILL", runtime.currentRoundId, skill.name());
+                            repo.addEventPoints(userId, gameInfo.id(), eventPoints, "FISH_SKILL", runtime.currentRoundId, skillName);
                         } catch (Exception ignored) {
                         }
                     }
@@ -505,7 +506,7 @@ public class FishArcadeService {
                     }
                     if (eventPoints > 0) {
                         try {
-                            repo.addEventPoints(userId, gameInfo.id(), eventPoints, "FISH_SKILL", runtime.currentRoundId, skill.name());
+                            repo.addEventPoints(userId, gameInfo.id(), eventPoints, "FISH_SKILL", runtime.currentRoundId, skillName);
                         } catch (Exception ignored) {
                         }
                     }
@@ -515,12 +516,56 @@ public class FishArcadeService {
                     result.put("energyUsed", neededEnergy);
                 }
                 case "DRILL_BULLET" -> {
-                    player.drillUntil = now.plus(Duration.ofMillis(skill.durationMs() == null ? 3500L : skill.durationMs()));
-                    runtime.announcement = "Đạn xuyên phá đã sẵn sàng.";
-                    result.put("buffUntil", player.drillUntil.toString());
+                    ensureTargetPopulation(runtime);
+                    double centerX = request.clickX() == null ? 800d : request.clickX();
+                    double centerY = request.clickY() == null ? 360d : request.clickY();
+                    double vortexRadius = 210d;
+                    List<SpawnedTarget> victims = runtime.targets.stream()
+                            .filter(t -> Math.hypot(t.x - centerX, t.y - centerY) <= vortexRadius)
+                            .sorted(Comparator
+                                    .comparingDouble((SpawnedTarget t) -> t.targetGroupImportance())
+                                    .reversed()
+                                    .thenComparingDouble(t -> Math.hypot(t.x - centerX, t.y - centerY)))
+                            .limit(12)
+                            .toList();
+                    if (victims.isEmpty()) {
+                        victims = runtime.targets.stream()
+                                .sorted(Comparator.comparingDouble(t -> Math.hypot(t.x - centerX, t.y - centerY)))
+                                .limit(Math.min(8, runtime.targets.size()))
+                                .toList();
+                    }
+                    long roomBet = Math.max(1L, player.bulletCost);
+                    for (SpawnedTarget victim : victims) {
+                        double payoutFactor = switch (victim.targetGroup.toUpperCase(Locale.ROOT)) {
+                            case "BOSS" -> 1.10d;
+                            case "JACKPOT", "LEGENDARY" -> 1.02d;
+                            case "SPECIAL" -> 0.94d;
+                            case "GOLD", "GOLDEN" -> 0.86d;
+                            default -> 0.76d;
+                        };
+                        long single = Math.max(roomBet * 8L, Math.round(roomBet * victim.averageMultiplier() * payoutFactor));
+                        payout += single;
+                        eventPoints += Math.max(1, victim.eventPointReward());
+                    }
+                    runtime.targets.removeAll(victims);
+                    if (payout > 0) {
+                        walletService.credit(walletId, "WIN", payout, "FISH_SKILL", runtime.currentRoundId, "FISH_SKILL_WIN_" + UUID.randomUUID());
+                    }
+                    if (eventPoints > 0) {
+                        try {
+                            repo.addEventPoints(userId, gameInfo.id(), eventPoints, "FISH_SKILL", runtime.currentRoundId, skillName);
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    runtime.announcement = "Vực Xoáy Hải Vương đã hút chặt và nghiền nát đàn cá trong vùng ngắm.";
+                    result.put("centerX", centerX);
+                    result.put("centerY", centerY);
+                    result.put("radius", vortexRadius);
+                    result.put("victimCount", victims.size());
+                    result.put("victimIds", victims.stream().map(SpawnedTarget::instanceId).toList());
                 }
                 default -> {
-                    runtime.announcement = skill.name() + " đã sẵn sàng.";
+                    runtime.announcement = skillName + " đã sẵn sàng.";
                     result.put("ok", true);
                 }
             }
@@ -529,17 +574,17 @@ public class FishArcadeService {
                 player.skillCooldowns.put(skill.skillCode(), now.plus(Duration.ofMillis(skill.cooldownMs())));
             }
             try {
-                repo.insertSkillUseLog(sessionId, gameInfo.id(), runtime.meta.roomId(), userId, skill.skillCode(), skill.name(), dynamicChipCost, skill.energyCost(), payout, eventPoints, json(result));
+                repo.insertSkillUseLog(sessionId, gameInfo.id(), runtime.meta.roomId(), userId, skill.skillCode(), skillName, dynamicChipCost, skill.energyCost(), payout, eventPoints, json(result));
             } catch (Exception ignored) {
             }
             try {
                 repo.updateSessionStats(sessionId, 0, dynamicChipCost, payout, 0, 0, 0, 1, eventPoints);
             } catch (Exception ignored) {
             }
-            addFeed(runtime, feedEvent("SKILL", skill.name(), null, null, payout, 0L, eventPoints));
+            addFeed(runtime, feedEvent("SKILL", skillName, null, null, payout, 0L, eventPoints));
 
             long balanceAfter = walletService.getAvailableBalance(walletId);
-            return new FishSkillResponse(skill.skillCode(), skill.name(), balanceAfter, payout, eventPoints, runtime.announcement,
+            return new FishSkillResponse(skill.skillCode(), skillName, balanceAfter, payout, eventPoints, runtime.announcement,
                     playerState(runtime, player, balanceAfter), jackpotState(runtime));
         }
     }
@@ -596,10 +641,20 @@ public class FishArcadeService {
             PlayerRuntime player = getOrCreatePlayer(runtime, userId);
             player.lastSeenAt = LocalDateTime.now();
             player.lockTarget = request != null && Boolean.TRUE.equals(request.enabled());
+            String message;
             if (!player.lockTarget) {
                 player.lockedTargetInstanceId = null;
+                message = "Đã tắt khóa mục tiêu.";
+            } else {
+                SpawnedTarget target = runtime.targets.stream()
+                        .max(Comparator
+                                .comparingDouble(SpawnedTarget::targetGroupImportance)
+                                .thenComparingDouble(t -> -Math.hypot(t.x - 800d, t.y - 450d)))
+                        .orElse(null);
+                player.lockedTargetInstanceId = target == null ? null : target.instanceId;
+                message = target == null ? "Đã bật khóa mục tiêu." : "Đã khóa " + target.name + ".";
             }
-            return actionState(runtime, userId, "Khóa mục tiêu", player.lockTarget ? "Đã bật khóa mục tiêu." : "Đã tắt khóa mục tiêu.");
+            return actionState(runtime, userId, "Khóa mục tiêu", message);
         }
     }
 
@@ -841,6 +896,17 @@ public class FishArcadeService {
             for (SpawnedTarget target : runtime.targets) {
                 if (target.instanceId.equals(targetId)) return target;
             }
+            if (player.lockTarget && !runtime.targets.isEmpty()) {
+                SpawnedTarget fallback = runtime.targets.stream()
+                        .max(Comparator
+                                .comparingDouble(SpawnedTarget::targetGroupImportance)
+                                .thenComparingDouble(t -> -Math.hypot(t.x - 800d, t.y - 450d)))
+                        .orElse(null);
+                if (fallback != null) {
+                    player.lockedTargetInstanceId = fallback.instanceId;
+                    return fallback;
+                }
+            }
         }
 
         Double clickX = request == null ? null : request.clickX();
@@ -901,7 +967,8 @@ public class FishArcadeService {
             case "SPECIAL" -> -0.05d;
             default -> 0d;
         };
-        return clampDouble(base + lvBonus + betBonus + lockBonus + groupMod, 0.06d, 0.88d);
+        double tuned = clampDouble(base + lvBonus + betBonus + lockBonus + groupMod, 0.06d, 0.88d);
+        return clampDouble(tuned * 0.5d, 0.03d, 0.44d);
     }
 
     private double distancePointToSegment(double px, double py, double x1, double y1, double x2, double y2) {
@@ -937,9 +1004,9 @@ public class FishArcadeService {
     private long resolveSkillChipCost(RoomRuntime runtime, PlayerRuntime player, FishArcadeRepository.FishSkillRow skill) {
         String code = skill.skillCode() == null ? "" : skill.skillCode().toUpperCase(Locale.ROOT);
         if ("LIGHTNING_NET".equals(code)) return 0L;
-        if ("FURY_MODE".equals(code)) return Math.max(skill.chipCost(), player.bulletCost * 20L);
-        if ("FREEZE_BOMB".equals(code)) return Math.max(skill.chipCost(), player.bulletCost * 30L);
-        if ("DRILL_BULLET".equals(code)) return Math.max(skill.chipCost(), player.bulletCost * 25L);
+        if ("FURY_MODE".equals(code)) return Math.max(skill.chipCost(), player.bulletCost * 40L);
+        if ("FREEZE_BOMB".equals(code)) return Math.max(skill.chipCost(), player.bulletCost * 60L);
+        if ("DRILL_BULLET".equals(code)) return Math.max(skill.chipCost(), player.bulletCost * 100L);
         return Math.max(0L, skill.chipCost());
     }
 
@@ -1025,9 +1092,9 @@ public class FishArcadeService {
         }
         m.put("cooldowns", cooldowns);
         m.put("skillCosts", Map.of(
-                "FURY_MODE", player.bulletCost * 20L,
-                "FREEZE_BOMB", player.bulletCost * 30L,
-                "DRILL_BULLET", player.bulletCost * 25L,
+                "FURY_MODE", player.bulletCost * 40L,
+                "FREEZE_BOMB", player.bulletCost * 60L,
+                "DRILL_BULLET", player.bulletCost * 100L,
                 "LIGHTNING_NET", 0L
         ));
         return m;
@@ -1047,6 +1114,24 @@ public class FishArcadeService {
             m.put("unlockedInRoom", runtime.meta.maxBet() >= tier.unlockMinBet());
             return m;
         }).toList();
+    }
+
+    private String displaySkillName(FishArcadeRepository.FishSkillRow skill) {
+        if (skill == null) return "Kỹ năng";
+        if ("DRILL_BULLET".equalsIgnoreCase(skill.skillCode())) return "Vực Xoáy Hải Vương";
+        if ("LIGHTNING_NET".equalsIgnoreCase(skill.skillCode())) return "Lôi ngư sét";
+        return skill.name();
+    }
+
+    private String displaySkillDescription(FishArcadeRepository.FishSkillRow skill) {
+        if (skill == null) return "";
+        if ("DRILL_BULLET".equalsIgnoreCase(skill.skillCode())) {
+            return "Thả xoáy nước vào điểm chỉ định, hút và nghiền nát đàn cá trong vùng ngắm.";
+        }
+        if ("LIGHTNING_NET".equalsIgnoreCase(skill.skillCode())) {
+            return "Phóng 10 lôi ngư sét cỡ lớn vào vùng chỉ định khi thanh năng lượng đã đầy.";
+        }
+        return skill.description();
     }
 
     private List<Long> chipOptions(RoomRuntime runtime) {
@@ -1072,7 +1157,7 @@ public class FishArcadeService {
     private Map<String, Object> toSkillPayload(FishArcadeRepository.FishSkillRow skill) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("skillCode", skill.skillCode());
-        m.put("name", skill.name());
+        m.put("name", displaySkillName(skill));
         m.put("skillType", skill.skillType());
         m.put("energyCost", skill.energyCost());
         m.put("chipCost", skill.chipCost());
@@ -1081,7 +1166,7 @@ public class FishArcadeService {
         m.put("durationMs", skill.durationMs());
         m.put("unlockCannonLevel", skill.unlockCannonLevel());
         m.put("unlocked", true);
-        m.put("description", skill.description());
+        m.put("description", displaySkillDescription(skill));
         return m;
     }
 
@@ -1375,5 +1460,14 @@ public class FishArcadeService {
         double direction() { return vx >= 0 ? 1 : -1; }
         double seed() { return seed; }
         double averageMultiplier() { return (payoutMinMult + payoutMaxMult) / 2.0d; }
+        double targetGroupImportance() {
+            return switch (String.valueOf(targetGroup).toUpperCase(Locale.ROOT)) {
+                case "BOSS" -> 6d;
+                case "JACKPOT", "LEGENDARY" -> 5d;
+                case "SPECIAL" -> 4d;
+                case "GOLD", "GOLDEN" -> 3d;
+                default -> 1d;
+            } + averageMultiplier() * 0.01d;
+        }
     }
 }
