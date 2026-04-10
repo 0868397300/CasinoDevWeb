@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+import jakarta.transaction.Transactional;
 import sopvn.demo.game.entity.GameEntity;
 import sopvn.demo.game.entity.GameTagEntity;
 import sopvn.demo.game.entity.GameTagMapEntity;
@@ -24,7 +25,7 @@ public class GameTagMapService {
 			if(page < 0) {
 				page = 0;
 			}
-			if(size <= 10) {
+			if(size <= 0) {
 				size = 10;
 			}
 			return gameTagMapRepo.findGameTagMap(gameId, PageRequest.of(page, size));

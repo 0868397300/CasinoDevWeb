@@ -31,6 +31,7 @@
 								<input type="hidden" th:field="*{id}" class="form-control"
 									readonly>
 							</div>
+							<input type="text" th:name="cateId" th:value="${gameProvider.category.id}">
 							<!-- Code -->
 							<div class="form-group mb-3">
 								<label class="form-label fw-bold">Code</label>
@@ -150,7 +151,7 @@
 							<button type="submit" class="mdc-button mdc-button--outlined">
 								Save</button>
 
-							<a href="/admin/gameProvider"
+						<a th:href="@{/admin/gameProvider(cateId=${gameProvider.category.id})}"
 								class="mdc-button mdc-button--outlined"> Back </a>
 						</form>
 					</div>

@@ -37,9 +37,10 @@
 
 									<div class="mdc-text-field mdc-text-field--outlined"
 										style="width: 500px">
-
-										<input type="text" class="mdc-text-field__input"
-											id="gameProviderCode" name="code" required>
+										<input type="hidden" name="categoryId"
+											th:value="${category.id}"> <input type="text"
+											class="mdc-text-field__input" id="gameProviderCode"
+											name="code" required>
 
 										<div class="mdc-notched-outline">
 											<div class="mdc-notched-outline__leading"></div>
@@ -91,15 +92,14 @@
 										style="width: 500px">
 
 										<input type="text" class="mdc-text-field__input"
-											id="gameProviderWebsite" name="website"   value="http://"
+											id="gameProviderWebsite" name="website" value="http://"
 											required>
 
 										<div class="mdc-notched-outline">
 											<div class="mdc-notched-outline__leading"></div>
 
 											<div class="mdc-notched-outline__notch">
-												<label for="gameProviderWebsite"
-													class="mdc-floating-label">Website</label>
+												<label for="gameProviderWebsite" class="mdc-floating-label">Website</label>
 											</div>
 
 											<div class="mdc-notched-outline__trailing"></div>
@@ -141,7 +141,7 @@
 							<button type="submit" class="mdc-button mdc-button--outlined">
 								Save</button>
 
-							<a href="/admin/gameProvider"
+							<a th:href="@{/admin/gameProvider(cateId=${category.id})}"
 								class="mdc-button mdc-button--outlined"> Back </a>
 						</form>
 					</div>
