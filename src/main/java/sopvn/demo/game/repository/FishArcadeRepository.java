@@ -823,10 +823,10 @@ public class FishArcadeRepository {
         return List.of(
                 new FishSkillRow("LOCK_TARGET", "Khóa mục tiêu", "TOGGLE", 0, 0L, 0, null, null, 1, true, "Bám theo cá đã khóa"),
                 new FishSkillRow("AUTO_FIRE", "Tự động bắn", "TOGGLE", 0, 0L, 0, null, null, 1, true, "Tự bắn liên tục"),
-                new FishSkillRow("FURY_MODE", "Ngư lôi", "ACTIVE", 40, 50L, 12000, new BigDecimal("2.5"), 6000, 3, true, "Tăng sát thương và tốc bắn"),
-                new FishSkillRow("FREEZE_BOMB", "Đóng băng", "ACTIVE", 50, 80L, 18000, new BigDecimal("1.0"), 5000, 4, true, "Đóng băng cá trong phòng"),
-                new FishSkillRow("LIGHTNING_NET", "Pháo điện kích", "ACTIVE", 70, 100L, 25000, new BigDecimal("3.0"), 0, 5, true, "Đòn điện diện rộng"),
-                new FishSkillRow("DRILL_BULLET", "Đạn xuyên phá", "AMMO", 20, 30L, 8000, new BigDecimal("1.8"), 4000, 2, true, "Đạn xuyên thẳng hàng")
+                new FishSkillRow("FURY_MODE", "Ngư lôi", "ACTIVE", 40, 50L, 12000, new BigDecimal("2.5"), 6000, 3, true, "Ngắm điểm nổ và quét đàn cá gần mục tiêu"),
+                new FishSkillRow("FREEZE_BOMB", "Đóng băng", "ACTIVE", 50, 80L, 18000, new BigDecimal("1.0"), 5000, 4, true, "Đóng băng toàn bộ cá trong phòng"),
+                new FishSkillRow("LIGHTNING_NET", "Lôi ngư sét", "ACTIVE", 70, 100L, 25000, new BigDecimal("3.0"), 0, 5, true, "Phóng 10 lôi ngư sét cỡ lớn vào vùng ngắm"),
+                new FishSkillRow("DRILL_BULLET", "Vực Xoáy Hải Vương", "ACTIVE", 20, 30L, 12000, new BigDecimal("2.6"), 4200, 2, true, "Thả xoáy nước vào điểm chỉ định, hút và nghiền nát đàn cá trong vùng ngắm")
         );
     }
 }

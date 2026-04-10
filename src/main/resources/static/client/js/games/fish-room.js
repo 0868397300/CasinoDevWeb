@@ -78,6 +78,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   let audioCtx = null;
   let pointer = { x: BASE_W / 2, y: BASE_H * 0.6 };
   let torpedoAim = false;
+  let vortexAim = false;
   let lightningCasting = false;
   let lightningMoveHandler = null;
   let rewardPopupTimer = null;
@@ -85,6 +86,16 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   let leftDock = document.querySelector('.fish-left-dock');
   let menuToggleBtn = null;
   let persistentLaserEl = null;
+
+  const FEED_LABELS = {
+    JOIN: 'VÀO BÀN',
+    FIRE: 'KHAI HỎA',
+    HIT: 'TRÚNG',
+    KILL: 'HẠ CÁ',
+    SKILL: 'KỸ NĂNG',
+    JACKPOT: 'JACKPOT',
+    INFO: 'THÔNG BÁO'
+  };
   
   function fmt(value) {
     return new Intl.NumberFormat('vi-VN').format(Math.max(0, Math.round(Number(value || 0))));
@@ -192,9 +203,9 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     if (code in costs) return Number(costs[code] || 0);
     const bet = Number(player().bulletCost || 0);
     switch (code) {
-      case 'FURY_MODE': return bet * 20;
-      case 'FREEZE_BOMB': return bet * 30;
-      case 'DRILL_BULLET': return bet * 25;
+      case 'FURY_MODE': return bet * 40;
+      case 'FREEZE_BOMB': return bet * 60;
+      case 'DRILL_BULLET': return bet * 100;
       case 'LIGHTNING_NET': return 0;
       default: return 0;
     }
@@ -205,7 +216,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       [els.furyBtn, 'Ngư lôi', 'FURY_MODE'],
       [els.freezeBtn, 'Đóng băng', 'FREEZE_BOMB'],
       [els.lightningBtn, 'Lôi ngư sét', 'LIGHTNING_NET'],
-      [els.drillBtn, 'Đạn xuyên', 'DRILL_BULLET']
+      [els.drillBtn, 'Vực Xoáy', 'DRILL_BULLET']
     ];
     mapping.forEach(([btn, label, code]) => {
       if (!btn) return;
@@ -218,11 +229,12 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
         : remain > 0 ? `<small>CD ${remain}s</small>` : `<small>${fmt(cost)} chip</small>`;
       btn.innerHTML = `<span>${icon}</span><b>${label}</b>${extra}`;
       btn.classList.toggle('is-active', code === 'FREEZE_BOMB' && !!player().freezeActive);
-      btn.classList.toggle('is-active', code === 'DRILL_BULLET' && !!player().drillActive);
+      btn.classList.toggle('is-active', code === 'DRILL_BULLET' && vortexAim);
       btn.classList.toggle('is-active', code === 'LIGHTNING_NET' && (lightningCasting || isEnergyReady(player())));
       btn.disabled = code !== 'LIGHTNING_NET' && remain > 0;
     });
     els.furyBtn?.classList.toggle('is-armed', torpedoAim);
+    els.drillBtn?.classList.toggle('is-armed', vortexAim);
   }
 
   async function initStage() {
@@ -437,6 +449,22 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     if (persistentLaserEl) persistentLaserEl.style.display = 'none';
   }
 
+  function killTweensSafe(...targets) {
+    targets.flat().forEach((target) => {
+      if (!target) return;
+      try { gsap.killTweensOf(target); } catch (_) {}
+    });
+  }
+
+  function destroyDisplayObjectSafe(node, options = { children: true }) {
+    if (!node || node.destroyed) return;
+    killTweensSafe(node, node.position, node.scale, node.pivot, node.skew);
+    if (Array.isArray(node.children)) {
+      node.children.forEach((child) => destroyDisplayObjectSafe(child, options));
+    }
+    try { node.destroy(options); } catch (_) {}
+  }
+
   function distancePointToSegment(px, py, x1, y1, x2, y2) {
     const dx = x2 - x1;
     const dy = y2 - y1;
@@ -498,8 +526,8 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     fxLayer.addChild(net);
 
     gsap.fromTo(net.scale, { x: 0.25, y: 0.25 }, { x: 1, y: 1, duration: 0.18, ease: 'power2.out' });
-    gsap.to(net, { alpha: 0, duration: 0.28, delay: 0.08, onComplete: () => { try { net.destroy({ children: true }); } catch (_) {} } });
-    setTimeout(() => { try { if (!net.destroyed) net.destroy({ children: true }); } catch (_) {} }, 900);
+    gsap.to(net, { alpha: 0, duration: 0.28, delay: 0.08, onComplete: () => destroyDisplayObjectSafe(net, { children: true }) });
+    setTimeout(() => destroyDisplayObjectSafe(net, { children: true }), 900);
   }
 
   function createBullet(from, to, level = 1) {
@@ -517,7 +545,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       ease: 'power1.out',
       onComplete: () => {
         spawnWebNet(to.x, to.y, level);
-        g.destroy();
+        destroyDisplayObjectSafe(g, { children: true });
       }
     });
   }
@@ -531,7 +559,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       const ang = (Math.PI * 2 * i) / count + Math.random() * 0.38;
       const dist = 45 + Math.random() * 65;
       gsap.to(coin, { x: x + Math.cos(ang) * dist, y: y + Math.sin(ang) * dist - 18, duration: 0.48, ease: 'power2.out' });
-      gsap.to(coin, { alpha: 0, duration: 0.52, delay: 0.12, onComplete: () => coin.destroy() });
+      gsap.to(coin, { alpha: 0, duration: 0.52, delay: 0.12, onComplete: () => destroyDisplayObjectSafe(coin, { children: true }) });
     }
   }
 
@@ -541,13 +569,14 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     ring.x = x; ring.y = y;
     fxLayer.addChild(ring);
     gsap.fromTo(ring.scale, { x: 0.35, y: 0.35 }, { x: 1.8, y: 1.8, duration: 0.28, ease: 'power2.out' });
-    gsap.to(ring, { alpha: 0, duration: 0.3, onComplete: () => { try { ring.destroy(); } catch (_) {} } });
+    gsap.to(ring, { alpha: 0, duration: 0.3, onComplete: () => destroyDisplayObjectSafe(ring, { children: true }) });
   }
 
   function animateFishDeath(entity, payout = 0) {
     if (!entity || entity.deathLock) return;
     entity.deathLock = true;
     const { container, target, sprite, aura } = entity;
+    killTweensSafe(container, container?.scale, sprite, sprite?.scale, aura, entity.shadow, entity.shadow?.scale, entity.bodyFallback, entity.bodyFallback?.scale);
     playFx('kill');
     const halo = new PIXI.Graphics();
     halo.circle(0, 0, target.isBoss ? 80 : 46).stroke({ color: 0xffef9a, alpha: 0.98, width: target.isBoss ? 6 : 4 }).fill({ color: 0xffd86d, alpha: 0.14 });
@@ -561,8 +590,8 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     showFloat(reward, container.x, container.y - 24, 'plus');
     showCenterReward(reward);
     gsap.fromTo(halo.scale, { x: 0.2, y: 0.2 }, { x: 1.7, y: 1.7, duration: 0.46, ease: 'power2.out' });
-    gsap.to(halo, { alpha: 0, duration: 0.5, onComplete: () => { try { halo.destroy(); } catch (_) {} } });
-    setTimeout(() => { try { if (!halo.destroyed) halo.destroy(); } catch (_) {} }, 1000);
+    gsap.to(halo, { alpha: 0, duration: 0.5, onComplete: () => destroyDisplayObjectSafe(halo, { children: true }) });
+    setTimeout(() => destroyDisplayObjectSafe(halo, { children: true }), 1000);
     if (sprite) gsap.fromTo(sprite, { alpha: 1 }, { alpha: 0.08, duration: 0.42, ease: 'power1.out' });
     if (aura) gsap.to(aura, { alpha: 0, duration: 0.38, ease: 'power1.out' });
     gsap.fromTo(container, { alpha: 1 }, { alpha: 0, rotation: container.rotation + 0.4 * (target.direction || 1), duration: 0.48, ease: 'power1.out' });
@@ -573,7 +602,8 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     const entity = fishMap.get(id);
     if (!entity) return;
     entity.removed = true;
-    entity.container?.destroy({ children: true });
+    killTweensSafe(entity.container, entity.container?.scale, entity.sprite, entity.sprite?.scale, entity.aura, entity.shadow, entity.bodyFallback);
+    destroyDisplayObjectSafe(entity.container, { children: true });
     fishMap.delete(id);
   }
 
@@ -604,6 +634,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   }
 
   function renderFeed() {
+    if (!els.feed) return;
     const feed = state?.feed || [];
     els.feed.innerHTML = feed.slice(0, 8).map((row) => `<div class="fish-feed-item"><span>${FEED_LABELS[row.type] || row.type || 'LOG'}</span><b>${row.text || ''}</b></div>`).join('');
   }
@@ -661,6 +692,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     lastTick = now;
 
     bubbleParticles.forEach((b) => {
+      if (!b?.sprite || b.sprite.destroyed) return;
       b.sprite.y -= b.speed;
       b.sprite.x += Math.sin(now * 0.0012 + b.seed) * 0.14 * b.sway;
       if (b.sprite.y < -20) {
@@ -671,6 +703,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
 
     const frozen = !!player().freezeActive;
     fishMap.forEach((entity) => {
+      if (!entity?.container || entity.container.destroyed || !entity.sprite || entity.sprite.destroyed) return;
       entity.life += dt;
       if (!frozen && !entity.deathLock) entity.phase = (entity.phase + dt / entity.duration) % 1;
       const pos = bezier(entity.path.start, entity.path.c1, entity.path.c2, entity.path.end, entity.phase);
@@ -684,11 +717,16 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
         entity.container.rotation = Math.atan2(tangent.y, tangent.x);
         const sx = (tangent.x >= 0 ? 1 : -1) * (1 + Math.sin(entity.life * 10 + entity.wobbleSeed) * 0.05);
         const sy = 1 + Math.cos(entity.life * 8 + entity.bobSeed) * 0.07;
-        entity.sprite.scale.x = sx;
-        entity.sprite.scale.y = sy;
-        if (entity.shadow) { entity.shadow.scale.x = sx; entity.shadow.scale.y = sy; }
-        if (entity.bodyFallback && entity.bodyFallback.visible) { entity.bodyFallback.scale.x = Math.abs(sx) * (entity.sprite.width / 120); entity.bodyFallback.scale.y = sy * (entity.sprite.height / 70); }
-        entity.aura.scale.set(1 + Math.sin(entity.life * 4 + entity.pulseSeed) * 0.06);
+        if (entity.sprite?.scale) {
+          entity.sprite.scale.x = sx;
+          entity.sprite.scale.y = sy;
+        }
+        if (entity.shadow?.scale) { entity.shadow.scale.x = sx; entity.shadow.scale.y = sy; }
+        if (entity.bodyFallback?.scale && entity.bodyFallback.visible) {
+          entity.bodyFallback.scale.x = Math.abs(sx) * (entity.sprite.width / 120);
+          entity.bodyFallback.scale.y = sy * (entity.sprite.height / 70);
+        }
+        if (entity.aura?.scale) entity.aura.scale.set(1 + Math.sin(entity.life * 4 + entity.pulseSeed) * 0.06);
       }
     });
   }
@@ -706,7 +744,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   }
 
   async function doFire(targetId = null, aimPoint = null) {
-    if (lightningCasting || torpedoAim) return;
+    if (lightningCasting || torpedoAim || vortexAim) return;
     const ps = player();
     const muzzle = cannonMuzzlePoint();
     const lockedEntity = targetId && fishMap.get(targetId) ? fishMap.get(targetId) : null;
@@ -776,7 +814,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     wave.x = center.x; wave.y = center.y;
     fxLayer.addChild(wave);
     gsap.fromTo(wave.scale, { x: 0.4, y: 0.4 }, { x: 18, y: 11, duration: 0.75, ease: 'power2.out' });
-    gsap.to(wave, { alpha: 0, duration: 0.75, onComplete: () => wave.destroy() });
+    gsap.to(wave, { alpha: 0, duration: 0.75, onComplete: () => destroyDisplayObjectSafe(wave, { children: true }) });
   }
 
   async function useFreeze() {
@@ -813,7 +851,8 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       duration: 0.4,
       ease: 'power2.out',
       onComplete: () => {
-        torpedo.destroy({ children: true });
+        killTweensSafe(torpedo, torpedo.scale);
+        destroyDisplayObjectSafe(torpedo, { children: true });
         spawnTorpedoExplosion(point.x, point.y);
       }
     });
@@ -826,11 +865,12 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     fxLayer.addChild(ring);
     createCoinBurst(x, y, 12);
     gsap.fromTo(ring.scale, { x: 0.15, y: 0.15 }, { x: 3.8, y: 3.8, duration: 0.5, ease: 'power2.out' });
-    gsap.to(ring, { alpha: 0, duration: 0.5, onComplete: () => ring.destroy() });
+    gsap.to(ring, { alpha: 0, duration: 0.5, onComplete: () => destroyDisplayObjectSafe(ring, { children: true }) });
   }
 
   function armTorpedo() {
     if (Number(cooldowns().FURY_MODE || 0) > 0) return;
+    vortexAim = false;
     torpedoAim = !torpedoAim;
     stageWrap.classList.toggle('is-torpedo-aim', torpedoAim);
     updateSkillLabels();
@@ -877,15 +917,15 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       bolt.stroke({ color: 0x9df5ff, width: 3, alpha: 0.95 });
       bolt.x = x; bolt.y = y;
       fxLayer.addChild(bolt);
-      gsap.to(bolt, { alpha: 0, duration: 0.28, onComplete: () => { try { bolt.destroy(); } catch (_) {} } });
+      gsap.to(bolt, { alpha: 0, duration: 0.28, onComplete: () => destroyDisplayObjectSafe(bolt, { children: true }) });
     }
 
     createCoinBurst(x, y, Math.round(12 * scale));
     createImpact(x, y, 0xffd86b);
     createImpact(x, y, 0x8feaff);
     gsap.fromTo(ring.scale, { x: 0.22, y: 0.22 }, { x: 2.8, y: 2.8, duration: 0.46, ease: 'power2.out' });
-    gsap.to(ring, { alpha: 0, duration: 0.5, onComplete: () => { try { ring.destroy(); } catch (_) {} } });
-    setTimeout(() => { try { if (!ring.destroyed) ring.destroy(); } catch (_) {} }, 900);
+    gsap.to(ring, { alpha: 0, duration: 0.5, onComplete: () => destroyDisplayObjectSafe(ring, { children: true }) });
+    setTimeout(() => destroyDisplayObjectSafe(ring, { children: true }), 900);
   }
 
   function launchThunderTorpedo(point, delay = 0) {
@@ -912,7 +952,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       delay,
       ease: 'power2.out',
       onComplete: () => {
-        try { torpedo.destroy({ children: true }); } catch (_) {}
+        try { destroyDisplayObjectSafe(torpedo, { children: true }); } catch (_) {}
         spawnThunderBurst(point.x, point.y, 1.15);
       }
     });
@@ -985,23 +1025,122 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     }, 1180);
   }
 
-  async function useDrill() {
+  function spawnAbyssVortex(x, y, victims = []) {
+    const radius = 210;
+    const shell = new PIXI.Container();
+    shell.x = x;
+    shell.y = y;
+    fxLayer.addChild(shell);
+
+    const core = new PIXI.Graphics();
+    core.circle(0, 0, 34).fill({ color: 0x112f6f, alpha: 0.95 });
+    core.circle(0, 0, 72).fill({ color: 0x1e73ff, alpha: 0.24 });
+    core.circle(0, 0, radius).stroke({ color: 0x8ceeff, width: 4, alpha: 0.9 });
+    shell.addChild(core);
+
+    for (let i = 0; i < 5; i++) {
+      const ring = new PIXI.Graphics();
+      ring.circle(0, 0, 80 + i * 24).stroke({ color: 0x79d8ff, width: 2, alpha: 0.28 - i * 0.03 });
+      shell.addChild(ring);
+      gsap.to(ring, { rotation: (i % 2 === 0 ? 1 : -1) * Math.PI * 2, duration: 1.6 + i * 0.18, repeat: 1, ease: 'none' });
+    }
+
+    for (let i = 0; i < 12; i++) {
+      const tendril = new PIXI.Graphics();
+      const angle = (Math.PI * 2 * i) / 12;
+      tendril.moveTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
+      tendril.quadraticCurveTo(Math.cos(angle + 0.35) * (radius * 0.55), Math.sin(angle + 0.35) * (radius * 0.55), 0, 0);
+      tendril.stroke({ color: i % 3 === 0 ? 0xc7f7ff : 0x4ecbff, width: 3, alpha: 0.68 });
+      shell.addChild(tendril);
+      gsap.to(tendril, { rotation: (i % 2 === 0 ? 1 : -1) * Math.PI * 1.5, duration: 1.35, ease: 'power1.inOut' });
+    }
+
+    victims.forEach((entity, idx) => {
+      if (!entity || entity.deathLock || entity.removed) return;
+      killTweensSafe(entity.container, entity.container?.scale);
+      gsap.to(entity.container, {
+        x: x + (Math.random() * 30 - 15),
+        y: y + (Math.random() * 30 - 15),
+        duration: 0.42 + idx * 0.02,
+        ease: 'power2.in',
+        overwrite: 'auto'
+      });
+    });
+
+    createImpact(x, y, 0x7beaff);
+    playFx('skill');
+    gsap.fromTo(shell.scale, { x: 0.22, y: 0.22 }, { x: 1.02, y: 1.02, duration: 0.22, ease: 'power2.out' });
+    gsap.to(shell, { alpha: 0, duration: 0.46, delay: 0.95, onComplete: () => destroyDisplayObjectSafe(shell, { children: true }) });
+    setTimeout(() => createCoinBurst(x, y, 18), 720);
+    setTimeout(() => createImpact(x, y, 0xffdf72), 820);
+  }
+
+  function armVortex() {
     if (Number(cooldowns().DRILL_BULLET || 0) > 0) return;
+    torpedoAim = false;
+    stageWrap.classList.remove('is-torpedo-aim');
+    vortexAim = !vortexAim;
+    updateSkillLabels();
+    setStatus(vortexAim ? 'Chọn vị trí thả Vực Xoáy Hải Vương.' : 'Đã hủy ngắm Vực Xoáy Hải Vương.');
+  }
+
+  async function castVortex(point) {
+    vortexAim = false;
+    updateSkillLabels();
+    rotateCannonTo(point.x, point.y);
+    const localVictims = [...fishMap.values()]
+      .filter((f) => !f.deathLock && !f.removed && Math.hypot(f.container.x - point.x, f.container.y - point.y) <= 220)
+      .sort((a, b) => Math.hypot(a.container.x - point.x, a.container.y - point.y) - Math.hypot(b.container.x - point.x, b.container.y - point.y))
+      .slice(0, 12);
+    spawnAbyssVortex(point.x, point.y, localVictims);
     try {
-      const payload = await api(`/api/games/FISH_01/rooms/${roomCode}/skill`, 'POST', { skillCode: 'DRILL_BULLET' });
+      const payload = await api(`/api/games/FISH_01/rooms/${roomCode}/skill`, 'POST', {
+        skillCode: 'DRILL_BULLET',
+        clickX: point.x,
+        clickY: point.y
+      });
+      const victimIds = payload?.result?.victimIds || [];
+      const serverVictims = victimIds.length
+        ? victimIds.map((id) => fishMap.get(id)).filter(Boolean)
+        : localVictims;
+      setTimeout(() => {
+        serverVictims.forEach((entity) => {
+          if (entity && !entity.deathLock && !entity.removed) {
+            animateFishDeath(entity, Math.round((entity.target?.payoutMaxMult || 1) * Math.max(player().bulletCost || 1, 1)));
+          }
+        });
+        if (payload?.result?.payout > 0) showCenterReward(payload.result.payout);
+      }, 860);
       state = payload.state || state;
+      syncTargets(state.targets || state.fishes || []);
       renderUi();
-      overlayFlash('drill-burst');
-      setStatus(payload.message || 'Đạn xuyên đã sẵn sàng.');
-    } catch (err) { setStatus(err.message); }
+      setStatus(payload.message || 'Vực Xoáy Hải Vương đã nuốt trọn vùng ngắm.');
+      showBanner('hit', 'Vực Xoáy Hải Vương');
+    } catch (err) {
+      setStatus(err.message || 'Không thể kích hoạt Vực Xoáy Hải Vương.');
+    }
+  }
+
+  function pickAutoTargetId() {
+    const alive = [...fishMap.values()].filter((f) => !f.deathLock && !f.removed);
+    if (!alive.length) return null;
+    const lockedId = player().lockedTargetId || player().lockedTargetInstanceId;
+    if (player().lockTarget && lockedId && fishMap.has(lockedId)) return lockedId;
+    alive.sort((a, b) => {
+      const va = Number(a.target?.payoutMaxMult || a.target?.payoutMinMult || 0);
+      const vb = Number(b.target?.payoutMaxMult || b.target?.payoutMinMult || 0);
+      if (vb !== va) return vb - va;
+      return Math.hypot(a.container.x - BASE_W / 2, a.container.y - BASE_H * 0.55) - Math.hypot(b.container.x - BASE_W / 2, b.container.y - BASE_H * 0.55);
+    });
+    return alive[0]?.id || null;
   }
 
   function scheduleAutoFire() {
     clearInterval(autoTimer);
     if (!player().autoFire) return;
     autoTimer = setInterval(() => {
-      const targetId = player().lockTarget ? player().lockedTargetId : ([...fishMap.values()].find((f) => !f.deathLock && !f.removed)?.id || null);
-      doFire(targetId);
+      const targetId = pickAutoTargetId();
+      if (targetId) doFire(targetId);
     }, 360);
   }
 
@@ -1027,6 +1166,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       pointer = toStagePoint(e.clientX, e.clientY);
 
       if (torpedoAim) return castTorpedo(pointer);
+      if (vortexAim) return castVortex(pointer);
 
       let nearest = null;
       let dist = Infinity;
@@ -1058,7 +1198,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     els.lightningBtn?.addEventListener('click', triggerLightning);
     els.energyWrap?.addEventListener('pointerdown', triggerLightning);
     els.energyWrap?.addEventListener('click', triggerLightning);
-    els.drillBtn?.addEventListener('click', useDrill);
+    els.drillBtn?.addEventListener('click', armVortex);
     els.soundBtn?.addEventListener('click', () => {
       audioEnabled = !audioEnabled;
       els.soundBtn.innerHTML = `<span>${audioEnabled ? '🔊' : '🔇'}</span><b>Âm nhạc</b>`;
