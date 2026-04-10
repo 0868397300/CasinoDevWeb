@@ -35,7 +35,7 @@ public interface GameProviderRepository extends JpaRepository<GameProviderEntity
 	@Query("SELECT COUNT(g) > 0 FROM GameProviderEntity g WHERE LOWER(REPLACE(g.name,' ','')) = LOWER(REPLACE(:name,' ',''))")
 	boolean existsNameIgnoreSpace(@Param("name") String name);
 
-	@Query("SELECT g FROM GameProviderEntity g ORDER BY g.id DESC")
-	Page<GameProviderEntity> findAllPaging(Pageable pageable);
+	@Query("SELECT g FROM GameProviderEntity g WHERE g.category.id = :cateId ORDER BY g.id DESC")
+	Page<GameProviderEntity> findByCategoryIdPaging(@Param("cateId") Long cateId, Pageable pageable);
 	List<GameProviderEntity> findByIsActive(Boolean isActive);
 }
