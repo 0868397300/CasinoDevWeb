@@ -4,7 +4,7 @@
 <div th:fragment="content">
     <div class="crash-page">
         <div class="topbar">
-            <div class="brand">Aviator</div>
+            <div class="brand">Heli Escape</div>
             <div class="top-actions">
                 <button class="how-btn" type="button">How to play?</button>
                 <div class="balance-box">
@@ -36,19 +36,26 @@
                     <div class="mode-bar" id="modeBar">WAITING</div>
 
                     <div class="game-bg">
+                        <div class="sky-glow"></div>
                         <div class="multiplier" id="multiplierText">1.00x</div>
                         <div class="countdown" id="countdownText">5</div>
 
-						<div class="plane-area">
-						    <div class="curve"></div>
-						    <div class="fill"></div>
+                        <div class="plane-area">
+                            <div class="ground"></div>
+                            <div class="cloud cloud-1"></div>
+                            <div class="cloud cloud-2"></div>
+                            <div class="cloud cloud-3"></div>
 
-						    <div class="meteor-layer" id="meteorLayer"></div>
+                            <div class="flight-glow" id="flightGlow"></div>
+                            <div class="meteor-layer" id="meteorLayer"></div>
 
-						    <div class="plane" id="plane">✈</div>
-						    <div class="parachute" id="parachute">🪂</div>
-						    <div class="explosion" id="explosion">💥</div>
-						</div>
+                            <div class="helicopter" id="plane">
+                                <span class="heli-body">🚁</span>
+                            </div>
+
+                            <div class="parachute" id="parachute">🪂</div>
+                            <div class="explosion" id="explosion">💥</div>
+                        </div>
                     </div>
                 </div>
 
@@ -80,7 +87,7 @@
 
                             <div class="auto-input-row">
                                 <span class="auto-label">Tại</span>
-                                <input id="autoCashoutMultiplier" type="number" min="1.01" step="0.01" value="2.00">
+                                <input id="autoCashoutMultiplier" type="number" min="1.50" step="0.01" value="2.00">
                                 <span class="auto-label">x</span>
                             </div>
                         </div>
@@ -93,6 +100,14 @@
                     </div>
                 </div>
             </section>
+        </div>
+
+        <div id="roundPopup" class="round-popup">
+            <div class="popup-card" id="popupCard">
+                <div class="popup-title" id="popupTitle">Kết quả round</div>
+                <div class="popup-body" id="popupBody">-</div>
+                <button class="popup-btn" type="button" onclick="hideRoundPopup()">Đóng</button>
+            </div>
         </div>
     </div>
 
@@ -121,6 +136,14 @@
         let autoCashoutEnabled = false;
         let autoCashoutMultiplier = 2.00;
 
+        let meteorPhaseStarted = false;
+        let meteorTriggered = false;
+        let meteorHitTriggered = false;
+        let crashVisualLocked = false;
+        let popupShownForRound = null;
+
+        const CASHOUT_UNLOCK_AT = 1.5;
+
         const balanceText = document.getElementById("balanceText");
         const multiplierText = document.getElementById("multiplierText");
         const countdownText = document.getElementById("countdownText");
@@ -131,8 +154,16 @@
         const betsList = document.getElementById("betsList");
         const betAmountInput = document.getElementById("betAmount");
         const plane = document.getElementById("plane");
+        const flightGlow = document.getElementById("flightGlow");
+        const meteorLayer = document.getElementById("meteorLayer");
+        const parachute = document.getElementById("parachute");
+        const explosion = document.getElementById("explosion");
         const autoCashoutToggle = document.getElementById("autoCashoutToggle");
         const autoCashoutInput = document.getElementById("autoCashoutMultiplier");
+        const popupCard = document.getElementById("popupCard");
+        const popupTitle = document.getElementById("popupTitle");
+        const popupBody = document.getElementById("popupBody");
+        const roundPopup = document.getElementById("roundPopup");
 
         function formatChip(v) {
             return Number(v || 0).toLocaleString("vi-VN");
@@ -166,6 +197,17 @@
             document.getElementById("autoBox").style.display = "block";
         }
 
+        function hideRoundPopup() {
+            roundPopup.classList.remove("show");
+        }
+
+        function showRoundPopup(type, title, bodyHtml) {
+            popupCard.className = "popup-card " + type;
+            popupTitle.textContent = title;
+            popupBody.innerHTML = bodyHtml;
+            roundPopup.classList.add("show");
+        }
+
         function updateActionButton() {
             if (currentRoomState === "COUNTDOWN") {
                 if (hasActiveBet) {
@@ -182,9 +224,15 @@
 
             if (currentRoomState === "FLYING") {
                 if (hasActiveBet && !hasCashedOut) {
-                    mainActionBtn.disabled = false;
-                    mainActionBtn.className = "main-btn cashout";
-                    mainActionBtn.textContent = `CASH OUT ${currentMultiplier.toFixed(2)}x`;
+                    if (!meteorPhaseStarted || currentMultiplier < CASHOUT_UNLOCK_AT) {
+                        mainActionBtn.disabled = true;
+                        mainActionBtn.className = "main-btn locked";
+                        mainActionBtn.textContent = `CHỜ ${CASHOUT_UNLOCK_AT.toFixed(1)}x`;
+                    } else {
+                        mainActionBtn.disabled = false;
+                        mainActionBtn.className = "main-btn cashout";
+                        mainActionBtn.textContent = `CASH OUT ${currentMultiplier.toFixed(2)}x`;
+                    }
                 } else {
                     mainActionBtn.disabled = true;
                     mainActionBtn.className = "main-btn locked";
@@ -241,6 +289,114 @@
             betsList.prepend(row);
         }
 
+        function resetVisualEffects() {
+            meteorPhaseStarted = false;
+            meteorTriggered = false;
+            meteorHitTriggered = false;
+            crashVisualLocked = false;
+            popupShownForRound = null;
+
+            meteorLayer.innerHTML = "";
+            flightGlow.classList.remove("active");
+
+            parachute.classList.remove("show", "falling");
+            parachute.style.left = "0%";
+            parachute.style.top = "0%";
+
+            explosion.classList.remove("show");
+            explosion.style.left = "0%";
+            explosion.style.top = "0%";
+
+            plane.classList.remove("takeoff", "hover", "dodge-up", "dodge-down", "hit", "falling");
+            plane.style.opacity = "1";
+            plane.style.left = "50%";
+            plane.style.bottom = "12%";
+            plane.style.transform = "translateX(-50%)";
+        }
+
+        function startTakeoffAnimation() {
+            plane.classList.add("takeoff");
+            setTimeout(() => {
+                plane.classList.remove("takeoff");
+                plane.classList.add("hover");
+                plane.style.left = "50%";
+                plane.style.bottom = "50%";
+                plane.style.transform = "translateX(-50%)";
+            }, 700);
+        }
+
+        function spawnMeteor() {
+            if (meteorTriggered) return;
+            meteorTriggered = true;
+            meteorPhaseStarted = true;
+            flightGlow.classList.add("active");
+
+            const meteor = document.createElement("div");
+            meteor.className = "meteor";
+            meteor.style.left = "68%";
+            meteor.style.top = "-8%";
+            meteorLayer.appendChild(meteor);
+
+            requestAnimationFrame(() => meteor.classList.add("fall"));
+
+            setTimeout(() => {
+                if (!meteorHitTriggered && !crashVisualLocked) {
+                    plane.classList.add("dodge-up");
+                    setTimeout(() => plane.classList.remove("dodge-up"), 380);
+                }
+            }, 430);
+
+            setTimeout(() => meteor.remove(), 1500);
+        }
+
+        function spawnHitMeteorAndCrash() {
+            if (meteorHitTriggered) return;
+            meteorHitTriggered = true;
+            crashVisualLocked = true;
+
+            const meteor = document.createElement("div");
+            meteor.className = "meteor hit-meteor";
+            meteor.style.left = "62%";
+            meteor.style.top = "-8%";
+            meteorLayer.appendChild(meteor);
+
+            requestAnimationFrame(() => meteor.classList.add("fall-hit"));
+
+            setTimeout(() => {
+                explosion.style.left = "50%";
+                explosion.style.top = "38%";
+                explosion.classList.add("show");
+                plane.classList.add("hit");
+            }, 420);
+
+            setTimeout(() => {
+                plane.classList.remove("hover", "dodge-up", "dodge-down");
+                plane.classList.add("falling");
+            }, 620);
+
+            setTimeout(() => {
+                meteor.remove();
+                explosion.classList.remove("show");
+            }, 1400);
+        }
+
+        function playParachuteCashout() {
+            parachute.style.left = "50%";
+            parachute.style.top = "38%";
+            parachute.classList.add("show");
+
+            plane.style.opacity = "0";
+
+            requestAnimationFrame(() => {
+                parachute.classList.add("falling");
+            });
+
+            setTimeout(() => {
+                parachute.classList.remove("show", "falling");
+                plane.style.opacity = "1";
+            }, 2200);
+        }
+
         async function loadBalance() {
             try {
                 const res = await fetch(`/api/games/${GAME_CODE}/balance`);
@@ -260,9 +416,7 @@
                 const data = await res.json();
 
                 historyStrip.innerHTML = "";
-                (data || []).forEach(item => {
-                    addHistory(item.crash_point);
-                });
+                (data || []).forEach(item => addHistory(item.crash_point));
             } catch (e) {
                 console.error("loadHistory error", e);
             }
@@ -271,7 +425,7 @@
         async function placeBet() {
             const stake = Number(betAmountInput.value || 0);
             autoCashoutEnabled = autoCashoutToggle.checked;
-            autoCashoutMultiplier = Number(autoCashoutInput.value || 2);
+            autoCashoutMultiplier = Math.max(CASHOUT_UNLOCK_AT, Number(autoCashoutInput.value || 2));
 
             if (stake <= 0) {
                 alert("Tiền cược phải lớn hơn 0");
@@ -279,7 +433,7 @@
             }
 
             if (currentRoomState !== "COUNTDOWN") {
-                alert("Chỉ được đặt cược trong 5 giây trước khi máy bay cất cánh");
+                alert("Chỉ được đặt cược trong 5 giây trước khi trực thăng cất cánh");
                 return;
             }
 
@@ -320,14 +474,15 @@
             if (!currentRoundId || !currentBetId || !hasActiveBet || hasCashedOut) {
                 return;
             }
+            if (!meteorPhaseStarted || currentMultiplier < CASHOUT_UNLOCK_AT) {
+                return;
+            }
 
             try {
                 const res = await fetch(`/api/games/${GAME_CODE}/rounds/${currentRoundId}/cashout`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        betId: currentBetId
-                    })
+                    body: JSON.stringify({ betId: currentBetId })
                 });
 
                 const data = await res.json();
@@ -341,6 +496,16 @@
                 renderBalance();
 
                 addMyBetRow(currentStake, data.cashoutAmount);
+                playParachuteCashout();
+
+                showRoundPopup(
+                    "win",
+                    "Cash out thành công",
+                    `Đã bay được <strong>${Number(data.multiplier).toFixed(2)}x</strong><br>
+                     Cược: <strong>${formatChip(currentStake)}</strong> CHIP<br>
+                     Nhận về: <strong>${formatChip(data.cashoutAmount)}</strong> CHIP`
+                );
+
                 statusText.textContent = `Cash out thành công ${formatChip(data.cashoutAmount)} CHIP`;
                 updateActionButton();
             } catch (e) {
@@ -355,7 +520,7 @@
                 return;
             }
 
-            if (currentRoomState === "FLYING" && hasActiveBet && !hasCashedOut) {
+            if (currentRoomState === "FLYING" && hasActiveBet && !hasCashedOut && meteorPhaseStarted && currentMultiplier >= CASHOUT_UNLOCK_AT) {
                 cashout();
             }
         }
@@ -365,6 +530,31 @@
             currentStake = 0;
             hasActiveBet = false;
             hasCashedOut = false;
+        }
+
+        function maybeShowCrashPopup(crashPoint) {
+            if (popupShownForRound === currentRoundId) return;
+            popupShownForRound = currentRoundId;
+
+            if (hasActiveBet && !hasCashedOut) {
+                showRoundPopup(
+                    "lose",
+                    "Rơi mất rồi",
+                    `Đã bay được <strong>${Number(crashPoint).toFixed(2)}x</strong><br>
+                     Bạn đã đặt: <strong>${formatChip(currentStake)}</strong> CHIP<br>
+                     Chưa kịp cash out`
+                );
+                return;
+            }
+
+            if (!hasActiveBet) {
+                showRoundPopup(
+                    "safe",
+                    "Round đã kết thúc",
+                    `Trực thăng đã bay được <strong>${Number(crashPoint).toFixed(2)}x</strong><br>
+                     Bạn không tham gia round này`
+                );
+            }
         }
 
         function connectWs() {
@@ -382,8 +572,8 @@
                         currentCountdown = Number(msg.secondsLeft || 5);
                         currentMultiplier = 1.00;
 
-                        plane.style.left = "6%";
-                        plane.style.bottom = "8%";
+                        resetVisualEffects();
+                        hideRoundPopup();
 
                         modeBar.textContent = "ĐANG NHẬN CƯỢC";
                         statusText.textContent = `Còn ${currentCountdown}s để đặt cược`;
@@ -399,8 +589,9 @@
                     if (msg.type === 'ROUND_START') {
                         currentRoomState = "FLYING";
                         countdownText.style.display = "none";
-                        modeBar.textContent = "MÁY BAY ĐANG BAY";
-                        statusText.textContent = "Máy bay đã cất cánh";
+                        modeBar.textContent = "CẤT CÁNH";
+                        statusText.textContent = "Trực thăng đang tăng độ cao";
+                        startTakeoffAnimation();
                         updateActionButton();
                     }
 
@@ -408,24 +599,33 @@
                         currentRoomState = "FLYING";
                         currentMultiplier = Number(msg.multiplier || 1);
                         renderMultiplier();
-                        updateActionButton();
 
-                        const progress = Math.min(1, (currentMultiplier - 1) / 8);
-                        const x = 6 + progress * 76;
-                        const y = 8 + Math.pow(progress, 1.6) * 62;
+                        if (!meteorPhaseStarted && currentMultiplier >= CASHOUT_UNLOCK_AT) {
+                            meteorPhaseStarted = true;
+                            modeBar.textContent = "VÙNG THIÊN THẠCH";
+                            statusText.textContent = "Đã vào vùng né thiên thạch";
+                            spawnMeteor();
+                        } else if (meteorPhaseStarted) {
+                            modeBar.textContent = "VÙNG THIÊN THẠCH";
+                            statusText.textContent = "Trực thăng đang né thiên thạch";
+                        }
 
-                        plane.style.left = `${x}%`;
-                        plane.style.bottom = `${y}%`;
+                        if (meteorPhaseStarted && !meteorTriggered && currentMultiplier >= CASHOUT_UNLOCK_AT + 0.15) {
+                            spawnMeteor();
+                        }
 
                         if (
                             autoMode &&
                             autoCashoutEnabled &&
                             hasActiveBet &&
                             !hasCashedOut &&
-                            currentMultiplier >= autoCashoutMultiplier
+                            meteorPhaseStarted &&
+                            currentMultiplier >= Math.max(CASHOUT_UNLOCK_AT, autoCashoutMultiplier)
                         ) {
                             cashout();
                         }
+
+                        updateActionButton();
                     }
 
                     if (msg.type === 'CRASH') {
@@ -433,21 +633,24 @@
                         currentMultiplier = Number(msg.crashPoint || 1);
                         renderMultiplier();
                         addHistory(msg.crashPoint);
-                        modeBar.textContent = "ĐÃ NỔ";
-                        statusText.textContent = `Máy bay rơi tại ${currentMultiplier.toFixed(2)}x`;
+                        modeBar.textContent = "ĐÃ RƠI";
+                        statusText.textContent = `Trực thăng bị thiên thạch đánh trúng tại ${currentMultiplier.toFixed(2)}x`;
 
-                        if (hasActiveBet && !hasCashedOut) {
-                            statusText.textContent = `Bạn đã thua ở round ${currentRoundId}`;
-                        }
-
-                        resetPlayerRoundState();
-                        updateActionButton();
-                        loadBalance();
+                        spawnHitMeteorAndCrash();
+                        maybeShowCrashPopup(msg.crashPoint);
 
                         setTimeout(() => {
-                            plane.style.left = "6%";
-                            plane.style.bottom = "8%";
-                        }, 700);
+                            resetPlayerRoundState();
+                            updateActionButton();
+                            loadBalance();
+                        }, 200);
+
+                        setTimeout(() => {
+                            plane.classList.remove("hit", "falling", "hover");
+                            plane.style.left = "50%";
+                            plane.style.bottom = "12%";
+                            plane.style.transform = "translateX(-50%)";
+                        }, 1400);
                     }
                 });
             });
@@ -463,7 +666,7 @@
 
     <style>
         .crash-page {
-            background: #0b0b10;
+            background: #090b12;
             color: #fff;
             min-height: 100vh;
             padding: 6px;
@@ -484,7 +687,7 @@
         .brand {
             font-size: 22px;
             font-weight: 900;
-            color: #ff2f68;
+            color: #ff5a7a;
             font-style: italic;
             line-height: 1;
         }
@@ -645,34 +848,88 @@
 
         .game-bg {
             position: relative;
-            height: 340px;
+            height: 360px;
             background:
-                radial-gradient(circle at center, rgba(42, 126, 230, 0.28), rgba(0,0,0,0) 28%),
-                repeating-conic-gradient(from 180deg, #07080d 0deg 10deg, #141722 10deg 20deg);
+                radial-gradient(circle at 50% 35%, rgba(74, 145, 255, 0.22), rgba(0,0,0,0) 30%),
+                linear-gradient(to top, #05070c 0%, #0c1324 55%, #151b30 100%);
             overflow: hidden;
         }
 
+        .sky-glow {
+            position: absolute;
+            inset: 0;
+            background: repeating-conic-gradient(from 180deg, rgba(255,255,255,0.03) 0deg 10deg, rgba(255,255,255,0) 10deg 20deg);
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        .ground {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 42px;
+            background: linear-gradient(to top, #1b3418, #2b5c26);
+            z-index: 1;
+        }
+
+        .cloud {
+            position: absolute;
+            width: 120px;
+            height: 34px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 999px;
+            filter: blur(1px);
+            z-index: 1;
+        }
+
+        .cloud::before,
+        .cloud::after {
+            content: "";
+            position: absolute;
+            background: rgba(255,255,255,0.08);
+            border-radius: 999px;
+        }
+
+        .cloud::before {
+            width: 48px;
+            height: 48px;
+            left: 16px;
+            top: -14px;
+        }
+
+        .cloud::after {
+            width: 56px;
+            height: 56px;
+            left: 54px;
+            top: -18px;
+        }
+
+        .cloud-1 { top: 18%; left: 14%; }
+        .cloud-2 { top: 26%; right: 16%; transform: scale(0.85); }
+        .cloud-3 { top: 42%; left: 56%; transform: scale(0.7); }
+
         .multiplier {
             position: absolute;
-            top: 43%;
+            top: 45%;
             left: 50%;
             transform: translate(-50%, -50%);
             font-size: 56px;
             font-weight: 900;
-            z-index: 4;
+            z-index: 8;
             line-height: 1;
             text-shadow: 0 2px 10px rgba(0,0,0,0.35);
         }
 
         .countdown {
             position: absolute;
-            top: 14%;
+            top: 18%;
             left: 50%;
             transform: translateX(-50%);
             font-size: 34px;
             font-weight: 900;
             color: #ffd35a;
-            z-index: 4;
+            z-index: 8;
             line-height: 1;
             text-shadow: 0 2px 8px rgba(0,0,0,0.35);
         }
@@ -682,41 +939,144 @@
             inset: 0;
         }
 
-        .curve {
+        .flight-glow {
             position: absolute;
-            left: 3%;
-            bottom: 6%;
-            width: 78%;
-            height: 68%;
-            border-top: 3px solid #ff1d5e;
-            border-right: 3px solid #ff1d5e;
-            border-radius: 0 100% 0 0;
+            left: 50%;
+            top: 48%;
+            width: 260px;
+            height: 180px;
+            transform: translate(-50%, -50%);
+            background: radial-gradient(circle, rgba(212, 85, 255, 0.18), rgba(212, 85, 255, 0) 70%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 2;
+        }
+
+        .flight-glow.active {
             opacity: 1;
-            box-shadow: 0 0 10px rgba(255, 29, 94, 0.28);
         }
 
-        .fill {
+        .meteor-layer {
             position: absolute;
-            left: 3%;
-            bottom: 6%;
-            width: 78%;
-            height: 68%;
-            background: linear-gradient(to top, rgba(145, 0, 35, 0.82), rgba(255, 0, 98, 0.16));
-            clip-path: polygon(0% 100%, 0% 100%, 84% 0%, 84% 100%);
-            opacity: 0.95;
-            filter: saturate(1.12);
+            inset: 0;
+            pointer-events: none;
+            z-index: 9;
         }
 
-        .plane {
+        .meteor {
             position: absolute;
-            left: 6%;
-            bottom: 8%;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffd06a 0%, #ff7a00 45%, #8a1f00 100%);
+            box-shadow: 0 0 14px rgba(255, 120, 0, 0.9);
+            opacity: 0;
+            transform: translate(0, 0) scale(0.8);
+        }
+
+        .meteor::after {
+            content: "";
+            position: absolute;
+            width: 56px;
+            height: 7px;
+            right: 12px;
+            top: 7px;
+            background: linear-gradient(to left, rgba(255,190,80,0.95), rgba(255,190,80,0));
+            border-radius: 999px;
+            transform: rotate(-20deg);
+            transform-origin: right center;
+        }
+
+        .meteor.fall {
+            opacity: 1;
+            transform: translate(-150px, 170px) scale(1.1);
+            transition: transform 0.75s linear, opacity 0.2s linear;
+        }
+
+        .meteor.fall-hit {
+            opacity: 1;
+            transform: translate(-120px, 210px) scale(1.15);
+            transition: transform 0.62s linear, opacity 0.2s linear;
+        }
+
+        .helicopter {
+            position: absolute;
+            left: 50%;
+            bottom: 12%;
+            font-size: 56px;
+            z-index: 10;
+            transition: left 0.18s linear, bottom 0.18s linear, transform 0.18s linear, opacity 0.2s linear;
+            transform: translateX(-50%);
+            text-shadow: 0 0 8px rgba(255, 80, 120, 0.25);
+        }
+
+        .heli-body {
+            display: inline-block;
+            transform: scaleX(1) rotate(0deg);
+        }
+
+        .helicopter.takeoff {
+            transition: bottom 0.7s ease-out, left 0.7s ease-out, transform 0.7s ease-out;
+            left: 50%;
+            bottom: 50% !important;
+            transform: translateX(-50%);
+        }
+
+        .helicopter.hover {
+            left: 50% !important;
+            bottom: 50% !important;
+            transform: translateX(-50%);
+        }
+
+        .helicopter.dodge-up {
+            transform: translateX(-50%) translateY(-20px) rotate(-4deg);
+        }
+
+        .helicopter.dodge-down {
+            transform: translateX(-50%) translateY(18px) rotate(4deg);
+        }
+
+        .helicopter.hit {
+            transform: translateX(-50%) rotate(18deg);
+        }
+
+        .helicopter.falling {
+            transition: bottom 1s ease-in, transform 1s ease-in, opacity 0.2s linear;
+            bottom: -10% !important;
+            transform: translateX(-50%) rotate(90deg);
+        }
+
+        .parachute {
+            position: absolute;
             font-size: 42px;
-            color: #ff2f68;
-            transform: rotate(-18deg);
-            transition: left 0.1s linear, bottom 0.1s linear;
-            z-index: 5;
-            text-shadow: 0 0 8px rgba(255, 47, 104, 0.35);
+            opacity: 0;
+            z-index: 11;
+            transition: transform 2.2s linear, top 2.2s linear, opacity 0.2s linear;
+            pointer-events: none;
+        }
+
+        .parachute.show {
+            opacity: 1;
+        }
+
+        .parachute.falling {
+            transform: translateX(-18px);
+            top: 82% !important;
+        }
+
+        .explosion {
+            position: absolute;
+            font-size: 42px;
+            opacity: 0;
+            z-index: 12;
+            transform: scale(0.4);
+            transition: transform 0.25s ease-out, opacity 0.25s ease-out;
+            pointer-events: none;
+        }
+
+        .explosion.show {
+            opacity: 1;
+            transform: scale(1.25);
         }
 
         .control-row {
@@ -862,6 +1222,66 @@
             font-size: 12px;
         }
 
+        .round-popup {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+            z-index: 9999;
+        }
+
+        .round-popup.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .popup-card {
+            width: min(420px, calc(100vw - 24px));
+            border-radius: 18px;
+            padding: 18px;
+            color: #fff;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .popup-card.win {
+            background: linear-gradient(180deg, #125f1a, #1d8f27);
+        }
+
+        .popup-card.lose {
+            background: linear-gradient(180deg, #6a1212, #a41c1c);
+        }
+
+        .popup-card.safe {
+            background: linear-gradient(180deg, #11466e, #1f7ac1);
+        }
+
+        .popup-title {
+            font-size: 24px;
+            font-weight: 900;
+            margin-bottom: 10px;
+        }
+
+        .popup-body {
+            line-height: 1.6;
+            font-size: 15px;
+            margin-bottom: 14px;
+        }
+
+        .popup-btn {
+            border: none;
+            border-radius: 12px;
+            padding: 10px 18px;
+            background: rgba(255,255,255,0.16);
+            color: #fff;
+            font-weight: 700;
+        }
+
         @media (max-width: 1100px) {
             .main-layout {
                 grid-template-columns: 1fr;
@@ -876,11 +1296,11 @@
             }
 
             .game-bg {
-                height: 280px;
+                height: 300px;
             }
 
             .multiplier {
-                font-size: 42px;
+                font-size: 44px;
             }
 
             .countdown {
@@ -904,7 +1324,7 @@
             }
 
             .game-bg {
-                height: 230px;
+                height: 240px;
             }
 
             .multiplier {
@@ -918,6 +1338,10 @@
             .main-btn {
                 font-size: 18px;
                 padding: 12px;
+            }
+
+            .helicopter {
+                font-size: 48px;
             }
         }
     </style>
