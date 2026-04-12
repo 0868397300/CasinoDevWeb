@@ -7,7 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import sopvn.demo.core.service.WalletService;
 import sopvn.demo.game.dto.GameInfo;
 import sopvn.demo.game.repository.GameJdbcRepository;
-
+import sopvn.demo.game.service.LeaderBoardService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -32,20 +32,22 @@ public class CrashService {
     private final JdbcTemplate jdbcTemplate;
     private final WalletService walletService;
     private final GameJdbcRepository gameJdbcRepository;
-
+    private final LeaderBoardService leaderBoardService;
     public CrashService(CrashEngine crashEngine,
-                        CrashWebSocketHandler webSocketHandler,
-                        @Lazy CrashRoomLoopService crashRoomLoopService,
-                        JdbcTemplate jdbcTemplate,
-                        WalletService walletService,
-                        GameJdbcRepository gameJdbcRepository) {
-        this.crashEngine = crashEngine;
-        this.webSocketHandler = webSocketHandler;
-        this.crashRoomLoopService = crashRoomLoopService;
-        this.jdbcTemplate = jdbcTemplate;
-        this.walletService = walletService;
-        this.gameJdbcRepository = gameJdbcRepository;
-    }
+            CrashWebSocketHandler webSocketHandler,
+            @Lazy CrashRoomLoopService crashRoomLoopService,
+            JdbcTemplate jdbcTemplate,
+            WalletService walletService,
+            GameJdbcRepository gameJdbcRepository,
+            LeaderBoardService leaderBoardService) {
+this.crashEngine = crashEngine;
+this.webSocketHandler = webSocketHandler;
+this.crashRoomLoopService = crashRoomLoopService;
+this.jdbcTemplate = jdbcTemplate;
+this.walletService = walletService;
+this.gameJdbcRepository = gameJdbcRepository;
+this.leaderBoardService = leaderBoardService;
+}
 
     @Transactional
     public Long createAutoRound() {
@@ -245,7 +247,7 @@ public class CrashService {
                         "SET status=N'SETTLED', settled_at=SYSUTCDATETIME() WHERE id=?",
                 request.betId()
         );
-
+        leaderBoardService.rebuildCrashDailyLeaderboardByCashout();
         return new CashoutResponse(roundId, request.betId(), serverMultiplier, cashoutAmount);
     }
 
