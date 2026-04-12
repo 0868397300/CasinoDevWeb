@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="content">
+    <div class="crash-page">
+        <div class="topbar">
+            <div class="brand">Aviator</div>
+            <div class="top-actions">
+                <button class="how-btn" type="button">How to play?</button>
+                <div class="balance-box">
+                    <span id="balanceText">0</span>
+                    <span class="unit">CHIP</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="history-strip" id="historyStrip"></div>
+
+        <div class="main-layout">
+            <aside class="left-panel">
+                <div class="panel-tabs">
+                    <button class="tab active" type="button">All Bets</button>
+                </div>
+
+                <div class="bets-header">
+                    <div>Người chơi</div>
+                    <div>Cược</div>
+                    <div>Cash out</div>
+                </div>
+
+                <div id="betsList" class="bets-list"></div>
+            </aside>
+
+            <section class="game-panel">
+                <div class="game-board">
+                    <div class="mode-bar" id="modeBar">WAITING</div>
+
+                    <div class="game-bg">
+                        <div class="multiplier" id="multiplierText">1.00x</div>
+                        <div class="countdown" id="countdownText">5</div>
+
+						<div class="plane-area">
+						    <div class="curve"></div>
+						    <div class="fill"></div>
+
+						    <div class="meteor-layer" id="meteorLayer"></div>
+
+						    <div class="plane" id="plane">✈</div>
+						    <div class="parachute" id="parachute">🪂</div>
+						    <div class="explosion" id="explosion">💥</div>
+						</div>
+                    </div>
+                </div>
+
+                <div class="control-row">
+                    <div class="bet-card">
+                        <div class="bet-tabs">
+                            <button class="tab active" id="manualBetTab" type="button" onclick="setManualMode()">Bet</button>
+                            <button class="tab" id="autoBetTab" type="button" onclick="setAutoMode()">Auto</button>
+                        </div>
+
+                        <div class="bet-input-row">
+                            <button type="button" class="mini-btn" onclick="changeBet(-1000)">-</button>
+                            <input id="betAmount" type="number" min="1000" step="1000" value="1000">
+                            <button type="button" class="mini-btn" onclick="changeBet(1000)">+</button>
+                        </div>
+
+                        <div class="bet-quick-row">
+                            <button type="button" onclick="setBet(1000)">1K</button>
+                            <button type="button" onclick="setBet(5000)">5K</button>
+                            <button type="button" onclick="setBet(10000)">10K</button>
+                            <button type="button" onclick="setBet(50000)">50K</button>
+                        </div>
+
+                        <div class="auto-box" id="autoBox" style="display:none;">
+                            <label class="auto-line">
+                                <input type="checkbox" id="autoCashoutToggle">
+                                <span>Auto cashout</span>
+                            </label>
+
+                            <div class="auto-input-row">
+                                <span class="auto-label">Tại</span>
+                                <input id="autoCashoutMultiplier" type="number" min="1.01" step="0.01" value="2.00">
+                                <span class="auto-label">x</span>
+                            </div>
+                        </div>
+
+                        <button id="mainActionBtn" class="main-btn bet" onclick="handleMainAction()">
+                            BET
+                        </button>
+
+                        <div class="status-line" id="statusText">Đang chờ vòng mới...</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        const GAME_CODE = /*[[${game.code()}]]*/ "CRASH_01";
+        const CHIP_BALANCE = /*[[${chipBalance}]]*/ 0;
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+
+    <script>
+        let stompClient = null;
+
+        let currentBalance = Number(CHIP_BALANCE || 0);
+        let currentRoomState = "WAITING";
+        let currentRoundId = null;
+        let currentMultiplier = 1.00;
+        let currentCountdown = 5;
+        let currentBetId = null;
+        let currentStake = 0;
+        let hasActiveBet = false;
+        let hasCashedOut = false;
+
+        let autoMode = false;
+        let autoCashoutEnabled = false;
+        let autoCashoutMultiplier = 2.00;
+
+        const balanceText = document.getElementById("balanceText");
+        const multiplierText = document.getElementById("multiplierText");
+        const countdownText = document.getElementById("countdownText");
+        const statusText = document.getElementById("statusText");
+        const modeBar = document.getElementById("modeBar");
+        const mainActionBtn = document.getElementById("mainActionBtn");
+        const historyStrip = document.getElementById("historyStrip");
+        const betsList = document.getElementById("betsList");
+        const betAmountInput = document.getElementById("betAmount");
+        const plane = document.getElementById("plane");
+        const autoCashoutToggle = document.getElementById("autoCashoutToggle");
+        const autoCashoutInput = document.getElementById("autoCashoutMultiplier");
+
+        function formatChip(v) {
+            return Number(v || 0).toLocaleString("vi-VN");
+        }
+
+        function renderBalance() {
+            balanceText.textContent = formatChip(currentBalance);
+        }
+
+        function setBet(value) {
+            betAmountInput.value = value;
+        }
+
+        function changeBet(delta) {
+            const current = Number(betAmountInput.value || 0);
+            const next = Math.max(1000, current + delta);
+            betAmountInput.value = next;
+        }
+
+        function setManualMode() {
+            autoMode = false;
+            document.getElementById("manualBetTab").classList.add("active");
+            document.getElementById("autoBetTab").classList.remove("active");
+            document.getElementById("autoBox").style.display = "none";
+        }
+
+        function setAutoMode() {
+            autoMode = true;
+            document.getElementById("autoBetTab").classList.add("active");
+            document.getElementById("manualBetTab").classList.remove("active");
+            document.getElementById("autoBox").style.display = "block";
+        }
+
+        function updateActionButton() {
+            if (currentRoomState === "COUNTDOWN") {
+                if (hasActiveBet) {
+                    mainActionBtn.disabled = true;
+                    mainActionBtn.className = "main-btn locked";
+                    mainActionBtn.textContent = "ĐÃ ĐẶT";
+                } else {
+                    mainActionBtn.disabled = false;
+                    mainActionBtn.className = "main-btn bet";
+                    mainActionBtn.textContent = autoMode ? "AUTO BET" : "BET";
+                }
+                return;
+            }
+
+            if (currentRoomState === "FLYING") {
+                if (hasActiveBet && !hasCashedOut) {
+                    mainActionBtn.disabled = false;
+                    mainActionBtn.className = "main-btn cashout";
+                    mainActionBtn.textContent = `CASH OUT ${currentMultiplier.toFixed(2)}x`;
+                } else {
+                    mainActionBtn.disabled = true;
+                    mainActionBtn.className = "main-btn locked";
+                    mainActionBtn.textContent = "ĐANG BAY";
+                }
+                return;
+            }
+
+            mainActionBtn.disabled = true;
+            mainActionBtn.className = "main-btn locked";
+            mainActionBtn.textContent = "CHỜ VÒNG MỚI";
+        }
+
+        function renderCountdown() {
+            countdownText.style.display = currentRoomState === "COUNTDOWN" ? "block" : "none";
+            countdownText.textContent = currentCountdown;
+        }
+
+        function renderMultiplier() {
+            multiplierText.textContent = `${currentMultiplier.toFixed(2)}x`;
+        }
+
+        function addHistory(crashPoint) {
+            const value = Number(crashPoint || 0);
+            const chip = document.createElement("div");
+            chip.className = "history-chip";
+
+            if (value >= 50) {
+                chip.classList.add("x50");
+            } else if (value >= 25) {
+                chip.classList.add("x25");
+            } else if (value >= 10) {
+                chip.classList.add("x10");
+            } else {
+                chip.classList.add("normal");
+            }
+
+            chip.textContent = `${value.toFixed(2)}x`;
+            historyStrip.prepend(chip);
+
+            while (historyStrip.children.length > 20) {
+                historyStrip.removeChild(historyStrip.lastChild);
+            }
+        }
+
+        function addMyBetRow(stake, cashoutAmount = null) {
+            const row = document.createElement("div");
+            row.className = "bet-row";
+            row.innerHTML = `
+                <div>bạn</div>
+                <div>${formatChip(stake)}</div>
+                <div>${cashoutAmount == null ? '-' : formatChip(cashoutAmount)}</div>
+            `;
+            betsList.prepend(row);
+        }
+
+        async function loadBalance() {
+            try {
+                const res = await fetch(`/api/games/${GAME_CODE}/balance`);
+                if (!res.ok) return;
+                const data = await res.json();
+                currentBalance = Number(data.balance || 0);
+                renderBalance();
+            } catch (e) {
+                console.error("loadBalance error", e);
+            }
+        }
+
+        async function loadHistory() {
+            try {
+                const res = await fetch(`/api/games/${GAME_CODE}/history`);
+                if (!res.ok) return;
+                const data = await res.json();
+
+                historyStrip.innerHTML = "";
+                (data || []).forEach(item => {
+                    addHistory(item.crash_point);
+                });
+            } catch (e) {
+                console.error("loadHistory error", e);
+            }
+        }
+
+        async function placeBet() {
+            const stake = Number(betAmountInput.value || 0);
+            autoCashoutEnabled = autoCashoutToggle.checked;
+            autoCashoutMultiplier = Number(autoCashoutInput.value || 2);
+
+            if (stake <= 0) {
+                alert("Tiền cược phải lớn hơn 0");
+                return;
+            }
+
+            if (currentRoomState !== "COUNTDOWN") {
+                alert("Chỉ được đặt cược trong 5 giây trước khi máy bay cất cánh");
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/games/${GAME_CODE}/bets`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        roundId: currentRoundId,
+                        stake: stake
+                    })
+                });
+
+                const data = await res.json();
+                if (!res.ok) {
+                    alert(data.message || data.error || "Đặt cược thất bại");
+                    return;
+                }
+
+                currentBetId = data.betId;
+                currentStake = stake;
+                hasActiveBet = true;
+                hasCashedOut = false;
+
+                currentBalance -= stake;
+                renderBalance();
+
+                addMyBetRow(stake, null);
+                statusText.textContent = `Đã đặt cược ${formatChip(stake)} CHIP`;
+                updateActionButton();
+            } catch (e) {
+                console.error(e);
+                alert("Lỗi đặt cược");
+            }
+        }
+
+        async function cashout() {
+            if (!currentRoundId || !currentBetId || !hasActiveBet || hasCashedOut) {
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/games/${GAME_CODE}/rounds/${currentRoundId}/cashout`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        betId: currentBetId
+                    })
+                });
+
+                const data = await res.json();
+                if (!res.ok) {
+                    alert(data.message || data.error || "Cashout thất bại");
+                    return;
+                }
+
+                hasCashedOut = true;
+                currentBalance += Number(data.cashoutAmount || 0);
+                renderBalance();
+
+                addMyBetRow(currentStake, data.cashoutAmount);
+                statusText.textContent = `Cash out thành công ${formatChip(data.cashoutAmount)} CHIP`;
+                updateActionButton();
+            } catch (e) {
+                console.error(e);
+                alert("Lỗi cashout");
+            }
+        }
+
+        function handleMainAction() {
+            if (currentRoomState === "COUNTDOWN" && !hasActiveBet) {
+                placeBet();
+                return;
+            }
+
+            if (currentRoomState === "FLYING" && hasActiveBet && !hasCashedOut) {
+                cashout();
+            }
+        }
+
+        function resetPlayerRoundState() {
+            currentBetId = null;
+            currentStake = 0;
+            hasActiveBet = false;
+            hasCashedOut = false;
+        }
+
+        function connectWs() {
+            const socket = new SockJS('/crash-ws');
+            stompClient = Stomp.over(socket);
+            stompClient.debug = null;
+
+            stompClient.connect({}, function () {
+                stompClient.subscribe('/topic/crash/CRASH_R01', function (frame) {
+                    const msg = JSON.parse(frame.body);
+
+                    if (msg.type === 'COUNTDOWN') {
+                        currentRoomState = "COUNTDOWN";
+                        currentRoundId = msg.roundId;
+                        currentCountdown = Number(msg.secondsLeft || 5);
+                        currentMultiplier = 1.00;
+
+                        plane.style.left = "6%";
+                        plane.style.bottom = "8%";
+
+                        modeBar.textContent = "ĐANG NHẬN CƯỢC";
+                        statusText.textContent = `Còn ${currentCountdown}s để đặt cược`;
+                        renderCountdown();
+                        renderMultiplier();
+                        updateActionButton();
+
+                        if (autoMode && !hasActiveBet) {
+                            placeBet();
+                        }
+                    }
+
+                    if (msg.type === 'ROUND_START') {
+                        currentRoomState = "FLYING";
+                        countdownText.style.display = "none";
+                        modeBar.textContent = "MÁY BAY ĐANG BAY";
+                        statusText.textContent = "Máy bay đã cất cánh";
+                        updateActionButton();
+                    }
+
+                    if (msg.type === 'MULTIPLIER') {
+                        currentRoomState = "FLYING";
+                        currentMultiplier = Number(msg.multiplier || 1);
+                        renderMultiplier();
+                        updateActionButton();
+
+                        const progress = Math.min(1, (currentMultiplier - 1) / 8);
+                        const x = 6 + progress * 76;
+                        const y = 8 + Math.pow(progress, 1.6) * 62;
+
+                        plane.style.left = `${x}%`;
+                        plane.style.bottom = `${y}%`;
+
+                        if (
+                            autoMode &&
+                            autoCashoutEnabled &&
+                            hasActiveBet &&
+                            !hasCashedOut &&
+                            currentMultiplier >= autoCashoutMultiplier
+                        ) {
+                            cashout();
+                        }
+                    }
+
+                    if (msg.type === 'CRASH') {
+                        currentRoomState = "CRASHED";
+                        currentMultiplier = Number(msg.crashPoint || 1);
+                        renderMultiplier();
+                        addHistory(msg.crashPoint);
+                        modeBar.textContent = "ĐÃ NỔ";
+                        statusText.textContent = `Máy bay rơi tại ${currentMultiplier.toFixed(2)}x`;
+
+                        if (hasActiveBet && !hasCashedOut) {
+                            statusText.textContent = `Bạn đã thua ở round ${currentRoundId}`;
+                        }
+
+                        resetPlayerRoundState();
+                        updateActionButton();
+                        loadBalance();
+
+                        setTimeout(() => {
+                            plane.style.left = "6%";
+                            plane.style.bottom = "8%";
+                        }, 700);
+                    }
+                });
+            });
+        }
+
+        renderBalance();
+        renderMultiplier();
+        renderCountdown();
+        updateActionButton();
+        connectWs();
+        loadHistory();
+    </script>
+
+    <style>
+        .crash-page {
+            background: #0b0b10;
+            color: #fff;
+            min-height: 100vh;
+            padding: 6px;
+            font-family: Arial, sans-serif;
+            max-width: 1320px;
+            margin: 0 auto;
+            font-size: 13px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            gap: 10px;
+        }
+
+        .brand {
+            font-size: 22px;
+            font-weight: 900;
+            color: #ff2f68;
+            font-style: italic;
+            line-height: 1;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .how-btn {
+            background: #d58a00;
+            color: #111;
+            border: none;
+            border-radius: 16px;
+            padding: 6px 12px;
+            font-weight: 700;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .balance-box {
+            background: #15151d;
+            border: 1px solid #2c2c35;
+            border-radius: 10px;
+            padding: 6px 12px;
+            font-size: 18px;
+            font-weight: 900;
+            color: #43d943;
+            white-space: nowrap;
+        }
+
+        .unit {
+            font-size: 11px;
+            color: #ccc;
+            margin-left: 4px;
+        }
+
+        .history-strip {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding: 6px 0 10px;
+        }
+
+        .history-chip {
+            border-radius: 12px;
+            padding: 4px 9px;
+            font-weight: 800;
+            font-size: 12px;
+            white-space: nowrap;
+            border: 1px solid transparent;
+        }
+
+        .history-chip.normal {
+            background: #1c2333;
+            color: #7dc8ff;
+            border-color: #26324b;
+        }
+
+        .history-chip.x10 {
+            background: #2b1840;
+            color: #d08cff;
+            border-color: #4f2b70;
+        }
+
+        .history-chip.x25 {
+            background: #3d2410;
+            color: #ffb347;
+            border-color: #7a4a1f;
+        }
+
+        .history-chip.x50 {
+            background: #3a0f16;
+            color: #ff5c7c;
+            border-color: #7b2234;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 210px 1fr;
+            gap: 10px;
+            align-items: start;
+        }
+
+        .left-panel {
+            background: #121219;
+            border-radius: 12px;
+            border: 1px solid #262632;
+            overflow: hidden;
+            min-height: 480px;
+        }
+
+        .panel-tabs {
+            display: flex;
+            border-bottom: 1px solid #242430;
+        }
+
+        .panel-tabs .tab {
+            flex: 1;
+            background: transparent;
+            color: #fff;
+            border: none;
+            padding: 10px;
+            font-size: 12px;
+        }
+
+        .panel-tabs .tab.active {
+            background: #1d1d27;
+            font-weight: 700;
+        }
+
+        .bets-header,
+        .bet-row {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr 0.8fr;
+            gap: 6px;
+            padding: 8px 10px;
+            font-size: 12px;
+        }
+
+        .bets-header {
+            color: #9696a5;
+            border-bottom: 1px solid #22222d;
+        }
+
+        .bets-list {
+            max-height: 430px;
+            overflow-y: auto;
+        }
+
+        .bet-row {
+            border-bottom: 1px solid #1d1d27;
+        }
+
+        .game-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .game-board {
+            background: #0f1016;
+            border: 1px solid #2f2f3b;
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .mode-bar {
+            background: #d58a00;
+            color: #fff;
+            text-align: center;
+            font-weight: 900;
+            padding: 7px;
+            font-size: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        .game-bg {
+            position: relative;
+            height: 340px;
+            background:
+                radial-gradient(circle at center, rgba(42, 126, 230, 0.28), rgba(0,0,0,0) 28%),
+                repeating-conic-gradient(from 180deg, #07080d 0deg 10deg, #141722 10deg 20deg);
+            overflow: hidden;
+        }
+
+        .multiplier {
+            position: absolute;
+            top: 43%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 56px;
+            font-weight: 900;
+            z-index: 4;
+            line-height: 1;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.35);
+        }
+
+        .countdown {
+            position: absolute;
+            top: 14%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 34px;
+            font-weight: 900;
+            color: #ffd35a;
+            z-index: 4;
+            line-height: 1;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.35);
+        }
+
+        .plane-area {
+            position: absolute;
+            inset: 0;
+        }
+
+        .curve {
+            position: absolute;
+            left: 3%;
+            bottom: 6%;
+            width: 78%;
+            height: 68%;
+            border-top: 3px solid #ff1d5e;
+            border-right: 3px solid #ff1d5e;
+            border-radius: 0 100% 0 0;
+            opacity: 1;
+            box-shadow: 0 0 10px rgba(255, 29, 94, 0.28);
+        }
+
+        .fill {
+            position: absolute;
+            left: 3%;
+            bottom: 6%;
+            width: 78%;
+            height: 68%;
+            background: linear-gradient(to top, rgba(145, 0, 35, 0.82), rgba(255, 0, 98, 0.16));
+            clip-path: polygon(0% 100%, 0% 100%, 84% 0%, 84% 100%);
+            opacity: 0.95;
+            filter: saturate(1.12);
+        }
+
+        .plane {
+            position: absolute;
+            left: 6%;
+            bottom: 8%;
+            font-size: 42px;
+            color: #ff2f68;
+            transform: rotate(-18deg);
+            transition: left 0.1s linear, bottom 0.1s linear;
+            z-index: 5;
+            text-shadow: 0 0 8px rgba(255, 47, 104, 0.35);
+        }
+
+        .control-row {
+            display: grid;
+            grid-template-columns: 1fr;
+        }
+
+        .bet-card {
+            background: #16171f;
+            border: 1px solid #d58a00;
+            border-radius: 14px;
+            padding: 12px;
+        }
+
+        .bet-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .bet-tabs .tab {
+            background: #2a2a35;
+            color: #ddd;
+            border: none;
+            border-radius: 10px;
+            padding: 8px 18px;
+            font-size: 12px;
+        }
+
+        .bet-tabs .tab.active {
+            background: #3a3a48;
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .bet-input-row {
+            display: grid;
+            grid-template-columns: 40px 1fr 40px;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .bet-input-row input {
+            width: 100%;
+            background: #0b0c12;
+            border: 1px solid #2c2c38;
+            color: #fff;
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 900;
+        }
+
+        .mini-btn,
+        .bet-quick-row button {
+            background: #2b2b34;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 12px;
+        }
+
+        .bet-quick-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .bet-quick-row button {
+            padding: 8px;
+        }
+
+        .auto-box {
+            margin-bottom: 12px;
+            padding: 10px;
+            border-radius: 12px;
+            background: #101118;
+            border: 1px solid #2b2d38;
+        }
+
+        .auto-line {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            font-size: 13px;
+            color: #ddd;
+        }
+
+        .auto-input-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .auto-input-row input {
+            width: 90px;
+            background: #0b0c12;
+            border: 1px solid #2c2c38;
+            color: #fff;
+            border-radius: 10px;
+            padding: 8px;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .auto-label {
+            color: #bbb;
+            font-size: 13px;
+        }
+
+        .main-btn {
+            width: 100%;
+            border: none;
+            border-radius: 14px;
+            font-size: 22px;
+            font-weight: 900;
+            padding: 14px;
+            color: #fff;
+            line-height: 1.2;
+        }
+
+        .main-btn.bet {
+            background: #23b81f;
+        }
+
+        .main-btn.cashout {
+            background: #d98500;
+        }
+
+        .main-btn.locked {
+            background: #555;
+            color: #ddd;
+        }
+
+        .status-line {
+            margin-top: 10px;
+            text-align: center;
+            color: #bbb;
+            font-size: 12px;
+        }
+
+        @media (max-width: 1100px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .left-panel {
+                min-height: auto;
+            }
+
+            .bets-list {
+                max-height: 200px;
+            }
+
+            .game-bg {
+                height: 280px;
+            }
+
+            .multiplier {
+                font-size: 42px;
+            }
+
+            .countdown {
+                font-size: 28px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .crash-page {
+                padding: 4px;
+            }
+
+            .topbar {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .top-actions {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .game-bg {
+                height: 230px;
+            }
+
+            .multiplier {
+                font-size: 32px;
+            }
+
+            .countdown {
+                font-size: 24px;
+            }
+
+            .main-btn {
+                font-size: 18px;
+                padding: 12px;
+            }
+        }
+    </style>
+</div>
+</body>
+</html>
