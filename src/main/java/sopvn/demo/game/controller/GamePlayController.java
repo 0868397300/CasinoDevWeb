@@ -79,7 +79,11 @@ public class GamePlayController {
             model.addAttribute("contentFragment", "content");
             return "client/layout";
         }
-
+        if (game != null && "CRASH_01".equalsIgnoreCase(game.code())) {
+            model.addAttribute("contentTemplate", "client/pages/games/crash-room");
+            model.addAttribute("contentFragment", "content");
+            return "client/layout";
+        }
         model.addAttribute("contentTemplate", "client/pages/games/coming-soon");
         model.addAttribute("contentFragment", "content");
         return "client/layout";
