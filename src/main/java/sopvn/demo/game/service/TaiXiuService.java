@@ -38,6 +38,7 @@ public class TaiXiuService {
     private final GameCatalogService gameCatalogService;
     private final GameJdbcRepository repo;
     private final WalletService walletService;
+    private final LeaderBoardService leaderBoardService;
     private final ObjectMapper mapper = new ObjectMapper();
 
     private final Map<String, RoomRuntime> runtimes = new ConcurrentHashMap<>();
@@ -45,10 +46,12 @@ public class TaiXiuService {
 
     public TaiXiuService(GameCatalogService gameCatalogService,
                          GameJdbcRepository repo,
-                         WalletService walletService) {
+                         WalletService walletService,
+                         LeaderBoardService leaderBoardService) {
         this.gameCatalogService = gameCatalogService;
         this.repo = repo;
         this.walletService = walletService;
+        this.leaderBoardService = leaderBoardService;
     }
 
     public record BetChip(String selectionCode, long amount) {}
@@ -554,6 +557,7 @@ public class TaiXiuService {
                 "sum", result.sum(),
                 "bao", result.isTriple()
         )));
+        leaderBoardService.rebuildDailyLeaderboardByPayout(GAME_CODE);
     }
 
     private long payoutFor(String selectionCode, long stake, DiceResult result) {

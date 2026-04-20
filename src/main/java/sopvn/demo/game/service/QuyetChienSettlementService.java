@@ -31,13 +31,16 @@ public class QuyetChienSettlementService {
     private final GameCatalogService gameCatalogService;
     private final GameJdbcRepository repo;
     private final WalletService walletService;
+    private final LeaderBoardService leaderBoardService;
 
     public QuyetChienSettlementService(GameCatalogService gameCatalogService,
                                       GameJdbcRepository repo,
-                                      WalletService walletService) {
+                                      WalletService walletService,
+                                      LeaderBoardService leaderBoardService) {
         this.gameCatalogService = gameCatalogService;
         this.repo = repo;
         this.walletService = walletService;
+        this.leaderBoardService = leaderBoardService;
     }
 
     public record Result(
@@ -101,6 +104,9 @@ public class QuyetChienSettlementService {
         repo.settleBetAndRound(betId, roundId,
                 "{\"game\":\"QC_01\",\"clientSpinId\":\"" + escapeJson(spinId) + "\"}");
 
+        if (credit > 0) {
+            leaderBoardService.rebuildDailyLeaderboardByPayout(GAME_CODE);
+        }
         long balanceAfter = walletService.getAvailableBalance(walletId);
         return new Result(roundId, betId, betUsed, debit, credit, balanceAfter);
     }
