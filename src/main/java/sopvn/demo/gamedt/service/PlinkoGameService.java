@@ -8,6 +8,7 @@ import sopvn.demo.gamedt.dto.plinko.PlinkoDropRequest;
 import sopvn.demo.gamedt.dto.plinko.PlinkoRoundHistoryItem;
 import sopvn.demo.gamedt.dto.plinko.PlinkoStateResponse;
 import sopvn.demo.gamedt.repository.PlinkoHistoryRepository;
+import sopvn.demo.game.service.LeaderBoardService;
 
 import java.math.BigDecimal;
 import java.security.MessageDigest;
@@ -34,15 +35,18 @@ public class PlinkoGameService {
     private final WalletService walletService;
     private final GameRepository gameRepository;
     private final PlinkoHistoryRepository historyRepository;
+    private final LeaderBoardService leaderBoardService;
     private final Map<Long, List<PlinkoRoundHistoryItem>> roundMemory = new ConcurrentHashMap<>();
     private final Random random = new Random();
 
     public PlinkoGameService(WalletService walletService,
                              GameRepository gameRepository,
-                             PlinkoHistoryRepository historyRepository) {
+                             PlinkoHistoryRepository historyRepository,
+                             LeaderBoardService leaderBoardService) {
         this.walletService = walletService;
         this.gameRepository = gameRepository;
         this.historyRepository = historyRepository;
+        this.leaderBoardService = leaderBoardService;
     }
 
     public PlinkoStateResponse getState(long userId) {
@@ -137,6 +141,10 @@ public class PlinkoGameService {
                 historyRepository.endGameSession(sessionId);
             } catch (Exception ignored) {
             }
+        }
+
+        if (payout > 0) {
+            leaderBoardService.rebuildDailyLeaderboardByPayout(PLINKO_GAME_CODE);
         }
 
         addRound(userId, new PlinkoRoundHistoryItem(

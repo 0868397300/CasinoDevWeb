@@ -52,6 +52,7 @@ public class BaccaratAiService {
     private final GameCatalogService gameCatalogService;
     private final GameJdbcRepository repo;
     private final WalletService walletService;
+    private final LeaderBoardService leaderBoardService;
     private final ObjectMapper mapper = new ObjectMapper();
 
     private final Map<String, RoomRuntime> runtimes = new ConcurrentHashMap<>();
@@ -59,10 +60,12 @@ public class BaccaratAiService {
 
     public BaccaratAiService(GameCatalogService gameCatalogService,
                              GameJdbcRepository repo,
-                             WalletService walletService) {
+                             WalletService walletService,
+                             LeaderBoardService leaderBoardService) {
         this.gameCatalogService = gameCatalogService;
         this.repo = repo;
         this.walletService = walletService;
+        this.leaderBoardService = leaderBoardService;
     }
 
     public record TableSummary(
@@ -693,6 +696,7 @@ public class BaccaratAiService {
                 "animState", "RESULT"
         )));
 
+        leaderBoardService.rebuildDailyLeaderboardByPayout(GAME_CODE);
         runtime.phase = Phase.SETTLED;
         runtime.settledAt = settledAt;
     }
