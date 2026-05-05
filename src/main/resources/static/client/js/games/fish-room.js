@@ -72,6 +72,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   let lastTick = performance.now();
   let autoTimer = null;
   let syncTimer = null;
+  let fishSocket = null;
   let helpTab = 'rates';
   let helpPageIndex = 0;
   let audioEnabled = true;
@@ -749,8 +750,6 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     const muzzle = cannonMuzzlePoint();
     const lockedEntity = targetId && fishMap.get(targetId) ? fishMap.get(targetId) : null;
     const aim = aimPoint || (lockedEntity ? { x: lockedEntity.container.x, y: lockedEntity.container.y } : { ...pointer });
-    createBullet(muzzle, aim, ps.cannonLevel || 1);
-    playFx('fire');
     try {
       const payload = await api(`/api/games/FISH_01/rooms/${roomCode}/fire`, 'POST', {
         cannonLevel: ps.cannonLevel,
@@ -762,6 +761,8 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
         clickX: aim.x,
         clickY: aim.y
       });
+      createBullet(muzzle, aim, ps.cannonLevel || 1);
+      playFx('fire');
       state = payload.state || state;
       const killedEntity = payload.result?.targetInstanceId ? fishMap.get(payload.result.targetInstanceId) : lockedEntity;
       if (payload.result?.killed && killedEntity && !killedEntity.deathLock) {
@@ -820,9 +821,9 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   async function useFreeze() {
     if (Number(cooldowns().FREEZE_BOMB || 0) > 0) return;
     try {
+      const payload = await api(`/api/games/FISH_01/rooms/${roomCode}/skill`, 'POST', { skillCode: 'FREEZE_BOMB' });
       spawnFreezeWave();
       playFx('freeze');
-      const payload = await api(`/api/games/FISH_01/rooms/${roomCode}/skill`, 'POST', { skillCode: 'FREEZE_BOMB' });
       state = payload.state || state;
       syncTargets(state.targets || state.fishes || []);
       renderUi();
@@ -881,14 +882,17 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     torpedoAim = false;
     stageWrap.classList.remove('is-torpedo-aim');
     updateSkillLabels();
-    fireTorpedoTo(point);
-    playFx('skill');
     try {
-      const localVictims = [...fishMap.values()]
-        .filter((f) => !f.deathLock && !f.removed)
-        .sort((a, b) => Math.hypot(a.container.x - point.x, a.container.y - point.y) - Math.hypot(b.container.x - point.x, b.container.y - point.y))
-        .slice(0, 8);
       const payload = await api(`/api/games/FISH_01/rooms/${roomCode}/skill`, 'POST', { skillCode: 'FURY_MODE' });
+      fireTorpedoTo(point);
+      playFx('skill');
+      const victimIds = payload?.result?.victimIds || [];
+      const localVictims = victimIds.length
+        ? victimIds.map((id) => fishMap.get(id)).filter(Boolean)
+        : [...fishMap.values()]
+          .filter((f) => !f.deathLock && !f.removed)
+          .sort((a, b) => Math.hypot(a.container.x - point.x, a.container.y - point.y) - Math.hypot(b.container.x - point.x, b.container.y - point.y))
+          .slice(0, 8);
       localVictims.forEach((entity, idx) => setTimeout(() => {
         if (entity && !entity.deathLock && !entity.removed) animateFishDeath(entity, Math.round((entity.target?.payoutMaxMult || 1) * Math.max(player().bulletCost || 1, 1)));
       }, idx * 45));
@@ -968,9 +972,6 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
 
     const target = point || { ...pointer };
     rotateCannonTo(target.x, target.y);
-    playFx('skill');
-    setStatus('Đã phóng 10 lôi ngư sét cỡ lớn.');
-
     let payload = null;
     try {
       payload = await api(`/api/games/FISH_01/rooms/${roomCode}/skill`, 'POST', {
@@ -986,10 +987,17 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       return setStatus(err.message || 'Lôi ngư sét thất bại.');
     }
 
-    const localVictims = [...fishMap.values()]
-      .filter((f) => !f.deathLock && !f.removed)
-      .sort((a, b) => Math.hypot(a.container.x - target.x, a.container.y - target.y) - Math.hypot(b.container.x - target.x, b.container.y - target.y))
-      .slice(0, 10);
+    playFx('skill');
+    setStatus('Đã phóng 10 lôi ngư sét cỡ lớn.');
+
+    const victimIds = payload?.result?.victimIds || [];
+    const localVictims = (victimIds.length
+      ? victimIds.map((id) => fishMap.get(id)).filter(Boolean)
+      : [...fishMap.values()]
+        .filter((f) => !f.deathLock && !f.removed)
+        .sort((a, b) => Math.hypot(a.container.x - target.x, a.container.y - target.y) - Math.hypot(b.container.x - target.x, b.container.y - target.y))
+        .slice(0, 10));
+
     const points = localVictims.length
       ? localVictims.map((entity, idx) => ({
           x: entity.container.x + (Math.random() * 34 - 17),
@@ -1088,11 +1096,6 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     vortexAim = false;
     updateSkillLabels();
     rotateCannonTo(point.x, point.y);
-    const localVictims = [...fishMap.values()]
-      .filter((f) => !f.deathLock && !f.removed && Math.hypot(f.container.x - point.x, f.container.y - point.y) <= 220)
-      .sort((a, b) => Math.hypot(a.container.x - point.x, a.container.y - point.y) - Math.hypot(b.container.x - point.x, b.container.y - point.y))
-      .slice(0, 12);
-    spawnAbyssVortex(point.x, point.y, localVictims);
     try {
       const payload = await api(`/api/games/FISH_01/rooms/${roomCode}/skill`, 'POST', {
         skillCode: 'DRILL_BULLET',
@@ -1102,7 +1105,11 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       const victimIds = payload?.result?.victimIds || [];
       const serverVictims = victimIds.length
         ? victimIds.map((id) => fishMap.get(id)).filter(Boolean)
-        : localVictims;
+        : [...fishMap.values()]
+          .filter((f) => !f.deathLock && !f.removed && Math.hypot(f.container.x - point.x, f.container.y - point.y) <= 220)
+          .sort((a, b) => Math.hypot(a.container.x - point.x, a.container.y - point.y) - Math.hypot(b.container.x - point.x, b.container.y - point.y))
+          .slice(0, 12);
+      spawnAbyssVortex(point.x, point.y, serverVictims);
       setTimeout(() => {
         serverVictims.forEach((entity) => {
           if (entity && !entity.deathLock && !entity.removed) {
@@ -1221,6 +1228,34 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     els.eventBtn?.addEventListener('click', () => showBanner('hit', 'Sự kiện đang được nối tiếp ở giai đoạn sau.'));
   }
 
+
+  function connectRealtime() {
+    if (!(window.SockJS && window.Stomp)) return;
+    try {
+      if (fishSocket && fishSocket.connected) return;
+      const socket = new SockJS('/game-ws');
+      const stomp = Stomp.over(socket);
+      stomp.debug = () => {};
+      stomp.connect({}, () => {
+        fishSocket = stomp;
+        stomp.subscribe(`/topic/fish/room/${roomCode}`, msg => {
+          try {
+            const data = JSON.parse(msg.body);
+            if (data) {
+              state = data;
+              syncTargets(state.targets || state.fishes || []);
+              renderUi();
+            }
+          } catch (err) {
+            console.error(err);
+          }
+        });
+      }, () => setTimeout(connectRealtime, 2500));
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
   async function bootstrap() {
     await initStage();
     bindEvents();
@@ -1230,8 +1265,9 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       setStatus(err.message || 'Không thể vào phòng.');
     }
     await refreshState(true);
+    connectRealtime();
     scheduleAutoFire();
-    syncTimer = setInterval(() => refreshState(true), 1200);
+    syncTimer = setInterval(() => refreshState(true), 4000);
   }
 
   bootstrap();

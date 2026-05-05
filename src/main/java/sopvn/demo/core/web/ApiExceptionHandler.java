@@ -61,8 +61,8 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
     public ResponseEntity<?> handleNotAcceptable(HttpMediaTypeNotAcceptableException ex, HttpServletRequest request) {
-        if (isEventStream(request)) {
-            return ResponseEntity.noContent().build();
+        if (isNonJsonStreamingOrMedia(request)) {
+            return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).build();
         }
         return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE)
                 .body(new ApiError("NOT_ACCEPTABLE", "Không có dữ liệu phù hợp để trả về"));
@@ -70,8 +70,8 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotWritableException.class)
     public ResponseEntity<?> handleNotWritable(HttpMessageNotWritableException ex, HttpServletRequest request) {
-        if (isEventStream(request)) {
-            return ResponseEntity.noContent().build();
+        if (isNonJsonStreamingOrMedia(request)) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
         String msg = ex.getMessage() == null ? "Không thể ghi dữ liệu phản hồi" : ex.getMessage();
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -85,19 +85,33 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<?> handleOther(Exception ex, HttpServletRequest request) {
-        if (isEventStream(request)) {
-            return ResponseEntity.noContent().build();
+        if (isNonJsonStreamingOrMedia(request)) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
         String msg = ex.getMessage() == null ? "Có lỗi xảy ra" : ex.getMessage();
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new ApiError("SERVER_ERROR", msg));
     }
 
-    private boolean isEventStream(HttpServletRequest request) {
+    private boolean isNonJsonStreamingOrMedia(HttpServletRequest request) {
         if (request == null) return false;
         String accept = request.getHeader("Accept");
         String contentType = request.getContentType();
-        return (accept != null && accept.contains(MediaType.TEXT_EVENT_STREAM_VALUE))
-                || (contentType != null && contentType.contains(MediaType.TEXT_EVENT_STREAM_VALUE));
+        return contains(accept, MediaType.TEXT_EVENT_STREAM_VALUE)
+                || contains(contentType, MediaType.TEXT_EVENT_STREAM_VALUE)
+                || containsPrefix(accept, "audio/")
+                || containsPrefix(contentType, "audio/")
+                || containsPrefix(accept, "video/")
+                || containsPrefix(contentType, "video/")
+                || containsPrefix(accept, "image/")
+                || containsPrefix(contentType, "image/");
+    }
+
+    private boolean contains(String value, String part) {
+        return value != null && value.contains(part);
+    }
+
+    private boolean containsPrefix(String value, String prefix) {
+        return value != null && value.toLowerCase().contains(prefix.toLowerCase());
     }
 }

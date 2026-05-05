@@ -4,56 +4,44 @@
 
   const grid = document.getElementById('txLobbyGrid');
   const refreshBtn = document.getElementById('txLobbyRefresh');
-  let es = null;
+  const balanceEl = document.getElementById('txLobbyBalance');
+  let stomp = null;
+  let pollTimer = null;
+  let reconnectTimer = null;
+  let retryMs = 3000;
 
   const fmt = n => new Intl.NumberFormat('vi-VN').format(Number(n || 0));
-  const phaseText = p => ({ BETTING: 'Đang cược', REVEAL: 'Mở bát', SETTLED: 'Chờ ván mới' }[p]) || p || '--';
-  const shortCode = v => ({ TAI: 'T', XIU: 'X', BAO: 'B' }[v]) || '?';
+  const phaseText = p => ({ BETTING: 'Đang cược', LOCKED: 'Khóa cược', ROLLING: 'Mở bát', SETTLED: 'Chờ ván mới' }[p]) || p || '--';
 
   function renderRooms(rooms) {
+    if (balanceEl) balanceEl.textContent = fmt(root.dataset.balance || 0);
     if (!rooms || !rooms.length) {
-      grid.innerHTML = '<div class="tx-lobby-empty">Chưa có phòng Tài Xỉu nào được seed trong database.</div>';
+      grid.innerHTML = '<div class="tx-lobby-empty">Chưa có phòng nào đang mở.</div>';
       return;
     }
-    grid.innerHTML = rooms.map((room, idx) => `
-      <article class="tx-room-card tx-room-card--${idx % 6}">
-        <div class="tx-room-card__head">
+    grid.innerHTML = rooms.map(room => `
+      <article class="tx-room-card">
+        <div class="tx-room-card__header">
           <div>
-            <div class="tx-room-card__tier">${room.tier || room.roomName}</div>
-            <div class="tx-room-card__code">${room.roomCode} • ${room.roomName}</div>
+            <div class="tx-room-card__code">${room.roomCode || ''}</div>
+            <div class="tx-room-card__name">${room.roomName || ''}</div>
           </div>
-          <div class="tx-room-card__phase">${phaseText(room.phase)} • ${room.countdownSeconds}s</div>
+          <div class="tx-room-card__phase">${phaseText(room.phase)} • ${room.countdownSeconds || 0}s</div>
         </div>
-
-        <div class="tx-room-card__stats">
-          <div class="tx-room-card__stat"><span>Tài</span><strong>${room.taiPercent || 0}%</strong></div>
-          <div class="tx-room-card__stat"><span>Xỉu</span><strong>${room.xiuPercent || 0}%</strong></div>
-          <div class="tx-room-card__stat"><span>Bão</span><strong>${room.baoPercent || 0}%</strong></div>
-        </div>
-
-        <div class="tx-room-card__limits">
-          <span>${fmt(room.minBet)} - ${fmt(room.maxBet)} chip</span>
-          <strong>Round #${room.roundNo || 0}</strong>
-        </div>
-
-        <div class="tx-room-card__chips">
-          ${(room.chipOptions || []).map(v => `<span class="tx-room-card__chip">${fmt(v)}</span>`).join('')}
-        </div>
-
-        <div class="tx-room-card__recent">
-          ${(room.recentResults || []).map(v => `<span class="tx-room-card__dot tx-room-card__dot--${v}">${shortCode(v)}</span>`).join('') || '<span class="tx-room-card__hint">Chưa có lịch sử.</span>'}
-        </div>
-
-        <div class="tx-room-card__hint">${room.hint || ''}</div>
-
-        <div class="tx-room-card__foot">
-          <div class="tx-room-card__bet">${room.totalPlayers || 0} người • ${fmt(room.totalBetAmount || 0)} chip</div>
+        <div class="tx-room-card__body">
+          <div class="tx-room-card__meta">
+            <span>${fmt(room.minBet)} - ${fmt(room.maxBet)} chip</span>
+            <span>${room.totalPlayers || 0} người</span>
+          </div>
+          <div class="tx-room-card__pots">
+            <span>Tài <b>${fmt(room.totalTaiBet || 0)}</b></span>
+            <span>Xỉu <b>${fmt(room.totalXiuBet || 0)}</b></span>
+          </div>
           <button class="tx-room-card__enter" type="button" data-room="${room.roomCode}">Vào phòng</button>
         </div>
       </article>
     `).join('');
-
-    grid.querySelectorAll('[data-room]').forEach(btn => {
+    grid.querySelectorAll('.tx-room-card__enter').forEach(btn => {
       btn.addEventListener('click', () => {
         window.location.href = `/games/TAIXIU_01/play/${encodeURIComponent(btn.dataset.room)}`;
       });
@@ -61,31 +49,72 @@
   }
 
   async function fetchRooms() {
-    const res = await fetch('/api/games/TAIXIU_01/rooms', { headers: { Accept: 'application/json' } });
+    const res = await fetch('/api/games/TAIXIU_01/rooms', { headers: { Accept: 'application/json' }, cache: 'no-store' });
     if (!res.ok) {
       const msg = await res.text().catch(() => '');
-      throw new Error(msg || 'Không tải được danh sách phòng');
+      throw new Error(msg || 'Không tải được danh sách phòng.');
     }
     const data = await res.json();
     renderRooms(data);
     return data;
   }
 
-  function connectStream() {
-    if (!window.EventSource) {
-      fetchRooms();
-      setInterval(fetchRooms, 2000);
+  function stopPolling() {
+    if (pollTimer) clearTimeout(pollTimer);
+    pollTimer = null;
+  }
+
+  function schedulePolling(delay = 3000) {
+    stopPolling();
+    pollTimer = setTimeout(async () => {
+      try {
+        await fetchRooms();
+        retryMs = 3000;
+      } catch (err) {
+        console.error(err);
+        retryMs = Math.min(retryMs * 2, 15000);
+      } finally {
+        if (!(stomp && stomp.connected)) schedulePolling(retryMs);
+      }
+    }, delay);
+  }
+
+  function connectSocket() {
+    if (!(window.SockJS && window.Stomp)) {
+      schedulePolling(0);
       return;
     }
-    if (es) es.close();
-    es = new EventSource('/api/games/TAIXIU_01/rooms/stream');
-    es.addEventListener('rooms', e => {
-      try { renderRooms(JSON.parse(e.data)); } catch (_) {}
-    });
-    es.onerror = () => {
-      if (es) es.close();
-      setTimeout(connectStream, 2000);
-    };
+    try {
+      if (stomp && stomp.connected) return;
+      const socket = new SockJS('/game-ws');
+      const client = Stomp.over(socket);
+      client.debug = () => {};
+      client.connect({}, () => {
+        stomp = client;
+        retryMs = 3000;
+        stopPolling();
+        client.subscribe('/topic/taixiu/rooms', msg => {
+          try { renderRooms(JSON.parse(msg.body)); } catch (err) { console.error(err); }
+        });
+        fetchRooms().catch(err => {
+          console.error(err);
+          schedulePolling(3000);
+        });
+      }, () => {
+        stomp = null;
+        schedulePolling(retryMs);
+        if (reconnectTimer) clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(connectSocket, retryMs);
+        retryMs = Math.min(retryMs * 2, 15000);
+      });
+    } catch (err) {
+      console.error(err);
+      stomp = null;
+      schedulePolling(retryMs);
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(connectSocket, retryMs);
+      retryMs = Math.min(retryMs * 2, 15000);
+    }
   }
 
   refreshBtn?.addEventListener('click', () => {
@@ -99,5 +128,5 @@
     grid.innerHTML = `<div class="tx-lobby-empty">${err.message || 'Không tải được danh sách phòng.'}</div>`;
     console.error(err);
   });
-  connectStream();
+  connectSocket();
 })();

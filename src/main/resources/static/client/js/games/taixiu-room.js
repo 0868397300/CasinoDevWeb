@@ -358,11 +358,15 @@
   function maybeResultPopup(state, prevPhase, prevWinner) {
     if (!state) return;
     const hasOpenDice = Array.isArray(state.dice) && state.dice.length === 3;
-    if (!hasOpenDice || state.phase !== 'REVEAL') return;
+    if (!hasOpenDice || (state.phase !== 'REVEAL' && state.phase !== 'SETTLED')) return;
 
-    const popupKey = `${state.roundId || 0}:${state.userBetStatus || ''}:${state.userNet ?? 'null'}`;
+    const status = String(state.userBetStatus || '').toUpperCase();
+    const hasNet = state.userNet !== undefined && state.userNet !== null && Number.isFinite(Number(state.userNet));
+    const hasPersonalResult = hasNet || !!state.userResultText || status === 'SETTLED';
+    const popupKey = `${state.roundId || 0}:${state.userBetStatus || ''}:${state.userNet ?? 'null'}:${state.userResultText || ''}`;
+    if (state.userStake > 0 && status && status !== 'SETTLED' && !hasNet) return;
+    if (!hasPersonalResult && prevWinner === state.winner && prevPhase === state.phase) return;
     if (popupKey === lastPopupRoundKey) return;
-    if (prevWinner === state.winner && prevPhase === state.phase) return;
 
     let title = 'Kết quả ván cược';
     let delta = state.userNet > 0 ? `+${fmt(state.userNet)}` : state.userNet < 0 ? `${fmt(state.userNet)}` : '±0';
@@ -406,6 +410,22 @@
     els.statusBar.textContent = state.userResultText || 'Chuẩn bị sang ván mới.';
   }
 
+
+  function schedulePersonalRefresh(delays = [220, 900]) {
+    const queue = Array.isArray(delays) ? delays : [delays];
+    queue.forEach(delay => {
+      setTimeout(async () => {
+        try {
+          const [rooms, state] = await Promise.all([fetchRooms().catch(() => []), fetchState()]);
+          state.rooms = rooms;
+          renderState(state);
+        } catch (err) {
+          console.error(err);
+        }
+      }, delay);
+    });
+  }
+
   function renderState(state) {
     if (!state) return;
     const prevPhase = currentState?.phase;
@@ -417,8 +437,9 @@
     renderChipRow();
     renderRooms(state.rooms || []);
 
-    if (typeof state.currentBalance === 'number') {
-      els.balance.textContent = fmt(state.currentBalance);
+    const balanceValue = state.currentBalance ?? state.balanceAfter;
+    if (typeof balanceValue === 'number') {
+      els.balance.textContent = fmt(balanceValue);
     }
     els.timer.textContent = String(state.countdownSeconds ?? 0);
     els.phase.textContent = phaseText(state.phase);
@@ -454,6 +475,9 @@
     maybeCountdownBeep(state);
 
     if (prevPhase !== state.phase) {
+      if (state.phase === 'REVEAL' || state.phase === 'SETTLED') {
+        schedulePersonalRefresh(state.phase === 'SETTLED' ? [180, 700, 1400] : [450, 1200]);
+      }
       if (state.phase === 'REVEAL') {
         if (!shouldOpen) safePlay(els.rollAudio, true);
       }
@@ -492,33 +516,44 @@
   }
 
   function connectStream() {
-    if (!window.EventSource) {
-      setInterval(async () => {
-        try {
-          const [rooms, state] = await Promise.all([fetchRooms(), fetchState()]);
-          state.rooms = rooms;
-          renderState(state);
-        } catch (err) {
-          console.error(err);
-        }
-      }, 1500);
-      return;
-    }
-    if (es) es.close();
-    es = new EventSource(`/api/games/TAIXIU_01/rooms/${encodeURIComponent(currentRoom)}/stream`);
-    es.addEventListener('room', async e => {
+    if (window.SockJS && window.Stomp) {
       try {
-        const state = JSON.parse(e.data);
-        state.rooms = await fetchRooms().catch(() => []);
-        renderState(state);
+        if (es && es.disconnect) {
+          es.disconnect(() => {});
+        }
+        const socket = new SockJS('/game-ws');
+        const stomp = Stomp.over(socket);
+        stomp.debug = () => {};
+        stomp.connect({}, () => {
+          es = stomp;
+          stomp.subscribe(`/topic/taixiu/room/${encodeURIComponent(currentRoom)}`, msg => {
+            try {
+              const state = JSON.parse(msg.body);
+              renderState(state);
+            } catch (err) {
+              console.error(err);
+            }
+          });
+          fetchState().then(renderState).catch(console.error);
+        }, () => setTimeout(connectStream, 2000));
+        return;
       } catch (err) {
         console.error(err);
       }
-    });
-    es.onerror = () => {
-      if (es) es.close();
-      setTimeout(connectStream, 2000);
+    }
+
+    const poll = async () => {
+      try {
+        const [rooms, state] = await Promise.all([fetchRooms(), fetchState()]);
+        state.rooms = rooms;
+        renderState(state);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setTimeout(poll, 2500);
+      }
     };
+    poll();
   }
 
   async function confirmBet() {
