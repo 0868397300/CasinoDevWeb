@@ -46,6 +46,6 @@ public class HiLoDtController {
         model.addAttribute("contentTemplate", "client/pages/gamedt/hilo");
         model.addAttribute("contentFragment", "content");
 
-        return "client/layout";
+        return "client/game-layout";
     }
 }

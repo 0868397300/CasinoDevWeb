@@ -53,6 +53,7 @@ public class BaccaratAiService {
     private final GameJdbcRepository repo;
     private final WalletService walletService;
     private final LeaderBoardService leaderBoardService;
+        private final GameRealtimePublisher realtimePublisher;
     private final ObjectMapper mapper = new ObjectMapper();
 
     private final Map<String, RoomRuntime> runtimes = new ConcurrentHashMap<>();
@@ -61,11 +62,13 @@ public class BaccaratAiService {
     public BaccaratAiService(GameCatalogService gameCatalogService,
                              GameJdbcRepository repo,
                              WalletService walletService,
+                             GameRealtimePublisher realtimePublisher,
                              LeaderBoardService leaderBoardService) {
         this.gameCatalogService = gameCatalogService;
         this.repo = repo;
         this.walletService = walletService;
         this.leaderBoardService = leaderBoardService;
+        this.realtimePublisher = realtimePublisher;
     }
 
     public record TableSummary(
@@ -222,8 +225,11 @@ public class BaccaratAiService {
             synchronized (runtime.lock) {
                 ensureRound(runtime);
                 advanceRoom(runtime);
+                RoomState snapshot = getRoomStateSnapshot(runtime.roomCode, null);
+                realtimePublisher.publishBaccaratRoom(runtime.roomCode, snapshot);
             }
         }
+        realtimePublisher.publishBaccaratTables(listTablesSnapshot());
     }
 
     public List<TableSummary> listTables() {
@@ -233,6 +239,8 @@ public class BaccaratAiService {
             synchronized (runtime.lock) {
                 ensureRound(runtime);
                 advanceRoom(runtime);
+                RoomState snapshot = getRoomStateSnapshot(runtime.roomCode, null);
+                realtimePublisher.publishBaccaratRoom(runtime.roomCode, snapshot);
                 Map<String, Long> totals = repo.sumRoundSelectionTotals(runtime.currentRoundId);
                 int totalPlayers = repo.countPlayersInRound(runtime.currentRoundId);
                 out.add(toSummary(runtime, totals, totalPlayers));

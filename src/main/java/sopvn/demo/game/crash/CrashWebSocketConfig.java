@@ -21,5 +21,8 @@ public class CrashWebSocketConfig implements WebSocketMessageBrokerConfigurer {
         registry.addEndpoint("/crash-ws")
                 .setAllowedOriginPatterns("*")
                 .withSockJS();
+        registry.addEndpoint("/game-ws")
+                .setAllowedOriginPatterns("*")
+                .withSockJS();
     }
 }

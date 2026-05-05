@@ -340,19 +340,23 @@ public class FishArcadeRepository {
 
     @Transactional(transactionManager = "historyTransactionManager")
     public void ensureSessionStats(long sessionId, long gameId, long roomId, long userId, LocalDateTime startedAt) {
-        historyEm.createNativeQuery(
-                        "IF NOT EXISTS (SELECT 1 FROM game.fish_session_stats WHERE session_id=?) " +
-                                "INSERT INTO game.fish_session_stats(session_id, game_id, room_id, user_id, started_at, updated_at) VALUES (?,?,?,?,?,SYSUTCDATETIME())")
-                .setParameter(1, sessionId)
-                .setParameter(2, sessionId)
-                .setParameter(3, gameId)
-                .setParameter(4, roomId)
-                .setParameter(5, userId)
-                .setParameter(6, startedAt)
-                .executeUpdate();
+        // SQL hiện tại không còn bảng game.fish_session_stats; bỏ ghi thống kê session để tránh lỗi runtime.
     }
 
-    @Transactional(transactionManager = "historyTransactionManager")
+    /**
+     * Fish gameplay must not depend on optional history tables.
+     *
+     * Some SQL builds of this project intentionally removed:
+     * game.fish_fire_batches, game.fish_kill_logs, game.fish_skill_use_logs,
+     * game.fish_session_stats.
+     * Calling those tables inside a @Transactional method marks the history transaction
+     * rollback-only and then the main /fire or /skill request fails with 500.
+     *
+     * Keep a synthetic negative id so old service code can still use a reference id
+     * for event points without blocking the actual game round/wallet logic.
+     */
+    private static final java.util.concurrent.atomic.AtomicLong SYNTHETIC_FISH_BATCH_ID = new java.util.concurrent.atomic.AtomicLong(-1L);
+
     public long createFireBatch(long sessionId,
                                 long gameId,
                                 long roomId,
@@ -362,40 +366,13 @@ public class FishArcadeRepository {
                                 int bulletCount,
                                 long totalStake,
                                 String resultJson) {
-        Object nextObj = historyEm.createNativeQuery(
-                        "SELECT ISNULL(MAX(batch_no),0)+1 FROM game.fish_fire_batches WITH (UPDLOCK, HOLDLOCK) WHERE session_id=?")
-                .setParameter(1, sessionId)
-                .getSingleResult();
-        long nextBatch = nextObj == null ? 1L : ((Number) nextObj).longValue();
-        Object idObj = historyEm.createNativeQuery(
-                        "INSERT INTO game.fish_fire_batches(session_id, game_id, room_id, user_id, batch_no, fire_mode, cannon_level, bullet_count, total_stake, started_at, result_json) OUTPUT INSERTED.id " +
-                                "VALUES (?,?,?,?,?,?,?,?,?,SYSUTCDATETIME(),?)")
-                .setParameter(1, sessionId)
-                .setParameter(2, gameId)
-                .setParameter(3, roomId)
-                .setParameter(4, userId)
-                .setParameter(5, nextBatch)
-                .setParameter(6, fireMode)
-                .setParameter(7, cannonLevel)
-                .setParameter(8, bulletCount)
-                .setParameter(9, totalStake)
-                .setParameter(10, resultJson)
-                .getSingleResult();
-        return ((Number) idObj).longValue();
+        return SYNTHETIC_FISH_BATCH_ID.getAndDecrement();
     }
 
-    @Transactional(transactionManager = "historyTransactionManager")
     public void settleFireBatch(long fireBatchId, int hitCount, long totalPayout, String resultJson) {
-        historyEm.createNativeQuery(
-                        "UPDATE game.fish_fire_batches SET hit_count=?, total_payout=?, ended_at=SYSUTCDATETIME(), settled_at=SYSUTCDATETIME(), result_json=? WHERE id=?")
-                .setParameter(1, hitCount)
-                .setParameter(2, totalPayout)
-                .setParameter(3, resultJson)
-                .setParameter(4, fireBatchId)
-                .executeUpdate();
+        // Optional history table disabled. Do not block gameplay.
     }
 
-    @Transactional(transactionManager = "historyTransactionManager")
     public void insertKillLog(long fireBatchId,
                               long sessionId,
                               long gameId,
@@ -412,30 +389,9 @@ public class FishArcadeRepository {
                               long jackpotAmount,
                               int eventPointsEarned,
                               String resultJson) {
-        historyEm.createNativeQuery(
-                        "INSERT INTO game.fish_kill_logs(fire_batch_id, session_id, game_id, room_id, user_id, target_code, target_name, target_group, cannon_level, shots_spent, stake_spent, base_payout, jackpot_tier_code, jackpot_amount, event_points_earned, killed_at, result_json) " +
-                                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-                .setParameter(1, fireBatchId)
-                .setParameter(2, sessionId)
-                .setParameter(3, gameId)
-                .setParameter(4, roomId)
-                .setParameter(5, userId)
-                .setParameter(6, targetCode)
-                .setParameter(7, targetName)
-                .setParameter(8, targetGroup)
-                .setParameter(9, cannonLevel)
-                .setParameter(10, shotsSpent)
-                .setParameter(11, stakeSpent)
-                .setParameter(12, basePayout)
-                .setParameter(13, jackpotTierCode)
-                .setParameter(14, jackpotAmount)
-                .setParameter(15, eventPointsEarned)
-                .setParameter(16, LocalDateTime.now())
-                .setParameter(17, resultJson)
-                .executeUpdate();
+        // Optional history table disabled. Runtime feed still shows kills immediately.
     }
 
-    @Transactional(transactionManager = "historyTransactionManager")
     public void insertSkillUseLog(long sessionId,
                                   long gameId,
                                   long roomId,
@@ -447,21 +403,11 @@ public class FishArcadeRepository {
                                   long effectPayout,
                                   int eventPointsEarned,
                                   String resultJson) {
-        historyEm.createNativeQuery(
-                        "INSERT INTO game.fish_skill_use_logs(session_id, game_id, room_id, user_id, skill_code, skill_name, chip_cost, energy_cost, effect_payout, event_points_earned, used_at, result_json) " +
-                                "VALUES (?,?,?,?,?,?,?,?,?,?,SYSUTCDATETIME(),?)")
-                .setParameter(1, sessionId)
-                .setParameter(2, gameId)
-                .setParameter(3, roomId)
-                .setParameter(4, userId)
-                .setParameter(5, skillCode)
-                .setParameter(6, skillName)
-                .setParameter(7, chipCost)
-                .setParameter(8, energyCost)
-                .setParameter(9, effectPayout)
-                .setParameter(10, eventPointsEarned)
-                .setParameter(11, resultJson)
-                .executeUpdate();
+        // Optional history table disabled. Do not block skills.
+    }
+
+    public List<Map<String, Object>> findRecentKillFeed(long roomId, int limit) {
+        return List.of();
     }
 
     @Transactional(transactionManager = "historyTransactionManager")
@@ -474,40 +420,7 @@ public class FishArcadeRepository {
                                    long bossKillsDelta,
                                    long skillUsesDelta,
                                    long eventPointsDelta) {
-        historyEm.createNativeQuery(
-                        "UPDATE game.fish_session_stats SET total_bullets = total_bullets + ?, total_stake = total_stake + ?, total_base_payout = total_base_payout + ?, total_jackpot_payout = total_jackpot_payout + ?, total_kills = total_kills + ?, total_boss_kills = total_boss_kills + ?, total_skill_uses = total_skill_uses + ?, total_event_points = total_event_points + ?, updated_at = SYSUTCDATETIME() WHERE session_id=?")
-                .setParameter(1, bulletsDelta)
-                .setParameter(2, stakeDelta)
-                .setParameter(3, basePayoutDelta)
-                .setParameter(4, jackpotPayoutDelta)
-                .setParameter(5, killsDelta)
-                .setParameter(6, bossKillsDelta)
-                .setParameter(7, skillUsesDelta)
-                .setParameter(8, eventPointsDelta)
-                .setParameter(9, sessionId)
-                .executeUpdate();
-    }
-
-    @Transactional(transactionManager = "historyTransactionManager", readOnly = true)
-    public List<Map<String, Object>> findRecentKillFeed(long roomId, int limit) {
-        int top = Math.max(1, limit);
-        List<Object[]> rows = historyEm.createNativeQuery(
-                        "SELECT TOP (" + top + ") target_name, target_group, base_payout, jackpot_amount, event_points_earned, killed_at " +
-                                "FROM game.fish_kill_logs WHERE room_id=? ORDER BY id DESC")
-                .setParameter(1, roomId)
-                .getResultList();
-        List<Map<String, Object>> out = new ArrayList<>();
-        for (Object[] r : rows) {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("targetName", r[0]);
-            m.put("targetGroup", r[1]);
-            m.put("basePayout", ((Number) r[2]).longValue());
-            m.put("jackpotAmount", ((Number) r[3]).longValue());
-            m.put("eventPointsEarned", ((Number) r[4]).intValue());
-            m.put("killedAt", toLocalDateTime(r[5]) == null ? null : toLocalDateTime(r[5]).toString());
-            out.add(m);
-        }
-        return out;
+        // SQL hiện tại không còn bảng game.fish_session_stats; bỏ cập nhật để tránh lỗi runtime.
     }
 
     @Transactional(readOnly = true)

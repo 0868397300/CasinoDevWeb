@@ -53,40 +53,40 @@ public class GamePlayController {
         if (game != null && "SLOTS_MJ_01".equalsIgnoreCase(game.code())) {
             model.addAttribute("contentTemplate", "client/pages/games/slots-mj");
             model.addAttribute("contentFragment", "content");
-            return "client/layout";
+            return "client/game-layout";
         }
 
         if (game != null && "QC_01".equalsIgnoreCase(game.code())) {
             model.addAttribute("contentTemplate", "client/pages/games/quyet-chien");
             model.addAttribute("contentFragment", "content");
-            return "client/layout";
+            return "client/game-layout";
         }
 
         if (game != null && "BACCARAT_01".equalsIgnoreCase(game.code())) {
             model.addAttribute("contentTemplate", "client/pages/games/baccarat-lobby");
             model.addAttribute("contentFragment", "content");
-            return "client/layout";
+            return "client/game-layout";
         }
 
         if (game != null && "TAIXIU_01".equalsIgnoreCase(game.code())) {
             model.addAttribute("contentTemplate", "client/pages/games/taixiu-lobby");
             model.addAttribute("contentFragment", "content");
-            return "client/layout";
+            return "client/game-layout";
         }
 
         if (game != null && "FISH_01".equalsIgnoreCase(game.code())) {
             model.addAttribute("contentTemplate", "client/pages/games/fish-lobby");
             model.addAttribute("contentFragment", "content");
-            return "client/layout";
+            return "client/game-layout";
         }
         if (game != null && "CRASH_01".equalsIgnoreCase(game.code())) {
             model.addAttribute("contentTemplate", "client/pages/games/crash-room");
             model.addAttribute("contentFragment", "content");
-            return "client/layout";
+            return "client/game-layout";
         }
         model.addAttribute("contentTemplate", "client/pages/games/coming-soon");
         model.addAttribute("contentFragment", "content");
-        return "client/layout";
+        return "client/game-layout";
     }
 
     @GetMapping("/games/TAIXIU_01/play/{roomCode}")
@@ -111,7 +111,7 @@ public class GamePlayController {
         model.addAttribute("roomCode", roomCode);
         model.addAttribute("contentTemplate", "client/pages/games/taixiu-room");
         model.addAttribute("contentFragment", "content");
-        return "client/layout";
+        return "client/game-layout";
     }
 
 
@@ -137,7 +137,7 @@ public class GamePlayController {
         model.addAttribute("roomCode", roomCode);
         model.addAttribute("contentTemplate", "client/pages/games/baccarat-room");
         model.addAttribute("contentFragment", "content");
-        return "client/layout";
+        return "client/game-layout";
     }
 
 
@@ -164,7 +164,7 @@ public class GamePlayController {
         model.addAttribute("roomCode", roomCode);
         model.addAttribute("contentTemplate", "client/pages/games/fish-room");
         model.addAttribute("contentFragment", "content");
-        return "client/layout";
+        return "client/game-layout";
     }
 
 }

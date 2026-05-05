@@ -39,6 +39,7 @@ public class FishArcadeService {
     private final GameCatalogService gameCatalogService;
     private final FishArcadeRepository repo;
     private final WalletService walletService;
+        private final GameRealtimePublisher realtimePublisher;
     private final ObjectMapper mapper = new ObjectMapper();
 
     private final Map<String, RoomRuntime> runtimes = new ConcurrentHashMap<>();
@@ -46,10 +47,12 @@ public class FishArcadeService {
 
     public FishArcadeService(GameCatalogService gameCatalogService,
                              FishArcadeRepository repo,
-                             WalletService walletService) {
+                             WalletService walletService,
+                             GameRealtimePublisher realtimePublisher) {
         this.gameCatalogService = gameCatalogService;
         this.repo = repo;
         this.walletService = walletService;
+        this.realtimePublisher = realtimePublisher;
     }
 
     public record FishLobbyRoom(
@@ -149,8 +152,11 @@ public class FishArcadeService {
                 advanceTargets(runtime);
                 ensureTargetPopulation(runtime);
                 refreshJackpots(runtime);
+                Map<String, Object> snapshot = getRoomStateSnapshot(runtime.meta.roomCode(), null);
+                realtimePublisher.publishFishRoom(runtime.meta.roomCode(), snapshot);
             }
         }
+        realtimePublisher.publishFishRooms(listRoomsSnapshot());
     }
 
     public void prepareRoom(String roomCode, long userId) {
@@ -175,6 +181,8 @@ public class FishArcadeService {
                         pruneInactivePlayers(runtime);
                         ensureTargetPopulation(runtime);
                         refreshJackpots(runtime);
+                Map<String, Object> snapshot = getRoomStateSnapshot(runtime.meta.roomCode(), null);
+                realtimePublisher.publishFishRoom(runtime.meta.roomCode(), snapshot);
                         long speed = runtime.readJackpotValue("SPEED");
                         long mega = runtime.readJackpotValue("MEGA");
                         long lucky = runtime.readJackpotValue("LUCKY");
