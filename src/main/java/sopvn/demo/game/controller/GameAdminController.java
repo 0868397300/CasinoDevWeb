@@ -54,6 +54,24 @@ public class GameAdminController {
 		}
 	}
 
+	private boolean isAllowedImage(MultipartFile file) {
+		if (file == null || file.isEmpty()) {
+			return false;
+		}
+		String type = file.getContentType();
+		if (type == null) {
+			return false;
+		}
+		type = type.toLowerCase();
+		return type.equals("image/png")
+				|| type.equals("image/jpeg")
+				|| type.equals("image/jpg")
+				|| type.equals("image/webp")
+				|| type.equals("image/gif")
+				|| type.equals("image/svg+xml");
+	}
+
+
 	@GetMapping("/addGameAdmin")
 	public String addGameA(Model model) {
 		try {
@@ -112,10 +130,8 @@ public class GameAdminController {
 					return "redirect:/admin/addGameAdmin";
 				}
 
-				String bannerType = banner.getContentType();
-
-				if (bannerType == null || (!bannerType.equals("image/png") && !bannerType.equals("image/jpeg"))) {
-					rdra.addFlashAttribute("message", "Banner must be PNG or JPG!");
+				if (!isAllowedImage(banner)) {
+					rdra.addFlashAttribute("message", "Banner must be PNG, JPG, WEBP, GIF or SVG!");
 					rdra.addFlashAttribute("type", "error");
 					return "redirect:/admin/addGameAdmin";
 				}
@@ -130,6 +146,11 @@ public class GameAdminController {
 
 				if (thumbnail.getSize() > limitSize) {
 					rdra.addFlashAttribute("message", "Thumbnail must be smaller than 5MB");
+					rdra.addFlashAttribute("type", "error");
+					return "redirect:/admin/addGameAdmin";
+				}
+				if (!isAllowedImage(thumbnail)) {
+					rdra.addFlashAttribute("message", "Thumbnail must be PNG, JPG, WEBP, GIF or SVG!");
 					rdra.addFlashAttribute("type", "error");
 					return "redirect:/admin/addGameAdmin";
 				}
@@ -241,11 +262,17 @@ public class GameAdminController {
 					return "redirect:/admin/gameAdmin/" + item.getId();
 				}
 
-				if (!oldItem.getBannerUrl().equals("noimage.png")) {
-					FileUtility.deleteFile("uploads/banners", oldItem.getBannerUrl());
-				}
+					if (!isAllowedImage(banner)) {
+						rdra.addFlashAttribute("message", "Banner must be PNG, JPG, WEBP, GIF or SVG!");
+						rdra.addFlashAttribute("type", "error");
+						return "redirect:/admin/gameAdmin/" + item.getId();
+					}
 
-				item.setBannerUrl(FileUtility.uploadFileImage(banner, "uploads/banners", limitSize));
+					if (oldItem.getBannerUrl() != null && !oldItem.getBannerUrl().equals("noimage.png")) {
+						FileUtility.deleteFile("uploads/banners", oldItem.getBannerUrl());
+					}
+
+					item.setBannerUrl(FileUtility.uploadFileImage(banner, "uploads/banners", limitSize));
 			}
 
 			// THUMBNAIL
@@ -258,11 +285,17 @@ public class GameAdminController {
 					return "redirect:/admin/gameAdmin/" + item.getId();
 				}
 
-				if (!oldItem.getThumbnailUrl().equals("noimage.png")) {
-					FileUtility.deleteFile("uploads/thumbnails", oldItem.getThumbnailUrl());
-				}
+					if (!isAllowedImage(thumbnail)) {
+						rdra.addFlashAttribute("message", "Thumbnail must be PNG, JPG, WEBP, GIF or SVG!");
+						rdra.addFlashAttribute("type", "error");
+						return "redirect:/admin/gameAdmin/" + item.getId();
+					}
 
-				item.setThumbnailUrl(FileUtility.uploadFileImage(thumbnail, "uploads/thumbnails", limitSize));
+					if (oldItem.getThumbnailUrl() != null && !oldItem.getThumbnailUrl().equals("noimage.png")) {
+						FileUtility.deleteFile("uploads/thumbnails", oldItem.getThumbnailUrl());
+					}
+
+					item.setThumbnailUrl(FileUtility.uploadFileImage(thumbnail, "uploads/thumbnails", limitSize));
 			}
 
 			// SAVE

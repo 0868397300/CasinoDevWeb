@@ -3458,3 +3458,595 @@ body.app-body{
 .tx-summary__stats b{ font-size:18px; color:#fff; }
 @media (max-width:1100px){ .tx-table-head{ display:none; } .tx-row{ grid-template-columns:1fr; } .tx-col--amount{ font-size:20px; } .tx-summary{ flex-direction:column; align-items:flex-start; } }
 @media (max-width:640px){ .tx-tabs{ gap:16px; } .tx-tab{ font-size:18px; } .tx-date{ min-width:100%; } .tx-filter-box .form-select,.tx-filter-box .form-control{ min-width:100%; } .tx-search-btn{ width:100%; } }
+
+/* =========================================================
+   2026-05-07 | HOME WIDE LAYOUT + QQ-STYLE JACKPOT STRIP
+   ========================================================= */
+.home-landing .container-xxl{
+  max-width: min(1560px, calc(100vw - 56px));
+}
+.home-landing .section-shell{
+  margin-bottom: 26px;
+}
+.home-landing .home-hero__grid{
+  grid-template-columns: minmax(0, 1.12fr) minmax(390px, .88fr);
+  gap: 22px;
+}
+.home-landing .home-featured-grid{
+  grid-template-columns: minmax(0, 1.5fr) minmax(360px, .7fr);
+  gap: 22px;
+}
+.home-landing .home-game-grid{
+  grid-template-columns: repeat(2, minmax(260px, 1fr));
+}
+.home-side-stack--single .home-card--compact{
+  min-height: 100%;
+}
+.home-landing .home-card--promo{
+  min-height: 100%;
+}
+.home-landing .home-promo-slider,
+.home-landing .home-promo-slide{
+  min-height: 360px;
+}
+
+.home-jackpot-showcase{
+  overflow: hidden;
+}
+.qq-jackpot-heading{
+  display:grid;
+  grid-template-columns: minmax(160px,1fr) auto minmax(160px,1fr);
+  align-items:center;
+  gap: 24px;
+  margin: 2px auto 18px;
+  color:#007b2c;
+  text-align:center;
+  text-transform:uppercase;
+}
+.qq-jackpot-heading__title{
+  font-size: clamp(22px, 2vw, 34px);
+  font-weight: 1000;
+  letter-spacing: .04em;
+  text-shadow: 0 2px 0 rgba(255,255,255,.7);
+}
+.qq-jackpot-line{
+  position:relative;
+  height:18px;
+  border-top: 3px solid rgba(0,124,44,.72);
+  border-bottom: 3px solid rgba(0,124,44,.28);
+}
+.qq-jackpot-line::after{
+  content:"";
+  position:absolute;
+  top:50%;
+  width:18px;
+  height:18px;
+  border:3px solid rgba(0,124,44,.72);
+  background:#edf9ec;
+  transform:translateY(-50%) rotate(45deg);
+}
+.qq-jackpot-line--left{ justify-self:end; width:min(340px,100%); }
+.qq-jackpot-line--right{ justify-self:start; width:min(340px,100%); }
+.qq-jackpot-line--left::after{ right:-9px; }
+.qq-jackpot-line--right::after{ left:-9px; }
+
+.qq-jackpot-board{
+  position:relative;
+  min-height: 390px;
+  border-radius: 36px;
+  overflow:hidden;
+  border: 1px solid rgba(0,124,44,.45);
+  background:
+    radial-gradient(circle at 18% 45%, rgba(255,232,90,.46) 0, rgba(255,232,90,.18) 22%, transparent 44%),
+    radial-gradient(circle at 82% 45%, rgba(255,232,90,.46) 0, rgba(255,232,90,.18) 22%, transparent 44%),
+    linear-gradient(90deg, rgba(241,255,239,.94), rgba(225,255,251,.9) 50%, rgba(241,255,239,.94));
+  box-shadow: 0 20px 55px rgba(0,0,0,.22), inset 0 0 0 1px rgba(255,255,255,.75);
+}
+.qq-jackpot-board::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:
+    radial-gradient(circle at 50% 24%, rgba(255,255,255,.78), transparent 36%),
+    linear-gradient(115deg, transparent 0 34%, rgba(255,255,255,.44) 35% 41%, transparent 42% 100%);
+  pointer-events:none;
+}
+.qq-jackpot-art{
+  position:absolute;
+  top:0;
+  bottom:0;
+  width:min(34%, 460px);
+  background-image:url('/client/img/games/quyet-chien.jpg');
+  background-size: cover;
+  background-position:center;
+  opacity:.72;
+  filter: saturate(1.16) contrast(1.06);
+  pointer-events:none;
+}
+.qq-jackpot-art::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background: linear-gradient(90deg, rgba(239,255,238,.14), rgba(239,255,238,.9));
+}
+.qq-jackpot-art--left{ left:0; }
+.qq-jackpot-art--right{ right:0; transform: scaleX(-1); }
+.qq-jackpot-content{
+  position:relative;
+  z-index:2;
+  min-height:390px;
+  max-width: 980px;
+  margin:0 auto;
+  padding: 0 28px 38px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+.qq-jackpot-badge{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width: 210px;
+  min-height: 62px;
+  margin-top: -2px;
+  padding: 0 32px;
+  border-radius: 14px;
+  color:#fff;
+  background: linear-gradient(180deg, #159744, #006f24);
+  box-shadow: 0 14px 28px rgba(0,115,36,.28), inset 0 1px 0 rgba(255,255,255,.22);
+  text-transform:uppercase;
+  font-size: clamp(24px, 2.3vw, 36px);
+  font-weight: 1000;
+  letter-spacing: .02em;
+}
+.qq-jackpot-total{
+  margin: 18px 0 18px;
+  color:#00822e;
+  font-size: clamp(54px, 7vw, 100px);
+  line-height:.9;
+  font-weight: 1000;
+  letter-spacing:.035em;
+  text-shadow: 0 5px 0 rgba(255,255,255,.55), 0 10px 30px rgba(0,128,42,.18);
+  white-space: nowrap;
+}
+.qq-jackpot-rail{
+  width: min(760px, 100%);
+  overflow:hidden;
+  padding: 4px 4px 8px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.qq-jackpot-track{
+  display:flex;
+  gap: 14px;
+  overflow-x:auto;
+  scroll-snap-type:x proximity;
+  padding: 0 20px 4px;
+  scrollbar-width: none;
+}
+.qq-jackpot-track::-webkit-scrollbar{ display:none; }
+.qq-jackpot-game{
+  flex: 0 0 128px;
+  min-height: 156px;
+  scroll-snap-align:center;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #05913e, #006b23);
+  border: 1px solid rgba(255,255,255,.24);
+  box-shadow: 0 12px 22px rgba(0,79,22,.24), inset 0 1px 0 rgba(255,255,255,.18);
+  color:#fff;
+  text-decoration:none;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding: 10px 10px 12px;
+  transition: transform .22s ease, box-shadow .22s ease;
+}
+.qq-jackpot-game:hover{
+  transform: translateY(-6px);
+  box-shadow: 0 18px 32px rgba(0,79,22,.32), inset 0 1px 0 rgba(255,255,255,.22);
+  color:#fff;
+}
+.qq-jackpot-game__thumb{
+  width: 86px;
+  height: 86px;
+  border-radius: 16px;
+  overflow:hidden;
+  background-size:cover;
+  background-position:center;
+  background-color: rgba(255,255,255,.1);
+  border: 1px solid rgba(255,255,255,.28);
+  box-shadow: 0 7px 14px rgba(0,0,0,.16);
+}
+.qq-jackpot-game__thumb .home-thumb-fallback{
+  font-size: 30px;
+}
+.qq-jackpot-game__name{
+  width:100%;
+  margin-top: 8px;
+  min-height: 18px;
+  color: rgba(255,255,255,.9);
+  font-size: 11px;
+  font-weight: 800;
+  text-align:center;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.qq-jackpot-game__value{
+  margin-top: 6px;
+  color:#fff7ca;
+  font-size: 15px;
+  font-weight: 1000;
+  letter-spacing:.02em;
+}
+.qq-jackpot-empty{
+  width:min(720px, 100%);
+  background: rgba(255,255,255,.7);
+  color:#006c27;
+  border-color: rgba(0,124,44,.28);
+}
+
+@media (min-width: 1700px){
+  .home-landing .container-xxl{ max-width: 1660px; }
+  .qq-jackpot-content{ max-width: 1100px; }
+  .qq-jackpot-rail{ width: min(880px, 100%); }
+}
+@media (max-width: 1200px){
+  .home-landing .container-xxl{ max-width: calc(100vw - 32px); }
+  .home-landing .home-hero__grid,
+  .home-landing .home-featured-grid{
+    grid-template-columns: 1fr;
+  }
+  .qq-jackpot-art{ opacity:.38; width:42%; }
+  .qq-jackpot-content{ max-width: 860px; }
+}
+@media (max-width: 768px){
+  .home-landing .container-xxl{ max-width: calc(100vw - 20px); }
+  .qq-jackpot-heading{ grid-template-columns: 1fr; gap:8px; }
+  .qq-jackpot-line{ display:none; }
+  .qq-jackpot-board{ min-height: 340px; border-radius: 24px; }
+  .qq-jackpot-art{ display:none; }
+  .qq-jackpot-content{ min-height:340px; padding: 22px 14px 28px; }
+  .qq-jackpot-badge{ min-width: 160px; min-height: 52px; }
+  .qq-jackpot-total{ font-size: clamp(42px, 13vw, 62px); }
+  .qq-jackpot-rail{ -webkit-mask-image:none; mask-image:none; }
+  .qq-jackpot-track{ padding:0 2px 4px; }
+  .qq-jackpot-game{ flex-basis:112px; min-height:146px; }
+  .qq-jackpot-game__thumb{ width:76px; height:76px; }
+}
+
+/* =========================================================
+   2026-05-07 | HOME PROMO HERO CLEANUP + IMAGE FRIENDLY UI
+   ========================================================= */
+.home-landing .home-promo-hero{
+  padding-top: 18px;
+}
+.home-landing .home-promo-hero-card{
+  padding: 24px;
+  min-height: auto;
+}
+.home-landing .home-promo-slider--wide,
+.home-landing .home-promo-slider--wide .home-promo-slide{
+  min-height: clamp(360px, 32vw, 520px);
+}
+.home-landing .home-promo-slider--wide .home-promo-slide{
+  background-size: cover;
+  background-position: center;
+}
+.home-landing .home-promo-slider--wide .promo-content{
+  max-width: 720px;
+  left: 34px;
+  right: 34px;
+  bottom: 34px;
+}
+.home-landing .home-promo-slider--wide .promo-title{
+  font-size: clamp(34px, 4.2vw, 62px);
+  line-height: 1.02;
+  text-shadow: 0 10px 28px rgba(0,0,0,.45);
+}
+.home-landing .home-promo-slider--wide .promo-desc{
+  max-width: 62ch;
+  font-size: clamp(14px, 1.2vw, 18px);
+}
+.home-landing .home-promo-slider--wide .promo-overlay{
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.72), rgba(0,0,0,.24) 48%, rgba(0,0,0,.62)),
+    linear-gradient(180deg, rgba(0,0,0,.08), rgba(0,0,0,.66));
+}
+.home-game-card__thumb,
+.home-spotlight-game__thumb,
+.qq-jackpot-game__thumb,
+.home-provider-item__logo{
+  background-color: rgba(20,45,35,.92);
+  background-size: cover;
+  background-position: center;
+}
+.home-game-card__thumb:empty,
+.home-spotlight-game__thumb:empty,
+.qq-jackpot-game__thumb:empty{
+  background-image: url('/client/img/games/default.jpg');
+}
+@media (max-width: 768px){
+  .home-landing .home-promo-hero-card{ padding: 16px; }
+  .home-landing .home-promo-slider--wide,
+  .home-landing .home-promo-slider--wide .home-promo-slide{ min-height: 330px; }
+  .home-landing .home-promo-slider--wide .promo-content{ left: 18px; right: 18px; bottom: 22px; }
+}
+
+/* =========================================================
+   2026-05-07 | CATEGORY LOBBY GAME BROWSER MODAL
+   ========================================================= */
+body.lobby-modal-open{ overflow:hidden; }
+.js-open-lobby{ cursor:pointer; }
+.home-provider-item{ text-decoration:none; }
+.home-provider-item__arrow{
+  margin-left:auto;
+  align-self:center;
+  padding: 5px 9px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:900;
+  color:#06110e;
+  background:linear-gradient(135deg,#ffd85a,#fff1a8);
+  opacity:0;
+  transform:translateX(4px);
+  transition:.18s ease;
+}
+.home-provider-item:hover .home-provider-item__arrow{ opacity:1; transform:translateX(0); }
+
+.lobby-modal{
+  position:fixed;
+  inset:0;
+  z-index:4000;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+}
+.lobby-modal.is-open{ display:flex; }
+.lobby-modal__backdrop{
+  position:absolute;
+  inset:0;
+  background:rgba(0,0,0,.72);
+  backdrop-filter:blur(8px);
+}
+.lobby-modal__panel{
+  position:relative;
+  width:min(1180px, calc(100vw - 36px));
+  max-height:min(880px, calc(100vh - 36px));
+  overflow:auto;
+  border-radius:28px;
+  border:1px solid rgba(255,216,90,.28);
+  background:
+    radial-gradient(900px 360px at 18% 0%, rgba(255,216,90,.18), transparent 58%),
+    radial-gradient(700px 420px at 92% 4%, rgba(34,197,94,.18), transparent 56%),
+    linear-gradient(180deg, rgba(23,22,18,.98), rgba(9,13,11,.98));
+  box-shadow:0 34px 90px rgba(0,0,0,.62);
+  padding:24px;
+  color:#fff8dd;
+}
+.lobby-modal__close{
+  position:absolute;
+  top:18px;
+  right:18px;
+  width:42px;
+  height:42px;
+  border-radius:999px;
+  border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.08);
+  color:#fff;
+  font-size:30px;
+  line-height:1;
+  z-index:2;
+}
+.lobby-modal__close:hover{ background:rgba(255,255,255,.16); }
+.lobby-modal__hero{
+  display:flex;
+  align-items:center;
+  gap:16px;
+  padding:12px 54px 22px 4px;
+  border-bottom:1px solid rgba(255,255,255,.10);
+}
+.lobby-modal__logo{
+  width:86px;
+  height:64px;
+  border-radius:20px;
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.13);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  flex:0 0 auto;
+}
+.lobby-modal__logo img{ width:100%; height:100%; object-fit:contain; padding:10px; }
+.lobby-modal__eyebrow{
+  color:#ffe48f;
+  font-size:12px;
+  font-weight:1000;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+}
+.lobby-modal__title{
+  margin:4px 0 4px;
+  font-size:clamp(30px, 4vw, 54px);
+  line-height:1;
+  font-weight:1000;
+}
+.lobby-modal__sub{ color:rgba(255,248,221,.72); font-weight:700; }
+.lobby-toolbar{
+  display:flex;
+  align-items:end;
+  justify-content:space-between;
+  gap:14px;
+  padding:18px 0 14px;
+}
+.lobby-search{
+  flex:1 1 520px;
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  color:rgba(255,248,221,.72);
+  font-size:12px;
+  font-weight:900;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+}
+.lobby-search input{
+  width:100%;
+  border:1px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.08);
+  color:#fff;
+  border-radius:16px;
+  padding:13px 15px;
+  outline:none;
+  font-size:15px;
+  font-weight:700;
+}
+.lobby-search input:focus{ border-color:rgba(255,216,90,.55); box-shadow:0 0 0 4px rgba(255,216,90,.10); }
+.lobby-search input::placeholder{ color:rgba(255,255,255,.42); }
+.lobby-tools{ display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+.lobby-filter{
+  border:1px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.07);
+  color:rgba(255,248,221,.80);
+  border-radius:999px;
+  padding:10px 14px;
+  font-weight:900;
+}
+.lobby-filter.is-active,
+.lobby-filter:hover{
+  background:linear-gradient(135deg,#ffd85a,#ffed9b);
+  color:#17120a;
+  border-color:transparent;
+}
+.lobby-modal__status{
+  min-height:28px;
+  padding:0 0 12px;
+  color:rgba(255,248,221,.75);
+  font-weight:800;
+}
+.lobby-game-grid{
+  display:grid;
+  grid-template-columns:repeat(5, minmax(0,1fr));
+  gap:16px;
+}
+.lobby-game-card{
+  position:relative;
+  border-radius:22px;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.12);
+  background:linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.045));
+  box-shadow:0 14px 30px rgba(0,0,0,.24);
+  transition:.2s ease;
+}
+.lobby-game-card:hover{
+  transform:translateY(-6px);
+  border-color:rgba(255,216,90,.42);
+  box-shadow:0 22px 44px rgba(0,0,0,.36);
+}
+.lobby-game-card__thumb{
+  position:relative;
+  display:block;
+  aspect-ratio:1 / 1;
+  background-size:cover;
+  background-position:center;
+  background-color:#123623;
+}
+.lobby-game-card__shine{
+  position:absolute;
+  inset:0;
+  background:linear-gradient(130deg, transparent 20%, rgba(255,255,255,.20) 48%, transparent 62%);
+  transform:translateX(-110%);
+  transition:.55s ease;
+}
+.lobby-game-card:hover .lobby-game-card__shine{ transform:translateX(110%); }
+.lobby-game-card__body{ padding:12px; }
+.lobby-game-card__name{
+  min-height:42px;
+  color:#fff8dd;
+  font-size:15px;
+  line-height:1.35;
+  font-weight:1000;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.lobby-game-card__meta,
+.lobby-game-card__info{
+  display:flex;
+  gap:6px;
+  align-items:center;
+  flex-wrap:wrap;
+  color:rgba(255,248,221,.64);
+  font-size:12px;
+  margin-top:7px;
+  font-weight:750;
+}
+.lobby-game-card__info{ justify-content:space-between; color:rgba(255,226,126,.82); }
+.lobby-game-card__play{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin-top:12px;
+  min-height:38px;
+  border-radius:999px;
+  color:#111;
+  background:linear-gradient(135deg,#31e981,#fff06d);
+  font-weight:1000;
+  text-decoration:none;
+}
+.lobby-game-card__play:hover{ color:#111; filter:brightness(1.06); }
+.lobby-pagination{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  padding-top:22px;
+  flex-wrap:wrap;
+}
+.lobby-pagination button{
+  min-width:38px;
+  height:38px;
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.07);
+  color:#fff8dd;
+  font-weight:900;
+}
+.lobby-pagination button.is-active,
+.lobby-pagination button:hover:not(:disabled){
+  background:#ffd85a;
+  color:#17120a;
+  border-color:transparent;
+}
+.lobby-pagination button:disabled{ opacity:.35; cursor:not-allowed; }
+.lobby-pagination span{ color:rgba(255,248,221,.55); }
+.lobby-skeleton{
+  min-height:292px;
+  border-radius:22px;
+  background:linear-gradient(90deg, rgba(255,255,255,.05), rgba(255,255,255,.12), rgba(255,255,255,.05));
+  background-size:220% 100%;
+  animation:lobbySkeleton 1.1s linear infinite;
+}
+@keyframes lobbySkeleton{ to{ background-position:-220% 0; } }
+
+@media (max-width: 1180px){
+  .lobby-game-grid{ grid-template-columns:repeat(4, minmax(0,1fr)); }
+}
+@media (max-width: 900px){
+  .lobby-modal{ padding:12px; }
+  .lobby-modal__panel{ width:calc(100vw - 18px); max-height:calc(100vh - 18px); padding:16px; border-radius:22px; }
+  .lobby-toolbar{ align-items:stretch; flex-direction:column; }
+  .lobby-game-grid{ grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; }
+}
+@media (max-width: 620px){
+  .lobby-modal__hero{ align-items:flex-start; padding-right:48px; }
+  .lobby-modal__logo{ width:66px; height:54px; border-radius:16px; }
+  .lobby-game-grid{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .lobby-game-card__name{ font-size:13px; min-height:36px; }
+  .lobby-game-card__body{ padding:10px; }
+  .lobby-tools{ justify-content:flex-start; }
+}

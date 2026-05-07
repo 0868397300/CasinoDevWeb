@@ -129,9 +129,13 @@
             </div>
 
             <div class="mega-grid">
-              <a class="lobby-pill" th:href="${'#spotlight-' + nc.category.id}" th:each="l : ${nc.lobbies}">
+              <a class="lobby-pill js-open-lobby"
+                 href="#"
+                 th:each="l : ${nc.lobbies}"
+                 th:with="lg=${l.logoUrl},lgp=${(lg != null and lg != 'noimage.png') ? ((#strings.startsWith(lg,'http') or #strings.startsWith(lg,'/')) ? lg : (#strings.contains(lg,'/') ? '/client/img/' + lg : '/uploads/logos/' + lg)) : '/client/img/placeholder-provider.svg'}"
+                 th:attr="data-provider-id=${l.id},data-provider-name=${l.name},data-category-id=${nc.category.id},data-category-name=${nc.category.name},data-provider-logo=${lgp}">
                 <div class="lobby-logo">
-                  <img th:src="${l.logoUrl != null ? l.logoUrl : '/client/img/placeholder-provider.svg'}" alt="" loading="lazy" />
+                  <img th:src="${lgp}" alt="" loading="lazy" />
                 </div>
                 <div class="lobby-name" th:text="${l.name}">Lobby</div>
               </a>
