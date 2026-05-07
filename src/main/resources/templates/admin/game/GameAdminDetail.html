@@ -117,7 +117,8 @@
 									accept="image/*">
 							</div>
 							<div class="mb-3">
-								<img th:src="@{'/uploads/thumbnails/' + *{thumbnailUrl}}"
+								<img th:with="t=*{thumbnailUrl},src=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : '/client/img/games/default.jpg'}"
+									th:src="${src}"
 									alt="thumbnail"
 									style="width: 80px; height: 80px; object-fit: cover; border-radius: 6px;">
 							</div>
@@ -126,7 +127,8 @@
 									type="file" class="form-control" name="banner" accept="image/*">
 							</div>
 							<div class="mb-3">
-								<img th:src="@{'/uploads/banners/' + *{bannerUrl}}" alt="banner"
+								<img th:with="b=*{bannerUrl},src=${(b != null and b != 'noimage.png') ? ((#strings.startsWith(b,'http') or #strings.startsWith(b,'/')) ? b : (#strings.contains(b,'/') ? '/client/img/' + b : '/uploads/banners/' + b)) : '/client/img/banner/casino-hero-gold.svg'}"
+									th:src="${src}" alt="banner"
 									style="width: 80px; height: 80px; object-fit: cover; border-radius: 6px;">
 							</div>
 							<div class="form-group mb-3">

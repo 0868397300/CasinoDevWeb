@@ -185,6 +185,68 @@ public class HomeRepository {
         }
     }
 
+    /**
+     * Games inside one provider lobby, optionally narrowed by category.
+     * Used by the front-end lobby modal opened from the mega menu/category area.
+     */
+    @Transactional(readOnly = true)
+    public List<GameCardDto> findGamesByCategoryAndProvider(Long categoryId, Long providerId, int limit) {
+        String categoryCondition = categoryId != null ? " AND g.category_id = ? " : "";
+        String sql = """
+            SELECT
+                g.id, g.code, g.name, g.status,
+                c.code AS category_code, c.name AS category_name,
+                p.code AS provider_code, p.name AS provider_name,
+                g.min_bet, g.max_bet,
+                COALESCE(g.thumbnail_url, a.url) AS thumbnail_url
+            FROM game.games g
+            JOIN game.game_categories c ON c.id = g.category_id
+            JOIN game.game_providers p ON p.id = g.provider_id
+            OUTER APPLY (
+                SELECT TOP 1 url
+                FROM game.game_assets
+                WHERE game_id = g.id AND type = N'THUMBNAIL'
+                ORDER BY sort_order ASC, id ASC
+            ) a
+            WHERE g.status = N'ACTIVE'
+              AND p.id = ?
+        """ + categoryCondition + """
+            ORDER BY g.created_at DESC, g.id DESC
+        """;
+        try {
+            var q = em.createNativeQuery(sql);
+            q.setParameter(1, providerId);
+            if (categoryId != null) q.setParameter(2, categoryId);
+            return mapGameCards(q.setMaxResults(limit).getResultList());
+        } catch (Exception ex) {
+            String sqlFallback = """
+                SELECT
+                    g.id, g.code, g.name, g.status,
+                    c.code AS category_code, c.name AS category_name,
+                    p.code AS provider_code, p.name AS provider_name,
+                    g.min_bet, g.max_bet,
+                    a.url AS thumbnail_url
+                FROM game.games g
+                JOIN game.game_categories c ON c.id = g.category_id
+                JOIN game.game_providers p ON p.id = g.provider_id
+                OUTER APPLY (
+                    SELECT TOP 1 url
+                    FROM game.game_assets
+                    WHERE game_id = g.id AND type = N'THUMBNAIL'
+                    ORDER BY sort_order ASC, id ASC
+                ) a
+                WHERE g.status = N'ACTIVE'
+                  AND p.id = ?
+            """ + categoryCondition + """
+                ORDER BY g.created_at DESC, g.id DESC
+            """;
+            var q2 = em.createNativeQuery(sqlFallback);
+            q2.setParameter(1, providerId);
+            if (categoryId != null) q2.setParameter(2, categoryId);
+            return mapGameCards(q2.setMaxResults(limit).getResultList());
+        }
+    }
+
     @Transactional(readOnly = true)
     public List<GameCardDto> findHotGamesByStakeLast7Days(int limit) {
         // IMPORTANT: bets/rounds live in History DB, while games/catalog live in Core DB.
