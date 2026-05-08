@@ -1,0 +1,62 @@
+<!DOCTYPE html >
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
+<head>
+<meta charset="UTF-8">
+<title>Insert title here</title>
+</head>
+<body>
+
+	<div layout:fragment="content">
+		<div
+			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+			<div class="mdc-card p-0">
+				<h6 class="card-title card-padding pb-0">Basic Table</h6>
+				<div class="table-responsive">
+					<table class="table">
+						<thead>
+							<tr>
+																																														<th class="text-left">Username</th>
+																																														<th class="text-left">Email</th>
+								<th class="text-left">Status</th>
+								<th class="text-left">Role</th>
+								<th class="text-left">Action</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr th:each="user : ${users}">
+								<td class="text-left" th:text="${user.username}"></td>
+								<td class="text-left" th:text="${user.email}"></td>
+								<td class="text-left" th:text="${user.status}"></td>
+								<td class="text-left"
+									th:text="${#lists.isEmpty(user.roles) ? '' : user.roles.iterator().next().name}">
+								</td>
+							<td class="text-left">				
+									<a  th:href="@{/admin/users/{uname}(uname=${user.username})}"
+									class="mdc-button mdc-button--outlined outlined-button--info mdc-button--dense">
+										<i class="material-icons mdc-button__icon">info</i> Chi tiết
+									</a>
+									
+									
+									
+									
+								</td>
+
+
+							</tr>
+
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+
+
+
+
+	</div>
+
+
+</body>
+</html>
