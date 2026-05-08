@@ -12,6 +12,8 @@
     pending: {},
     roomSource: null,
     tablesSource: null,
+    stompClient: null,
+    stompConnected: false,
     voiceEnabled: true,
     musicEnabled: true,
     musicStarted: false,
@@ -23,7 +25,8 @@
     currentWinner: null,
     cardHashes: { player: '', banker: '' },
     chipOptions: loadChipOptions(),
-    chipOptionBuffer: []
+    chipOptionBuffer: [],
+    personalRefreshTimer: null
   };
 
   const els = {
@@ -133,7 +136,7 @@
     if (!els.resultPopup) return;
     els.resultPopup.classList.remove('is-positive', 'is-negative', 'is-neutral');
     els.resultPopup.classList.add(net > 0 ? 'is-positive' : net < 0 ? 'is-negative' : 'is-neutral');
-    els.resultPopupLabel.textContent = net > 0 ? 'THẮNG CƯỢC' : net < 0 ? 'KẾT QUẢ VÁN' : 'HÒA / HOÀN TIỀN';
+    els.resultPopupLabel.textContent = net > 0 ? 'THẮNG CƯỢC' : net < 0 ? 'THUA CƯỢC' : 'HÒA / HOÀN TIỀN';
     els.resultPopupAmount.textContent = text;
     els.resultPopup.classList.add('is-show');
     clearTimeout(showResultPopup._timer);
@@ -535,10 +538,16 @@
   }
 
   function parseResultText(data) {
-    if (!data || !data.userResultText) return null;
-    if (data.userNet > 0) return { text: `+${fmt(data.userNet)} chip`, label: 'THẮNG CƯỢC', net: Number(data.userNet) };
-    if (data.userNet < 0) return { text: `${fmt(data.userNet)} chip`, label: 'THUA CƯỢC', net: Number(data.userNet) };
-    return { text: data.userResultText, label: 'KẾT QUẢ VÁN', net: Number(data.userNet || 0) };
+    if (!data) return null;
+    const status = String(data.userBetStatus || '').toUpperCase();
+    const hasNet = data.userNet !== undefined && data.userNet !== null && Number.isFinite(Number(data.userNet));
+    const hasResultText = !!data.userResultText;
+    if (status && status !== 'SETTLED' && !hasNet) return null;
+    if (!hasNet && !hasResultText) return null;
+    const net = Number(data.userNet || 0);
+    if (net > 0) return { text: `+${fmt(net)} chip`, label: 'THẮNG CƯỢC', net };
+    if (net < 0) return { text: `${fmt(net)} chip`, label: 'THUA CƯỢC', net };
+    return { text: data.userResultText || 'Hòa / hoàn tiền', label: 'KẾT QUẢ VÁN', net };
   }
 
   function applyState(data) {
@@ -578,8 +587,9 @@
     els.playerWins.textContent = (data.bigRoad || []).filter(x => x.winner === 'PLAYER').length;
     els.bankerWins.textContent = (data.bigRoad || []).filter(x => x.winner === 'BANKER').length;
     els.tieWins.textContent = (data.beadRoad || []).filter(x => x.winner === 'TIE').length;
-    if (data.currentBalance !== undefined && data.currentBalance !== null) {
-      els.roomBalance.textContent = fmt(data.currentBalance);
+    const balanceValue = data.currentBalance ?? data.balanceAfter;
+    if (balanceValue !== undefined && balanceValue !== null) {
+      els.roomBalance.textContent = fmt(balanceValue);
     }
 
     updatePhaseUi(data.phase, data.countdownSeconds);
@@ -600,20 +610,27 @@
       btn.classList.toggle('is-winning', (data.winningSelections || []).includes(code));
     });
 
-    if (phaseChanged && data.phase === 'SETTLED') {
+    if (phaseChanged && (data.phase === 'DEALING' || data.phase === 'REVEAL' || data.phase === 'SETTLED')) {
+      schedulePersonalRefresh(data.phase === 'SETTLED' ? [180, 700, 1400] : [450, 1200]);
+    }
+
+    if (data.phase === 'SETTLED') {
       const parsed = parseResultText(data);
       if (parsed) {
-        const settleKey = `${data.roundId}:${data.userNet ?? 'na'}:${data.userBetStatus ?? ''}`;
+        const settleKey = `${data.roundId}:${data.userNet ?? 'na'}:${data.userBetStatus ?? ''}:${data.userResultText ?? ''}`;
         if (state.lastUserSettleKey !== settleKey) {
           state.lastUserSettleKey = settleKey;
           if (parsed.net > 0) playAudio(els.winAudio, 1);
           else if (parsed.net < 0) playAudio(els.loseAudio, 1);
           else playAudio(els.tieAudio, 1);
           showResultPopup(parsed.text, parsed.net);
-          setStatus(data.userResultText, parsed.net < 0);
+          setStatus(data.userResultText || parsed.label, parsed.net < 0);
         }
-      } else if (data.winner === 'TIE') {
-        playAudio(els.tieAudio, 1);
+      } else if (phaseChanged) {
+        schedulePersonalRefresh([250, 900, 1600]);
+        if (data.winner === 'TIE') {
+          playAudio(els.tieAudio, 1);
+        }
       }
     }
 
@@ -623,29 +640,87 @@
     }
   }
 
-  function connectRoomStream() {
-    if (!window.EventSource) return fetchRoomState();
-    if (state.roomSource) state.roomSource.close();
-    state.roomSource = new EventSource(`/api/games/BACCARAT_01/tables/${encodeURIComponent(state.roomCode)}/stream`);
-    state.roomSource.addEventListener('room', e => { try { applyState(JSON.parse(e.data)); } catch (err) {} });
-    state.roomSource.onerror = () => {
+  function stopBaccaratFallbacks() {
+    if (state.roomSource && state.roomSource.close) {
       try { state.roomSource.close(); } catch (e) {}
-      setTimeout(connectRoomStream, 2500);
-    };
+    }
+    if (state.tablesSource && state.tablesSource.close) {
+      try { state.tablesSource.close(); } catch (e) {}
+    }
+    state.roomSource = null;
+    state.tablesSource = null;
+    if (state.roomPollTimer) {
+      clearTimeout(state.roomPollTimer);
+      state.roomPollTimer = null;
+    }
+    if (state.tablesPollTimer) {
+      clearTimeout(state.tablesPollTimer);
+      state.tablesPollTimer = null;
+    }
+  }
+
+  function scheduleRoomPolling(delay = 2500) {
+    if (state.stompConnected) return;
+    if (state.roomPollTimer) clearTimeout(state.roomPollTimer);
+    state.roomPollTimer = setTimeout(async () => {
+      try { await fetchRoomState(); } catch (err) {}
+      finally { if (!state.stompConnected) scheduleRoomPolling(2500); }
+    }, delay);
+  }
+
+  function scheduleTablesPolling(delay = 3500) {
+    if (state.stompConnected) return;
+    if (state.tablesPollTimer) clearTimeout(state.tablesPollTimer);
+    state.tablesPollTimer = setTimeout(async () => {
+      try { await fetchTablesOnce(); } catch (err) {}
+      finally { if (!state.stompConnected) scheduleTablesPolling(3500); }
+    }, delay);
+  }
+
+  function connectRoomStream() {
+    if (window.SockJS && window.Stomp) return connectSocket();
+    stopBaccaratFallbacks();
+    fetchRoomState().catch(() => {});
+    scheduleRoomPolling(2500);
   }
 
   function connectTablesStream() {
-    if (!window.EventSource) return;
-    if (state.tablesSource) state.tablesSource.close();
-    state.tablesSource = new EventSource('/api/games/BACCARAT_01/tables/stream');
-    state.tablesSource.addEventListener('tables', e => { try { renderTableDrawer(JSON.parse(e.data)); } catch (err) {} });
-    state.tablesSource.onerror = () => {
-      try { state.tablesSource.close(); } catch (e) {}
-      setTimeout(connectTablesStream, 2500);
-    };
+    if (state.stompConnected) return;
+    fetchTablesOnce().catch(() => {});
+    scheduleTablesPolling(3500);
   }
 
-  async function fetchRoomState() {
+  function connectSocket() {
+    try {
+      if (state.stompClient && state.stompConnected) return;
+      const socket = new SockJS('/game-ws');
+      const stomp = Stomp.over(socket);
+      stomp.debug = () => {};
+      stomp.connect({}, () => {
+        state.stompClient = stomp;
+        state.stompConnected = true;
+        stomp.subscribe(`/topic/baccarat/room/${state.roomCode}`, msg => {
+          try { applyState(JSON.parse(msg.body)); } catch (err) {}
+        });
+        stomp.subscribe('/topic/baccarat/tables', msg => {
+          try { renderTableDrawer(JSON.parse(msg.body)); } catch (err) {}
+        });
+        fetchRoomState();
+        fetchTablesOnce();
+      }, () => {
+        state.stompConnected = false;
+        setTimeout(connectSocket, 2500);
+      });
+    } catch (err) {
+      state.stompConnected = false;
+      setTimeout(() => {
+        fetchRoomState();
+        fetchTablesOnce();
+      }, 1200);
+    }
+  }
+
+  async function fetchRoomState(silent = false) {
     try {
       const res = await fetch(`/api/games/BACCARAT_01/tables/${encodeURIComponent(state.roomCode)}/state`, { headers: { Accept: 'application/json' } });
       if (!res.ok) {
@@ -654,8 +729,15 @@
       }
       applyState(await res.json());
     } catch (e) {
-      setStatus(e.message || 'Không tải được trạng thái bàn', true);
+      if (!silent) setStatus(e.message || 'Không tải được trạng thái bàn', true);
     }
+  }
+
+  function schedulePersonalRefresh(delays = [220, 900]) {
+    const queue = Array.isArray(delays) ? delays : [delays];
+    queue.forEach(delay => {
+      setTimeout(() => { fetchRoomState(true); }, delay);
+    });
   }
 
   async function fetchTablesOnce() {

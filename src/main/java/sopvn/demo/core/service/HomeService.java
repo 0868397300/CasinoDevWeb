@@ -3,6 +3,7 @@ package sopvn.demo.core.service;
 import org.springframework.stereotype.Service;
 import sopvn.demo.core.dto.CategorySectionDto;
 import sopvn.demo.core.dto.NavCategoryDto;
+import sopvn.demo.core.dto.GameCardDto;
 import sopvn.demo.core.dto.HomePageVm;
 import sopvn.demo.core.repository.HomeRepository;
 
@@ -17,6 +18,18 @@ public class HomeService {
 
     public HomeService(HomeRepository repo) {
         this.repo = repo;
+    }
+
+
+    public List<GameCardDto> findLobbyGames(Long categoryId, Long providerId) {
+        if (providerId == null || providerId <= 0) {
+            return Collections.emptyList();
+        }
+        try {
+            return repo.findGamesByCategoryAndProvider(categoryId, providerId, 240);
+        } catch (Exception ex) {
+            return Collections.emptyList();
+        }
     }
 
     public HomePageVm buildHomeVm() {

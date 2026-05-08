@@ -1,0 +1,44 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="content">
+  <link rel="stylesheet" th:href="@{/client/css/fish-lobby.css(v=20260401a)}" />
+
+  <section class="fish-lobby" th:attr="data-balance=${chipBalance != null ? chipBalance : 0}">
+    <div class="fish-lobby__hero" th:style="|background-image:url('@{/client/img/banner/fish-kingdom.jpg}')|">
+      <div class="fish-lobby__hero-overlay"></div>
+      <div class="fish-lobby__hero-inner container-fluid px-3 px-lg-4">
+        <div class="fish-lobby__copy">
+          <div class="fish-lobby__eyebrow">Fish Arcade • Jackpot • Event</div>
+          <h1>Long Cung Săn Thưởng</h1>
+          <p>
+            Sảnh bắn cá điện tử với nhiều phòng cược, khóa mục tiêu, tự động bắn, ngư lôi, đóng băng,
+            điện kích và jackpot nhiều tầng.
+          </p>
+          <div class="fish-lobby__meta">
+            <span>Số dư hiện tại</span>
+            <strong id="fishLobbyBalance" th:text="${chipBalance != null ? #numbers.formatInteger(chipBalance,0,'COMMA') : '0'}">0</strong>
+            <span>chip</span>
+          </div>
+        </div>
+        <div class="fish-lobby__hero-card">
+          <div class="fish-lobby__hero-card-title">Jackpot đang chạy</div>
+          <div class="fish-lobby__hero-jackpot" id="fishLobbyJackpot">0</div>
+          <div class="fish-lobby__hero-sub">Tổng quỹ hiển thị theo thời gian thực từ các phòng.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="container-fluid px-3 px-lg-4 fish-lobby__body">
+      <div class="fish-lobby__toolbar">
+        <div>
+          <div class="fish-lobby__title">Sảnh phòng bắn cá</div>
+          <div class="fish-lobby__subtitle">Chọn phòng theo bankroll rồi vào bắn trực tiếp trên canvas.</div>
+        </div>
+        <button class="fish-lobby__refresh" type="button" id="fishLobbyRefresh">Làm mới</button>
+      </div>
+
+      <div class="fish-lobby__jackpots" id="fishLobbyJackpots"></div>
+      <div class="fish-lobby__grid" id="fishLobbyGrid"></div>
+    </div>
+  </section>
+
+  <script th:src="@{/client/js/games/fish-lobby.js(v=20260401a)}"></script>
+</div>

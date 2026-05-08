@@ -21,10 +21,14 @@
         .img-placeholder{width:40px;height:40px;border-radius:5px;border:1px dashed #ccc;display:flex;align-items:center;justify-content:center;color:#bbb;}
         .file-preview{width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid #ddd;margin-top:4px;}
 
-        /* Form sections */
-        .form-section{background:#f8f9fa;border-radius:8px;padding:14px 16px;margin-bottom:14px;border:1px solid #e9ecef;}
-        .form-section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#6c757d;margin-bottom:10px;display:flex;align-items:center;gap:5px;}
-        .form-section-title .material-icons{font-size:14px;}
+        /* Form sections UI cải tiến */
+        .form-section { background:#fff; border-radius:12px; padding:20px; margin-bottom:16px; border:1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.02); }
+        .form-section-title { font-size:14px; font-weight:700; color:#334155; margin-bottom:16px; border-bottom:1px solid #f8fafc; padding-bottom:12px; display:flex; align-items:center; gap:8px; text-transform: none; letter-spacing: 0; }
+        .form-section-title .material-icons { font-size:20px; color:#64748b; }
+        .custom-label { font-size:13px; font-weight:700; color:#475569; margin-bottom:6px; display:block; }
+        .custom-input { border-radius:8px; border:1px solid #cbd5e1; padding:10px 14px; font-size:14px; box-shadow: inset 0 1px 2px rgba(0,0,0,0.01); transition: all 0.2s; height: auto; }
+        .custom-input:focus { border-color: #6200ea; box-shadow: 0 0 0 3px rgba(98,0,234,0.1); outline:none; }
+        .hint-text { font-size:11px; color:#94a3b8; margin-top:4px; display:block; }
 
         /* Date status bar */
         .date-status-bar{border-radius:6px;padding:8px 12px;font-size:12px;display:flex;align-items:center;gap:8px;margin-top:8px;}
@@ -56,6 +60,52 @@
         .is-green .preview-card-reward{color:#69f0ae;}
         .is-red .preview-card-reward{color:#ff5252;}
         .is-purple .preview-card-reward{color:#ce93d8;}
+
+        /* Styles dành riêng cho Preview Modal mô phỏng giao diện client thực tế */
+        .promo-center-card { display: flex; flex-direction: column; min-height: 100%; border-radius: 24px; overflow: hidden; background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.04)); color: #fff; text-decoration: none; position: relative; border: 1px solid rgba(255,255,255,.15); box-shadow: 0 14px 34px rgba(0,0,0,.22); font-family: system-ui, -apple-system, sans-serif; }
+        .promo-center-card__thumb { min-height: 210px; background-size: cover; background-position: center; position: relative; background-color: #1e293b; }
+        .promo-center-card__thumb::after { content:""; position:absolute; inset:0; background: linear-gradient(180deg, rgba(0,0,0,.08), rgba(0,0,0,.32)); }
+        .promo-center-card__badge { position: absolute; top: 12px; left: 12px; z-index: 1; min-height: 34px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; background: linear-gradient(135deg, #facc15, #f59e0b); color: #15321c; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+        .promo-center-card__body { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #0f172a; flex: 1; }
+        .promo-center-card__title { font-size: 20px; line-height: 1.2; font-weight: 800; margin: 0; color: #fff; }
+        .promo-center-card__reward { font-size: 17px; font-weight: 800; color: #facc15; margin: 0; }
+        .promo-center-card__cond { font-size: 13px; color: rgba(234,247,242,.84); margin: 0; }
+        .promo-center-card__desc { font-size: 14px; color: rgba(234,247,242,.76); margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.55; }
+        .promo-center-card__cta { font-size: 13px; font-weight: 800; color: #bbf7d0; margin-top: auto; }
+
+        .promo-detail-hero { border-radius: 28px; overflow: hidden; position: relative; margin-bottom: 20px; border: 1px solid rgba(255,255,255,.12); font-family: system-ui, -apple-system, sans-serif; }
+        .promo-detail-hero__wrap { position: relative; padding: 34px; background-size: cover; background-position: center; min-height: 360px; display: flex; align-items: center; z-index: 1; background-color: #0f172a; }
+        .promo-detail-hero__overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.62), rgba(0,0,0,.22)); z-index: -1; }
+        .promo-detail-hero__content { position: relative; z-index: 2; max-width: 600px; }
+        .promo-detail-hero__badge { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; background: linear-gradient(135deg, #facc15, #f59e0b); color: #15321c; padding: 0 14px; border-radius: 999px; font-size: 12px; font-weight: 800; margin-bottom: 16px; }
+        .promo-detail-hero__title { font-size: 34px; font-weight: 800; color: #fff; margin: 0 0 10px 0; line-height: 1.05; }
+        .promo-detail-hero__subtitle { font-size: 22px; color: #facc15; margin: 0 0 12px 0; font-weight: 800; }
+        .promo-detail-hero__desc { font-size: 14px; color: rgba(234,247,242,.85); margin: 0; line-height: 1.5; }
+        
+        .promo-center-card.is-gold { border-color: #ffd700; } .promo-center-card.is-gold .promo-center-card__reward { color: #ffd700; }
+        .promo-center-card.is-green { border-color: #69f0ae; } .promo-center-card.is-green .promo-center-card__reward { color: #69f0ae; }
+        .promo-center-card.is-red { border-color: #ff5252; } .promo-center-card.is-red .promo-center-card__reward { color: #ff5252; }
+        .promo-center-card.is-purple { border-color: #b388ff; } .promo-center-card.is-purple .promo-center-card__reward { color: #b388ff; }
+
+        /* Modal Info container adjustments */
+        .preview-info-box { background: #0f172a; border-radius: 20px; padding: 24px; border: 1px solid rgba(255,255,255,.1); font-family: system-ui, -apple-system, sans-serif; }
+        .preview-info-box h6 { color: #fff; font-size: 16px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; }
+        .preview-info-box .badge { font-size: 11px; padding: 4px 10px; }
+        .preview-info-inner { background: rgba(255,255,255,.05); border-radius: 16px; padding: 18px; height: 100%; border: 1px solid rgba(255,255,255,.05); }
+        .preview-info-inner h6 { color: #69f0ae; font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+        .preview-info-inner div { font-size: 13px; color: #cbd5e1; margin-bottom: 8px; line-height: 1.5; }
+        /* --- CSS MÔ PHỎNG CHI TIẾT KHUYẾN MÃI (CLIENT) --- */
+        .promo-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; align-items: start; }
+        .promo-detail-card { background: #1c1c1e; border-radius: 16px; padding: 24px; border: 1px solid #2c2c2e; font-family: system-ui, -apple-system, sans-serif; }
+        .promo-detail-card__title { font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 16px; }
+        .promo-detail-card__pill { font-size: 13px; font-weight: 600; color: #d4d4d8; background: #27272a; padding: 6px 12px; border-radius: 20px; display: inline-flex; margin-bottom: 12px; }
+        .promo-detail-card__reward { font-size: 20px; font-weight: 800; color: #facc15; margin-bottom: 16px; }
+        .promo-detail-card__time { font-size: 12px; color: #71717a; margin-top: 16px; padding-top: 16px; border-top: 1px solid #2c2c2e; }
+        .promo-detail-steps { padding-left: 18px; margin: 0; font-size: 13px; color: #d4d4d8; line-height: 1.8; }
+        .promo-detail-steps li { margin-bottom: 8px; }
+        
+        /* Chỉnh lại độ rộng Modal Preview cho thoải mái */
+        #previewModal > div { width: 1200px !important; }
     </style>
 </head>
 <body>
@@ -146,10 +196,9 @@
                         <tr>
                             <th style="width:44px;">Ảnh</th>
                             <th>Mã / Tên</th>
-                            <th>Điều kiện</th>
                             <th>Thời gian</th>
                             <th class="text-center" style="width:90px;">Trạng thái</th>
-                            <th class="text-center" style="width:140px;">Thao tác</th>
+                            <th class="text-center" style="width:190px;">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -172,21 +221,18 @@
                             </td>
                             <td>
                                 <code class="text-primary" th:text="${p.code}" style="font-size:11px;"></code>
+                                <span th:if="${p.code == 'CASHBACK_WEEKLY'}" class="badge badge-warning ml-1" style="font-size:9px;" title="Chương trình chạy ngầm của hệ thống">HỆ THỐNG</span>
                                 <div class="font-weight-bold" th:text="${p.name}"></div>
                                 <small class="text-muted" th:if="${p.description != null and !#strings.isEmpty(p.description)}"
                                        th:text="${#strings.abbreviate(p.description, 55)}" style="font-size:11px;"></small>
                                 <span th:if="${p.endAt.isBefore(#temporals.createNow())}" class="badge badge-danger ml-1" style="font-size:9px;">HẾT HẠN</span>
                                 <span th:if="${p.startAt.isAfter(#temporals.createNow())}" class="badge badge-info ml-1" style="font-size:9px;">SẮP DIỄN RA</span>
                             </td>
-                            <td>
-                                <button class="btn btn-sm btn-outline-primary py-0 px-2"
-                                        th:data-promo-id="${p.id}" th:data-promo-name="${p.name}"
-                                        onclick="loadRulesFromData(this)" style="font-size:11px;">
-                                    <i class="material-icons align-middle" style="font-size:13px;">tune</i> Điều kiện
-                                </button>
-                            </td>
                             <td class="small">
-                                <div><i class="material-icons align-middle text-success" style="font-size:12px;">play_arrow</i>
+                                <div th:if="${p.code == 'CASHBACK_WEEKLY'}" class="text-muted font-italic mb-1">
+                                    Chạy lúc 01:00 Thứ 2 hàng tuần
+                                </div>
+                                <div th:if="${p.code != 'CASHBACK_WEEKLY'}"><i class="material-icons align-middle text-success" style="font-size:12px;">play_arrow</i>
                                     <span th:text="${#temporals.format(p.startAt,'dd/MM/yy HH:mm')}"></span></div>
                                 <div><i class="material-icons align-middle text-danger" style="font-size:12px;">stop</i>
                                     <span th:text="${#temporals.format(p.endAt,'dd/MM/yy HH:mm')}"></span></div>
@@ -206,13 +252,20 @@
                             </td>
                             <td class="text-center">
                                 <div class="d-flex justify-content-center flex-wrap" style="gap:3px;">
+                                    <!-- Nút Điều kiện: Chuyển sang đây, Ẩn với Cashback vì hardcode -->
+                                    <button th:if="${p.code != 'CASHBACK_WEEKLY'}" class="mdc-button mdc-button--dense mdc-button--outlined text-primary"
+                                            title="Cấu hình Điều kiện"
+                                            th:data-promo-id="${p.id}" th:data-promo-name="${p.name}"
+                                            onclick="loadRulesFromData(this)">
+                                        <i class="material-icons" style="font-size:16px;">tune</i>
+                                    </button>
                                     <button class="mdc-button mdc-button--dense mdc-button--outlined text-success"
                                             title="Xem trước (client view)"
                                             th:data-promo-id="${p.id}" onclick="openPreview(this.dataset.promoId)">
                                         <i class="material-icons" style="font-size:16px;">visibility</i>
                                     </button>
                                     <button class="mdc-button mdc-button--dense mdc-button--outlined" title="Chỉnh sửa"
-                                            th:data-p-id="${p.id}" th:data-p-name="${p.name}"
+                                            th:data-p-id="${p.id}" th:data-p-code="${p.code}" th:data-p-name="${p.name}"
                                             th:data-p-description="${p.description != null ? p.description : ''}"
                                             th:data-p-thumbnail="${p.thumbnailUrl != null ? p.thumbnailUrl : ''}"
                                             th:data-p-banner="${p.bannerUrl != null ? p.bannerUrl : ''}"
@@ -225,7 +278,7 @@
                                        title="Lịch sử nhận thưởng">
                                         <i class="material-icons" style="font-size:16px;">history</i>
                                     </a>
-                                    <form th:action="@{/admin/promotions/{id}/delete(id=${p.id})}" method="post"
+                                    <form th:if="${p.code != 'CASHBACK_WEEKLY'}" th:action="@{/admin/promotions/{id}/delete(id=${p.id})}" method="post"
                                           th:data-name="${p.name}" onsubmit="return confirmDelete(this)">
                                         <button type="submit" class="mdc-button mdc-button--dense mdc-button--outlined text-danger" title="Xóa">
                                             <i class="material-icons" style="font-size:16px;">delete</i>
@@ -262,186 +315,220 @@
 
     <!-- ===== MODAL TẠO MỚI ===== -->
     <div id="createModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.55);z-index:9999;align-items:flex-start;justify-content:center;overflow-y:auto;padding:20px 0;">
-        <div class="mdc-card p-4" style="width:660px;max-width:95%;margin:auto;">
-            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
-                <h5 class="mb-0 text-primary"><i class="material-icons align-middle mr-1">add_circle</i> Tạo khuyến mãi mới</h5>
-                <button type="button" class="btn btn-sm btn-light" onclick="closeModal('createModal')">✕</button>
+        <div class="mdc-card p-0" style="width:760px;max-width:95%;margin:auto;border-radius:16px;overflow:hidden;">
+            <div class="d-flex justify-content-between align-items-center p-4 border-bottom bg-light">
+                <h5 class="mb-0 text-primary font-weight-bold"><i class="material-icons align-middle mr-2">add_circle</i>Tạo khuyến mãi mới</h5>
+                <button type="button" class="btn btn-sm btn-light rounded-circle" style="width:32px;height:32px;padding:0;" onclick="closeModal('createModal')">✕</button>
             </div>
-            <form method="POST" action="/admin/promotions/create" enctype="multipart/form-data"
-                  onsubmit="return validatePromoForm('createStartAt','createEndAt','createEndErr')">
-
-                <div class="form-section">
-                    <div class="form-section-title"><i class="material-icons">info</i> Thông tin cơ bản</div>
-                    <div class="row">
-                        <div class="col-md-4 mb-2">
-                            <label class="small font-weight-bold">Mã KM <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control form-control-sm" name="code" required
-                                   placeholder="VD: WELCOME2026"
-                                   oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9_]/g,'')">
-                            <small class="text-muted" style="font-size:10px;">Chỉ HOA, số, _. Không đổi sau khi tạo.</small>
-                        </div>
-                        <div class="col-md-8 mb-2">
-                            <label class="small font-weight-bold">Tên KM <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control form-control-sm" name="name" required
-                                   placeholder="Tên hiển thị — phải duy nhất trong hệ thống">
+            <div class="p-4" style="background:#f8fafc;">
+                <div id="cashbackSuggestion" class="alert alert-info d-flex align-items-center justify-content-between p-3 mb-4" style="border-radius:12px; border:1px solid #bae6fd; background:#f0f9ff;">
+                    <div class="d-flex align-items-center gap-3">
+                        <i class="material-icons text-info" style="font-size:28px;">auto_awesome</i>
+                        <div>
+                            <strong class="d-block text-dark mb-1">Tạo tính năng Hoàn Trả (Cashback) tự động?</strong>
+                            <span class="text-muted" style="font-size:12px;">Click để hệ thống tự điền mã chuẩn và thiết lập lịch chạy ngầm.</span>
                         </div>
                     </div>
-                    <div class="mb-0">
-                        <label class="small font-weight-bold">Mô tả ngắn</label>
-                        <textarea class="form-control form-control-sm" name="description" rows="2"
-                                  placeholder="Hiển thị dưới tên trên card khuyến mãi..."></textarea>
-                    </div>
+                    <button type="button" class="btn btn-info font-weight-bold px-3 py-2 rounded-pill" onclick="fillCashbackDefaults()" style="font-size:12px;">Điền tự động</button>
                 </div>
 
-                <div class="form-section">
-                    <div class="form-section-title"><i class="material-icons">schedule</i> Thời gian hiệu lực</div>
-                    <div class="row">
-                        <div class="col-md-6 mb-2">
-                            <label class="small font-weight-bold">Ngày bắt đầu <span class="text-danger">*</span></label>
-                            <input type="datetime-local" class="form-control form-control-sm"
-                                   name="startAt" id="createStartAt" required
-                                   onchange="onDateChange('createStartAt','createEndAt','createEndErr','createDateStatus','createDateStatusText')">
-                        </div>
-                        <div class="col-md-6 mb-2">
-                            <label class="small font-weight-bold">Ngày kết thúc <span class="text-danger">*</span></label>
-                            <input type="datetime-local" class="form-control form-control-sm"
-                                   name="endAt" id="createEndAt" required
-                                   onchange="onDateChange('createStartAt','createEndAt','createEndErr','createDateStatus','createDateStatusText')">
-                            <small id="createEndErr" class="text-danger" style="display:none;">⚠ Phải sau ngày bắt đầu!</small>
-                        </div>
-                    </div>
-                    <div id="createDateStatus" class="date-status-bar" style="display:none;">
-                        <i class="material-icons" style="font-size:15px;">info</i>
-                        <span id="createDateStatusText"></span>
-                    </div>
-                </div>
+                <form method="POST" action="/admin/promotions/create" enctype="multipart/form-data"
+                      onsubmit="return validatePromoForm('createStartAt','createEndAt','createEndErr')">
 
-                <div class="form-section">
-                    <div class="form-section-title">
-                        <i class="material-icons">image</i> Hình ảnh
-                        <span class="font-weight-normal text-muted ml-1" style="text-transform:none;letter-spacing:0;">(tùy chọn · .jpg .png .webp)</span>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6">
-                            <label class="small font-weight-bold">Thumbnail <small class="text-muted">(icon nhỏ trong bảng)</small></label>
-                            <input type="file" class="form-control-file form-control-sm" name="thumbnailFile"
-                                   accept=".jpg,.jpeg,.png,.webp,.gif" onchange="previewImg(this,'createThumbPreview')">
-                            <img id="createThumbPreview" class="file-preview" alt="" style="display:none;">
+                    <div class="form-section">
+                        <div class="form-section-title"><i class="material-icons">info</i> Thông tin cơ bản</div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="custom-label">Mã KM <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control custom-input" name="code" required
+                                       placeholder="VD: WELCOME2026"
+                                       oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9_]/g,'')">
+                                <span class="hint-text">Chỉ HOA, số, _. Không đổi sau khi tạo.</span>
+                            </div>
+                            <div class="col-md-8 mb-3">
+                                <label class="custom-label">Tên KM <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control custom-input" name="name" required
+                                       placeholder="Tên hiển thị — phải duy nhất trong hệ thống">
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <label class="small font-weight-bold">Banner <small class="text-muted">(hero background ở trang client)</small></label>
-                            <input type="file" class="form-control-file form-control-sm" name="bannerFile"
-                                   accept=".jpg,.jpeg,.png,.webp,.gif" onchange="previewImg(this,'createBannerPreview')">
-                            <img id="createBannerPreview" class="file-preview" alt="" style="display:none;">
+                        <div class="mb-0">
+                            <label class="custom-label">Mô tả ngắn</label>
+                            <textarea class="form-control custom-input" name="description" rows="2"
+                                      placeholder="Hiển thị dưới tên trên card khuyến mãi..."></textarea>
                         </div>
                     </div>
-                </div>
 
-                <div class="d-flex justify-content-between align-items-center">
-                    <small class="text-muted"><i class="material-icons align-middle" style="font-size:13px;">lightbulb</i>
-                        Sau khi tạo, thêm <strong>Điều kiện thưởng</strong> để KM có hiệu lực.</small>
-                    <div>
-                        <button type="button" class="mdc-button mdc-button--outlined mr-2" onclick="closeModal('createModal')">Hủy</button>
-                        <button type="submit" class="mdc-button mdc-button--raised filled-button--success">
-                            <i class="material-icons mdc-button__icon">save</i> Tạo mới
-                        </button>
+                    <div id="createDateSection" class="form-section">
+                        <div class="form-section-title"><i class="material-icons">schedule</i> Thời gian hiệu lực</div>
+                        <div class="row">
+                            <div class="col-md-6 mb-2">
+                                <label class="custom-label">Ngày bắt đầu <span class="text-danger">*</span></label>
+                                <input type="datetime-local" class="form-control custom-input"
+                                       name="startAt" id="createStartAt" required
+                                       onchange="onDateChange('createStartAt','createEndAt','createEndErr','createDateStatus','createDateStatusText')">
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <label class="custom-label">Ngày kết thúc <span class="text-danger">*</span></label>
+                                <input type="datetime-local" class="form-control custom-input"
+                                       name="endAt" id="createEndAt" required
+                                       onchange="onDateChange('createStartAt','createEndAt','createEndErr','createDateStatus','createDateStatusText')">
+                                <small id="createEndErr" class="text-danger mt-1 font-weight-bold" style="display:none;font-size:11px;">⚠ Phải sau ngày bắt đầu!</small>
+                            </div>
+                        </div>
+                        <div id="createDateStatus" class="date-status-bar" style="display:none;">
+                            <i class="material-icons" style="font-size:15px;">info</i>
+                            <span id="createDateStatusText"></span>
+                        </div>
                     </div>
-                </div>
-            </form>
+
+                    <div id="createCashbackNote" class="form-section" style="display:none; background:#f0f9ff; border-color:#bae6fd;">
+                        <div class="form-section-title text-info border-bottom-0 mb-0 pb-0"><i class="material-icons">event_available</i> Thời gian đã được thiết lập tự động</div>
+                        <p class="small mt-2 mb-0 text-muted">Chương trình Cashback chạy ngầm vô thời hạn. Bạn có thể Bật/Tắt ở giao diện danh sách.</p>
+                    </div>
+
+                    <div class="form-section">
+                        <div class="form-section-title">
+                            <i class="material-icons">image</i> Hình ảnh
+                            <span class="font-weight-normal text-muted ml-1" style="text-transform:none;letter-spacing:0;font-size:11px;">(tùy chọn · .jpg .png .webp)</span>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label class="custom-label">Thumbnail <span class="hint-text d-inline">(icon nhỏ)</span></label>
+                                <input type="file" class="form-control-file text-muted" style="font-size:12px;" name="thumbnailFile"
+                                       accept=".jpg,.jpeg,.png,.webp,.gif" onchange="previewImg(this,'createThumbPreview')">
+                                <img id="createThumbPreview" class="file-preview mt-2" alt="" style="display:none;width:80px;height:80px;border-radius:12px;">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="custom-label">Banner <span class="hint-text d-inline">(ảnh nền chi tiết)</span></label>
+                                <input type="file" class="form-control-file text-muted" style="font-size:12px;" name="bannerFile"
+                                       accept=".jpg,.jpeg,.png,.webp,.gif" onchange="previewImg(this,'createBannerPreview')">
+                                <img id="createBannerPreview" class="file-preview mt-2" alt="" style="display:none;width:140px;height:80px;border-radius:12px;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-4">
+                        <small class="text-muted"><i class="material-icons align-middle text-warning" style="font-size:16px;">lightbulb</i>
+                            Sau khi tạo, hãy bấm <strong>Điều kiện</strong> để cấu hình luật.</small>
+                        <div>
+                            <button type="button" class="mdc-button mdc-button--outlined mr-2 bg-white" onclick="closeModal('createModal')">Hủy</button>
+                            <button type="submit" class="mdc-button mdc-button--raised filled-button--success rounded-pill px-4">
+                                <i class="material-icons mdc-button__icon">save</i> Lưu
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 
     <!-- ===== MODAL CHỈNH SỬA ===== -->
     <div id="editModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.55);z-index:9999;align-items:flex-start;justify-content:center;overflow-y:auto;padding:20px 0;">
-        <div class="mdc-card p-4" style="width:660px;max-width:95%;margin:auto;">
-            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
-                <h5 class="mb-0 text-primary">
-                    <i class="material-icons align-middle mr-1">edit</i> Chỉnh sửa khuyến mãi
-                    <small id="editPromoCode" class="text-muted font-weight-normal" style="font-size:12px;"></small>
+        <div class="mdc-card p-0" style="width:760px;max-width:95%;margin:auto;border-radius:16px;overflow:hidden;">
+            <div class="d-flex justify-content-between align-items-center p-4 border-bottom bg-light">
+                <h5 class="mb-0 text-primary font-weight-bold">
+                    <i class="material-icons align-middle mr-2">edit</i> Chỉnh sửa khuyến mãi
+                    <small id="editPromoCode" class="text-muted font-weight-normal ml-2" style="font-size:13px;"></small>
                 </h5>
-                <button type="button" class="btn btn-sm btn-light" onclick="closeModal('editModal')">✕</button>
+                <button type="button" class="btn btn-sm btn-light rounded-circle" style="width:32px;height:32px;padding:0;" onclick="closeModal('editModal')">✕</button>
             </div>
-            <form method="POST" id="editForm" action="" enctype="multipart/form-data"
-                  onsubmit="return validatePromoForm('editStartAt','editEndAt','editEndErr')">
+            <div class="p-4" style="background:#f8fafc;">
+                <form method="POST" id="editForm" action="" enctype="multipart/form-data"
+                      onsubmit="return validatePromoForm('editStartAt','editEndAt','editEndErr')">
 
-                <div class="form-section">
-                    <div class="form-section-title"><i class="material-icons">info</i> Thông tin cơ bản</div>
-                    <div class="mb-2">
-                        <label class="small font-weight-bold">Tên KM <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control form-control-sm" name="name" id="editName" required>
-                    </div>
-                    <div class="mb-0">
-                        <label class="small font-weight-bold">Mô tả ngắn</label>
-                        <textarea class="form-control form-control-sm" name="description" id="editDescription" rows="2"></textarea>
-                    </div>
-                </div>
-
-                <div class="form-section">
-                    <div class="form-section-title">
-                        <i class="material-icons">schedule</i> Thời gian hiệu lực
-                        <span class="font-weight-normal text-muted ml-1" style="text-transform:none;letter-spacing:0;">— isActive tự cập nhật theo ngày kết thúc</span>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-2">
-                            <label class="small font-weight-bold">Ngày bắt đầu <span class="text-danger">*</span></label>
-                            <input type="datetime-local" class="form-control form-control-sm"
-                                   name="startAt" id="editStartAt" required
-                                   onchange="onDateChange('editStartAt','editEndAt','editEndErr','editDateStatus','editDateStatusText')">
+                    <div class="form-section">
+                        <div class="form-section-title"><i class="material-icons">info</i> Thông tin cơ bản</div>
+                        <div class="mb-3">
+                            <label class="custom-label">Tên KM <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control custom-input" name="name" id="editName" required>
                         </div>
-                        <div class="col-md-6 mb-2">
-                            <label class="small font-weight-bold">Ngày kết thúc <span class="text-danger">*</span></label>
-                            <input type="datetime-local" class="form-control form-control-sm"
-                                   name="endAt" id="editEndAt" required
-                                   onchange="onDateChange('editStartAt','editEndAt','editEndErr','editDateStatus','editDateStatusText')">
-                            <small id="editEndErr" class="text-danger" style="display:none;">⚠ Phải sau ngày bắt đầu!</small>
+                        <div class="mb-0">
+                            <label class="custom-label">Mô tả ngắn</label>
+                            <textarea class="form-control custom-input" name="description" id="editDescription" rows="2"></textarea>
                         </div>
                     </div>
-                    <div id="editDateStatus" class="date-status-bar" style="display:none;">
-                        <i class="material-icons" style="font-size:15px;">info</i>
-                        <span id="editDateStatusText"></span>
-                    </div>
-                </div>
 
-                <div class="form-section">
-                    <div class="form-section-title">
-                        <i class="material-icons">image</i> Hình ảnh
-                        <span class="font-weight-normal text-muted ml-1" style="text-transform:none;letter-spacing:0;">(để trống = giữ ảnh cũ)</span>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6">
-                            <label class="small font-weight-bold">Thumbnail</label>
-                            <div class="d-flex align-items-center mb-1" style="gap:6px;">
-                                <img id="editThumbCurrent" class="file-preview" alt="hiện tại" style="display:none;">
-                                <img id="editThumbPreview" class="file-preview" alt="mới" style="display:none;border:2px solid #28a745;">
+                    <div id="editDateSection" class="form-section">
+                        <div class="form-section-title">
+                            <i class="material-icons">schedule</i> Thời gian hiệu lực
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-2">
+                                <label class="custom-label">Ngày bắt đầu <span class="text-danger">*</span></label>
+                                <input type="datetime-local" class="form-control custom-input"
+                                       name="startAt" id="editStartAt" required
+                                       onchange="onDateChange('editStartAt','editEndAt','editEndErr','editDateStatus','editDateStatusText')">
                             </div>
-                            <input type="file" class="form-control-file form-control-sm" name="thumbnailFile"
-                                   accept=".jpg,.jpeg,.png,.webp,.gif" onchange="previewImg(this,'editThumbPreview')">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="small font-weight-bold">Banner</label>
-                            <div class="d-flex align-items-center mb-1" style="gap:6px;">
-                                <img id="editBannerCurrent" class="file-preview" alt="hiện tại" style="display:none;">
-                                <img id="editBannerPreview" class="file-preview" alt="mới" style="display:none;border:2px solid #28a745;">
+                            <div class="col-md-6 mb-2">
+                                <label class="custom-label">Ngày kết thúc <span class="text-danger">*</span></label>
+                                <input type="datetime-local" class="form-control custom-input"
+                                       name="endAt" id="editEndAt" required
+                                       onchange="onDateChange('editStartAt','editEndAt','editEndErr','editDateStatus','editDateStatusText')">
+                                <small id="editEndErr" class="text-danger mt-1 font-weight-bold" style="display:none;font-size:11px;">⚠ Phải sau ngày bắt đầu!</small>
                             </div>
-                            <input type="file" class="form-control-file form-control-sm" name="bannerFile"
-                                   accept=".jpg,.jpeg,.png,.webp,.gif" onchange="previewImg(this,'editBannerPreview')">
+                        </div>
+                        <div id="editDateStatus" class="date-status-bar" style="display:none;">
+                            <i class="material-icons" style="font-size:15px;">info</i>
+                            <span id="editDateStatusText"></span>
                         </div>
                     </div>
-                </div>
 
-                <div class="d-flex justify-content-end">
-                    <button type="button" class="mdc-button mdc-button--outlined mr-2" onclick="closeModal('editModal')">Hủy</button>
-                    <button type="submit" class="mdc-button mdc-button--raised">
-                        <i class="material-icons mdc-button__icon">save</i> Lưu thay đổi
-                    </button>
-                </div>
-            </form>
+                    <div id="editCashbackNote" class="form-section" style="display:none; background:#f0f9ff; border-color:#bae6fd;">
+                        <div class="form-section-title text-info border-bottom-0 mb-0 pb-0"><i class="material-icons">event_available</i> Thời gian (Cố định cho Cashback)</div>
+                        <p class="small mt-2 mb-0 text-muted">Chương trình Cashback chạy ngầm theo lịch hệ thống. Để ngưng hoàn trả, hãy Tắt trạng thái (Active) ngoài danh sách.</p>
+                    </div>
+
+                    <div id="editCashbackPercentSection" class="form-section" style="display:none; background:#f0f9ff; border-color:#bae6fd;">
+                        <div class="form-section-title text-info border-bottom-0 mb-0 pb-0"><i class="material-icons">percent</i> Tỷ lệ hoàn trả (%)</div>
+                        <div class="mt-3">
+                            <input type="number" class="form-control custom-input" id="editCashbackPercent" step="0.1" min="0.1" max="100" placeholder="VD: 1.5">
+                            <small class="text-muted mt-2 d-block">Tên và mô tả sẽ được tự động cập nhật theo tỷ lệ này khi lưu.</small>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <div class="form-section-title">
+                            <i class="material-icons">image</i> Hình ảnh
+                            <span class="font-weight-normal text-muted ml-1" style="text-transform:none;letter-spacing:0;font-size:11px;">(để trống = giữ ảnh cũ)</span>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label class="custom-label">Thumbnail</label>
+                                <div class="d-flex align-items-center mb-2" style="gap:10px;">
+                                    <img id="editThumbCurrent" class="file-preview m-0" alt="hiện tại" style="display:none;width:60px;height:60px;border-radius:8px;">
+                                    <i class="material-icons text-muted" id="editThumbArrow" style="display:none;font-size:16px;">arrow_forward</i>
+                                    <img id="editThumbPreview" class="file-preview m-0" alt="mới" style="display:none;width:60px;height:60px;border-radius:8px;border:2px solid #28a745;">
+                                </div>
+                                <input type="file" class="form-control-file text-muted" style="font-size:12px;" name="thumbnailFile"
+                                       accept=".jpg,.jpeg,.png,.webp,.gif" onchange="previewImg(this,'editThumbPreview'); document.getElementById('editThumbArrow').style.display='block';">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="custom-label">Banner</label>
+                                <div class="d-flex align-items-center mb-2" style="gap:10px;">
+                                    <img id="editBannerCurrent" class="file-preview m-0" alt="hiện tại" style="display:none;width:100px;height:60px;border-radius:8px;">
+                                    <i class="material-icons text-muted" id="editBannerArrow" style="display:none;font-size:16px;">arrow_forward</i>
+                                    <img id="editBannerPreview" class="file-preview m-0" alt="mới" style="display:none;width:100px;height:60px;border-radius:8px;border:2px solid #28a745;">
+                                </div>
+                                <input type="file" class="form-control-file text-muted" style="font-size:12px;" name="bannerFile"
+                                       accept=".jpg,.jpeg,.png,.webp,.gif" onchange="previewImg(this,'editBannerPreview'); document.getElementById('editBannerArrow').style.display='block';">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end mt-4">
+                        <button type="button" class="mdc-button mdc-button--outlined mr-2 bg-white" onclick="closeModal('editModal')">Hủy</button>
+                        <button type="submit" class="mdc-button mdc-button--raised rounded-pill px-4">
+                            <i class="material-icons mdc-button__icon">save</i> Lưu thay đổi
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 
     <!-- ===== MODAL RULES ===== -->
     <div id="rulesModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center;">
-        <div class="mdc-card p-4" style="width:720px;max-width:95%;max-height:92vh;overflow-y:auto;">
+        <div class="mdc-card p-4" style="width:760px;max-width:95%;max-height:92vh;overflow-y:auto;">
             <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
                 <h5 class="mb-0 text-primary">
                     <i class="material-icons align-middle mr-1">tune</i>
@@ -471,6 +558,9 @@
                             <label class="d-flex align-items-center" style="gap:4px;cursor:pointer;">
                                 <input type="radio" name="ruleType" value="DEPOSIT_AMOUNT" onchange="onRuleTypeChange()"> 💎 Nạp đạt mốc
                             </label>
+                            <label class="d-flex align-items-center" style="gap:4px;cursor:pointer;">
+                                <input type="radio" name="ruleType" value="PROMO_CODE" onchange="onRuleTypeChange()"> 🎟 Nhập mã code
+                            </label>
                         </div>
                         <div id="ruleTypeDesc" class="alert alert-light border py-1 mt-2 mb-0" style="font-size:11px;"></div>
                     </div>
@@ -498,6 +588,23 @@
                             <small class="text-muted" style="font-size:10px;">0 = không giới hạn</small>
                         </div>
                     </div>
+                    <!-- PROMO_CODE fields — hiện khi chọn rule type PROMO_CODE -->
+                    <div id="promoCodeSection" style="display:none;">
+                        <div class="mb-3">
+                            <label class="small font-weight-bold">Mã promo code <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm" id="rulePromoCode"
+                                   placeholder="VD: SUMMER50"
+                                   oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9_]/g,'')"
+                                   onblur="checkPromoCode()">
+                            <small class="text-muted" style="font-size:10px;">Chỉ HOA, số, _. Mỗi promotion nên dùng mã khác nhau.</small>
+                            <div id="promoCodeLookupResult" style="margin-top:4px;"></div>
+                        </div>
+                        <div class="alert alert-info py-2 mb-3" style="font-size:11px;">
+                            <i class="material-icons align-middle" style="font-size:14px;">info</i>
+                            <strong>Cách hoạt động:</strong> User nhập mã này tại trang khuyến mãi để nhận thưởng.
+                            Khi dùng loại này, "Nạp tối thiểu" sẽ được bỏ qua (đặt là 0).
+                        </div>
+                    </div>
                     <div class="d-flex align-items-center mb-3 p-2" id="bonusRatioBar"
                          style="background:#f0fff4;border-radius:6px;border:1px solid #b7ebc8;font-size:11px;gap:8px;">
                         <i class="material-icons text-success" style="font-size:16px;">calculate</i>
@@ -517,14 +624,14 @@
 
     <!-- ===== PREVIEW MODAL ===== -->
     <div id="previewModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.75);z-index:10000;align-items:flex-start;justify-content:center;overflow-y:auto;padding:20px 0;">
-        <div style="width:900px;max-width:95%;margin:auto;">
+        <div style="width:1100px; max-width:95%; margin:auto; background: #0f172a; padding: 24px; border-radius: 20px; box-shadow: 0 24px 48px rgba(0,0,0,0.5); border: 1px solid #1e293b;">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <div>
-                    <h5 class="text-white mb-0"><i class="material-icons align-middle mr-1">preview</i> Preview — Client view</h5>
-                    <small class="text-white-50">Đây là cách khuyến mãi hiển thị với người chơi</small>
+                    <h5 class="text-white mb-0" style="color: rgba(255,255,255,0.7);"><i class="material-icons align-middle mr-1">preview</i> Preview — Client view</h5>
+                    
                 </div>
                 <div class="d-flex align-items-center" style="gap:8px;">
-                    <a id="previewClientLink" href="#" target="_blank" class="btn btn-sm btn-outline-light">
+                    <a id="previewClientLink" href="#" target="_blank" class="btn btn-sm btn-outline-light" style="color: rgba(255,255,255,0.7);">
                         <i class="material-icons align-middle" style="font-size:14px;">open_in_new</i> Mở trang client
                     </a>
                     <button type="button" class="btn btn-sm btn-light" onclick="closeModal('previewModal')">✕</button>
@@ -607,19 +714,63 @@ function validatePromoForm(startId, endId, errId) {
 
 // ── Create modal ───────────────────────────────────────────────────────────
 function openCreateModal() {
+    document.querySelector('#createModal form').reset();
+    document.querySelector('#createModal input[name="code"]').readOnly = false;
     ['createThumbPreview','createBannerPreview'].forEach(id => {
         const el = document.getElementById(id); if (el) { el.src=''; el.style.display='none'; }
     });
     const bar = document.getElementById('createDateStatus');
     if (bar) bar.style.display = 'none';
+    
+    document.getElementById('createDateSection').style.display = 'block';
+    document.getElementById('createCashbackNote').style.display = 'none';
+    
+ // Ẩn khối gợi ý điền tự động nếu CASHBACK_WEEKLY đã tồn tại trong bảng
+    let hasCashback = false;
+    document.querySelectorAll('code.text-primary').forEach(el => {
+        if (el.textContent.trim() === 'CASHBACK_WEEKLY') hasCashback = true;
+    });
+    const suggestionEl = document.getElementById('cashbackSuggestion');
+    if (suggestionEl) {
+        if (hasCashback) {
+            suggestionEl.style.display = 'none';
+            suggestionEl.classList.remove('d-flex');
+        } else {
+            suggestionEl.style.display = '';
+            suggestionEl.classList.add('d-flex');
+        }
+    }
+    
     document.getElementById('createModal').style.display = 'flex';
+}
+
+function fillCashbackDefaults() {
+    document.querySelector('#createModal input[name="code"]').value = 'CASHBACK_WEEKLY';
+    document.querySelector('#createModal input[name="code"]').readOnly = true;
+    document.querySelector('#createModal input[name="name"]').value = 'Hoàn trả cược tuần 1%';
+    document.querySelector('#createModal textarea[name="description"]').value = 'Hệ thống tự động hoàn trả 1% tổng cược hợp lệ vào lúc 01:00 Thứ Hai hàng tuần.';
+
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    const startStr = now.toISOString().substring(0,16);
+    
+    const future = new Date(now);
+    future.setFullYear(future.getFullYear() + 10);
+    const endStr = future.toISOString().substring(0,16);
+
+    document.getElementById('createStartAt').value = startStr;
+    document.getElementById('createEndAt').value = endStr;
+    onDateChange('createStartAt','createEndAt','createEndErr','createDateStatus','createDateStatusText');
+
+    document.getElementById('createDateSection').style.display = 'none';
+    document.getElementById('createCashbackNote').style.display = 'block';
 }
 
 // ── Edit modal ─────────────────────────────────────────────────────────────
 function openEditModalFromData(btn) {
-    const {pId, pName, pDescription, pThumbnail, pBanner, pStart, pEnd} = btn.dataset;
+    const {pId, pCode, pName, pDescription, pThumbnail, pBanner, pStart, pEnd} = btn.dataset;
     document.getElementById('editForm').action = '/admin/promotions/' + pId + '/update';
-    document.getElementById('editPromoCode').textContent = ' (ID #' + pId + ')';
+    document.getElementById('editPromoCode').textContent = ' (Mã: ' + pCode + ')';
     document.getElementById('editName').value        = pName        || '';
     document.getElementById('editDescription').value = pDescription || '';
 
@@ -627,6 +778,30 @@ function openEditModalFromData(btn) {
     document.getElementById('editStartAt').value = toInput(pStart);
     document.getElementById('editEndAt').value   = toInput(pEnd);
     onDateChange('editStartAt','editEndAt','editEndErr','editDateStatus','editDateStatusText');
+
+    if (pCode === 'CASHBACK_WEEKLY') {
+        document.getElementById('editDateSection').style.display = 'none';
+        document.getElementById('editCashbackNote').style.display = 'block';
+            
+            const pctSection = document.getElementById('editCashbackPercentSection');
+            if (pctSection) pctSection.style.display = 'block';
+            
+            // Tách số % từ Tên hiện tại (vd: "Hoàn trả cược tuần 1.5%")
+            const match = pName.match(/([0-9.]+)%/);
+            document.getElementById('editCashbackPercent').value = match ? match[1] : '1';
+            
+            document.getElementById('editName').readOnly = true;
+            document.getElementById('editDescription').readOnly = true;
+    } else {
+        document.getElementById('editDateSection').style.display = 'block';
+        document.getElementById('editCashbackNote').style.display = 'none';
+            
+            const pctSection = document.getElementById('editCashbackPercentSection');
+            if (pctSection) pctSection.style.display = 'none';
+            
+            document.getElementById('editName').readOnly = false;
+            document.getElementById('editDescription').readOnly = false;
+    }
 
     const thumbEl  = document.getElementById('editThumbCurrent');
     const bannerEl = document.getElementById('editBannerCurrent');
@@ -637,6 +812,8 @@ function openEditModalFromData(btn) {
     ['editThumbPreview','editBannerPreview'].forEach(id => {
         const el = document.getElementById(id); if(el){el.src='';el.style.display='none';}
     });
+    document.getElementById('editThumbArrow').style.display = 'none';
+    document.getElementById('editBannerArrow').style.display = 'none';
     document.getElementById('editModal').style.display = 'flex';
 }
 
@@ -685,7 +862,7 @@ function renderRules(rules) {
             '<p class="mt-1 small mb-0">Chưa có điều kiện nào. Thêm mới bên dưới.</p></div>';
         return;
     }
-    const labels = {'FIRST_DEPOSIT':'🎯 Nạp đầu tiên','DAILY_FIRST_DEPOSIT':'📅 Nạp đầu ngày','WEEKEND_DEPOSIT':'🎉 Cuối tuần','DEPOSIT_AMOUNT':'💎 Nạp đạt mốc'};
+    const labels = {'FIRST_DEPOSIT':'🎯 Nạp đầu tiên','DAILY_FIRST_DEPOSIT':'📅 Nạp đầu ngày','WEEKEND_DEPOSIT':'🎉 Cuối tuần','DEPOSIT_AMOUNT':'💎 Nạp đạt mốc','PROMO_CODE':'🎟 Nhập mã code'};
     let html = '<div class="table-responsive"><table class="table table-sm table-bordered mb-0 bg-white">' +
         '<thead class="bg-light"><tr><th>Loại</th><th>Điều kiện</th><th class="text-center">Max/User</th><th class="text-center" style="width:50px;">Xóa</th></tr></thead><tbody>';
     rules.forEach(r => {
@@ -693,6 +870,10 @@ function renderRules(rules) {
         try {
             const p = JSON.parse(r.paramsJson);
             const pts = [];
+            // PROMO_CODE rule display
+            if (p.promoCode !== undefined) {
+                pts.push('Mã: <strong class="text-primary">' + p.promoCode + '</strong>');
+            }
             if (p.minAmount !== undefined) {
                 const chipEquiv = Math.round(p.minAmount / 1000);
                 pts.push('Nạp từ <strong>' + Number(p.minAmount).toLocaleString('vi-VN') + 'đ</strong> <small class="text-muted">(≈' + chipEquiv.toLocaleString('vi-VN') + ' CHIP)</small>');
@@ -722,26 +903,61 @@ const RULE_DESCS = {
     'FIRST_DEPOSIT':       'Áp dụng duy nhất <strong>1 lần đầu tiên</strong> tài khoản nạp tiền vào hệ thống.',
     'DAILY_FIRST_DEPOSIT': 'Áp dụng cho <strong>đơn nạp đầu tiên mỗi ngày</strong>. Reset lúc 00:00 mỗi ngày.',
     'WEEKEND_DEPOSIT':     'Chỉ áp dụng vào <strong>Thứ 7 và Chủ nhật</strong>.',
-    'DEPOSIT_AMOUNT':      'Áp dụng khi đơn nạp đạt <strong>mức tối thiểu</strong>. Không giới hạn ngày.'
+    'DEPOSIT_AMOUNT':      'Áp dụng khi đơn nạp đạt <strong>mức tối thiểu</strong>. Không giới hạn ngày.',
+    'PROMO_CODE':          'User <strong>nhập mã code</strong> ở trang khuyến mãi để nhận thưởng. Giới hạn lượt theo <em>maxClaimsPerUser</em>.'
 };
 // Defaults theo tỉ lệ 1 CHIP = 1.000 VND, bonus ~40-50%
-// VD: nạp 100.000đ = 100 CHIP, thưởng thêm 50 CHIP (= 50.000đ, tỉ lệ 50%)
 const RULE_DEFAULTS = {
     'FIRST_DEPOSIT':       { min: 100000,  chip: 50  }, // 50% bonus
     'DAILY_FIRST_DEPOSIT': { min: 50000,   chip: 20  }, // 40% bonus
     'WEEKEND_DEPOSIT':     { min: 200000,  chip: 100 }, // 50% bonus
-    'DEPOSIT_AMOUNT':      { min: 500000,  chip: 200 }  // 40% bonus
+    'DEPOSIT_AMOUNT':      { min: 500000,  chip: 200 }, // 40% bonus
+    'PROMO_CODE':          { min: 0,       chip: 100 }  // flat reward, không cần min deposit
 };
 
 function onRuleTypeChange() {
     const type = document.querySelector('#addRuleForm input[name="ruleType"]:checked')?.value || 'FIRST_DEPOSIT';
     document.getElementById('ruleTypeDesc').innerHTML = RULE_DESCS[type] || '';
+
+    const isPromoCode = (type === 'PROMO_CODE');
+    const minAmountRow = document.querySelector('#addRuleForm .row > .col-md-4:has(#ruleMinAmount)');
+    const promoCodeSection = document.getElementById('promoCodeSection');
+
+    if (minAmountRow) minAmountRow.style.display = isPromoCode ? 'none' : '';
+    if (promoCodeSection) promoCodeSection.style.display = isPromoCode ? '' : 'none';
+
     const def = RULE_DEFAULTS[type] || { min: 100000, chip: 50 };
     const minEl  = document.getElementById('ruleMinAmount');
     const chipEl = document.getElementById('ruleBonusChip');
-    if (minEl  && !minEl.value)  minEl.value  = def.min;
+    if (isPromoCode) {
+        if (minEl) minEl.value = 0; // Promo code không yêu cầu nạp
+    } else {
+        if (minEl  && !minEl.value)  minEl.value  = def.min;
+    }
     if (chipEl && !chipEl.value) chipEl.value = def.chip;
     updateConversion();
+}
+
+/** Lookup promo code để kiểm tra trùng lặp trước khi lưu */
+function checkPromoCode() {
+    const code = document.getElementById('rulePromoCode').value.trim();
+    const resultEl = document.getElementById('promoCodeLookupResult');
+    if (!code) { resultEl.innerHTML = ''; return; }
+    resultEl.innerHTML = '<small class="text-muted">Đang kiểm tra...</small>';
+    fetch('/admin/promotions/promo-code-lookup?code=' + encodeURIComponent(code))
+        .then(r => r.json())
+        .then(d => {
+            if (d.found) {
+                resultEl.innerHTML = '<div class="alert alert-warning py-1 mb-0" style="font-size:11px;">' +
+                    '⚠ Mã này đã được dùng bởi KM <strong>' + d.promoCode + ' – ' + d.promoName + '</strong> ' +
+                    '(đã claim: ' + d.totalClaims + ' lần). ' +
+                    (d.isActive ? '<span class="badge badge-success">ACTIVE</span>' : '<span class="badge badge-secondary">INACTIVE</span>') +
+                    '</div>';
+            } else {
+                resultEl.innerHTML = '<small class="text-success">✓ Mã chưa được sử dụng.</small>';
+            }
+        })
+        .catch(() => resultEl.innerHTML = '');
 }
 
 function updateConversion() {
@@ -767,11 +983,24 @@ function updateConversion() {
 }
 
 function buildRuleJson(form) {
-    const min  = parseInt(document.getElementById('ruleMinAmount').value);
+    const type = document.querySelector('#addRuleForm input[name="ruleType"]:checked')?.value || 'FIRST_DEPOSIT';
+
     const chip = parseInt(document.getElementById('ruleBonusChip').value);
     if (!chip || chip <= 0) { alert('Vui lòng nhập số CHIP thưởng hợp lệ (> 0)!'); return false; }
-    if (isNaN(min) || min < 0) { alert('Vui lòng nhập số tiền nạp tối thiểu hợp lệ (≥ 0)!'); return false; }
-    document.getElementById('paramsJsonHidden').value = JSON.stringify({ minAmount: min, bonusChip: chip });
+
+    let params = { bonusChip: chip };
+
+    if (type === 'PROMO_CODE') {
+        const code = document.getElementById('rulePromoCode').value.trim();
+        if (!code) { alert('Vui lòng nhập mã promo code!'); return false; }
+        params.promoCode = code;
+    } else {
+        const min = parseInt(document.getElementById('ruleMinAmount').value);
+        if (isNaN(min) || min < 0) { alert('Vui lòng nhập số tiền nạp tối thiểu hợp lệ (≥ 0)!'); return false; }
+        if (min > 0) params.minAmount = min;
+    }
+
+    document.getElementById('paramsJsonHidden').value = JSON.stringify(params);
     return true;
 }
 
@@ -799,89 +1028,87 @@ function openPreview(promoId) {
 function renderPreview(d) {
     document.getElementById('previewClientLink').href = '/promotions/' + d.code;
 
-    const statusHtml = d.expired ? '<span style="background:#dc3545;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;">HẾT HẠN</span>'
-        : d.future ? '<span style="background:#0d6efd;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;color:#fff;">SẮP DIỄN RA</span>'
-        : d.active ? '<span style="background:#28a745;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;color:#fff;">ĐANG CHẠY</span>'
-        : '<span style="background:#6c757d;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;color:#fff;">TẮT</span>';
+    const statusHtml = d.expired ? '<span class="badge badge-danger">HẾT HẠN</span>'
+        : d.future ? '<span class="badge badge-primary">SẮP DIỄN RA</span>'
+        : d.active ? '<span class="badge badge-success">ĐANG CHẠY</span>'
+        : '<span class="badge badge-secondary">TẮT</span>';
 
-    const thumbHtml = d.thumbnailUrl
-        ? '<img src="' + d.thumbnailUrl + '" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display=\'none\'">'
-        : '<span style="font-size:48px;">🎁</span>';
+    const thumbStyle = d.thumbnailUrl ? `background-image:url(${d.thumbnailUrl})` : 'background-color:#2a2a4a; display:flex; align-items:center; justify-content:center; font-size:40px;';
+    const thumbContent = d.thumbnailUrl ? '' : '<div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:50px;">🎁</div>';
+    const bannerStyle = d.bannerUrl ? `background-image:url(${d.bannerUrl})` : 'background-color:#16213e;';
 
-    const badgeColors = { 'is-gold':'#b8860b','is-green':'#1b5e20','is-red':'#7f0000','is-purple':'#4a148c' };
-    const badgeColor = badgeColors[d.accentClass] || '#1a237e';
-
-    const stepText = {
-        'FIRST_DEPOSIT':       'Thưởng cộng tự động khi đơn nạp đầu tiên thành công.',
-        'DAILY_FIRST_DEPOSIT': 'Chỉ đơn nạp đầu tiên trong ngày mới nhận thưởng.',
-        'WEEKEND_DEPOSIT':     'Chỉ áp dụng Thứ 7 và Chủ nhật theo giờ máy chủ.',
-        'DEPOSIT_AMOUNT':      'Thưởng cộng tự động sau khi đơn nạp thành công.'
-    };
     const steps = [
-        '1. Đăng nhập và vào khu vực nạp tiền.',
-        '2. Tạo đơn nạp hợp lệ theo điều kiện chương trình.',
-        '3. ' + (stepText[d.ruleType] || 'Thưởng cộng tự động.'),
-        '4. Xem phần thưởng trong lịch sử ví.'
+        '1. Đăng nhập tài khoản và vào khu vực nạp tiền.',
+        '2. Tạo đơn nạp hợp lệ theo đúng điều kiện của chương trình.',
+        '3. Khi đơn nạp thành công, thưởng sẽ cộng tự động vào ví CHIP.',
+        '4. Bạn có thể xem phần thưởng trong lịch sử ví và khu vực khuyến mãi.'
     ];
 
     document.getElementById('previewContent').innerHTML = `
-    <div class="row">
-        <div class="col-md-5">
-            <p class="text-white-50 small mb-2 text-center">📱 Thẻ khuyến mãi (promo card)</p>
-            <div class="preview-client-card ${d.accentClass || ''}">
-                <div class="preview-card-thumb">
-                    ${thumbHtml}
-                    <span class="preview-badge-pill" style="background:${badgeColor};color:#fff;">${d.badge || 'HOT'}</span>
+    <div style="display: flex; gap: 32px; align-items: flex-start; flex-wrap: nowrap; width: 100%;">
+        
+        <div style="flex: 0 0 320px; width: 320px;">
+            <p class="small mb-3 text-center" style="font-weight:600; color: rgba(255,255,255,0.7);">📱 Card ở danh sách KM</p>
+            <div class="promo-center-card ${d.accentClass || ''}" style="margin: 0; height: fit-content;">
+                <div class="promo-center-card__thumb" style="${thumbStyle}">${thumbContent}
+                    <span class="promo-center-card__badge">${d.badge || 'HOT'}</span>
                 </div>
-                <div class="preview-card-body">
-                    <div class="preview-card-name">${d.name}</div>
-                    <div class="preview-card-reward">${d.rewardText || '—'}</div>
-                    <div class="preview-card-cond">${d.conditionText || '—'}</div>
-                    ${d.description ? '<div class="preview-card-desc">' + (d.description.length > 100 ? d.description.substring(0,100)+'...' : d.description) + '</div>' : ''}
-                    <div class="preview-card-time">
-                        <span>▶ ${d.startAtFormatted}</span><span>⏹ ${d.endAtFormatted}</span>
-                    </div>
+                <div class="promo-center-card__body">
+                    <div class="promo-center-card__title">${d.name}</div>
+                    <div class="promo-center-card__reward">${d.rewardText || 'Thưởng thêm CHIP'}</div>
+                    <div class="promo-center-card__cond">${d.conditionText || 'Áp dụng khi nạp tiền'}</div>
+                    ${d.description ? `<div class="promo-center-card__desc">${d.description}</div>` : ''}
+                    <div class="promo-center-card__cta">Xem chi tiết</div>
                 </div>
             </div>
         </div>
-        <div class="col-md-7">
-            <p class="text-white-50 small mb-2">🖥 Trang chi tiết</p>
-            <div style="background:#0d1b2a;border-radius:10px;padding:16px;">
-                <div class="d-flex align-items-start justify-content-between mb-3">
-                    <div>
-                        <h5 style="color:#fff;margin-bottom:2px;">${d.name}</h5>
-                        <small style="color:#adb5bd;">Code: <code style="color:#69f0ae;">${d.code}</code></small>
+
+        <div style="flex: 1; min-width: 0;">
+            <p class="small mb-3" style="font-weight:600; color: rgba(255,255,255,0.7);">🖥 Trang Chi tiết Khuyến mãi</p>
+            
+            <div style="background:#09090b; border-radius: 20px; padding: 24px; border: 1px solid #27272a;">
+                
+                <div class="promo-detail-hero ${d.accentClass || ''}">
+                    <div class="promo-detail-hero__wrap" style="${bannerStyle}; min-height: 260px; padding: 30px;">
+                        <div class="promo-detail-hero__overlay"></div>
+                        <div class="promo-detail-hero__content">
+                            <div class="promo-detail-hero__badge">${d.badge || 'Nạp đầu'}</div>
+                            <h1 class="promo-detail-hero__title">${d.name}</h1>
+                            <div class="promo-detail-hero__subtitle">${d.rewardText || 'Thưởng thêm CHIP'}</div>
+                            ${d.description ? `<p class="promo-detail-hero__desc">${d.description}</p>` : ''}
+                        </div>
                     </div>
+                </div>
+                
+                <div class="d-flex align-items-center justify-content-between mb-3 px-2">
+                    <h6 style="color:#fff;margin-bottom:0;display:flex;align-items:center;gap:6px;">
+                        <i class="material-icons text-warning" style="font-size:18px;">info</i> Thông tin hệ thống
+                    </h6>
                     ${statusHtml}
                 </div>
-                ${d.description ? '<p style="color:#adb5bd;font-size:12px;margin-bottom:12px;">' + d.description + '</p>' : ''}
-                <div class="preview-detail-box">
-                    <h6>💰 Điều kiện & Phần thưởng</h6>
-                    <div style="font-size:12px;color:#adb5bd;line-height:1.7;">
-                        <div>📌 ${d.conditionText || '—'}</div>
-                        <div>🎁 ${d.rewardText || '—'}</div>
-                        <div>${d.maxClaimsPerUser > 0 ? '🔄 Tối đa ' + d.maxClaimsPerUser + ' lần/tài khoản' : '🔄 Không giới hạn lượt nhận'}</div>
+                
+                <div class="promo-detail-grid">
+                    <div class="promo-detail-card">
+                        <div class="promo-detail-card__title">Điều kiện áp dụng</div>
+                        <div class="promo-detail-card__pill">📌 ${d.conditionText || 'Áp dụng khi nạp tiền'}</div>
+                        <div class="promo-detail-card__reward">${d.rewardText || 'Thưởng thêm CHIP'}</div>
+                        <div style="font-size:13px; color:#d4d4d8; display:flex; align-items:center; gap:6px;">
+                            <i class="material-icons" style="font-size:16px; color:#3b82f6;">sync</i> 
+                            Tối đa ${d.maxClaimsPerUser > 0 ? d.maxClaimsPerUser + ' lần' : 'không giới hạn'} / tài khoản
+                        </div>
+                        <div class="promo-detail-card__time">
+                            ⏱ Từ: ${d.startAtFormatted}<br>⏱ Đến: ${d.endAtFormatted}
+                        </div>
+                    </div>
+                    
+                    <div class="promo-detail-card">
+                        <div class="promo-detail-card__title">Cách nhận ưu đãi</div>
+                        <ol class="promo-detail-steps">
+                            ${steps.map(s => `<li>${s}</li>`).join('')}
+                        </ol>
                     </div>
                 </div>
-                <div class="preview-detail-box">
-                    <h6>📋 Cách nhận thưởng</h6>
-                    ${steps.map(s => '<div style="font-size:11px;color:#adb5bd;margin-bottom:4px;">' + s + '</div>').join('')}
-                </div>
-                <div class="preview-detail-box">
-                    <h6>⏱ Thời gian hiệu lực</h6>
-                    <div style="font-size:11px;color:#adb5bd;">
-                        Bắt đầu: <strong style="color:#69f0ae;">${d.startAtFormatted}</strong>
-                        &nbsp;&nbsp;Kết thúc: <strong style="color:#ff5252;">${d.endAtFormatted}</strong>
-                    </div>
-                    ${d.future ? '<div style="color:#ffd700;font-size:11px;margin-top:4px;">⏰ Chưa đến ngày bắt đầu — chưa hiện với người chơi</div>' : ''}
-                    ${d.expired ? '<div style="color:#ff5252;font-size:11px;margin-top:4px;">⏹ Đã hết hạn — không hiển thị</div>' : ''}
-                    ${!d.future && !d.expired && !d.active ? '<div style="color:#ffc107;font-size:11px;margin-top:4px;">⚠ Trạng thái TẮT — không hiện với người chơi</div>' : ''}
-                </div>
-            </div>
-            <div class="text-center mt-3">
-                <a href="/promotions/${d.code}" target="_blank" class="btn btn-sm btn-outline-light">
-                    <i class="material-icons align-middle" style="font-size:14px;">open_in_new</i> Xem trang client thật
-                </a>
+                
             </div>
         </div>
     </div>`;
@@ -893,6 +1120,19 @@ document.addEventListener('DOMContentLoaded', () => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('input', updateConversion);
     });
+    
+    // Lắng nghe sự kiện đổi % để cập nhật Tên và Mô tả
+    const editCashbackPercent = document.getElementById('editCashbackPercent');
+    if (editCashbackPercent) {
+        editCashbackPercent.addEventListener('input', function() {
+            const pct = this.value;
+            if (pct) {
+                document.getElementById('editName').value = 'Hoàn trả cược tuần ' + pct + '%';
+                document.getElementById('editDescription').value = 'Hệ thống tự động hoàn trả ' + pct + '% tổng cược hợp lệ vào lúc 01:00 Thứ Hai hàng tuần.';
+            }
+        });
+    }
+    
     onRuleTypeChange();
 });
 </script>

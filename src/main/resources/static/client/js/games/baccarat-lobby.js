@@ -4,7 +4,11 @@
 
   const grid = document.getElementById('bacLobbyGrid');
   const refreshBtn = document.getElementById('bacLobbyRefresh');
-  let es = null;
+  let stomp = null;
+  let pollTimer = null;
+  let reconnectTimer = null;
+  let polling = false;
+  let retryMs = 3000;
 
   const fmt = n => new Intl.NumberFormat('vi-VN').format(Number(n || 0));
   const phaseText = p => ({ BETTING: 'Đang cược', LOCKED: 'Khóa cược', DEALING: 'Mở bài', SETTLED: 'Chờ ván mới' }[p]) || p || '--';
@@ -127,7 +131,7 @@
   }
 
   async function fetchTables() {
-    const res = await fetch('/api/games/BACCARAT_01/tables', { headers: { 'Accept': 'application/json' } });
+    const res = await fetch('/api/games/BACCARAT_01/tables', { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
     if (!res.ok) {
       const msg = await res.text().catch(() => '');
       throw new Error(msg || 'Không tải được danh sách bàn');
@@ -137,21 +141,66 @@
     return data;
   }
 
-  function connectStream() {
-    if (!window.EventSource) {
-      fetchTables();
-      setInterval(fetchTables, 2000);
+  function stopPolling() {
+    if (pollTimer) {
+      clearTimeout(pollTimer);
+      pollTimer = null;
+    }
+    polling = false;
+  }
+
+  function schedulePolling(delay = 3000) {
+    stopPolling();
+    polling = true;
+    pollTimer = setTimeout(async () => {
+      try {
+        await fetchTables();
+        retryMs = 3000;
+      } catch (err) {
+        console.error(err);
+        retryMs = Math.min(retryMs * 2, 15000);
+      } finally {
+        if (polling && !(stomp && stomp.connected)) schedulePolling(retryMs);
+      }
+    }, delay);
+  }
+
+  function connectSocket() {
+    if (!(window.SockJS && window.Stomp)) {
+      schedulePolling(0);
       return;
     }
-    if (es) es.close();
-    es = new EventSource('/api/games/BACCARAT_01/tables/stream');
-    es.addEventListener('tables', e => {
-      try { renderTables(JSON.parse(e.data)); } catch (err) {}
-    });
-    es.onerror = () => {
-      if (es) es.close();
-      setTimeout(connectStream, 2000);
-    };
+    try {
+      if (stomp && stomp.connected) return;
+      const socket = new SockJS('/game-ws');
+      const client = Stomp.over(socket);
+      client.debug = () => {};
+      client.connect({}, () => {
+        stomp = client;
+        retryMs = 3000;
+        stopPolling();
+        client.subscribe('/topic/baccarat/tables', msg => {
+          try { renderTables(JSON.parse(msg.body)); } catch (err) { console.error(err); }
+        });
+        fetchTables().catch(err => {
+          console.error(err);
+          schedulePolling(3000);
+        });
+      }, () => {
+        stomp = null;
+        schedulePolling(retryMs);
+        if (reconnectTimer) clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(connectSocket, retryMs);
+        retryMs = Math.min(retryMs * 2, 15000);
+      });
+    } catch (err) {
+      console.error(err);
+      stomp = null;
+      schedulePolling(retryMs);
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(connectSocket, retryMs);
+      retryMs = Math.min(retryMs * 2, 15000);
+    }
   }
 
   refreshBtn?.addEventListener('click', () => {
@@ -164,5 +213,5 @@
     grid.innerHTML = `<div class="bac-lobby-empty">${err.message || 'Không tải được danh sách bàn.'}</div>`;
     console.error(err);
   });
-  connectStream();
+  connectSocket();
 })();

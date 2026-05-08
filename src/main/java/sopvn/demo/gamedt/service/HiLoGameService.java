@@ -9,6 +9,7 @@ import sopvn.demo.gamedt.dto.hilo.HiloCardView;
 import sopvn.demo.gamedt.dto.hilo.HiloRoundHistoryItem;
 import sopvn.demo.gamedt.dto.hilo.HiloStateResponse;
 import sopvn.demo.gamedt.repository.HiloHistoryRepository;
+import sopvn.demo.game.service.LeaderBoardService;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -32,13 +33,16 @@ public class HiLoGameService {
     private final WalletService walletService;
     private final GameRepository gameRepository;
     private final HiloHistoryRepository historyRepository;
+    private final LeaderBoardService leaderBoardService;
 
     public HiLoGameService(WalletService walletService,
                            GameRepository gameRepository,
-                           HiloHistoryRepository historyRepository) {
+                           HiloHistoryRepository historyRepository,
+                           LeaderBoardService leaderBoardService) {
         this.walletService = walletService;
         this.gameRepository = gameRepository;
         this.historyRepository = historyRepository;
+        this.leaderBoardService = leaderBoardService;
     }
 
     public HiloActionResponse getState(String sessionKey, long userId) {
@@ -297,6 +301,8 @@ public class HiLoGameService {
 
         String outcomeJson = buildOutcomeJson("CASHOUT", "CASHOUT", s.startCard, s.currentCard, s.stake, payout, s.currentMultiplier, s.pickCount, null);
         finishHistoryRound(s, outcomeJson, null);
+
+        leaderBoardService.rebuildDailyLeaderboardByPayout(HILO_GAME_CODE);
 
         long net = payout - s.stake;
         addRoundHistory(s, "CASHOUT", payout, net, s.startCard, s.currentCard);

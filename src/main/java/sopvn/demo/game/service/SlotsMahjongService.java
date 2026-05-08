@@ -29,14 +29,16 @@ public class SlotsMahjongService {
     private final GameCatalogService gameCatalogService;
     private final GameJdbcRepository repo;
     private final WalletService walletService;
+    private final LeaderBoardService leaderBoardService;
 
     private final SlotsMahjongEngine engine = new SlotsMahjongEngine();
     private final ObjectMapper mapper = new ObjectMapper();
 
-    public SlotsMahjongService(GameCatalogService gameCatalogService, GameJdbcRepository repo, WalletService walletService) {
+    public SlotsMahjongService(GameCatalogService gameCatalogService, GameJdbcRepository repo, WalletService walletService, LeaderBoardService leaderBoardService) {
         this.gameCatalogService = gameCatalogService;
         this.repo = repo;
         this.walletService = walletService;
+        this.leaderBoardService = leaderBoardService;
     }
 
     @Transactional
@@ -194,6 +196,9 @@ public class SlotsMahjongService {
         String outcomeJson = safeJson(r.publicOutcome());
         repo.settleBetAndRound(betId, roundId, outcomeJson);
 
+        if (totalWin > 0) {
+            leaderBoardService.rebuildDailyLeaderboardByPayout(gameCode);
+        }
         long balance = walletService.getAvailableBalance(walletId);
         return new SlotsSpinResponse(
                 gameCode,

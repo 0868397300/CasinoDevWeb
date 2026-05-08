@@ -109,16 +109,8 @@
                             <th class="text-right">Số Chip Rút</th>
                             <!--
                               Cột "Ngân hàng nhận": kế toán đọc để biết chuyển khoản vào đâu.
-                              Dự án chỉ hỗ trợ rút qua chuyển khoản ngân hàng.
-                              Thông tin lấy từ snapshot bank_name / bank_account_no / bank_account_name
-                              được chốt tại thời điểm tạo withdraw_request.
                             -->
-                            <th style="width: 200px;">
-                                Ngân hàng nhận
-                                <small class="text-muted d-block font-weight-normal" style="font-size: 10px;">
-                                    Hover để xem đầy đủ
-                                </small>
-                            </th>
+                            <th style="width: 220px;">Ngân hàng nhận</th>
                             <th>Trạng thái</th>
                             <th>Thời gian tạo</th>
                             <th class="text-center">Hành động</th>
@@ -134,30 +126,29 @@
                                 <a th:href="@{/admin/wallets/by-user/{id}(id=${req.user.id})}" target="_blank"
                                    class="font-weight-bold text-primary text-decoration-underline"
                                    th:text="${req.user.username}">user123</a>
+                                <div th:if="${riskWarnings != null and riskWarnings.get(req.id) != null}" class="mt-1">
+                                    <span class="badge badge-danger" title="Cảnh báo: Rút nhiều hơn nạp">
+                                        <i class="material-icons align-middle" style="font-size: 11px;">warning</i>
+                                        <span th:text="${riskWarnings.get(req.id)}"></span>
+                                    </span>
+                                </div>
                             </td>
                             <td class="text-right font-weight-bold text-danger"
                                 th:text="'-' + ${#numbers.formatDecimal(req.amountChip, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></td>
 
-                            <!--
-                              Thông tin ngân hàng nhận — kế toán đọc để chuyển khoản.
-                              req.note giờ chỉ còn là ghi chú của user hoặc lý do từ chối.
-                            -->
-                            <td style="max-width: 0;">
-                                <span th:if="${req.bankDisplayText != null and !#strings.isEmpty(req.bankDisplayText)}"
-                                      class="small text-dark font-weight-bold"
-                                      th:text="${req.bankDisplayText}"
-                                      th:title="${req.bankDisplayText}"
-                                      style="display: block; width: 100%; overflow: hidden;
-                                             text-overflow: ellipsis; white-space: nowrap;
-                                             cursor: help;"></span>
-                                <span th:if="${req.bankDisplayText == null or #strings.isEmpty(req.bankDisplayText)}"
-                                      class="small text-danger d-block">
-                                    <i class="material-icons align-middle" style="font-size: 12px;">warning</i>
-                                    Chưa có thông tin ngân hàng
-                                </span>
-                                <span th:if="${req.note != null and !#strings.isEmpty(req.note)}"
-                                      class="small text-muted d-block mt-1"
-                                      th:text="${req.note}"></span>
+                            <td>
+                                <div th:if="${req.bankName != null and !#strings.isEmpty(req.bankName)}" class="p-2 rounded" style="background-color: #f8f9fa; border-left: 3px solid #17a2b8;">
+                                    <div class="font-weight-bold text-info mb-1" style="font-size: 11px;" th:text="${req.bankName}"></div>
+                                    <div class="text-dark font-weight-bold" style="font-size: 13px; letter-spacing: 0.5px;" th:text="${req.bankAccountNo}"></div>
+                                    <div class="text-muted text-uppercase mt-1" style="font-size: 10px;" th:text="${req.bankAccountName}"></div>
+                                </div>
+                                <div th:if="${req.bankName == null or #strings.isEmpty(req.bankName)}" class="small text-danger">
+                                    <i class="material-icons align-middle" style="font-size: 14px;">warning</i> Chưa cập nhật
+                                </div>
+                                <div th:if="${req.note != null and !#strings.isEmpty(req.note)}" class="mt-2 text-danger" style="font-size: 11px; line-height: 1.3;">
+                                    <i class="material-icons align-middle" style="font-size: 11px;">speaker_notes</i> 
+                                    <span th:text="${req.note}"></span>
+                                </div>
                             </td>
 
                             <td>
@@ -175,7 +166,7 @@
                                     <form th:action="@{/admin/payments/withdraws/{id}/approve(id=${req.id})}"
                                           method="post" class="mr-1">
                                         <!-- Truyền note vào JS để hiện trong confirm dialog -->
-                                        <input type="hidden" class="js-bank-display" th:value="${req.bankDisplayText}">
+                                        <input type="hidden" class="js-bank-display" th:value="${req.bankName + ' | ' + req.bankAccountNo + ' | ' + req.bankAccountName}">
                                         <button type="submit"
                                                 class="mdc-button mdc-button--dense mdc-button--raised filled-button--success"
                                                 style="padding: 0 10px;"

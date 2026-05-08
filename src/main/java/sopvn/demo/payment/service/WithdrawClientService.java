@@ -285,7 +285,7 @@ public class WithdrawClientService {
     public void refreshWagerProgress(long userId) {
         List<PromotionClaimEntity> claims = promotionClaimRepository.findByUser_IdAndWageringStatusInOrderByClaimAtAsc(
                 userId,
-                List.of("PENDING_WAGER", "IN_PROGRESS")
+                List.of("LOCKED")
         );
         if (claims.isEmpty()) {
             return;
@@ -295,12 +295,12 @@ public class WithdrawClientService {
             long required = nvl(claim.getRequiredWager());
             if (required <= 0L) {
                 claim.setCurrentWager(0L);
-                claim.setWageringStatus("NOT_REQUIRED");
+                claim.setWageringStatus("COMPLETED");
                 continue;
             }
             long current = sumValidWagerSince(userId, claim.getClaimAt());
             claim.setCurrentWager(Math.min(current, required));
-            claim.setWageringStatus(current >= required ? "COMPLETED" : "IN_PROGRESS");
+            claim.setWageringStatus(current >= required ? "COMPLETED" : "LOCKED");
         }
         promotionClaimRepository.saveAll(claims);
     }
@@ -309,7 +309,7 @@ public class WithdrawClientService {
     public long[] summarizeWager(long userId) {
         List<PromotionClaimEntity> claims = promotionClaimRepository.findByUser_IdAndWageringStatusInOrderByClaimAtAsc(
                 userId,
-                List.of("PENDING_WAGER", "IN_PROGRESS")
+                List.of("LOCKED")
         );
         long required = 0L;
         long current = 0L;

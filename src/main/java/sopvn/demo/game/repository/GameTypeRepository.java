@@ -1,5 +1,7 @@
 package sopvn.demo.game.repository;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -34,4 +36,6 @@ public interface GameTypeRepository extends JpaRepository<GameTypeEntity, Long> 
 	boolean existsNameIgnoreSpace(@Param("name") String name);
 	@Query("SELECT g FROM GameTypeEntity g ORDER BY g.id DESC")
 	Page<GameTypeEntity> findAllPaging(Pageable pageable);
+	// get active game type
+	List<GameTypeEntity> findByIsActive(Boolean isActive);
 }

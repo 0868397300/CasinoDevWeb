@@ -38,6 +38,8 @@ public class TaiXiuService {
     private final GameCatalogService gameCatalogService;
     private final GameJdbcRepository repo;
     private final WalletService walletService;
+    private final LeaderBoardService leaderBoardService;
+        private final GameRealtimePublisher realtimePublisher;
     private final ObjectMapper mapper = new ObjectMapper();
 
     private final Map<String, RoomRuntime> runtimes = new ConcurrentHashMap<>();
@@ -45,10 +47,14 @@ public class TaiXiuService {
 
     public TaiXiuService(GameCatalogService gameCatalogService,
                          GameJdbcRepository repo,
-                         WalletService walletService) {
+                         WalletService walletService,
+                         LeaderBoardService leaderBoardService,
+                         GameRealtimePublisher realtimePublisher) {
         this.gameCatalogService = gameCatalogService;
         this.repo = repo;
         this.walletService = walletService;
+        this.leaderBoardService = leaderBoardService;
+        this.realtimePublisher = realtimePublisher;
     }
 
     public record BetChip(String selectionCode, long amount) {}
@@ -182,8 +188,11 @@ public class TaiXiuService {
             synchronized (runtime.lock) {
                 ensureRound(runtime);
                 advanceRoom(runtime);
+                RoomState snapshot = getRoomStateSnapshot(runtime.roomCode, null);
+                realtimePublisher.publishTaiXiuRoom(runtime.roomCode, snapshot);
             }
         }
+        realtimePublisher.publishTaiXiuRooms(listRoomsSnapshot());
     }
 
     public List<RoomSummary> listRoomsSnapshot() {
@@ -193,6 +202,8 @@ public class TaiXiuService {
             synchronized (runtime.lock) {
                 ensureRound(runtime);
                 advanceRoom(runtime);
+                RoomState snapshot = getRoomStateSnapshot(runtime.roomCode, null);
+                realtimePublisher.publishTaiXiuRoom(runtime.roomCode, snapshot);
                 out.add(buildRoomSummary(runtime));
             }
         }
@@ -554,6 +565,7 @@ public class TaiXiuService {
                 "sum", result.sum(),
                 "bao", result.isTriple()
         )));
+        leaderBoardService.rebuildDailyLeaderboardByPayout(GAME_CODE);
     }
 
     private long payoutFor(String selectionCode, long stake, DiceResult result) {

@@ -37,8 +37,7 @@ public class PromotionClaimEntity {
 
     @Column(name = "ref_id")
     private Long refId;
-
-    // FIX: Thêm các trường có trong DB nhưng thiếu trong entity
+    
     @Column(name = "required_wager", nullable = false)
     private Long requiredWager = 0L;
 
@@ -46,7 +45,7 @@ public class PromotionClaimEntity {
     private Long currentWager = 0L;
 
     @Column(name = "wagering_status", nullable = false, length = 20)
-    private String wageringStatus = "NOT_REQUIRED";
+    private String wageringStatus = "LOCKED";
 
     @Column(name = "expires_at")
     private LocalDateTime expiresAt;

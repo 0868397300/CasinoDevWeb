@@ -13,6 +13,6 @@ public interface LeaderBoardEntryRepository extends JpaRepository<LeaderboardEnt
 	@Query("SELECT g FROM LeaderboardEntryEntity g " +
 		       "JOIN FETCH g.user " +
 		       "WHERE g.leaderboard.id = :leaderboardId " +
-		       "ORDER BY g.id DESC")
+		       "ORDER BY g.score DESC")
 		Page<LeaderboardEntryEntity> findAllPaging(@Param("leaderboardId") long leaderboardId, Pageable page);
 }

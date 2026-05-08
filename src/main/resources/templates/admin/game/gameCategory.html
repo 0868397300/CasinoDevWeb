@@ -5,6 +5,8 @@
 
 <head>
 <title>Danh sách Game Category</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons"
+	rel="stylesheet">
 </head>
 
 <body>
@@ -64,7 +66,12 @@
 											class="mdc-button mdc-button--outlined outlined-button--primary mdc-button--dense">
 												<i class="material-icons mdc-button__icon">visibility</i>
 												Detail
-										</a> <a th:href="@{/admin/deleteGameCategory(id=${item.id})}"
+										</a> <a th:href="@{/admin/gameProvider(cateId=${item.id})}"
+											class="mdc-button mdc-button--outlined mdc-button--dense"
+											style="color: black; border-color: black;"><i
+												class="material-icons mdc-button__icon">inventory</i> Game
+												Provider </a> <a
+											th:href="@{/admin/deleteGameCategory(id=${item.id})}"
 											class="mdc-button mdc-button--outlined mdc-button--dense"
 											style="color: red; border-color: red;"
 											onclick="return confirm('Are you sure to delete this item ?');">

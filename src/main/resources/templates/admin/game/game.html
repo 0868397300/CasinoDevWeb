@@ -5,7 +5,8 @@
 
 <head>
 <title>Danh sách Game</title>
-<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons"
+	rel="stylesheet">
 </head>
 
 <body>
@@ -20,12 +21,15 @@
 							class="d-flex justify-content-between align-items-center mb-4">
 							<h4 class="card-title mb-0">Quản lý Game</h4>
 
-							<a href="/admin/game-tags/create"
+							<a href="/admin/addGameAdmin"
 								class="mdc-button mdc-button--raised filled-button--primary">
 								<i class="material-icons mdc-button__icon">add</i> Thêm mới
 							</a>
 						</div>
-
+						<div th:if="${message}">
+							<p th:text="${message}"
+								th:style="${type == 'success'} ? 'color:green' : 'color:red'"></p>
+						</div>
 						<div class="table-responsive">
 							<table class="table table-hoverable">
 								<thead>
@@ -58,18 +62,22 @@
 											th:classappend="${item.status == 'ACTIVE'} ? 'text-success fw-bold' : 'text-danger fw-bold'">
 										</span></td>
 										<td class="text-center"><a
-											th:href="@{/admin/gameTag/{id}(id=${item.id})}"
+											th:href="@{/admin/gameAdmin/{id}(id=${item.id})}"
 											class="mdc-button mdc-button--outlined outlined-button--primary mdc-button--dense">
 												<i class="material-icons mdc-button__icon">visibility</i>
 												Detail
-										</a> 
-										<!-- View Leaderboard --> <a
+										</a> <!-- View Leaderboard --> <a
 											th:href="@{/admin/leaderBoard(gameId=${item.id})}"
 											class="mdc-button mdc-button--outlined mdc-button--dense"
 											style="color: blue; border-color: blue;"> <i
 												class="material-icons mdc-button__icon">leaderboard</i>
 												Leaderboard
-										</a> <a th:href="@{/admin/deleteGameTag(id=${item.id})}"
+										</a><a th:href="@{/admin/gameTagMap(gameId=${item.id})}"
+											class="mdc-button mdc-button--outlined mdc-button--dense"
+											style="color: green; border-color: green;"> <i
+												class="material-icons mdc-button__icon">local_offer</i>
+												GameTagMap
+										</a> <a th:href="@{/admin/deleteGameAdmin(id=${item.id})}"
 											class="mdc-button mdc-button--outlined mdc-button--dense"
 											style="color: red; border-color: red;"
 											onclick="return confirm('Are you sure to delete this item ?');">
