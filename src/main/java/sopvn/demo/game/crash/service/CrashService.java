@@ -8,6 +8,7 @@ import sopvn.demo.core.service.WalletService;
 import sopvn.demo.game.dto.GameInfo;
 import sopvn.demo.game.repository.GameJdbcRepository;
 import sopvn.demo.game.service.LeaderBoardService;
+import sopvn.demo.wallet.exception.InsufficientChipsException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -133,7 +134,7 @@ this.leaderBoardService = leaderBoardService;
         long walletId = walletService.ensureWallet(userId);
         long balance = walletService.getAvailableBalance(walletId);
         if (balance < request.stake()) {
-            throw new IllegalStateException("Số dư không đủ");
+            throw new InsufficientChipsException(request.stake(), balance);
         }
 
         long betId = gameJdbcRepository.createBet(request.roundId(), userId, request.stake());

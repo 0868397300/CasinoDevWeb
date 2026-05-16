@@ -109,6 +109,16 @@
                 <button class="popup-btn" type="button" onclick="hideRoundPopup()">Đóng</button>
             </div>
         </div>
+
+        <div id="noticePopup" class="notice-popup" role="status" aria-live="polite">
+            <div class="notice-card" id="noticeCard">
+                <div>
+                    <div class="notice-title" id="noticeTitle">Thông báo</div>
+                    <div class="notice-body" id="noticeBody">-</div>
+                </div>
+                <button class="notice-close" type="button" onclick="hideNoticePopup()" aria-label="Đóng">×</button>
+            </div>
+        </div>
     </div>
 
     <script th:inline="javascript">
@@ -141,6 +151,9 @@
         let meteorHitTriggered = false;
         let crashVisualLocked = false;
         let popupShownForRound = null;
+        let noticeTimeoutId = null;
+        let betRequestPending = false;
+        let autoBetBlockedRoundId = null;
 
         const CASHOUT_UNLOCK_AT = 1.5;
 
@@ -164,6 +177,10 @@
         const popupTitle = document.getElementById("popupTitle");
         const popupBody = document.getElementById("popupBody");
         const roundPopup = document.getElementById("roundPopup");
+        const noticePopup = document.getElementById("noticePopup");
+        const noticeCard = document.getElementById("noticeCard");
+        const noticeTitle = document.getElementById("noticeTitle");
+        const noticeBody = document.getElementById("noticeBody");
 
         function formatChip(v) {
             return Number(v || 0).toLocaleString("vi-VN");
@@ -206,6 +223,52 @@
             popupTitle.textContent = title;
             popupBody.innerHTML = bodyHtml;
             roundPopup.classList.add("show");
+        }
+
+        function hideNoticePopup() {
+            noticePopup.classList.remove("show");
+            if (noticeTimeoutId) {
+                clearTimeout(noticeTimeoutId);
+                noticeTimeoutId = null;
+            }
+        }
+
+        function showNoticePopup(type, title, bodyHtml, duration = 3200) {
+            noticeCard.className = "notice-card " + type;
+            noticeTitle.textContent = title;
+            noticeBody.innerHTML = bodyHtml;
+            noticePopup.classList.add("show");
+
+            if (noticeTimeoutId) {
+                clearTimeout(noticeTimeoutId);
+            }
+            noticeTimeoutId = setTimeout(() => {
+                noticePopup.classList.remove("show");
+                noticeTimeoutId = null;
+            }, duration);
+        }
+
+        function showInsufficientBalancePopup(stake, trigger = "manual") {
+            if (trigger === "auto") {
+                autoBetBlockedRoundId = currentRoundId;
+            }
+
+            showNoticePopup(
+                "warning",
+                "Số dư không đủ",
+                `Bạn cần <strong>${formatChip(stake)}</strong> CHIP để đặt cược.<br>
+                 Số dư hiện tại: <strong>${formatChip(currentBalance)}</strong> CHIP`,
+                4200
+            );
+            statusText.textContent = "Số dư không đủ để đặt cược";
+        }
+
+        async function readJsonSafe(response) {
+            try {
+                return await response.json();
+            } catch (e) {
+                return {};
+            }
         }
 
         function updateActionButton() {
@@ -422,22 +485,40 @@
             }
         }
 
-        async function placeBet() {
+        async function placeBet(trigger = "manual") {
+            if (betRequestPending) {
+                return;
+            }
+
             const stake = Number(betAmountInput.value || 0);
             autoCashoutEnabled = autoCashoutToggle.checked;
             autoCashoutMultiplier = Math.max(CASHOUT_UNLOCK_AT, Number(autoCashoutInput.value || 2));
 
             if (stake <= 0) {
-                alert("Tiền cược phải lớn hơn 0");
+                showNoticePopup("error", "Tiền cược không hợp lệ", "Tiền cược phải lớn hơn 0");
                 return;
             }
 
             if (currentRoomState !== "COUNTDOWN") {
-                alert("Chỉ được đặt cược trong 5 giây trước khi trực thăng cất cánh");
+                showNoticePopup(
+                    "warning",
+                    "Chưa thể đặt cược",
+                    "Chỉ được đặt cược trong 5 giây trước khi trực thăng cất cánh"
+                );
+                return;
+            }
+
+            if (stake > currentBalance) {
+                await loadBalance();
+            }
+
+            if (stake > currentBalance) {
+                showInsufficientBalancePopup(stake, trigger);
                 return;
             }
 
             try {
+                betRequestPending = true;
                 const res = await fetch(`/api/games/${GAME_CODE}/bets`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -447,12 +528,18 @@
                     })
                 });
 
-                const data = await res.json();
+                const data = await readJsonSafe(res);
                 if (!res.ok) {
-                    alert(data.message || data.error || "Đặt cược thất bại");
+                    if (data.code === "INSUFFICIENT_CHIPS" || /số dư|không đủ|chip/i.test(data.message || "")) {
+                        await loadBalance();
+                        showInsufficientBalancePopup(stake, trigger);
+                    } else {
+                        showNoticePopup("error", "Đặt cược thất bại", data.message || data.error || "Không thể đặt cược lúc này");
+                    }
                     return;
                 }
 
+                autoBetBlockedRoundId = null;
                 currentBetId = data.betId;
                 currentStake = stake;
                 hasActiveBet = true;
@@ -466,7 +553,9 @@
                 updateActionButton();
             } catch (e) {
                 console.error(e);
-                alert("Lỗi đặt cược");
+                showNoticePopup("error", "Lỗi đặt cược", "Không gửi được lệnh đặt cược. Game vẫn tiếp tục chạy.");
+            } finally {
+                betRequestPending = false;
             }
         }
 
@@ -485,9 +574,9 @@
                     body: JSON.stringify({ betId: currentBetId })
                 });
 
-                const data = await res.json();
+                const data = await readJsonSafe(res);
                 if (!res.ok) {
-                    alert(data.message || data.error || "Cashout thất bại");
+                    showNoticePopup("error", "Cashout thất bại", data.message || data.error || "Không thể cashout lúc này");
                     return;
                 }
 
@@ -510,13 +599,13 @@
                 updateActionButton();
             } catch (e) {
                 console.error(e);
-                alert("Lỗi cashout");
+                showNoticePopup("error", "Lỗi cashout", "Không gửi được lệnh cashout. Game vẫn tiếp tục chạy.");
             }
         }
 
         function handleMainAction() {
             if (currentRoomState === "COUNTDOWN" && !hasActiveBet) {
-                placeBet();
+                placeBet("manual");
                 return;
             }
 
@@ -581,8 +670,8 @@
                         renderMultiplier();
                         updateActionButton();
 
-                        if (autoMode && !hasActiveBet) {
-                            placeBet();
+                        if (autoMode && !hasActiveBet && autoBetBlockedRoundId !== currentRoundId) {
+                            placeBet("auto");
                         }
                     }
 
@@ -661,6 +750,7 @@
         renderCountdown();
         updateActionButton();
         connectWs();
+        loadBalance();
         loadHistory();
     </script>
 
@@ -1280,6 +1370,72 @@
             background: rgba(255,255,255,0.16);
             color: #fff;
             font-weight: 700;
+        }
+
+        .notice-popup {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translate(-50%, -14px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.18s ease, transform 0.18s ease;
+            z-index: 10000;
+            width: min(420px, calc(100vw - 24px));
+        }
+
+        .notice-popup.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        .notice-card {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            border-radius: 12px;
+            padding: 14px 14px 13px 16px;
+            color: #fff;
+            background: #202432;
+            border: 1px solid rgba(255,255,255,0.12);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.32);
+            pointer-events: auto;
+        }
+
+        .notice-card.warning {
+            background: linear-gradient(180deg, #5d3c09, #8a5b0c);
+            border-color: rgba(255, 211, 90, 0.42);
+        }
+
+        .notice-card.error {
+            background: linear-gradient(180deg, #5c1419, #8d1b24);
+            border-color: rgba(255, 113, 126, 0.42);
+        }
+
+        .notice-title {
+            font-size: 17px;
+            font-weight: 900;
+            margin-bottom: 5px;
+        }
+
+        .notice-body {
+            color: rgba(255,255,255,0.88);
+            line-height: 1.45;
+            font-size: 13px;
+        }
+
+        .notice-close {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.18);
+            background: rgba(255,255,255,0.12);
+            color: #fff;
+            font-size: 20px;
+            line-height: 24px;
+            cursor: pointer;
+            flex: 0 0 auto;
         }
 
         @media (max-width: 1100px) {
