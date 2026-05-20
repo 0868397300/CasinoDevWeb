@@ -67,7 +67,7 @@
               <a class="qq-jackpot-game"
                  th:each="j, iter : ${vm.jackpots}"
                  th:if="${iter.index < 12}"
-                 th:href="${j.gameCode == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${j.gameCode == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : @{'/games/' + ${j.gameCode} + '/play'})"
+                 th:href="${j.gameCode == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${j.gameCode == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : (${j.gameCode == 'MINES_DT_01'} ? @{/gamedt/mines} : @{'/games/' + ${j.gameCode} + '/play'}))"
                  target="_blank" rel="noopener noreferrer"
                  th:with="t=${j.thumbnailUrl},tp=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : null}">
                 <span class="qq-jackpot-game__thumb" th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
@@ -113,7 +113,7 @@
             <a class="home-game-card"
                th:each="g, iter : ${vm != null ? vm.hotGames : null}"
                th:if="${iter.index < 8}"
-               th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${g.code == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : @{'/games/' + ${g.code} + '/play'})" target="_blank" rel="noopener noreferrer"
+               th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${g.code == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : (${g.code == 'MINES_DT_01'} ? @{/gamedt/mines} : @{'/games/' + ${g.code} + '/play'}))" target="_blank" rel="noopener noreferrer"
                th:with="t=${g.thumbnailUrl},tp=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : null}">
               <div class="home-game-card__thumb" th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
                 <span class="home-thumb-fallback" th:if="${tp == null}" th:text="${g.name != null ? #strings.substring(g.name,0,1) : 'G'}">G</span>
@@ -147,7 +147,7 @@
               <a class="home-compact-item"
                  th:each="g, iter : ${vm != null ? vm.newGames : null}"
                  th:if="${iter.index < 5}"
-                 th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${g.code == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : @{'/games/' + ${g.code} + '/play'})" target="_blank" rel="noopener noreferrer">
+                 th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${g.code == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : (${g.code == 'MINES_DT_01'} ? @{/gamedt/mines} : @{'/games/' + ${g.code} + '/play'}))" target="_blank" rel="noopener noreferrer">
                 <span class="home-compact-item__name" th:text="${g.name}">Game</span>
                 <span class="home-compact-item__meta" th:text="${g.categoryName}">Category</span>
               </a>
@@ -214,7 +214,7 @@
                 <a class="home-spotlight-game"
                    th:each="g, gameIter : ${s.featuredGames}"
                    th:if="${gameIter.index < 4}"
-                   th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${g.code == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : @{'/games/' + ${g.code} + '/play'})" target="_blank" rel="noopener noreferrer"
+                   th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${g.code == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : (${g.code == 'MINES_DT_01'} ? @{/gamedt/mines} : @{'/games/' + ${g.code} + '/play'}))" target="_blank" rel="noopener noreferrer"
                    th:with="t=${g.thumbnailUrl},tp=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : null}">
                   <span class="home-spotlight-game__thumb" th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
                     <span class="home-thumb-fallback" th:if="${tp == null}" th:text="${g.name != null ? #strings.substring(g.name,0,1) : 'G'}">G</span>

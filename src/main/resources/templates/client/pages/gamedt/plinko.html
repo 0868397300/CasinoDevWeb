@@ -2,825 +2,524 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <body>
 <section th:fragment="content">
-  <style>
-    .plinko-shell{
-      max-width:1100px;
-      margin:0 auto;
-      padding:18px 0 28px;
-    }
+<style>
+  .plinko-shell{max-width:1120px;margin:0 auto;padding:22px 0 34px;}
+  .plinko-board{background:radial-gradient(circle at top left,rgba(255,216,74,.25),transparent 28%),linear-gradient(180deg,#20b8c8 0%,#0b6974 100%);border-radius:30px;box-shadow:0 28px 80px rgba(0,0,0,.35);padding:20px;color:#fff;overflow:hidden;border:1px solid rgba(255,255,255,.18);}
+  .plinko-layout{display:grid;grid-template-columns:300px 1fr;gap:20px;}
+  .plinko-panel,.stat-box,.play-area,.history-box{background:rgba(8,55,64,.42);border:1px solid rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);}
+  .plinko-panel{border-radius:24px;padding:20px;}
+  .plinko-title{font-size:28px;font-weight:1000;color:#ffe45c;margin-bottom:10px;text-shadow:0 3px 12px rgba(0,0,0,.2);}
+  .field{margin-top:14px;}
+  .field label{display:block;margin-bottom:7px;font-size:14px;font-weight:1000;color:#eaffff;}
+  .field input{width:100%;height:48px;border:none;border-radius:15px;padding:0 15px;font-size:19px;font-weight:1000;outline:none;color:#0e1b22;background:#f4fbff;box-shadow:inset 0 2px 5px rgba(0,0,0,.12);}
+  .btn-start{width:100%;height:54px;border:none;border-radius:17px;margin-top:18px;font-size:24px;font-weight:1000;color:#fff;cursor:pointer;background:linear-gradient(180deg,#438dff 0%,#114fe0 100%);box-shadow:0 12px 24px rgba(17,79,224,.28);transition:.18s ease;}
+  .btn-start:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 16px 32px rgba(17,79,224,.38);}
+  .btn-start:disabled{opacity:.48;cursor:not-allowed;}
+  .msg-box{margin-top:15px;min-height:46px;border-radius:15px;background:rgba(255,255,255,.1);display:flex;align-items:center;padding:0 15px;font-weight:900;}
+  .right-wrap{display:flex;flex-direction:column;gap:16px;}
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+  .stat-box{border-radius:20px;padding:14px 16px;}
+  .stat-box .lb{font-size:12px;color:#c9f8ff;font-weight:1000;}
+  .stat-box .val{margin-top:7px;font-size:27px;font-weight:1000;color:#ffe45c;}
+  .play-area{border-radius:24px;padding:18px;min-height:580px;position:relative;overflow:hidden;}
+  .board-frame{position:relative;height:450px;margin-top:8px;border-radius:24px;background:radial-gradient(circle at center,rgba(255,255,255,.08),transparent 55%),linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,.13));overflow:hidden;border:1px dashed rgba(255,255,255,.22);}
+  .board-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+  .ball{position:absolute;width:17px;height:17px;border-radius:999px;background:#fff;box-shadow:0 0 18px rgba(255,255,255,.9),0 8px 16px rgba(0,0,0,.3);transform:translate(-50%,-50%);z-index:5;display:none;}
+  .bucket-row{position:absolute;left:14px;right:14px;bottom:8px;display:grid;gap:5px;z-index:4;}
+  .bucket{height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:1000;color:#10232a;transition:.18s ease;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 12px rgba(0,0,0,.18);}
+  .bucket-low{background:linear-gradient(180deg,#8ee657,#43a917);}
+  .bucket-mid{background:linear-gradient(180deg,#a4ed62,#66bb2d);}
+  .bucket-high{background:linear-gradient(180deg,#ffe35a,#d7a313);}
+  .bucket-max{background:linear-gradient(180deg,#ffb64a,#df7120);color:#fff;}
+  .bucket.hit{transform:translateY(-5px) scale(1.04);outline:3px solid rgba(255,255,255,.75);box-shadow:0 0 24px rgba(255,255,255,.45),0 10px 18px rgba(0,0,0,.25);}
+  .history-box{border-radius:24px;padding:18px;}
+  .history-title{font-size:22px;font-weight:1000;margin-bottom:12px;}
+  .history-table{width:100%;border-collapse:collapse;}
+  .history-table th,.history-table td{padding:11px 9px;border-bottom:1px solid rgba(255,255,255,.1);text-align:left;font-weight:850;color:#fff;}
+  .history-table th{color:#d7fbff;font-size:14px;}
+  .net-win{color:#65ffb1!important;}
+  .net-lose{color:#ff9b9b!important;}
 
-    .plinko-board{
-      background:linear-gradient(180deg,#1ca3b4 0%, #0e6a73 100%);
-      border-radius:28px;
-      box-shadow:0 22px 50px rgba(0,0,0,.26);
-      padding:18px;
-      color:#fff;
-      overflow:hidden;
-    }
+  .plinko-floating-menu{position:absolute;top:18px;right:18px;z-index:30;}
+  .plinko-menu-btn{width:62px;height:62px;border:none;border-radius:50%;background:linear-gradient(180deg,#32e0d2,#00a99d);color:#08353a;font-size:32px;font-weight:1000;cursor:pointer;box-shadow:0 10px 25px rgba(0,0,0,.35);}
+  .plinko-menu-panel{display:none;flex-direction:column;gap:10px;margin-top:10px;background:rgba(5,34,46,.82);padding:10px;border-radius:20px;}
+  .plinko-menu-panel.show{display:flex;}
+  .plinko-menu-item{width:72px;height:72px;border:none;border-radius:18px;background:#083d46;color:#fff;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;}
+  .plinko-menu-item span{font-size:26px;}
 
-    .plinko-layout{
-      display:grid;
-      grid-template-columns:300px 1fr;
-      gap:18px;
-    }
+  .modal{position:fixed;inset:0;z-index:9998;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.65);padding:20px;}
+  .modal.show{display:flex;}
+  .modal-card{width:min(900px,100%);max-height:85vh;overflow:auto;background:linear-gradient(180deg,#123f46,#08252d);border:1px solid rgba(255,255,255,.14);border-radius:22px;box-shadow:0 25px 80px rgba(0,0,0,.5);padding:20px;}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+  .modal-title{font-size:24px;font-weight:1000;color:#ffe928;}
+  .modal-close{width:38px;height:38px;border:none;border-radius:50%;background:#20c8bd;color:#062b2f;font-size:24px;font-weight:1000;cursor:pointer;}
+  .guide-list{line-height:1.7;font-weight:850;color:#eaffff;}
 
-    .plinko-panel{
-      background:rgba(255,255,255,.08);
-      border-radius:22px;
-      padding:18px;
-      backdrop-filter: blur(4px);
-    }
+  .plinko-result-toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.86);min-width:300px;padding:26px 42px;border-radius:26px;text-align:center;font-size:38px;font-weight:1000;z-index:99999;opacity:0;pointer-events:none;transition:.25s ease;box-shadow:0 30px 80px rgba(0,0,0,.48);border:1px solid rgba(255,255,255,.25);}
+  .plinko-result-toast.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+  .plinko-result-toast.win{background:linear-gradient(135deg,#28f09a,#07945f);color:#fff;}
+  .plinko-result-toast.lose{background:linear-gradient(135deg,#ff5555,#ac0024);color:#fff;}
+  .plinko-result-toast.draw{background:linear-gradient(135deg,#ffe15a,#f59e0b);color:#102027;}
 
-    .plinko-title{
-      font-size:26px;
-      font-weight:1000;
-      color:#ffd84a;
-      margin-bottom:8px;
-    }
+  @media(max-width:991px){
+    .plinko-layout{grid-template-columns:1fr;}
+    .stat-grid{grid-template-columns:1fr 1fr;}
+    .play-area{min-height:520px;}
+    .board-frame{height:390px;}
+    .history-table{min-width:760px;}
+  }
+</style>
 
-    .plinko-sub{
-      color:#d5f7fb;
-      font-weight:800;
-      line-height:1.45;
-      margin-bottom:14px;
-    }
+<div class="container-xxl">
+  <div class="plinko-shell">
+    <div class="plinko-board">
+      <div class="plinko-layout">
+        <div class="plinko-panel">
+          <div class="plinko-title">Plinko điện tử</div>
 
-    .field{
-      margin-top:12px;
-    }
-
-    .field label{
-      display:block;
-      margin-bottom:6px;
-      font-size:14px;
-      font-weight:900;
-      color:#ffffff;
-    }
-
-    .field input{
-      width:100%;
-      height:46px;
-      border:none;
-      border-radius:14px;
-      padding:0 14px;
-      font-size:18px;
-      font-weight:1000;
-      outline:none;
-      color:#111;
-      background:#f2f2f2;
-    }
-
-    .field input[readonly]{
-      background:#e7ecef;
-      cursor:default;
-    }
-
-    .meta-row{
-      margin-top:14px;
-      display:grid;
-      grid-template-columns:1fr 1fr;
-      gap:10px;
-    }
-
-    .meta-pill{
-      min-height:60px;
-      border-radius:16px;
-      background:rgba(255,255,255,.09);
-      padding:10px 12px;
-    }
-
-    .meta-pill .lb{
-      font-size:12px;
-      color:#bceef2;
-      font-weight:900;
-      text-transform:uppercase;
-    }
-
-    .meta-pill .val{
-      margin-top:5px;
-      font-size:22px;
-      font-weight:1000;
-      color:#ffd84a;
-    }
-
-    .btn-start{
-      width:100%;
-      height:52px;
-      border:none;
-      border-radius:16px;
-      margin-top:16px;
-      font-size:24px;
-      font-weight:1000;
-      color:#fff;
-      cursor:pointer;
-      background:linear-gradient(180deg,#3888ff 0%, #1657e2 100%);
-      transition:.18s ease;
-    }
-
-    .btn-start:hover:not(:disabled){
-      transform:translateY(-1px);
-      box-shadow:0 10px 24px rgba(0,0,0,.18);
-    }
-
-    .btn-start:disabled{
-      opacity:.45;
-      cursor:not-allowed;
-      filter:grayscale(.15);
-    }
-
-    .msg-box{
-      margin-top:14px;
-      min-height:44px;
-      border-radius:14px;
-      background:rgba(255,255,255,.08);
-      display:flex;
-      align-items:center;
-      padding:0 14px;
-      font-weight:900;
-      color:#fff;
-    }
-
-    .right-wrap{
-      display:flex;
-      flex-direction:column;
-      gap:14px;
-    }
-
-    .stat-grid{
-      display:grid;
-      grid-template-columns:repeat(4,1fr);
-      gap:12px;
-    }
-
-    .stat-box{
-      background:rgba(0,0,0,.14);
-      border-radius:18px;
-      padding:12px 14px;
-    }
-
-    .stat-box .lb{
-      font-size:12px;
-      color:#bceef2;
-      font-weight:900;
-    }
-
-    .stat-box .val{
-      margin-top:6px;
-      font-size:26px;
-      font-weight:1000;
-      color:#ffd84a;
-    }
-
-    .play-area{
-      background:rgba(0,0,0,.12);
-      border-radius:22px;
-      padding:18px;
-      min-height:580px;
-      position:relative;
-      overflow:hidden;
-    }
-
-    .play-header{
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      margin-bottom:10px;
-      gap:12px;
-    }
-
-    .play-header .left{
-      display:flex;
-      gap:10px;
-      flex-wrap:wrap;
-    }
-
-    .badge{
-      height:34px;
-      padding:0 14px;
-      border-radius:999px;
-      display:inline-flex;
-      align-items:center;
-      justify-content:center;
-      font-weight:1000;
-      background:rgba(255,255,255,.08);
-      color:#fff;
-    }
-
-    .badge strong{
-      color:#ffd84a;
-      margin-left:6px;
-    }
-
-    .board-frame{
-      position:relative;
-      height:450px;
-      margin-top:8px;
-      border-radius:22px;
-      background:linear-gradient(180deg,rgba(255,255,255,.06) 0%, rgba(0,0,0,.08) 100%);
-      overflow:hidden;
-    }
-
-    .board-svg,
-    .peg-layer{
-      position:absolute;
-      inset:0;
-      width:100%;
-      height:100%;
-      pointer-events:none;
-    }
-
-    .ball{
-      position:absolute;
-      width:16px;
-      height:16px;
-      border-radius:999px;
-      background:#f4f5f6;
-      box-shadow:0 0 14px rgba(255,255,255,.7);
-      transform:translate(-50%, -50%);
-      z-index:5;
-      display:none;
-    }
-
-    .bucket-row{
-      position:absolute;
-      left:14px;
-      right:14px;
-      bottom:8px;
-      display:grid;
-      gap:4px;
-      align-items:end;
-      z-index:4;
-    }
-
-    .bucket{
-      height:30px;
-      border-radius:0 0 10px 10px;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      font-size:13px;
-      font-weight:1000;
-      color:#10232a;
-      transition:.18s ease;
-      border-top:1px solid rgba(255,255,255,.38);
-      box-shadow:inset 0 1px 0 rgba(255,255,255,.22);
-    }
-
-    .bucket span{
-      transform:translateY(-1px);
-    }
-
-    .bucket-low{ background:linear-gradient(180deg,#87d843 0%, #4fa818 100%); }
-    .bucket-mid{ background:linear-gradient(180deg,#9be55f 0%, #6ab72d 100%); }
-    .bucket-high{ background:linear-gradient(180deg,#efda58 0%, #d9a516 100%); }
-    .bucket-max{ background:linear-gradient(180deg,#f5b24b 0%, #dc7020 100%); color:#fff; }
-
-    .bucket.hit{
-      transform:translateY(-3px);
-      box-shadow:0 0 18px rgba(255,255,255,.28), inset 0 1px 0 rgba(255,255,255,.4);
-      outline:2px solid rgba(255,255,255,.5);
-    }
-
-    .history-box{
-      margin-top:14px;
-      background:rgba(255,255,255,.06);
-      border-radius:22px;
-      padding:16px;
-    }
-
-    .history-title{
-      font-size:20px;
-      font-weight:1000;
-      color:#fff;
-      margin-bottom:10px;
-    }
-
-    .history-table{
-      width:100%;
-      border-collapse:collapse;
-    }
-
-    .history-table th,
-    .history-table td{
-      padding:10px 8px;
-      border-bottom:1px solid rgba(255,255,255,.08);
-      text-align:left;
-      font-weight:800;
-      color:#fff;
-    }
-
-    .history-table th{
-      color:#d4f8fb;
-      font-size:14px;
-    }
-
-    .net-win{ color:#63ffb0 !important; }
-    .net-lose{ color:#ff9a9a !important; }
-
-    .toast{
-      position:fixed;
-      inset:0;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      pointer-events:none;
-      opacity:0;
-      transition:.18s ease;
-      z-index:2000;
-    }
-
-    .toast.show{ opacity:1; }
-
-    .toast-card{
-      min-width:250px;
-      max-width:80vw;
-      min-height:80px;
-      padding:18px 28px;
-      border-radius:20px;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      font-size:28px;
-      font-weight:1000;
-      box-shadow:0 18px 40px rgba(0,0,0,.28);
-      color:#fff;
-      background:linear-gradient(180deg,#30d590 0%, #13845a 100%);
-    }
-
-    .toast-card.lose{
-      background:linear-gradient(180deg,#ff7575 0%, #cc3636 100%);
-    }
-
-    @media (max-width: 991px){
-      .plinko-layout{
-        grid-template-columns:1fr;
-      }
-      .stat-grid{
-        grid-template-columns:1fr 1fr;
-      }
-      .play-area{
-        min-height:520px;
-      }
-      .board-frame{
-        height:390px;
-      }
-      .history-box{
-        overflow:auto;
-      }
-      .history-table{
-        min-width:760px;
-      }
-    }
-  </style>
-
-  <div class="container-xxl">
-    <div class="plinko-shell">
-      <div class="plinko-board">
-
-        <div class="toast" id="toast">
-          <div class="toast-card" id="toastCard">THẮNG</div>
-        </div>
-
-        <div class="plinko-layout">
-          <div class="plinko-panel">
-            <div class="plinko-title">Plinko điện tử</div>
-            <div class="plinko-sub">
-              Bản này canh lại peg và bucket theo cùng một trục nên bố cục sẽ đều, không còn lệch cọc với ô rơi nữa.
-            </div>
-
-            <div class="field">
-              <label>Chip balance</label>
-              <input id="chipBalance" type="text" readonly th:value="${#numbers.formatInteger(chipBalance,0,'COMMA')}" />
-            </div>
-
-            <div class="field">
-              <label>Bet</label>
-              <input id="stakeInput" type="number" min="10" step="10" value="100" />
-            </div>
-
-            <div class="meta-row">
-              <div class="meta-pill">
-                <div class="lb">Rows</div>
-                <div class="val" id="rowsLabel">14</div>
-              </div>
-              <div class="meta-pill">
-                <div class="lb">Risk</div>
-                <div class="val" id="riskLabel">MEDIUM</div>
-              </div>
-            </div>
-
-            <button id="btnStart" class="btn-start">START</button>
-
-            <div class="msg-box" id="msgBox">Sẵn sàng.</div>
+          <div class="field">
+            <label>Chip balance</label>
+            <input id="chipBalance" type="text" readonly th:value="${#numbers.formatInteger(chipBalance,0,'COMMA')}" />
           </div>
 
-          <div class="right-wrap">
-            <div class="stat-grid">
-              <div class="stat-box">
-                <div class="lb">Last stake</div>
-                <div class="val" id="lastStake">0</div>
-              </div>
-              <div class="stat-box">
-                <div class="lb">Payout</div>
-                <div class="val" id="lastPayout">0</div>
-              </div>
-              <div class="stat-box">
-                <div class="lb">Net</div>
-                <div class="val" id="lastNet">+0</div>
-              </div>
-              <div class="stat-box">
-                <div class="lb">Multiplier</div>
-                <div class="val" id="lastMultiplier">0.00x</div>
+          <div class="field">
+            <label>Bet</label>
+            <input id="stakeInput" type="number" min="10" step="10" value="100" />
+          </div>
+
+          <button id="btnStart" class="btn-start">START</button>
+          <div class="msg-box" id="msgBox">Sẵn sàng.</div>
+        </div>
+
+        <div class="right-wrap">
+          <div class="stat-grid">
+            <div class="stat-box"><div class="lb">Last stake</div><div class="val" id="lastStake">0</div></div>
+            <div class="stat-box"><div class="lb">Payout</div><div class="val" id="lastPayout">0</div></div>
+            <div class="stat-box"><div class="lb">Net</div><div class="val" id="lastNet">+0</div></div>
+            <div class="stat-box"><div class="lb">Multiplier</div><div class="val" id="lastMultiplier">0.00x</div></div>
+          </div>
+
+          <div class="play-area">
+            <div class="plinko-floating-menu">
+              <button class="plinko-menu-btn" id="plinkoMenuBtn" type="button">☰</button>
+              <div class="plinko-menu-panel" id="plinkoMenuPanel">
+                <button class="plinko-menu-item" id="openPlinkoGuide" type="button">
+                  <span>?</span><small>Cách chơi</small>
+                </button>
+                <button class="plinko-menu-item" id="openPlinkoHistory" type="button">
+                  <span>▤</span><small>Lịch sử</small>
+                </button>
               </div>
             </div>
 
-            <div class="play-area">
-              <div class="play-header">
-                <div class="left">
-                  <div class="badge">Rows <strong id="rowsBadge">14</strong></div>
-                  <div class="badge">Risk <strong id="riskBadge">MEDIUM</strong></div>
-                </div>
-              </div>
-
-              <div class="board-frame" id="boardFrame">
-                <svg class="board-svg" id="boardSvg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
-                <div class="ball" id="ball"></div>
-                <div class="bucket-row" id="bucketRow"></div>
-              </div>
+            <div class="board-frame" id="boardFrame">
+              <svg class="board-svg" id="boardSvg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+              <div class="ball" id="ball"></div>
+              <div class="bucket-row" id="bucketRow"></div>
             </div>
+          </div>
 
-            <div class="history-box">
-              <div class="history-title">Lịch sử</div>
-              <table class="history-table">
-                <thead>
-                  <tr>
-                    <th>Thời gian</th>
-                    <th>Bucket</th>
-                    <th>x</th>
-                    <th>Stake</th>
-                    <th>Payout</th>
-                    <th>Lời/Lỗ</th>
-                  </tr>
-                </thead>
-                <tbody id="historyBody">
-                  <tr><td colspan="6">Chưa có dữ liệu</td></tr>
-                </tbody>
-              </table>
-            </div>
-
+          <div class="history-box" id="historyBox" style="display:none;">
+            <div class="history-title">Lịch sử</div>
+            <table class="history-table">
+              <thead>
+              <tr>
+                <th>Thời gian</th>
+                <th>Bucket</th>
+                <th>x</th>
+                <th>Stake</th>
+                <th>Payout</th>
+                <th>Lời/Lỗ</th>
+              </tr>
+              </thead>
+              <tbody id="historyBody">
+              <tr><td colspan="6">Chưa có dữ liệu</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
     </div>
   </div>
+</div>
 
-  <script>
-    (() => {
-      const FIXED_ROWS = 14;
-      const FIXED_RISK = 'MEDIUM';
-      const SVG_NS = 'http://www.w3.org/2000/svg';
+<div class="modal" id="plinkoGuideModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="modal-title">Cách chơi Plinko</div>
+      <button class="modal-close" data-close="plinkoGuideModal" type="button">×</button>
+    </div>
+    <div class="guide-list">
+      <p>1. Nhập số chip muốn cược.</p>
+      <p>2. Bấm START để thả bóng.</p>
+      <p>3. Bóng rơi vào ô nào thì nhận thưởng theo hệ số ô đó.</p>
+      <p>4. Payout = tiền cược × hệ số.</p>
+      <p>5. Net là lời/lỗ sau khi kết thúc ván.</p>
+    </div>
+  </div>
+</div>
 
-      const chipBalanceEl = document.getElementById('chipBalance');
-      const stakeInput = document.getElementById('stakeInput');
-      const btnStart = document.getElementById('btnStart');
-      const msgBox = document.getElementById('msgBox');
+<div class="modal" id="plinkoHistoryModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="modal-title">Lịch sử Plinko</div>
+      <button class="modal-close" data-close="plinkoHistoryModal" type="button">×</button>
+    </div>
 
-      const lastStakeEl = document.getElementById('lastStake');
-      const lastPayoutEl = document.getElementById('lastPayout');
-      const lastNetEl = document.getElementById('lastNet');
-      const lastMultiplierEl = document.getElementById('lastMultiplier');
+    <div class="history-box" style="display:block;padding:0;background:none;border:none;box-shadow:none;overflow:auto;">
+      <table class="history-table">
+        <thead>
+        <tr>
+          <th>Thời gian</th>
+          <th>Bucket</th>
+          <th>x</th>
+          <th>Stake</th>
+          <th>Payout</th>
+          <th>Lời/Lỗ</th>
+        </tr>
+        </thead>
+        <tbody id="popupHistoryBody">
+        <tr><td colspan="6">Chưa có dữ liệu</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
 
-      const rowsLabel = document.getElementById('rowsLabel');
-      const riskLabel = document.getElementById('riskLabel');
-      const rowsBadge = document.getElementById('rowsBadge');
-      const riskBadge = document.getElementById('riskBadge');
+<div id="resultToast" class="plinko-result-toast"></div>
 
-      const boardFrame = document.getElementById('boardFrame');
-      const boardSvg = document.getElementById('boardSvg');
-      const bucketRow = document.getElementById('bucketRow');
-      const ball = document.getElementById('ball');
-      const historyBody = document.getElementById('historyBody');
+<script>
+(() => {
+  const FIXED_ROWS = 14;
+  const FIXED_RISK = 'MEDIUM';
+  const SVG_NS = 'http://www.w3.org/2000/svg';
 
-      const toast = document.getElementById('toast');
-      const toastCard = document.getElementById('toastCard');
+  const chipBalanceEl = document.getElementById('chipBalance');
+  const stakeInput = document.getElementById('stakeInput');
+  const btnStart = document.getElementById('btnStart');
+  const msgBox = document.getElementById('msgBox');
 
-      let currentState = null;
-      let toastTimer = null;
-      let currentLayout = null;
+  const lastStakeEl = document.getElementById('lastStake');
+  const lastPayoutEl = document.getElementById('lastPayout');
+  const lastNetEl = document.getElementById('lastNet');
+  const lastMultiplierEl = document.getElementById('lastMultiplier');
 
-      function fmt(v) {
-        return Number(v || 0).toLocaleString('en-US');
-      }
+  const boardFrame = document.getElementById('boardFrame');
+  const boardSvg = document.getElementById('boardSvg');
+  const bucketRow = document.getElementById('bucketRow');
+  const ball = document.getElementById('ball');
+  const historyBody = document.getElementById('historyBody');
+  const resultToast = document.getElementById('resultToast');
 
-      function fmtMultiplier(v) {
-        const n = Number(v || 0);
-        if (Number.isInteger(n)) return `${n}`;
-        return n.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
-      }
+  const plinkoMenuBtn = document.getElementById('plinkoMenuBtn');
+  const plinkoMenuPanel = document.getElementById('plinkoMenuPanel');
+  const openPlinkoGuide = document.getElementById('openPlinkoGuide');
+  const openPlinkoHistory = document.getElementById('openPlinkoHistory');
 
-      function setMessage(text, isError = false) {
-        msgBox.textContent = text || '';
-        msgBox.style.color = isError ? '#ffd3d3' : '#ffffff';
-      }
+  let currentState = null;
+  let currentLayout = null;
 
-      function showToast(text, lose = false) {
-        clearTimeout(toastTimer);
-        toastCard.textContent = text;
-        toastCard.className = 'toast-card' + (lose ? ' lose' : '');
-        toast.classList.add('show');
-        toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
-      }
+  function fmt(v) {
+    return Number(v || 0).toLocaleString('en-US');
+  }
 
-      function svgEl(name, attrs = {}) {
-        const el = document.createElementNS(SVG_NS, name);
-        Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
-        return el;
-      }
+  function fmtMultiplier(v) {
+    const n = Number(v || 0);
+    if (Number.isInteger(n)) return `${n}`;
+    return n.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+  }
 
-      function getLayout(rows) {
-        const width = boardFrame.clientWidth;
-        const height = boardFrame.clientHeight;
-        const sidePadding = Math.max(26, Math.min(48, width * 0.065));
-        const bucketHeight = 38;
-        const boardTop = 12;
-        const bucketRowTop = height - bucketHeight - 8;
-        const pegTop = boardTop + 18;
-        const pegBottom = bucketRowTop - 26;
-        const stepX = (width - sidePadding * 2) / rows;
-        const stepY = (pegBottom - pegTop) / rows;
-        const centerX = width / 2;
-        const firstBucketCenter = centerX - (rows * stepX) / 2;
-        const bucketCenters = Array.from({ length: rows + 1 }, (_, i) => firstBucketCenter + i * stepX);
+  function setMessage(text, isError = false) {
+    msgBox.textContent = text || '';
+    msgBox.style.color = isError ? '#ffd3d3' : '#ffffff';
+  }
 
-        return {
-          width,
-          height,
-          sidePadding,
-          bucketHeight,
-          boardTop,
-          bucketRowTop,
-          pegTop,
-          pegBottom,
-          stepX,
-          stepY,
-          centerX,
-          bucketCenters
-        };
-      }
+  function showResultToast(net) {
+    resultToast.className = 'plinko-result-toast';
 
-      function pegX(layout, rowIndex, pegIndex) {
-        return layout.centerX - (rowIndex * layout.stepX) / 2 + pegIndex * layout.stepX;
-      }
+    if (net > 0) {
+      resultToast.textContent = 'THẮNG +' + fmt(net);
+      resultToast.classList.add('win');
+    } else if (net < 0) {
+      resultToast.textContent = 'THUA ' + fmt(net);
+      resultToast.classList.add('lose');
+    } else {
+      resultToast.textContent = 'HÒA +0';
+      resultToast.classList.add('draw');
+    }
 
-      function pegY(layout, rowIndex) {
-        return layout.pegTop + rowIndex * layout.stepY;
-      }
+    requestAnimationFrame(() => resultToast.classList.add('show'));
+    setTimeout(() => resultToast.classList.remove('show'), 1800);
+  }
 
-      function drawGuides(layout) {
-        const { width, height, centerX, stepX, boardTop, bucketRowTop, bucketCenters } = layout;
+  function svgEl(name, attrs = {}) {
+    const el = document.createElementNS(SVG_NS, name);
+    Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
+    return el;
+  }
 
-        const frame = svgEl('rect', {
-          x: 10,
-          y: 10,
-          width: width - 20,
-          height: height - 20,
-          rx: 24,
-          ry: 24,
-          fill: 'none',
-          stroke: 'rgba(255,255,255,0.18)',
-          'stroke-dasharray': '4 6',
-          'stroke-width': '1.6'
-        });
-        boardSvg.appendChild(frame);
+  function getLayout(rows) {
+    const width = boardFrame.clientWidth;
+    const height = boardFrame.clientHeight;
+    const bucketHeight = 38;
+    const boardTop = 12;
+    const bucketRowTop = height - bucketHeight - 8;
+    const pegTop = boardTop + 18;
+    const pegBottom = bucketRowTop - 26;
+    const stepX = (width - Math.max(26, Math.min(48, width * 0.065)) * 2) / rows;
+    const stepY = (pegBottom - pegTop) / rows;
+    const centerX = width / 2;
+    const firstBucketCenter = centerX - (rows * stepX) / 2;
+    const bucketCenters = Array.from({ length: rows + 1 }, (_, i) => firstBucketCenter + i * stepX);
 
-        const leftStartX = centerX - stepX * 2.25;
-        const rightStartX = centerX + stepX * 2.25;
-        const leftBottomX = bucketCenters[0] - stepX * 0.55;
-        const rightBottomX = bucketCenters[bucketCenters.length - 1] + stepX * 0.55;
+    return {width,height,bucketHeight,boardTop,bucketRowTop,pegTop,pegBottom,stepX,stepY,centerX,bucketCenters};
+  }
 
-        const guideAttrs = {
-          fill: 'none',
-          stroke: 'rgba(19,66,72,0.34)',
-          'stroke-width': '2',
-          'stroke-linecap': 'round'
-        };
+  function pegX(layout, rowIndex, pegIndex) {
+    return layout.centerX - (rowIndex * layout.stepX) / 2 + pegIndex * layout.stepX;
+  }
 
-        boardSvg.appendChild(svgEl('path', {
-          ...guideAttrs,
-          d: `M ${leftStartX} ${boardTop + 38} L ${centerX - stepX * 5.9} ${bucketRowTop - 10}`
+  function pegY(layout, rowIndex) {
+    return layout.pegTop + rowIndex * layout.stepY;
+  }
+
+  function drawGuides(layout) {
+    const { width, height, centerX, stepX, boardTop, bucketRowTop, bucketCenters } = layout;
+
+    boardSvg.appendChild(svgEl('rect', {
+      x: 10, y: 10, width: width - 20, height: height - 20,
+      rx: 24, ry: 24, fill: 'none',
+      stroke: 'rgba(255,255,255,0.18)',
+      'stroke-dasharray': '4 6',
+      'stroke-width': '1.6'
+    }));
+
+    const guideAttrs = {
+      fill: 'none',
+      stroke: 'rgba(19,66,72,0.34)',
+      'stroke-width': '2',
+      'stroke-linecap': 'round'
+    };
+
+    boardSvg.appendChild(svgEl('path', {
+      ...guideAttrs,
+      d: `M ${centerX - stepX * 2.25} ${boardTop + 38} L ${centerX - stepX * 5.9} ${bucketRowTop - 10}`
+    }));
+
+    boardSvg.appendChild(svgEl('path', {
+      ...guideAttrs,
+      d: `M ${centerX + stepX * 2.25} ${boardTop + 38} L ${centerX + stepX * 5.9} ${bucketRowTop - 10}`
+    }));
+
+    boardSvg.appendChild(svgEl('path', {
+      ...guideAttrs,
+      d: `M ${12} ${boardTop + 6} H ${width - 12}`,
+      'stroke-dasharray': '2 8'
+    }));
+
+    boardSvg.appendChild(svgEl('path', {
+      ...guideAttrs,
+      d: `M ${bucketCenters[0] - stepX * .55} ${bucketRowTop - 10} H ${bucketCenters[bucketCenters.length - 1] + stepX * .55}`,
+      'stroke-opacity': '0.12'
+    }));
+  }
+
+  function buildBoard(rows, multipliers, hitIndex = -1) {
+    currentLayout = getLayout(rows);
+    boardSvg.innerHTML = '';
+    bucketRow.innerHTML = '';
+
+    boardSvg.setAttribute('viewBox', `0 0 ${currentLayout.width} ${currentLayout.height}`);
+    drawGuides(currentLayout);
+
+    for (let row = 0; row < rows; row++) {
+      for (let peg = 0; peg <= row; peg++) {
+        boardSvg.appendChild(svgEl('circle', {
+          cx: pegX(currentLayout, row, peg),
+          cy: pegY(currentLayout, row),
+          r: 4.2,
+          fill: '#eef3f5',
+          stroke: 'rgba(0,0,0,0.08)',
+          'stroke-width': '0.8'
         }));
-
-        boardSvg.appendChild(svgEl('path', {
-          ...guideAttrs,
-          d: `M ${rightStartX} ${boardTop + 38} L ${centerX + stepX * 5.9} ${bucketRowTop - 10}`
-        }));
-
-        boardSvg.appendChild(svgEl('path', {
-          ...guideAttrs,
-          d: `M ${12} ${boardTop + 6} H ${width - 12}`,
-          'stroke-dasharray': '2 8'
-        }));
-
-        boardSvg.appendChild(svgEl('path', {
-          ...guideAttrs,
-          d: `M ${leftBottomX} ${bucketRowTop - 10} H ${rightBottomX}`,
-          'stroke-opacity': '0.12'
-        }));
       }
+    }
 
-      function buildBoard(rows, multipliers, hitIndex = -1) {
-        currentLayout = getLayout(rows);
-        boardSvg.innerHTML = '';
-        bucketRow.innerHTML = '';
+    bucketRow.style.gridTemplateColumns = `repeat(${multipliers.length}, minmax(0, 1fr))`;
 
-        boardSvg.setAttribute('viewBox', `0 0 ${currentLayout.width} ${currentLayout.height}`);
-        drawGuides(currentLayout);
+    multipliers.forEach((m, idx) => {
+      const bucket = document.createElement('div');
+      let tier = 'mid';
+      if (Number(m) >= 10) tier = 'max';
+      else if (Number(m) >= 3) tier = 'high';
+      else if (Number(m) <= .8) tier = 'low';
+      bucket.className = `bucket bucket-${tier}` + (idx === hitIndex ? ' hit' : '');
+      bucket.innerHTML = `<span>${fmtMultiplier(m)}</span>`;
+      bucketRow.appendChild(bucket);
+    });
+  }
 
-        for (let row = 0; row < rows; row++) {
-          for (let peg = 0; peg <= row; peg++) {
-            boardSvg.appendChild(svgEl('circle', {
-              cx: pegX(currentLayout, row, peg),
-              cy: pegY(currentLayout, row),
-              r: 4.2,
-              fill: '#eef3f5',
-              stroke: 'rgba(0,0,0,0.08)',
-              'stroke-width': '0.8'
-            }));
-          }
-        }
+  function wait(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
 
-        bucketRow.style.gridTemplateColumns = `repeat(${multipliers.length}, minmax(0, 1fr))`;
+  async function animateBall(pathSteps, bucketIndex) {
+    if (!currentLayout) currentLayout = getLayout(FIXED_ROWS);
 
-        multipliers.forEach((m, idx) => {
-          const bucket = document.createElement('div');
-          let tier = 'mid';
-          if (Number(m) >= 10) tier = 'max';
-          else if (Number(m) >= 3) tier = 'high';
-          else if (Number(m) <= 0.8) tier = 'low';
-          bucket.className = `bucket bucket-${tier}` + (idx === hitIndex ? ' hit' : '');
-          bucket.innerHTML = `<span>${fmtMultiplier(m)}</span>`;
-          bucketRow.appendChild(bucket);
-        });
-      }
+    let rights = 0;
+    ball.style.display = 'block';
+    ball.style.left = `${currentLayout.centerX}px`;
+    ball.style.top = `${currentLayout.boardTop + 8}px`;
+    await wait(100);
 
-      async function animateBall(pathSteps, bucketIndex) {
-        if (!currentLayout) {
-          currentLayout = getLayout(FIXED_ROWS);
-        }
+    for (let row = 0; row < pathSteps.length; row++) {
+      rights += pathSteps[row];
+      const x = currentLayout.centerX - ((row + 1) * currentLayout.stepX) / 2 + rights * currentLayout.stepX;
+      const y = pegY(currentLayout, row) - 1;
+      ball.style.left = `${x}px`;
+      ball.style.top = `${y}px`;
+      await wait(82);
+    }
 
-        let rights = 0;
-        ball.style.display = 'block';
-        ball.style.left = `${currentLayout.centerX}px`;
-        ball.style.top = `${currentLayout.boardTop + 8}px`;
-        await wait(100);
+    ball.style.left = `${currentLayout.bucketCenters[bucketIndex] ?? currentLayout.centerX}px`;
+    ball.style.top = `${currentLayout.bucketRowTop + 12}px`;
+    await wait(180);
+  }
 
-        for (let row = 0; row < pathSteps.length; row++) {
-          rights += pathSteps[row];
-          const x = currentLayout.centerX - ((row + 1) * currentLayout.stepX) / 2 + rights * currentLayout.stepX;
-          const y = pegY(currentLayout, row) - 1;
-          ball.style.left = `${x}px`;
-          ball.style.top = `${y}px`;
-          await wait(82);
-        }
+  function renderHistory(rows) {
+    const list = rows || [];
+    if (!list.length) {
+      historyBody.innerHTML = '<tr><td colspan="6">Chưa có dữ liệu</td></tr>';
+      return;
+    }
 
-        const landingX = currentLayout.bucketCenters[bucketIndex] ?? currentLayout.centerX;
-        const landingY = currentLayout.bucketRowTop + 12;
-        ball.style.left = `${landingX}px`;
-        ball.style.top = `${landingY}px`;
-        await wait(180);
-      }
+    historyBody.innerHTML = list.map(r => `
+      <tr>
+        <td>${r.finishedAt || ''}</td>
+        <td>${r.bucketIndex}</td>
+        <td>${Number(r.multiplier || 0).toFixed(2)}x</td>
+        <td>${fmt(r.stake)}</td>
+        <td>${fmt(r.payout)}</td>
+        <td class="${r.net >= 0 ? 'net-win' : 'net-lose'}">${r.net >= 0 ? '+' : ''}${fmt(r.net)}</td>
+      </tr>
+    `).join('');
+  }
 
-      function wait(ms) {
-        return new Promise(resolve => setTimeout(resolve, ms));
-      }
+  function renderState(state) {
+    currentState = state;
+    if (!state) return;
 
-      function renderHistory(rows) {
-        const list = rows || [];
-        if (!list.length) {
-          historyBody.innerHTML = '<tr><td colspan="6">Chưa có dữ liệu</td></tr>';
-          return;
-        }
+    chipBalanceEl.value = fmt(state.chipBalance);
+    lastStakeEl.textContent = fmt(state.lastStake);
+    lastPayoutEl.textContent = fmt(state.lastPayout);
+    lastNetEl.textContent = `${state.lastNet >= 0 ? '+' : ''}${fmt(state.lastNet)}`;
+    lastNetEl.className = 'val ' + (state.lastNet >= 0 ? 'net-win' : 'net-lose');
+    lastMultiplierEl.textContent = `${Number(state.landedMultiplier || 0).toFixed(2)}x`;
 
-        historyBody.innerHTML = list.map(r => `
-          <tr>
-            <td>${r.finishedAt || ''}</td>
-            <td>${r.bucketIndex}</td>
-            <td>${Number(r.multiplier || 0).toFixed(2)}x</td>
-            <td>${fmt(r.stake)}</td>
-            <td>${fmt(r.payout)}</td>
-            <td class="${r.net >= 0 ? 'net-win' : 'net-lose'}">${r.net >= 0 ? '+' : ''}${fmt(r.net)}</td>
-          </tr>
-        `).join('');
-      }
+    buildBoard(FIXED_ROWS, state.bucketMultipliers || [], state.landedBucket ?? -1);
+    renderHistory(state.recentRounds || []);
+  }
 
-      function renderState(state) {
-        currentState = state;
-        if (!state) return;
+  async function callApi(url, method = 'GET', body = null) {
+    const res = await fetch(url, {
+      method,
+      headers: {'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},
+      body: body ? JSON.stringify(body) : null
+    });
 
-        rowsLabel.textContent = String(FIXED_ROWS);
-        rowsBadge.textContent = String(FIXED_ROWS);
-        riskLabel.textContent = FIXED_RISK;
-        riskBadge.textContent = FIXED_RISK;
+    const raw = await res.text();
+    let data = null;
+    try { data = raw ? JSON.parse(raw) : null; } catch (e) { data = null; }
 
-        chipBalanceEl.value = fmt(state.chipBalance);
-        lastStakeEl.textContent = fmt(state.lastStake);
-        lastPayoutEl.textContent = fmt(state.lastPayout);
-        lastNetEl.textContent = `${state.lastNet >= 0 ? '+' : ''}${fmt(state.lastNet)}`;
-        lastNetEl.className = 'val ' + (state.lastNet >= 0 ? 'net-win' : 'net-lose');
-        lastMultiplierEl.textContent = `${Number(state.landedMultiplier || 0).toFixed(2)}x`;
+    if (!res.ok) {
+      throw new Error(data?.message || raw || `HTTP ${res.status}`);
+    }
 
-        buildBoard(FIXED_ROWS, state.bucketMultipliers || [], state.landedBucket ?? -1);
-        renderHistory(state.recentRounds || []);
-      }
+    return data;
+  }
 
-      async function callApi(url, method = 'GET', body = null) {
-        const res = await fetch(url, {
-          method,
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
-          },
-          body: body ? JSON.stringify(body) : null
-        });
+  async function loadState() {
+    try {
+      const data = await callApi('/api/gamedt/plinko/state');
+      renderState(data);
+      setMessage('Sẵn sàng.');
+    } catch (e) {
+      console.error(e);
+      setMessage(e.message || 'Không tải được trạng thái Plinko', true);
+    }
+  }
 
-        const raw = await res.text();
-        let data = null;
-        try {
-          data = raw ? JSON.parse(raw) : null;
-        } catch (e) {
-          data = null;
-        }
+  async function startDrop() {
+    const stake = Number(stakeInput.value || 0);
 
-        if (!res.ok) {
-          const message = data?.message || raw || `HTTP ${res.status}`;
-          throw new Error(message);
-        }
+    if (!stake || stake <= 0) {
+      setMessage('Tiền cược không hợp lệ', true);
+      return;
+    }
 
-        return data;
-      }
+    btnStart.disabled = true;
+    setMessage('Đang thả bóng...');
 
-      async function loadState() {
-        try {
-          const data = await callApi('/api/gamedt/plinko/state');
-          renderState(data);
-          setMessage('Sẵn sàng.');
-        } catch (e) {
-          console.error(e);
-          setMessage(e.message || 'Không tải được trạng thái Plinko', true);
-        }
-      }
-
-      async function startDrop() {
-        const stake = Number(stakeInput.value || 0);
-
-        if (!stake || stake <= 0) {
-          setMessage('Tiền cược không hợp lệ', true);
-          return;
-        }
-
-        btnStart.disabled = true;
-        setMessage('Đang thả bóng...');
-
-        try {
-          const data = await callApi('/api/gamedt/plinko/drop', 'POST', {
-            stake,
-            rows: FIXED_ROWS,
-            risk: FIXED_RISK
-          });
-
-          renderState(data);
-
-          if (Array.isArray(data.pathSteps) && data.pathSteps.length) {
-            await animateBall(data.pathSteps, data.landedBucket);
-          }
-
-          buildBoard(FIXED_ROWS, data.bucketMultipliers || [], data.landedBucket ?? -1);
-
-          if ((data.lastNet || 0) >= 0) {
-            showToast(`+${fmt(data.lastNet)}`);
-          } else {
-            showToast(`${fmt(data.lastNet)}`, true);
-          }
-
-          setMessage('Đã hoàn tất ván Plinko.');
-        } catch (e) {
-          console.error(e);
-          setMessage(e.message || 'Chơi thất bại', true);
-        } finally {
-          btnStart.disabled = false;
-        }
-      }
-
-      btnStart.addEventListener('click', startDrop);
-      window.addEventListener('resize', () => {
-        if (currentState) {
-          buildBoard(FIXED_ROWS, currentState.bucketMultipliers || [], currentState.landedBucket ?? -1);
-        }
+    try {
+      const data = await callApi('/api/gamedt/plinko/drop', 'POST', {
+        stake,
+        rows: FIXED_ROWS,
+        risk: FIXED_RISK
       });
 
-      loadState();
-    })();
-  </script>
+      buildBoard(FIXED_ROWS, data.bucketMultipliers || [], -1);
+
+      if (Array.isArray(data.pathSteps) && data.pathSteps.length) {
+        await animateBall(data.pathSteps, data.landedBucket);
+      }
+
+      renderState(data);
+      showResultToast(Number(data.lastNet || 0));
+      setMessage('Đã hoàn tất ván Plinko.');
+    } catch (e) {
+      console.error(e);
+      setMessage(e.message || 'Chơi thất bại', true);
+    } finally {
+      btnStart.disabled = false;
+    }
+  }
+
+  btnStart.addEventListener('click', startDrop);
+
+  window.addEventListener('resize', () => {
+    if (currentState) {
+      buildBoard(FIXED_ROWS, currentState.bucketMultipliers || [], currentState.landedBucket ?? -1);
+    }
+  });
+
+  plinkoMenuBtn.addEventListener('click', () => {
+    plinkoMenuPanel.classList.toggle('show');
+  });
+
+  openPlinkoGuide.addEventListener('click', () => {
+    document.getElementById('plinkoGuideModal').classList.add('show');
+  });
+
+  openPlinkoHistory.addEventListener('click', () => {
+    document.getElementById('popupHistoryBody').innerHTML = historyBody.innerHTML;
+    document.getElementById('plinkoHistoryModal').classList.add('show');
+  });
+
+  document.querySelectorAll('.modal-close').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById(btn.dataset.close).classList.remove('show');
+    });
+  });
+
+  document.querySelectorAll('.modal').forEach(m => {
+    m.addEventListener('click', e => {
+      if (e.target === m) m.classList.remove('show');
+    });
+  });
+
+  loadState();
+})();
+</script>
 </section>
 </body>
 </html>

@@ -122,7 +122,7 @@
         <div class="jackpot-list">
           <div class="jackpot-grid">
             <a class="jgame"
-               th:href="${j.gameCode == 'HILO_DT_01'} ? @{/gamedt/hilo} : @{'/games/' + ${j.gameCode} + '/play'}"
+               th:href="${j.gameCode == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${j.gameCode == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : (${j.gameCode == 'MINES_DT_01'} ? @{/gamedt/mines} : @{'/games/' + ${j.gameCode} + '/play'}))"
                th:each="j : ${vm.jackpots}"
                th:with="t=${j.thumbnailUrl},tp=${t != null ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : '/client/img/' + t) : null}"
                th:attr="data-fallback=${j.gameName}">
@@ -197,7 +197,7 @@
         <div class="row g-3 mt-1">
           <div class="col-6 col-lg-3" th:each="g : ${s.featuredGames}">
             <a class="game-card d-block text-decoration-none"
-               th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : @{'/games/' + ${g.code} + '/play'}"
+               th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${g.code == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : (${g.code == 'MINES_DT_01'} ? @{/gamedt/mines} : @{'/games/' + ${g.code} + '/play'}))"
                th:with="t=${g.thumbnailUrl},tp=${t != null ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : '/client/img/' + t) : null}"
                th:attr="data-fallback=${g.name}">
               <div class="game-thumb game-thumb--square"
@@ -272,7 +272,7 @@
       <div class="row g-3">
         <div class="col-6 col-lg-3" th:each="g : ${vm.hotGames}">
           <a class="game-card d-block text-decoration-none"
-             th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : @{'/games/' + ${g.code} + '/play'}"
+             th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${g.code == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : (${g.code == 'MINES_DT_01'} ? @{/gamedt/mines} : @{'/games/' + ${g.code} + '/play'}))"
              th:with="t=${g.thumbnailUrl},tp=${t != null ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : '/client/img/' + t) : null}"
              th:attr="data-fallback=${g.name}">
             <div class="game-thumb game-thumb--square"
@@ -340,7 +340,7 @@
       <div class="row g-3">
         <div class="col-6 col-lg-3" th:each="g : ${vm.newGames}">
           <a class="game-card d-block text-decoration-none"
-             th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : @{'/games/' + ${g.code} + '/play'}"
+             th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${g.code == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : (${g.code == 'MINES_DT_01'} ? @{/gamedt/mines} : @{'/games/' + ${g.code} + '/play'}))"
              th:with="t=${g.thumbnailUrl},tp=${t != null ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : '/client/img/' + t) : null}"
              th:attr="data-fallback=${g.name}">
             <div class="game-thumb game-thumb--square"
