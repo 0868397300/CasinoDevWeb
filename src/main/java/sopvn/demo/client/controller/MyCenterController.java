@@ -10,8 +10,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.client.service.BetHistoryService;
 import sopvn.demo.client.service.MyCenterService;
-import sopvn.demo.client.service.VipCenterService;
+import sopvn.demo.client.service.SecurityHistoryService;
 import sopvn.demo.client.service.TransactionHistoryService;
+import sopvn.demo.client.service.VipCenterService;
 import sopvn.demo.payment.service.WithdrawClientService;
 import sopvn.demo.promo.service.PromotionPageService;
 
@@ -24,19 +25,22 @@ public class MyCenterController {
     private final PromotionPageService promotionPageService;
     private final WithdrawClientService withdrawClientService;
     private final TransactionHistoryService transactionHistoryService;
+    private final SecurityHistoryService securityHistoryService;
 
     public MyCenterController(MyCenterService myCenterService,
                               BetHistoryService betHistoryService,
                               VipCenterService vipCenterService,
                               PromotionPageService promotionPageService,
                               WithdrawClientService withdrawClientService,
-                              TransactionHistoryService transactionHistoryService) {
+                              TransactionHistoryService transactionHistoryService,
+                              SecurityHistoryService securityHistoryService) {
         this.myCenterService = myCenterService;
         this.betHistoryService = betHistoryService;
         this.vipCenterService = vipCenterService;
         this.promotionPageService = promotionPageService;
         this.withdrawClientService = withdrawClientService;
         this.transactionHistoryService = transactionHistoryService;
+        this.securityHistoryService = securityHistoryService;
     }
 
     @GetMapping("/me/center")
@@ -52,6 +56,20 @@ public class MyCenterController {
         model.addAttribute("mcSection", "account");
         model.addAttribute("mc", myCenterService.build(uid));
         return "client/layout";
+    }
+
+    @GetMapping("/me/security")
+    public String security(HttpSession session,
+                           Model model,
+                           @RequestParam(name = "type", required = false, defaultValue = "ALL") String type,
+                           @RequestParam(name = "q", required = false) String q,
+                           @RequestParam(name = "page", required = false, defaultValue = "1") Integer page,
+                           @RequestParam(name = "size", required = false, defaultValue = "20") Integer size) {
+        model.addAttribute("sec_type", type);
+        model.addAttribute("sec_q", q);
+        model.addAttribute("sec_page", page == null ? 1 : page);
+        model.addAttribute("sec_size", size == null ? 20 : size);
+        return render(session, model, "security");
     }
 
     @GetMapping("/me/deposit")
@@ -209,18 +227,26 @@ public class MyCenterController {
         if ("bets".equals(section)) {
             betHistoryService.enrichModel(uid, model);
         }
+
         if ("vip".equals(section)) {
             model.addAttribute("vip", vipCenterService.build(uid));
         }
-        if ("deposit".equals(section) || "rewards".equals(section) || "cashback".equals(section) || "referral".equals(section)) {
+
+        if ("deposit".equals(section)
+                || "rewards".equals(section)
+                || "cashback".equals(section)
+                || "referral".equals(section)) {
             model.addAttribute("promoCards", promotionPageService.getActivePromotionCards());
         }
+
         if ("deposit".equals(section)) {
             model.addAttribute("depositPackages", promotionPageService.getActiveDepositPackages());
         }
+
         if ("deposit".equals(section) || "withdraw".equals(section)) {
             model.addAttribute("withdrawVm", withdrawClientService.build(uid));
         }
+
         if ("transactions".equals(section)) {
             model.addAttribute("tx", transactionHistoryService.build(
                     uid,
@@ -232,6 +258,17 @@ public class MyCenterController {
                     (String) model.getAttribute("tx_q")
             ));
         }
+
+        if ("security".equals(section)) {
+            model.addAttribute("security", securityHistoryService.build(
+                    uid,
+                    (String) model.getAttribute("sec_type"),
+                    (String) model.getAttribute("sec_q"),
+                    (Integer) model.getAttribute("sec_page"),
+                    (Integer) model.getAttribute("sec_size")
+            ));
+        }
+
         return "client/layout";
     }
 }

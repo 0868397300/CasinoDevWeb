@@ -28,6 +28,12 @@
             <span class="me-nav__ico">📜</span>
             <span>Lịch sử giao dịch</span>
           </a>
+
+          <a class="me-nav__item" th:classappend="${mcSection=='security'} ? ' is-active'" th:href="@{/me/security}">
+            <span class="me-nav__ico">🛡️</span>
+            <span>Lịch sử bảo mật</span>
+          </a>
+
           <a class="me-nav__item" th:classappend="${mcSection=='profitloss'} ? ' is-active'" th:href="@{/me/profitloss}">
             <span class="me-nav__ico">📈</span>
             <span>Lịch sử lãi lỗ</span>
@@ -375,6 +381,155 @@
           </div>
         </div>
 
+        <!-- Section: SECURITY HISTORY -->
+        <div th:if="${mcSection=='security'}" class="me-card me-card--security">
+          <div class="security-head">
+            <div>
+              <div class="me-plain__title">Lịch sử bảo mật</div>
+              <div class="me-plain__sub">Theo dõi đăng nhập, đăng ký, đổi mật khẩu và các hoạt động bảo mật của tài khoản.</div>
+            </div>
+
+            <a class="security-refresh" th:href="@{/me/security}">Làm mới</a>
+          </div>
+
+          <div class="security-stats">
+            <div class="security-stat">
+              <span class="security-stat__label">Đăng nhập</span>
+              <b th:text="${security.loginCount}">0</b>
+            </div>
+
+            <div class="security-stat">
+              <span class="security-stat__label">Đăng ký</span>
+              <b th:text="${security.registerCount}">0</b>
+            </div>
+
+            <div class="security-stat">
+              <span class="security-stat__label">Mật khẩu</span>
+              <b th:text="${security.passwordCount}">0</b>
+            </div>
+
+            <div class="security-stat">
+              <span class="security-stat__label">Khác</span>
+              <b th:text="${security.otherCount}">0</b>
+            </div>
+          </div>
+
+          <form class="security-filter" method="get" th:action="@{/me/security}">
+            <div class="security-filter__group">
+              <label>Loại hoạt động</label>
+              <select name="type" class="form-select">
+                <option value="ALL" th:selected="${security.type == 'ALL'}">Tất cả</option>
+                <option value="LOGIN" th:selected="${security.type == 'LOGIN'}">Đăng nhập</option>
+                <option value="REGISTER" th:selected="${security.type == 'REGISTER'}">Đăng ký</option>
+                <option value="PASSWORD" th:selected="${security.type == 'PASSWORD'}">Mật khẩu</option>
+                <option value="OTHER" th:selected="${security.type == 'OTHER'}">Khác</option>
+              </select>
+            </div>
+
+            <div class="security-filter__group security-filter__group--grow">
+              <label>Tìm IP / trình duyệt / loại sự kiện</label>
+              <input class="form-control"
+                     type="text"
+                     name="q"
+                     th:value="${security.q}"
+                     placeholder="VD: Chrome, LOGIN, 127.0.0.1">
+            </div>
+
+            <div class="security-filter__group security-filter__group--size">
+              <label>Số dòng</label>
+              <select name="size" class="form-select">
+                <option value="10" th:selected="${security.size == 10}">10</option>
+                <option value="20" th:selected="${security.size == 20}">20</option>
+                <option value="50" th:selected="${security.size == 50}">50</option>
+              </select>
+            </div>
+
+            <button class="security-search-btn" type="submit">Tìm</button>
+          </form>
+
+          <div class="security-table-wrap">
+            <table class="security-table">
+              <thead>
+              <tr>
+                <th>Thời gian</th>
+                <th>Hoạt động</th>
+                <th>IP</th>
+                <th>Thiết bị</th>
+                <th>User-Agent</th>
+              </tr>
+              </thead>
+
+              <tbody th:if="${!#lists.isEmpty(security.rows)}">
+              <tr th:each="r : ${security.rows}">
+                <td>
+                  <div class="security-time"
+                       th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'dd/MM/yyyy') : '-'}">
+                    19/05/2026
+                  </div>
+                  <div class="security-time-sub"
+                       th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'HH:mm:ss') : '-'}">
+                    20:10:00
+                  </div>
+                </td>
+
+                <td>
+                  <span class="security-type"
+                        th:classappend="' ' + ${r.typeClass}"
+                        th:text="${r.typeLabel}">
+                    Đăng nhập
+                  </span>
+                  <div class="security-code" th:text="${r.type}">LOGIN</div>
+                </td>
+
+                <td>
+                  <span class="security-ip" th:text="${r.ip}">127.0.0.1</span>
+                </td>
+
+                <td th:text="${r.device}">Windows • Chrome</td>
+
+                <td>
+                  <div class="security-ua"
+                       th:title="${r.userAgent}"
+                       th:text="${r.userAgent}">
+                    Mozilla...
+                  </div>
+                </td>
+              </tr>
+              </tbody>
+
+              <tbody th:if="${#lists.isEmpty(security.rows)}">
+              <tr>
+                <td colspan="5" class="security-empty">Không có lịch sử bảo mật theo bộ lọc hiện tại.</td>
+              </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="security-pager">
+            <div class="security-pager__info">
+              Tổng <b th:text="${security.totalRows}">0</b>
+              dòng • Trang
+              <b th:text="${security.page}">1</b>
+              /
+              <b th:text="${security.totalPages}">1</b>
+            </div>
+
+            <div class="security-pager__actions">
+              <a class="security-page-btn"
+                 th:classappend="${!security.hasPrev} ? ' is-disabled'"
+                 th:href="@{/me/security(type=${security.type},q=${security.q},page=${security.prevPage},size=${security.size})}">
+                Trước
+              </a>
+
+              <a class="security-page-btn"
+                 th:classappend="${!security.hasNext} ? ' is-disabled'"
+                 th:href="@{/me/security(type=${security.type},q=${security.q},page=${security.nextPage},size=${security.size})}">
+                Sau
+              </a>
+            </div>
+          </div>
+        </div>
+
         <!-- Section: DEPOSIT -->
         <div th:if="${mcSection=='deposit'}" class="me-card me-card--promo-lobby deposit-page">
           <div class="deposit-head">
@@ -507,7 +662,6 @@
             </div>
           </form>
         </div>
-
 
         <!-- Section: WITHDRAW -->
         <div th:if="${mcSection=='withdraw'}" class="withdraw-center withdraw-page">
@@ -866,7 +1020,8 @@
                      and mcSection!='rewards'
                      and mcSection!='referral'
                      and mcSection!='cashback'
-                     and mcSection!='transactions'}"
+                     and mcSection!='transactions'
+                     and mcSection!='security'}"
              class="me-card me-card--plain">
           <div class="me-plain__title" th:text="${
             mcSection=='profitloss' ? 'Lịch sử lãi lỗ' :

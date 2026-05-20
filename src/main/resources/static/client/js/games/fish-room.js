@@ -1208,7 +1208,9 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     els.drillBtn?.addEventListener('click', armVortex);
     els.soundBtn?.addEventListener('click', () => {
       audioEnabled = !audioEnabled;
-      els.soundBtn.innerHTML = `<span>${audioEnabled ? '🔊' : '🔇'}</span><b>Âm nhạc</b>`;
+	  if (els.soundBtn) {
+	    els.soundBtn.innerHTML = `<span>${audioEnabled ? '🔊' : '🔇'}</span><b>Âm nhạc</b>`;
+	  }
       setStatus(audioEnabled ? 'Đã bật âm.' : 'Đã tắt âm.');
     });
     els.helpBtn?.addEventListener('click', () => helpPanel.style.display = 'block');

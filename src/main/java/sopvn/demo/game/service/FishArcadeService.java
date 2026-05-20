@@ -25,6 +25,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 @Service
@@ -35,6 +36,9 @@ public class FishArcadeService {
     private static final int MIN_TARGETS = 18;
     private static final int FEED_LIMIT = 12;
     private static final long PLAYER_STALE_SECONDS = 120L;
+    
+    private static final AtomicLong SYNTHETIC_SESSION_ID = new AtomicLong(1_000_000_000L);
+    private static final AtomicLong SYNTHETIC_ROUND_ID = new AtomicLong(2_000_000_000L);
 
     private final GameCatalogService gameCatalogService;
     private final FishArcadeRepository repo;
@@ -726,17 +730,53 @@ public class FishArcadeService {
     }
 
     private void ensureRound(RoomRuntime runtime) {
-        if (runtime.currentRoundId <= 0L) {
-            runtime.currentRoundId = repo.findOrCreateOpenRound(gameInfo.id(), runtime.meta.roomId());
-            runtime.currentRoundNo = repo.findRoundNo(runtime.currentRoundId);
+        if (runtime.currentRoundId > 0L) {
+            return;
         }
+
+        long roundId = 0L;
+        try {
+            roundId = repo.findOrCreateOpenRound(gameInfo.id(), runtime.meta.roomId());
+        } catch (Exception ignored) {
+            roundId = 0L;
+        }
+
+        if (roundId <= 0L) {
+            roundId = SYNTHETIC_ROUND_ID.getAndIncrement();
+            runtime.currentRoundId = roundId;
+            runtime.currentRoundNo = roundId;
+            return;
+        }
+
+        runtime.currentRoundId = roundId;
+
+        long roundNo = 0L;
+        try {
+            roundNo = repo.findRoundNo(roundId);
+        } catch (Exception ignored) {
+            roundNo = 0L;
+        }
+
+        runtime.currentRoundNo = roundNo > 0L ? roundNo : roundId;
     }
 
     private long ensureSession(RoomRuntime runtime, long userId) {
-        Long sessionId = repo.findLatestActiveSessionId(userId, gameInfo.id());
-        if (sessionId == null) {
-            throw new IllegalStateException("Phiên chơi chưa khởi tạo. Hãy vào sảnh game trước.");
+        Long cachedSessionId = runtime.lastSessionByUser.get(userId);
+        if (cachedSessionId != null && cachedSessionId > 0L) {
+            return cachedSessionId;
         }
+
+        Long dbSessionId = null;
+        try {
+            dbSessionId = repo.findLatestActiveSessionId(userId, gameInfo.id());
+        } catch (Exception ignored) {
+            dbSessionId = null;
+        }
+
+        long sessionId = dbSessionId != null && dbSessionId > 0L
+                ? dbSessionId
+                : SYNTHETIC_SESSION_ID.getAndIncrement();
+
         runtime.lastSessionByUser.put(userId, sessionId);
         return sessionId;
     }
