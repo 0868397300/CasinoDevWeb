@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<section th:fragment="content">
+  <style>
+    .mines-shell{max-width:760px;margin:0 auto;padding:18px 0 32px;color:#fff;position:relative}
+    .mines-game{position:relative;background:linear-gradient(180deg,#2f25b3,#10045b);border-radius:22px;overflow:hidden;box-shadow:0 25px 70px rgba(0,0,0,.45)}
+    .mines-top{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 18px;background:rgba(255,255,255,.08)}
+    .info-box{background:rgba(0,0,0,.18);border-radius:14px;padding:10px 12px;text-align:center}
+    .info-box .lb{font-size:13px;font-weight:900;color:#d9d4ff}
+    .info-box .val{font-size:26px;font-weight:1000;color:#ffe928;margin-top:4px}
+    .mines-board{padding:16px;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;background:#1d1087}
+    .tile{height:82px;border:none;border-radius:13px;background:linear-gradient(180deg,#178942,#0d6332);cursor:pointer;box-shadow:inset 0 2px 0 rgba(255,255,255,.18),0 8px 0 rgba(0,0,0,.2);transition:.15s ease;position:relative}
+    .tile:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.12)}
+    .tile:disabled{cursor:not-allowed}
+    .tile.open{background:linear-gradient(180deg,#ffd84a,#f5a400)}
+    .tile.bomb{background:linear-gradient(180deg,#a314d9,#65099b)}
+    .tile.closed-end{filter:brightness(.7);opacity:.75}
+    .tile-icon{font-size:34px;filter:drop-shadow(0 5px 5px rgba(0,0,0,.35))}
+    .win-panel{text-align:center;padding:10px 16px;background:rgba(255,255,255,.08);font-size:25px;font-weight:1000}
+    .win-panel span{color:#ffe928}
+    .control{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.2fr;gap:10px;padding:16px;background:#16075e}
+    .ctrl-box{background:#0d0738;border-radius:10px;overflow:hidden}
+    .ctrl-box label{display:block;text-align:center;font-size:13px;font-weight:900;color:#ddd4ff;padding-top:7px}
+    .ctrl-box input{width:100%;height:42px;background:transparent;border:none;color:#ffe928;font-size:22px;font-weight:1000;text-align:center;outline:none}
+    .btn{border:none;border-radius:10px;font-size:22px;font-weight:1000;color:#fff;cursor:pointer}
+    .btn-start{background:linear-gradient(180deg,#43d34d,#087f21)}
+    .btn-cash{background:linear-gradient(180deg,#ffd84d,#e58b00);color:#221000}
+    .btn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.3)}
+    .msg{padding:12px 16px;background:#0d0738;color:#fff;font-weight:900;text-align:center}
+    .balance{display:flex;justify-content:space-between;padding:12px 16px;background:#0b032f;font-weight:900}
+    .balance b{color:#ffe928}
+    .mines-menu{position:absolute;right:18px;top:105px;z-index:20}
+    .menu-main{width:62px;height:62px;border:none;border-radius:50%;background:linear-gradient(180deg,#32e0d2,#00a99d);color:#08353a;font-size:32px;font-weight:1000;cursor:pointer;box-shadow:0 10px 25px rgba(0,0,0,.35)}
+    .menu-panel{display:none;margin-top:10px;flex-direction:column;gap:10px;background:rgba(5,34,46,.82);padding:10px;border-radius:20px}
+    .menu-panel.show{display:flex}
+    .menu-item{width:72px;height:72px;border:none;border-radius:18px;background:#083d46;color:#fff;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+    .menu-item span{font-size:26px}
+    .modal{position:fixed;inset:0;z-index:9998;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.65);padding:20px}
+    .modal.show{display:flex}
+    .modal-card{width:min(620px,100%);max-height:80vh;overflow:auto;background:linear-gradient(180deg,#123f46,#08252d);border:1px solid rgba(255,255,255,.14);border-radius:22px;box-shadow:0 25px 80px rgba(0,0,0,.5);padding:20px}
+    .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .modal-title{font-size:24px;font-weight:1000;color:#ffe928}
+    .modal-close{width:38px;height:38px;border:none;border-radius:50%;background:#20c8bd;color:#062b2f;font-size:24px;font-weight:1000;cursor:pointer}
+    .guide-list{line-height:1.7;font-weight:800;color:#e9ffff}
+    .history-table{width:100%;border-collapse:collapse}
+    .history-table th,.history-table td{padding:10px;border-bottom:1px solid rgba(255,255,255,.1);font-weight:800;text-align:left}
+    .history-table th{color:#bffcff}
+    .green{color:#64ffae}.red{color:#ff8c8c}
+    .toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;z-index:9999;padding:22px 34px;border-radius:20px;font-size:34px;font-weight:1000;color:#fff;pointer-events:none;transition:.22s ease;box-shadow:0 25px 70px rgba(0,0,0,.45)}
+    .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+    .toast.win{background:linear-gradient(135deg,#24e982,#05814b)}
+    .toast.lose{background:linear-gradient(135deg,#ff4b4b,#990020)}
+    @media(max-width:700px){.tile{height:64px}.control{grid-template-columns:1fr 1fr}.mines-menu{right:10px;top:96px}.menu-main{width:54px;height:54px}}
+  </style>
+
+  <div class="container-xxl">
+    <div class="mines-shell">
+      <div class="mines-game">
+        <div class="mines-top">
+          <div class="info-box"><div class="lb">NEXT WIN</div><div class="val" id="nextWin">0</div></div>
+          <div class="info-box"><div class="lb">FOUND</div><div class="val"><span id="found">0</span>/<span id="safeTotal">0</span></div></div>
+        </div>
+
+        <div class="mines-menu">
+          <button class="menu-main" id="menuBtn" type="button">☰</button>
+          <div class="menu-panel" id="menuPanel">
+            <button class="menu-item" id="guideBtn" type="button"><span>?</span><small>Cách chơi</small></button>
+            <button class="menu-item" id="historyBtn" type="button"><span>▤</span><small>Lịch sử</small></button>
+          </div>
+        </div>
+
+        <div class="mines-board" id="board"></div>
+
+        <div class="win-panel">
+          WIN <span id="currentWin">0</span> | x<span id="multi">0.00</span>
+        </div>
+
+        <div class="control">
+          <div class="ctrl-box"><label>BET</label><input id="betInput" type="number" min="10" step="10" value="100"></div>
+          <div class="ctrl-box"><label>MINES</label><input id="minesInput" type="number" min="1" max="24" step="1" value="5"></div>
+          <button id="btnStart" class="btn btn-start">START</button>
+          <button id="btnCash" class="btn btn-cash" disabled>CASH OUT</button>
+        </div>
+
+        <div class="balance"><span>CHIP BALANCE</span><b id="chipBalance">0</b></div>
+        <div class="msg" id="msg">Sẵn sàng.</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <div class="modal" id="guideModal">
+    <div class="modal-card">
+      <div class="modal-head"><div class="modal-title">Cách chơi Mines</div><button class="modal-close" data-close="guideModal">×</button></div>
+      <div class="guide-list">
+        <p>1. Chọn tiền cược và số bom.</p>
+        <p>2. Bấm START để bắt đầu, hệ thống trừ cược trước.</p>
+        <p>3. Mở trúng ô tiền thì hệ số nhân tăng.</p>
+        <p>4. Có thể bấm CASH OUT để dừng và nhận tiền bất cứ lúc nào sau khi mở được ít nhất 1 ô tiền.</p>
+        <p>5. Mở trúng bom thì thua ván và mất tiền cược.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="historyModal">
+    <div class="modal-card">
+      <div class="modal-head"><div class="modal-title">Lịch sử Mines</div><button class="modal-close" data-close="historyModal">×</button></div>
+      <table class="history-table">
+        <thead><tr><th>Thời gian</th><th>Bom</th><th>Mở</th><th>x</th><th>Kết quả</th></tr></thead>
+        <tbody id="historyBody"><tr><td colspan="5">Chưa có lịch sử</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const board = document.getElementById('board');
+      const betInput = document.getElementById('betInput');
+      const minesInput = document.getElementById('minesInput');
+      const btnStart = document.getElementById('btnStart');
+      const btnCash = document.getElementById('btnCash');
+      const msg = document.getElementById('msg');
+      const chipBalance = document.getElementById('chipBalance');
+      const nextWin = document.getElementById('nextWin');
+      const found = document.getElementById('found');
+      const safeTotal = document.getElementById('safeTotal');
+      const currentWin = document.getElementById('currentWin');
+      const multi = document.getElementById('multi');
+      const toast = document.getElementById('toast');
+      const menuBtn = document.getElementById('menuBtn');
+      const menuPanel = document.getElementById('menuPanel');
+      const historyBody = document.getElementById('historyBody');
+      const LS_KEY = 'mines_history_v1';
+
+      let lastSavedKey = '';
+
+      function fmt(v){ return Number(v || 0).toLocaleString('en-US'); }
+
+      async function api(url, method='GET', body=null){
+        const res = await fetch(url,{
+          method,
+          headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},
+          body: body ? JSON.stringify(body) : null
+        });
+        const raw = await res.text();
+        let data = null;
+        try{ data = raw ? JSON.parse(raw) : null; }catch(e){}
+        if(!res.ok) throw new Error(data?.message || data?.error || raw || 'Có lỗi xảy ra');
+        return data;
+      }
+
+      function showToast(text, type){
+        toast.className = 'toast ' + type;
+        toast.textContent = text;
+        requestAnimationFrame(() => toast.classList.add('show'));
+        setTimeout(() => toast.classList.remove('show'), 1500);
+      }
+
+      function loadHistory(){
+        try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); }
+        catch(e){ return []; }
+      }
+
+      function saveHistory(state){
+        if(!state || !state.ended) return;
+
+        const key = [state.bet,state.mines,state.found,state.currentWin,state.lost,state.opened?.join('-')].join('|');
+        if(key === lastSavedKey) return;
+        lastSavedKey = key;
+
+        const list = loadHistory();
+        list.unshift({
+          time: new Date().toLocaleString('vi-VN'),
+          mines: state.mines,
+          found: state.found,
+          multi: Number(state.multiplier || 0).toFixed(2),
+          win: state.currentWin,
+          lost: state.lost
+        });
+
+        localStorage.setItem(LS_KEY, JSON.stringify(list.slice(0,20)));
+        renderHistory();
+      }
+
+      function renderHistory(){
+        const list = loadHistory();
+        if(!list.length){
+          historyBody.innerHTML = '<tr><td colspan="5">Chưa có lịch sử</td></tr>';
+          return;
+        }
+
+        historyBody.innerHTML = list.map(h => `
+          <tr>
+            <td>${h.time}</td>
+            <td>${h.mines}</td>
+            <td>${h.found}</td>
+            <td>${h.multi}x</td>
+            <td class="${h.lost ? 'red' : 'green'}">${h.lost ? 'Thua' : '+' + fmt(h.win)}</td>
+          </tr>
+        `).join('');
+      }
+
+      function draw(state){
+        chipBalance.textContent = fmt(state.chipBalance);
+        nextWin.textContent = fmt(state.nextWin);
+        found.textContent = state.found || 0;
+        safeTotal.textContent = state.safeTotal || 0;
+        currentWin.textContent = fmt(state.currentWin);
+        multi.textContent = Number(state.multiplier || 0).toFixed(2);
+        msg.textContent = state.message || '';
+
+        betInput.value = state.bet || betInput.value || 100;
+        minesInput.value = state.mines || minesInput.value || 5;
+
+        betInput.disabled = state.active;
+        minesInput.disabled = state.active;
+        btnStart.disabled = state.active;
+        btnCash.disabled = !state.active || (state.found || 0) <= 0;
+
+        board.innerHTML = '';
+
+        const opened = new Set(state.opened || []);
+        const bombs = new Set(state.revealedBombs || []);
+
+        for(let i=0;i<25;i++){
+          const btn = document.createElement('button');
+          btn.className = 'tile';
+
+          if(opened.has(i) && bombs.has(i)){
+            btn.classList.add('bomb');
+            btn.innerHTML = '<span class="tile-icon">💣</span>';
+          }else if(bombs.has(i)){
+            btn.classList.add('bomb');
+            btn.innerHTML = '<span class="tile-icon">💣</span>';
+          }else if(opened.has(i)){
+            btn.classList.add('open');
+            btn.innerHTML = '<span class="tile-icon">🪙</span>';
+          }else if(state.ended){
+            btn.classList.add('closed-end');
+          }
+
+          btn.disabled = !state.active || opened.has(i) || state.ended;
+
+          btn.addEventListener('click', async () => {
+            try{
+              const data = await api('/api/gamedt/mines/open','POST',{index:i});
+              draw(data);
+              if(data.ended){
+                saveHistory(data);
+                showToast(data.lost ? 'THUA -' + fmt(data.bet) : 'THẮNG +' + fmt(data.currentWin), data.lost ? 'lose' : 'win');
+              }
+            }catch(e){
+              msg.textContent = e.message;
+            }
+          });
+
+          board.appendChild(btn);
+        }
+      }
+
+      btnStart.addEventListener('click', async () => {
+        try{
+          lastSavedKey = '';
+          const data = await api('/api/gamedt/mines/start','POST',{
+            bet:Number(betInput.value || 0),
+            mines:Number(minesInput.value || 0)
+          });
+          draw(data);
+        }catch(e){
+          msg.textContent = e.message;
+        }
+      });
+
+      btnCash.addEventListener('click', async () => {
+        try{
+          const data = await api('/api/gamedt/mines/cashout','POST');
+          draw(data);
+          saveHistory(data);
+          showToast('NHẬN +' + fmt(data.currentWin), 'win');
+        }catch(e){
+          msg.textContent = e.message;
+        }
+      });
+
+      menuBtn.addEventListener('click', () => menuPanel.classList.toggle('show'));
+      document.getElementById('guideBtn').addEventListener('click', () => document.getElementById('guideModal').classList.add('show'));
+      document.getElementById('historyBtn').addEventListener('click', () => { renderHistory(); document.getElementById('historyModal').classList.add('show'); });
+
+      document.querySelectorAll('.modal-close').forEach(btn => {
+        btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.remove('show'));
+      });
+
+      document.querySelectorAll('.modal').forEach(m => {
+        m.addEventListener('click', e => {
+          if(e.target === m) m.classList.remove('show');
+        });
+      });
+
+      renderHistory();
+      api('/api/gamedt/mines/state').then(draw).catch(e => msg.textContent = e.message);
+    })();
+  </script>
+</section>
+</body>
+</html>

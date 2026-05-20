@@ -121,6 +121,7 @@
     const code = safeText(game.code, '');
     if (code.toUpperCase() === 'HILO_DT_01') return '/gamedt/hilo';
     if (code.toUpperCase() === 'PLINKO_DT_01') return '/gamedt/plinko';
+	if (code.toUpperCase() === 'MINES_DT_01') return '/gamedt/mines';
     return '/games/' + encodeURIComponent(code) + '/play';
   }
 
