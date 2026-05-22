@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import sopvn.demo.game.entity.GameEntity;
+import sopvn.demo.game.entity.GameProviderEntity;
 
 public interface GameAdminRepository extends JpaRepository<GameEntity, Long> {
 	@Query("""
@@ -42,4 +43,6 @@ public interface GameAdminRepository extends JpaRepository<GameEntity, Long> {
 			    ORDER BY g.id DESC
 			""")
 	Page<GameEntity> findAllPaging(Pageable pageable);
+	@Query("SELECT g FROM GameEntity g WHERE g.provider.id = :providerId")
+	Page<GameEntity> findByCategoryIdPaging(@Param("providerId") Long providerId, Pageable pageable);
 }

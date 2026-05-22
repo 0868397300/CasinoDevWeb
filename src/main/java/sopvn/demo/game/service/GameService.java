@@ -9,6 +9,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import sopvn.demo.game.entity.GameEntity;
+import sopvn.demo.game.entity.GameProviderEntity;
 import sopvn.demo.game.entity.GameTypeEntity;
 import sopvn.demo.game.repository.GameAdminRepository;
 
@@ -27,6 +28,21 @@ public class GameService {
 				size = 10;
 			}
 			return gameARepo.findAllPaging(PageRequest.of(page, size));
+		} catch (Exception e) {
+			e.printStackTrace();
+			return Page.empty();
+		}
+	}
+	// Get game by provider id
+	public Page<GameEntity> getPagingByProviderId(long providerId, int page, int size) {
+		try {
+			if (page < 0) {
+				page = 0;
+			}
+			if (size <= 0) {
+				size = 10;
+			}
+			return gameARepo.findByCategoryIdPaging(providerId, PageRequest.of(page, size));
 		} catch (Exception e) {
 			e.printStackTrace();
 			return Page.empty();
