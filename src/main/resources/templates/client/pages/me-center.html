@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <body>
@@ -28,17 +29,18 @@
             <span class="me-nav__ico">📜</span>
             <span>Lịch sử giao dịch</span>
           </a>
-
           <a class="me-nav__item" th:classappend="${mcSection=='security'} ? ' is-active'" th:href="@{/me/security}">
             <span class="me-nav__ico">🛡️</span>
             <span>Lịch sử bảo mật</span>
           </a>
-          
+          <a class="me-nav__item" th:classappend="${mcSection=='password'} ? ' is-active'" th:href="@{/me/password}">
+            <span class="me-nav__ico">🔐</span>
+            <span>Đổi mật khẩu</span>
+          </a>
           <a class="me-nav__item" th:classappend="${mcSection=='devices'} ? ' is-active'" th:href="@{/me/devices}">
-		    <span class="me-nav__ico">💻</span>
-		    <span>Thiết bị đã đăng nhập</span>
-		  </a>
-
+            <span class="me-nav__ico">💻</span>
+            <span>Thiết bị đã đăng nhập</span>
+          </a>
           <a class="me-nav__item" th:classappend="${mcSection=='profitloss'} ? ' is-active'" th:href="@{/me/profitloss}">
             <span class="me-nav__ico">📈</span>
             <span>Lịch sử lãi lỗ</span>
@@ -386,437 +388,224 @@
           </div>
         </div>
 
-        <!-- Section: SECURITY HISTORY -->
-        <div th:if="${mcSection=='security'}" class="me-card me-card--security">
-          <div class="security-head">
+
+        <!-- Section: DEVICES -->
+        <div th:if="${mcSection=='devices'}" class="me-card me-card--devices">
+          <div class="device-head">
             <div>
-              <div class="me-plain__title">Lịch sử bảo mật</div>
-              <div class="me-plain__sub">Theo dõi đăng nhập, đăng ký, đổi mật khẩu và các hoạt động bảo mật của tài khoản.</div>
+              <div class="me-plain__title">Thiết bị đã đăng nhập</div>
+              <div class="me-plain__sub">Chọn thiết bị cần đăng xuất, sau đó nhập mật khẩu rút 6 số để xác minh thao tác.</div>
             </div>
-
-            <a class="security-refresh" th:href="@{/me/security}">Làm mới</a>
+            <a class="security-refresh" th:href="@{/me/devices}">Làm mới</a>
           </div>
 
-          <div class="security-stats">
-            <div class="security-stat">
-              <span class="security-stat__label">Đăng nhập</span>
-              <b th:text="${security.loginCount}">0</b>
-            </div>
+          <div th:if="${deviceSuccess != null}" class="device-alert device-alert--success" th:text="${deviceSuccess}">Thành công</div>
+          <div th:if="${deviceError != null}" class="device-alert device-alert--error" th:text="${deviceError}">Lỗi</div>
 
-            <div class="security-stat">
-              <span class="security-stat__label">Đăng ký</span>
-              <b th:text="${security.registerCount}">0</b>
-            </div>
-
-            <div class="security-stat">
-              <span class="security-stat__label">Mật khẩu</span>
-              <b th:text="${security.passwordCount}">0</b>
-            </div>
-
-            <div class="security-stat">
-              <span class="security-stat__label">Khác</span>
-              <b th:text="${security.otherCount}">0</b>
-            </div>
+          <div class="device-stats">
+            <div class="device-stat"><span>Tổng thiết bị</span><b th:text="${devices.totalCount}">0</b></div>
+            <div class="device-stat"><span>Web</span><b th:text="${devices.webCount}">0</b></div>
+            <div class="device-stat"><span>Android</span><b th:text="${devices.androidCount}">0</b></div>
+            <div class="device-stat"><span>iOS</span><b th:text="${devices.iosCount}">0</b></div>
+            <div class="device-stat"><span>Khác</span><b th:text="${devices.otherCount}">0</b></div>
           </div>
 
-          <form class="security-filter" method="get" th:action="@{/me/security}">
-            <div class="security-filter__group">
-              <label>Loại hoạt động</label>
-              <select name="type" class="form-select">
-                <option value="ALL" th:selected="${security.type == 'ALL'}">Tất cả</option>
-                <option value="LOGIN" th:selected="${security.type == 'LOGIN'}">Đăng nhập</option>
-                <option value="REGISTER" th:selected="${security.type == 'REGISTER'}">Đăng ký</option>
-                <option value="PASSWORD" th:selected="${security.type == 'PASSWORD'}">Mật khẩu</option>
-                <option value="OTHER" th:selected="${security.type == 'OTHER'}">Khác</option>
-              </select>
+          <div class="device-alert">
+            Vì đây là thao tác nhạy cảm, hệ thống bắt buộc xác minh bằng <b>mật khẩu rút 6 số</b>.
+            Nếu chưa cài mật khẩu rút, hãy vào trang <a th:href="@{/me/withdraw}">Rút tiền</a> để cài trước.
+          </div>
+
+          <form method="post" th:action="@{/me/devices/logout-selected}" id="deviceLogoutSelectedForm">
+            <div class="device-security-box">
+              <label>Xác minh bảo mật</label>
+              <input type="password" name="securityPassword" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Nhập mật khẩu rút 6 số" required>
             </div>
 
-            <div class="security-filter__group security-filter__group--grow">
-              <label>Tìm IP / trình duyệt / loại sự kiện</label>
-              <input class="form-control"
-                     type="text"
-                     name="q"
-                     th:value="${security.q}"
-                     placeholder="VD: Chrome, LOGIN, 127.0.0.1">
+            <div class="device-toolbar">
+              <label class="device-select-all">
+                <input type="checkbox" id="deviceCheckAll">
+                <span>Chọn tất cả thiết bị trong danh sách</span>
+              </label>
+
+              <div class="device-toolbar__actions">
+                <button type="button" class="device-danger-btn" data-device-open-modal="selected">Đăng xuất thiết bị đã chọn</button>
+              </div>
             </div>
 
-            <div class="security-filter__group security-filter__group--size">
-              <label>Số dòng</label>
-              <select name="size" class="form-select">
-                <option value="10" th:selected="${security.size == 10}">10</option>
-                <option value="20" th:selected="${security.size == 20}">20</option>
-                <option value="50" th:selected="${security.size == 50}">50</option>
-              </select>
+            <div class="device-list" th:if="${devices.rows != null and !#lists.isEmpty(devices.rows)}">
+              <label class="device-row" th:each="d : ${devices.rows}" th:classappend="${d.currentDevice} ? ' is-current'">
+                <div class="device-check">
+                  <input class="device-check-input" type="checkbox" name="deviceIds" th:value="${d.id}">
+                </div>
+                <div class="device-icon" th:classappend="' ' + ${d.platformClass}" th:text="${d.platformIcon}">💻</div>
+                <div class="device-info">
+                  <div class="device-name">
+                    <span th:text="${d.deviceName}">Web • ABC123</span>
+                    <span class="device-current-badge" th:if="${d.currentDevice}">Thiết bị hiện tại</span>
+                    <span class="device-status-badge" th:classappend="${d.active} ? ' is-on' : ' is-off'" th:text="${d.active} ? 'Đang hoạt động' : 'Đã đăng xuất'">Đang hoạt động</span>
+                  </div>
+                  <div class="device-meta">
+                    <span>Lần cuối hoạt động: <b th:text="${d.lastSeenAt != null ? #temporals.format(d.lastSeenAt, 'dd/MM/yyyy HH:mm:ss') : '-'}">-</b></span>
+                    <span>Ghi nhận từ: <b th:text="${d.createdAt != null ? #temporals.format(d.createdAt, 'dd/MM/yyyy HH:mm:ss') : '-'}">-</b></span>
+                    <span>Token/session còn hiệu lực: <b th:text="${d.activeTokenCount}">0</b></span>
+                    <span>Mã thiết bị: <b th:text="${d.fingerprintShort}">ABC123</b></span>
+                  </div>
+                </div>
+                <div class="device-platform" th:text="${d.platformLabel}">Web</div>
+              </label>
             </div>
 
-            <button class="security-search-btn" type="submit">Tìm</button>
+            <div class="device-empty" th:if="${devices.rows == null or #lists.isEmpty(devices.rows)}">Chưa có thiết bị đăng nhập nào được ghi nhận.</div>
           </form>
 
-          <div class="security-table-wrap">
-            <table class="security-table">
-              <thead>
-              <tr>
-                <th>Thời gian</th>
-                <th>Hoạt động</th>
-                <th>IP</th>
-                <th>Thiết bị</th>
-                <th>User-Agent</th>
-              </tr>
-              </thead>
-
-              <tbody th:if="${!#lists.isEmpty(security.rows)}">
-              <tr th:each="r : ${security.rows}">
-                <td>
-                  <div class="security-time"
-                       th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'dd/MM/yyyy') : '-'}">
-                    19/05/2026
-                  </div>
-                  <div class="security-time-sub"
-                       th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'HH:mm:ss') : '-'}">
-                    20:10:00
-                  </div>
-                </td>
-
-                <td>
-                  <span class="security-type"
-                        th:classappend="' ' + ${r.typeClass}"
-                        th:text="${r.typeLabel}">
-                    Đăng nhập
-                  </span>
-                  <div class="security-code" th:text="${r.type}">LOGIN</div>
-                </td>
-
-                <td>
-                  <span class="security-ip" th:text="${r.ip}">127.0.0.1</span>
-                </td>
-
-                <td th:text="${r.device}">Windows • Chrome</td>
-
-                <td>
-                  <div class="security-ua"
-                       th:title="${r.userAgent}"
-                       th:text="${r.userAgent}">
-                    Mozilla...
-                  </div>
-                </td>
-              </tr>
-              </tbody>
-
-              <tbody th:if="${#lists.isEmpty(security.rows)}">
-              <tr>
-                <td colspan="5" class="security-empty">Không có lịch sử bảo mật theo bộ lọc hiện tại.</td>
-              </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="security-pager">
-            <div class="security-pager__info">
-              Tổng <b th:text="${security.totalRows}">0</b>
-              dòng • Trang
-              <b th:text="${security.page}">1</b>
-              /
-              <b th:text="${security.totalPages}">1</b>
+          <form method="post" th:action="@{/me/devices/logout-all}" class="device-logout-all" id="deviceLogoutAllForm">
+            <div class="device-security-box device-security-box--logout-all">
+              <label>Xác minh bảo mật trước khi đăng xuất tất cả</label>
+              <input type="password" name="securityPassword" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Nhập mật khẩu rút 6 số" required>
             </div>
+            <button type="button" class="device-logout-all-btn" data-device-open-modal="all">Đăng xuất khỏi tất cả thiết bị</button>
+          </form>
 
-            <div class="security-pager__actions">
-              <a class="security-page-btn"
-                 th:classappend="${!security.hasPrev} ? ' is-disabled'"
-                 th:href="@{/me/security(type=${security.type},q=${security.q},page=${security.prevPage},size=${security.size})}">
-                Trước
-              </a>
-
-              <a class="security-page-btn"
-                 th:classappend="${!security.hasNext} ? ' is-disabled'"
-                 th:href="@{/me/security(type=${security.type},q=${security.q},page=${security.nextPage},size=${security.size})}">
-                Sau
-              </a>
+          <div class="device-modal-backdrop" id="deviceConfirmModal" hidden>
+            <div class="device-modal">
+              <div class="device-modal__icon">🛡️</div>
+              <div class="device-modal__title" id="deviceModalTitle">Xác nhận đăng xuất thiết bị</div>
+              <div class="device-modal__text" id="deviceModalText">Bạn chắc chắn muốn đăng xuất thiết bị đã chọn?</div>
+              <div class="device-modal__actions">
+                <button type="button" class="device-modal__btn device-modal__btn--ghost" id="deviceModalCancel">Hủy</button>
+                <button type="button" class="device-modal__btn device-modal__btn--danger" id="deviceModalConfirm">Xác nhận</button>
+              </div>
             </div>
           </div>
+
+          <script>
+            document.addEventListener('DOMContentLoaded', function () {
+              var all = document.getElementById('deviceCheckAll');
+              var items = document.querySelectorAll('.device-check-input');
+
+              if (all && items.length) {
+                all.addEventListener('change', function () {
+                  items.forEach(function (x) { x.checked = all.checked; });
+                });
+                items.forEach(function (x) {
+                  x.addEventListener('change', function () {
+                    var checked = document.querySelectorAll('.device-check-input:checked').length;
+                    all.checked = checked === items.length;
+                  });
+                });
+              }
+
+              var modal = document.getElementById('deviceConfirmModal');
+              var title = document.getElementById('deviceModalTitle');
+              var text = document.getElementById('deviceModalText');
+              var cancel = document.getElementById('deviceModalCancel');
+              var confirmBtn = document.getElementById('deviceModalConfirm');
+              var selectedForm = document.getElementById('deviceLogoutSelectedForm');
+              var allForm = document.getElementById('deviceLogoutAllForm');
+              var pendingForm = null;
+
+              function openModal(type) {
+                pendingForm = type === 'all' ? allForm : selectedForm;
+                if (type === 'all') {
+                  title.textContent = 'Đăng xuất khỏi tất cả thiết bị?';
+                  text.textContent = 'Bạn sẽ bị đăng xuất khỏi toàn bộ thiết bị, bao gồm cả thiết bị hiện tại. Sau đó cần đăng nhập lại.';
+                  confirmBtn.textContent = 'Đăng xuất tất cả';
+                  confirmBtn.hidden = false;
+                } else {
+                  var checked = document.querySelectorAll('.device-check-input:checked').length;
+                  if (checked <= 0) {
+                    title.textContent = 'Chưa chọn thiết bị';
+                    text.textContent = 'Vui lòng chọn ít nhất một thiết bị trong danh sách trước khi đăng xuất.';
+                    confirmBtn.hidden = true;
+                  } else {
+                    title.textContent = 'Đăng xuất thiết bị đã chọn?';
+                    text.textContent = 'Hệ thống sẽ xác minh mật khẩu rút 6 số rồi đăng xuất ' + checked + ' thiết bị đã chọn.';
+                    confirmBtn.textContent = 'Đăng xuất thiết bị';
+                    confirmBtn.hidden = false;
+                  }
+                }
+                modal.hidden = false;
+                document.body.classList.add('device-modal-open');
+              }
+
+              function closeModal() {
+                modal.hidden = true;
+                pendingForm = null;
+                confirmBtn.hidden = false;
+                document.body.classList.remove('device-modal-open');
+              }
+
+              document.querySelectorAll('[data-device-open-modal]').forEach(function (btn) {
+                btn.addEventListener('click', function () { openModal(btn.getAttribute('data-device-open-modal')); });
+              });
+              if (cancel) cancel.addEventListener('click', closeModal);
+              if (modal) modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+              if (confirmBtn) confirmBtn.addEventListener('click', function () { if (pendingForm) pendingForm.submit(); });
+              document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && modal && !modal.hidden) closeModal(); });
+            });
+          </script>
         </div>
 
-		<!-- Section: DEVICES -->
-		<div th:if="${mcSection=='devices'}" class="me-card me-card--devices">
-		  <div class="device-head">
-		    <div>
-		      <div class="me-plain__title">Thiết bị đã đăng nhập</div>
-		      <div class="me-plain__sub">
-		        Chọn thiết bị cần đăng xuất, sau đó nhập mật khẩu rút 6 số để xác minh thao tác.
-		      </div>
-		    </div>
-		
-		    <a class="security-refresh" th:href="@{/me/devices}">Làm mới</a>
-		  </div>
-		
-		  <div th:if="${deviceSuccess != null}" class="device-alert device-alert--success" th:text="${deviceSuccess}">
-		    Thành công
-		  </div>
-		
-		  <div th:if="${deviceError != null}" class="device-alert device-alert--error" th:text="${deviceError}">
-		    Lỗi
-		  </div>
-		
-		  <div class="device-stats">
-		    <div class="device-stat">
-		      <span>Tổng thiết bị</span>
-		      <b th:text="${devices.totalCount}">0</b>
-		    </div>
-		
-		    <div class="device-stat">
-		      <span>Web</span>
-		      <b th:text="${devices.webCount}">0</b>
-		    </div>
-		
-		    <div class="device-stat">
-		      <span>Android</span>
-		      <b th:text="${devices.androidCount}">0</b>
-		    </div>
-		
-		    <div class="device-stat">
-		      <span>iOS</span>
-		      <b th:text="${devices.iosCount}">0</b>
-		    </div>
-		
-		    <div class="device-stat">
-		      <span>Khác</span>
-		      <b th:text="${devices.otherCount}">0</b>
-		    </div>
-		  </div>
-		
-		  <div class="device-alert">
-		    Vì đây là thao tác nhạy cảm, hệ thống bắt buộc xác minh bằng <b>mật khẩu rút 6 số</b>.
-		    Nếu chưa cài mật khẩu rút, hãy vào trang <a th:href="@{/me/withdraw}">Rút tiền</a> để cài trước.
-		  </div>
-		
-		  <form method="post" th:action="@{/me/devices/logout-selected}">
-		    <div class="device-security-box">
-		      <label>Xác minh bảo mật</label>
-		      <input type="password"
-		             name="securityPassword"
-		             inputmode="numeric"
-		             pattern="[0-9]{6}"
-		             maxlength="6"
-		             placeholder="Nhập mật khẩu rút 6 số"
-		             required>
-		    </div>
-		
-		    <div class="device-toolbar">
-		      <label class="device-select-all">
-		        <input type="checkbox" id="deviceCheckAll">
-		        <span>Chọn tất cả thiết bị trong danh sách</span>
-		      </label>
-		
-		      <div class="device-toolbar__actions">
-		       <button type="button"
-        		class="device-danger-btn"
-        		data-device-open-modal="selected">
-  					Đăng xuất thiết bị đã chọn
-				</button>
-		      </div>
-		    </div>
-		
-		    <div class="device-list" th:if="${devices.rows != null and !#lists.isEmpty(devices.rows)}">
-		      <label class="device-row"
-		             th:each="d : ${devices.rows}"
-		             th:classappend="${d.currentDevice} ? ' is-current'">
-		
-		        <div class="device-check">
-		          <input class="device-check-input"
-		                 type="checkbox"
-		                 name="deviceIds"
-		                 th:value="${d.id}">
-		        </div>
-		
-		        <div class="device-icon"
-		             th:classappend="' ' + ${d.platformClass}"
-		             th:text="${d.platformIcon}">
-		          💻
-		        </div>
-		
-		        <div class="device-info">
-		          <div class="device-name">
-		            <span th:text="${d.deviceName}">Web • ABC123</span>
-		            <span class="device-current-badge" th:if="${d.currentDevice}">Thiết bị hiện tại</span>
-		            <span class="device-status-badge"
-		                  th:classappend="${d.active} ? ' is-on' : ' is-off'"
-		                  th:text="${d.active} ? 'Đang hoạt động' : 'Đã đăng xuất'">
-		              Đang hoạt động
-		            </span>
-		          </div>
-		
-		          <div class="device-meta">
-		            <span>
-		              Lần cuối hoạt động:
-		              <b th:text="${d.lastSeenAt != null ? #temporals.format(d.lastSeenAt, 'dd/MM/yyyy HH:mm:ss') : '-'}">-</b>
-		            </span>
-		
-		            <span>
-		              Ghi nhận từ:
-		              <b th:text="${d.createdAt != null ? #temporals.format(d.createdAt, 'dd/MM/yyyy HH:mm:ss') : '-'}">-</b>
-		            </span>
-		
-		            <span>
-		              Token/session còn hiệu lực:
-		              <b th:text="${d.activeTokenCount}">0</b>
-		            </span>
-		
-		            <span>
-		              Mã thiết bị:
-		              <b th:text="${d.fingerprintShort}">ABC123</b>
-		            </span>
-		          </div>
-		        </div>
-		
-		        <div class="device-platform" th:text="${d.platformLabel}">
-		          Web
-		        </div>
-		      </label>
-		    </div>
-		
-		    <div class="device-empty" th:if="${devices.rows == null or #lists.isEmpty(devices.rows)}">
-		      Chưa có thiết bị đăng nhập nào được ghi nhận.
-		    </div>
-		  </form>
-		
-		  <form method="post"
-		      th:action="@{/me/devices/logout-all}"
-		      class="device-logout-all"
-		      id="deviceLogoutAllForm">
-				
-		    <div class="device-security-box device-security-box--logout-all">
-		      <label>Xác minh bảo mật trước khi đăng xuất tất cả</label>
-		      <input type="password"
-		             name="securityPassword"
-		             inputmode="numeric"
-		             pattern="[0-9]{6}"
-		             maxlength="6"
-		             placeholder="Nhập mật khẩu rút 6 số"
-		             required>
-		    </div>
-		
-		    <button type="button"
-		        class="device-logout-all-btn"
-		        data-device-open-modal="all">
-		  		Đăng xuất khỏi tất cả thiết bị
-			</button>
-		  </form>
-		
-		  <div class="device-modal-backdrop" id="deviceConfirmModal" hidden>
-			  <div class="device-modal">
-			    <div class="device-modal__icon">🛡️</div>
-			    <div class="device-modal__title" id="deviceModalTitle">Xác nhận đăng xuất thiết bị</div>
-			    <div class="device-modal__text" id="deviceModalText">
-			      Bạn chắc chắn muốn đăng xuất thiết bị đã chọn?
-			    </div>
-			
-			    <div class="device-modal__actions">
-			      <button type="button" class="device-modal__btn device-modal__btn--ghost" id="deviceModalCancel">
-			        Hủy
-			      </button>
-			      <button type="button" class="device-modal__btn device-modal__btn--danger" id="deviceModalConfirm">
-			        Xác nhận
-			      </button>
-			    </div>
-			  </div>
-			</div>
-			
-		  <script>
-			  document.addEventListener('DOMContentLoaded', function () {
-			    var all = document.getElementById('deviceCheckAll');
-			    var items = document.querySelectorAll('.device-check-input');
-			
-			    if (all && items.length) {
-			      all.addEventListener('change', function () {
-			        items.forEach(function (x) {
-			          x.checked = all.checked;
-			        });
-			      });
-			
-			      items.forEach(function (x) {
-			        x.addEventListener('change', function () {
-			          var checked = document.querySelectorAll('.device-check-input:checked').length;
-			          all.checked = checked === items.length;
-			        });
-			      });
-			    }
-			
-			    var modal = document.getElementById('deviceConfirmModal');
-			    var title = document.getElementById('deviceModalTitle');
-			    var text = document.getElementById('deviceModalText');
-			    var cancel = document.getElementById('deviceModalCancel');
-			    var confirmBtn = document.getElementById('deviceModalConfirm');
-			
-			    var selectedForm = document.querySelector('form[action$="/me/devices/logout-selected"]');
-			    var allForm = document.getElementById('deviceLogoutAllForm');
-			    var pendingForm = null;
-			
-			    function openModal(type) {
-			      pendingForm = type === 'all' ? allForm : selectedForm;
-			
-			      if (type === 'all') {
-			        title.textContent = 'Đăng xuất khỏi tất cả thiết bị?';
-			        text.textContent = 'Bạn sẽ bị đăng xuất khỏi toàn bộ thiết bị, bao gồm cả thiết bị hiện tại. Sau đó cần đăng nhập lại.';
-			        confirmBtn.textContent = 'Đăng xuất tất cả';
-			      } else {
-			        var checked = document.querySelectorAll('.device-check-input:checked').length;
-			
-			        if (checked <= 0) {
-			          title.textContent = 'Chưa chọn thiết bị';
-			          text.textContent = 'Vui lòng chọn ít nhất một thiết bị trong danh sách trước khi đăng xuất.';
-			          confirmBtn.hidden = true;
-			        } else {
-			          title.textContent = 'Đăng xuất thiết bị đã chọn?';
-			          text.textContent = 'Hệ thống sẽ xác minh mật khẩu rút 6 số rồi đăng xuất ' + checked + ' thiết bị đã chọn.';
-			          confirmBtn.textContent = 'Đăng xuất thiết bị';
-			          confirmBtn.hidden = false;
-			        }
-			      }
-			
-			      modal.hidden = false;
-			      document.body.classList.add('device-modal-open');
-			    }
-			
-			    function closeModal() {
-			      modal.hidden = true;
-			      pendingForm = null;
-			      confirmBtn.hidden = false;
-			      document.body.classList.remove('device-modal-open');
-			    }
-			
-			    document.querySelectorAll('[data-device-open-modal]').forEach(function (btn) {
-			      btn.addEventListener('click', function () {
-			        openModal(btn.getAttribute('data-device-open-modal'));
-			      });
-			    });
-			
-			    if (cancel) {
-			      cancel.addEventListener('click', closeModal);
-			    }
-			
-			    if (modal) {
-			      modal.addEventListener('click', function (e) {
-			        if (e.target === modal) {
-			          closeModal();
-			        }
-			      });
-			    }
-			
-			    if (confirmBtn) {
-			      confirmBtn.addEventListener('click', function () {
-			        if (pendingForm) {
-			          pendingForm.submit();
-			        }
-			      });
-			    }
-			
-			    document.addEventListener('keydown', function (e) {
-			      if (e.key === 'Escape' && modal && !modal.hidden) {
-			        closeModal();
-			      }
-			    });
-			  });
-		</script>
-		</div>
+        <!-- Section: PASSWORD -->
+        <div th:if="${mcSection=='password'}" class="me-card me-card--password">
+          <div class="password-head">
+            <div>
+              <div class="me-plain__title">Đổi mật khẩu đăng nhập</div>
+              <div class="me-plain__sub">Gửi OTP qua Email/SMS rồi nhập mã 6 số để xác minh thao tác đổi mật khẩu.</div>
+            </div>
+          </div>
+
+          <div th:if="${passwordSuccess != null}" class="device-alert device-alert--success" th:text="${passwordSuccess}">OK</div>
+          <div th:if="${passwordError != null}" class="device-alert device-alert--error" th:text="${passwordError}">Lỗi</div>
+
+          <form method="post" th:action="@{/me/password/send-otp}" class="otp-card password-otp-form">
+            <div class="otp-card__title">1. Chọn kênh nhận OTP</div>
+            <input type="hidden" name="channel" value="EMAIL">
+            <div class="otp-channel-row">
+              <label class="is-active">
+                <input type="radio" name="otpChannelDisplay" value="EMAIL" checked disabled>
+                <span>Email OTP thật</span>
+              </label>
+            </div>
+            <button type="submit" class="security-refresh">Gửi OTP đổi mật khẩu</button>
+          </form>
+
+          <form method="post" th:action="@{/me/password/change}" class="password-change-form">
+            <div class="otp-card__title">2. Nhập thông tin đổi mật khẩu</div>
+
+            <input type="hidden" name="channel" value="EMAIL">
+            <div class="otp-channel-row">
+              <label class="is-active">
+                <input type="radio" name="otpChannelDisplay" value="EMAIL" checked disabled>
+                <span>Xác minh bằng Email OTP thật</span>
+              </label>
+            </div>
+
+            <div class="password-grid">
+              <div class="password-field">
+                <label>Mật khẩu hiện tại</label>
+                <input type="password" name="currentPassword" placeholder="Nhập mật khẩu hiện tại" required>
+              </div>
+
+              <div class="password-field">
+                <label>Mật khẩu mới</label>
+                <input type="password" name="newPassword" placeholder="Tối thiểu 6 ký tự" required>
+              </div>
+
+              <div class="password-field">
+                <label>Xác nhận mật khẩu mới</label>
+                <input type="password" name="confirmPassword" placeholder="Nhập lại mật khẩu mới" required>
+              </div>
+
+              <div class="password-field">
+                <label>OTP</label>
+                <input type="text" name="otpCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Nhập OTP 6 số" required>
+              </div>
+            </div>
+
+            <button type="submit" class="device-danger-btn">Xác nhận đổi mật khẩu</button>
+          </form>
+        </div>
 
         <!-- Section: DEPOSIT -->
         <div th:if="${mcSection=='deposit'}" class="me-card me-card--promo-lobby deposit-page">
@@ -950,6 +739,7 @@
             </div>
           </form>
         </div>
+
 
         <!-- Section: WITHDRAW -->
         <div th:if="${mcSection=='withdraw'}" class="withdraw-center withdraw-page">
@@ -1099,7 +889,17 @@
               <div class="withdraw-card__title">4. Tạo lệnh rút</div>
               <div class="withdraw-card__sub">Nhập số CHIP muốn rút, xác nhận bằng mật khẩu rút rồi gửi lệnh cho admin xử lý.</div>
 
+              <form method="post" th:action="@{/me/withdraw/send-otp}" class="withdraw-send-otp-form">
+                <input type="hidden" name="channel" value="EMAIL">
+                <div class="otp-channel-row otp-channel-row--withdraw">
+                  <label class="is-active"><input type="radio" name="otpChannelDisplay" value="EMAIL" checked disabled><span>Email OTP thật</span></label>
+                </div>
+                <input type="number" name="amountChip" min="1" step="1" placeholder="Nhập số CHIP cần rút để gửi OTP email">
+                <button type="submit" class="security-refresh">Gửi OTP rút tiền lớn</button>
+              </form>
+
               <form class="withdraw-form withdraw-form--create" method="post" th:action="@{/me/withdraw/create}">
+                <input type="hidden" name="channel" value="EMAIL">
                 <div class="withdraw-quick-amounts">
                   <button type="button" class="withdraw-quick-amount" data-amount="100">100 CHIP</button>
                   <button type="button" class="withdraw-quick-amount" data-amount="500">500 CHIP</button>
@@ -1116,6 +916,17 @@
                   <div class="withdraw-field">
                     <label>Mật khẩu rút</label>
                     <input type="password" name="withdrawPassword" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Nhập 6 chữ số">
+                  </div>
+                  <div class="withdraw-field">
+                    <label>Kênh OTP</label>
+                    <div class="otp-channel-row otp-channel-row--compact">
+                      <label class="is-active"><input type="radio" name="otpChannelDisplay" value="EMAIL" checked disabled><span>Email OTP thật</span></label>
+                    </div>
+                  </div>
+                  <div class="withdraw-field">
+                    <label>OTP nếu rút lớn</label>
+                    <input type="text" name="otpCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="OTP nếu rút từ 5,000 CHIP">
+                    <small th:text="'Bắt buộc nếu rút từ ' + ${largeWithdrawThreshold} + ' CHIP trở lên.'">Bắt buộc nếu rút lớn.</small>
                   </div>
                   <div class="withdraw-field withdraw-field--full">
                     <label>Ghi chú cho admin (không bắt buộc)</label>
@@ -1299,6 +1110,113 @@
           </div>
         </div>
 
+
+        <!-- Section: SECURITY HISTORY -->
+        <div th:if="${mcSection=='security'}" class="me-card me-card--security">
+          <div class="security-head">
+            <div>
+              <div class="me-plain__title">Lịch sử bảo mật</div>
+              <div class="me-plain__sub">Theo dõi đăng nhập, đăng ký, đổi mật khẩu và các hoạt động bảo mật của tài khoản.</div>
+            </div>
+            <a class="security-refresh" th:href="@{/me/security}">Làm mới</a>
+          </div>
+
+          <div class="security-stats">
+            <div class="security-stat">
+              <span class="security-stat__label">Đăng nhập</span>
+              <b th:text="${security.loginCount}">0</b>
+            </div>
+            <div class="security-stat">
+              <span class="security-stat__label">Đăng ký</span>
+              <b th:text="${security.registerCount}">0</b>
+            </div>
+            <div class="security-stat">
+              <span class="security-stat__label">Mật khẩu</span>
+              <b th:text="${security.passwordCount}">0</b>
+            </div>
+            <div class="security-stat">
+              <span class="security-stat__label">Khác</span>
+              <b th:text="${security.otherCount}">0</b>
+            </div>
+          </div>
+
+          <form class="security-filter" method="get" th:action="@{/me/security}">
+            <div class="security-filter__group">
+              <label>Loại hoạt động</label>
+              <select name="type" class="form-select">
+                <option value="ALL" th:selected="${security.type == 'ALL'}">Tất cả</option>
+                <option value="LOGIN" th:selected="${security.type == 'LOGIN'}">Đăng nhập</option>
+                <option value="REGISTER" th:selected="${security.type == 'REGISTER'}">Đăng ký</option>
+                <option value="PASSWORD" th:selected="${security.type == 'PASSWORD'}">Mật khẩu</option>
+                <option value="OTHER" th:selected="${security.type == 'OTHER'}">Khác</option>
+              </select>
+            </div>
+            <div class="security-filter__group security-filter__group--grow">
+              <label>Tìm IP / trình duyệt / loại sự kiện</label>
+              <input class="form-control" type="text" name="q" th:value="${security.q}" placeholder="VD: Chrome, 127.0.0.1, LOGIN">
+            </div>
+            <div class="security-filter__group security-filter__group--size">
+              <label>Số dòng</label>
+              <select name="size" class="form-select">
+                <option value="10" th:selected="${security.size == 10}">10</option>
+                <option value="20" th:selected="${security.size == 20}">20</option>
+                <option value="50" th:selected="${security.size == 50}">50</option>
+              </select>
+            </div>
+            <button class="security-search-btn" type="submit">Tìm</button>
+          </form>
+
+          <div class="security-table-wrap">
+            <table class="security-table">
+              <thead>
+              <tr>
+                <th>Thời gian</th>
+                <th>Hoạt động</th>
+                <th>IP</th>
+                <th>Thiết bị</th>
+                <th>User-Agent</th>
+              </tr>
+              </thead>
+              <tbody th:if="${!#lists.isEmpty(security.rows)}">
+              <tr th:each="r : ${security.rows}">
+                <td>
+                  <div class="security-time" th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'dd/MM/yyyy') : '-'}">19/05/2026</div>
+                  <div class="security-time-sub" th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'HH:mm:ss') : '-'}">20:10:00</div>
+                </td>
+                <td>
+                  <span class="security-type" th:classappend="' ' + ${r.typeClass}" th:text="${r.typeLabel}">Đăng nhập</span>
+                  <div class="security-code" th:text="${r.type}">LOGIN</div>
+                </td>
+                <td><span class="security-ip" th:text="${r.ip}">127.0.0.1</span></td>
+                <td th:text="${r.device}">Windows • Chrome</td>
+                <td><div class="security-ua" th:title="${r.userAgent}" th:text="${r.userAgent}">Mozilla...</div></td>
+              </tr>
+              </tbody>
+              <tbody th:if="${#lists.isEmpty(security.rows)}">
+              <tr>
+                <td colspan="5" class="security-empty">Không có lịch sử bảo mật theo bộ lọc hiện tại.</td>
+              </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="security-pager">
+            <div class="security-pager__info">
+              Tổng <b th:text="${security.totalRows}">0</b> dòng • Trang
+              <b th:text="${security.page}">1</b>/<b th:text="${security.totalPages}">1</b>
+            </div>
+            <div class="security-pager__actions">
+              <a class="security-page-btn"
+                 th:classappend="${!security.hasPrev} ? ' is-disabled'"
+                 th:href="@{/me/security(type=${security.type},q=${security.q},page=${security.prevPage},size=${security.size})}">Trước</a>
+              <a class="security-page-btn"
+                 th:classappend="${!security.hasNext} ? ' is-disabled'"
+                 th:href="@{/me/security(type=${security.type},q=${security.q},page=${security.nextPage},size=${security.size})}">Sau</a>
+            </div>
+          </div>
+        </div>
+
+
         <!-- Other sections -->
         <div th:if="${mcSection!='account'
                      and mcSection!='bets'
@@ -1310,7 +1228,8 @@
                      and mcSection!='cashback'
                      and mcSection!='transactions'
                      and mcSection!='security'
-                     and mcSection!='devices'}"
+                     and mcSection!='devices'
+                     and mcSection!='password'}"
              class="me-card me-card--plain">
           <div class="me-plain__title" th:text="${
             mcSection=='profitloss' ? 'Lịch sử lãi lỗ' :
@@ -1572,6 +1491,7 @@
     syncState();
   });
   </script>
+
 </section>
 </body>
 </html>
