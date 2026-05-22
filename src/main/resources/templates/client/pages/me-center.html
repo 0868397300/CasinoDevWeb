@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <body>
@@ -20,6 +21,11 @@
           <a class="me-nav__item" th:classappend="${mcSection=='withdraw'} ? ' is-active'" th:href="@{/me/withdraw}">
             <span class="me-nav__ico">🏧</span>
             <span>Rút tiền</span>
+          </a>
+          
+          <a class="me-nav__item" th:classappend="${mcSection=='bank'} ? ' is-active'" th:href="@{/me/bank}">
+            <span class="me-nav__ico">🏦</span>
+            <span>Quản lý ngân hàng</span>
           </a>
           <a class="me-nav__item" th:classappend="${mcSection=='bets'} ? ' is-active'" th:href="@{/me/bets}">
             <span class="me-nav__ico">🧾</span>
@@ -613,7 +619,7 @@
             <div>
               <div class="promo-lobby-hero__tag">NẠP TIỀN</div>
               <div class="deposit-head__title">Khu nạp tiền chuẩn giao diện web casino</div>
-              <div class="deposit-head__sub">Tối ưu lại bố cục theo kiểu web thật: chọn kênh thanh toán, chọn gói nạp, nhìn thấy ngay số CHIP thực nhận rồi mới qua cổng VNPAY nhập OTP/PIN.</div>
+              
             </div>
             <div class="deposit-head__stats">
               <div class="deposit-stat">
@@ -746,8 +752,7 @@
           <div class="withdraw-hero withdraw-hero--real">
             <div>
               <div class="withdraw-hero__tag">RÚT TIỀN</div>
-              <div class="withdraw-hero__title">Khu rút tiền gọn, rõ và giống flow web thật hơn</div>
-              <div class="withdraw-hero__sub">Tách riêng phần liên kết ngân hàng, mật khẩu rút, điều kiện cược và tạo lệnh rút. Người chơi sẽ nhìn ra ngay mình còn thiếu gì trước khi gửi lệnh.</div>
+              <div class="withdraw-hero__title">Rút tiền</div>
             </div>
             <div class="withdraw-hero__kpis withdraw-hero__kpis--real">
               <div class="withdraw-kpi">

@@ -4697,3 +4697,584 @@ body.lobby-modal-open{ overflow:hidden; }
   display:grid;
   gap:14px;
 }
+
+/* ===== Client bank management page ===== */
+.bank-page {
+  padding: 30px 0 46px;
+  color: #fff;
+}
+
+.bank-shell {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 22px;
+}
+
+.bank-side,
+.bank-card,
+.bank-hero {
+  border: 1px solid rgba(255, 255, 255, .10);
+  background: linear-gradient(145deg, rgba(11, 31, 22, .94), rgba(9, 18, 16, .96));
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .28);
+  border-radius: 24px;
+}
+
+.bank-side {
+  padding: 18px;
+  position: sticky;
+  top: 16px;
+  height: max-content;
+}
+
+.bank-side__title {
+  font-size: 24px;
+  font-weight: 950;
+  line-height: 1.05;
+  margin-bottom: 18px;
+  color: #fef3c7;
+}
+
+.bank-menu {
+  display: grid;
+  gap: 9px;
+  margin: 18px 0;
+}
+
+.bank-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 13px;
+  color: rgba(255, 255, 255, .82);
+  border: 1px solid rgba(255, 255, 255, .10);
+  background: rgba(255, 255, 255, .045);
+  text-decoration: none;
+  border-radius: 16px;
+  font-weight: 850;
+}
+
+.bank-menu__item:hover,
+.bank-menu__item.is-active {
+  color: #fef3c7;
+  border-color: rgba(250, 204, 21, .45);
+  background: linear-gradient(135deg, rgba(34, 197, 94, .22), rgba(250, 204, 21, .12));
+}
+
+.bank-note {
+  display: grid;
+  gap: 5px;
+  padding: 13px;
+  border-radius: 18px;
+  background: rgba(250, 204, 21, .10);
+  border: 1px solid rgba(250, 204, 21, .22);
+  color: rgba(255, 255, 255, .74);
+  line-height: 1.5;
+}
+
+.bank-note b {
+  color: #fde68a;
+}
+
+.bank-main {
+  min-width: 0;
+}
+
+.bank-hero {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px;
+  margin-bottom: 18px;
+  background:
+    radial-gradient(circle at 12% 10%, rgba(34, 197, 94, .30), transparent 34%),
+    radial-gradient(circle at 90% 12%, rgba(250, 204, 21, .20), transparent 30%),
+    linear-gradient(145deg, rgba(8, 45, 31, .96), rgba(7, 18, 17, .96));
+}
+
+.bank-hero__tag {
+  color: #86efac;
+  font-size: 12px;
+  font-weight: 950;
+  letter-spacing: .16em;
+}
+
+.bank-hero h1 {
+  font-size: 30px;
+  font-weight: 950;
+  margin: 7px 0;
+}
+
+.bank-hero p {
+  max-width: 760px;
+  margin: 0;
+  color: rgba(255, 255, 255, .70);
+  line-height: 1.6;
+}
+
+.bank-status {
+  min-width: 170px;
+  align-self: center;
+  padding: 14px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .07);
+  text-align: right;
+}
+
+.bank-status span {
+  display: block;
+  color: rgba(255, 255, 255, .56);
+  font-weight: 800;
+  font-size: 12px;
+}
+
+.bank-status strong {
+  display: block;
+  font-size: 20px;
+  font-weight: 950;
+  color: #fca5a5;
+}
+
+.bank-status.is-linked strong {
+  color: #86efac;
+}
+
+.bank-alert {
+  padding: 13px 15px;
+  border-radius: 16px;
+  margin-bottom: 14px;
+  font-weight: 850;
+}
+
+.bank-alert--success {
+  background: rgba(34, 197, 94, .14);
+  border: 1px solid rgba(34, 197, 94, .32);
+  color: #bbf7d0;
+}
+
+.bank-alert--error {
+  background: rgba(239, 68, 68, .14);
+  border: 1px solid rgba(239, 68, 68, .32);
+  color: #fecaca;
+}
+
+.bank-grid {
+  display: grid;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  gap: 18px;
+}
+
+.bank-card {
+  padding: 20px;
+}
+
+.bank-card__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.bank-card__head h2 {
+  font-size: 20px;
+  font-weight: 950;
+  margin: 0 0 5px;
+}
+
+.bank-card__head p {
+  margin: 0;
+  color: rgba(255, 255, 255, .62);
+  line-height: 1.5;
+}
+
+.bank-chip {
+  height: 32px;
+  white-space: nowrap;
+  padding: 6px 11px;
+  border-radius: 999px;
+  color: #fde68a;
+  background: rgba(250, 204, 21, .12);
+  border: 1px solid rgba(250, 204, 21, .22);
+  font-weight: 900;
+}
+
+.bank-card-visual {
+  position: relative;
+  overflow: hidden;
+  padding: 20px;
+  min-height: 210px;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(250, 204, 21, .42), transparent 30%),
+    radial-gradient(circle at 18% 85%, rgba(34, 197, 94, .35), transparent 30%),
+    linear-gradient(135deg, #063f2b, #101713);
+  border: 1px solid rgba(255, 255, 255, .16);
+}
+
+.bank-card-visual::after {
+  content: "";
+  position: absolute;
+  inset: auto -80px -100px auto;
+  width: 220px;
+  height: 220px;
+  border-radius: 999px;
+  border: 34px solid rgba(255, 255, 255, .07);
+}
+
+.bank-card-visual__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.bank-card-visual__top span {
+  font-weight: 950;
+  color: #fde68a;
+}
+
+.bank-card-visual__top b {
+  text-align: right;
+  max-width: 280px;
+}
+
+.bank-card-visual__no {
+  position: relative;
+  z-index: 1;
+  font-size: 30px;
+  font-weight: 950;
+  letter-spacing: .08em;
+  margin: 52px 0 30px;
+}
+
+.bank-card-visual__owner {
+  position: relative;
+  z-index: 1;
+}
+
+.bank-card-visual__owner span {
+  display: block;
+  color: rgba(255, 255, 255, .58);
+  font-size: 12px;
+  font-weight: 850;
+}
+
+.bank-card-visual__owner strong {
+  font-size: 18px;
+  font-weight: 950;
+}
+
+.bank-info-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.bank-info-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(255, 255, 255, .08);
+}
+
+.bank-info-row span {
+  color: rgba(255, 255, 255, .58);
+  font-weight: 800;
+}
+
+.bank-info-row b {
+  text-align: right;
+}
+
+.bank-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.bank-field {
+  display: grid;
+  gap: 7px;
+}
+
+.bank-field--full {
+  grid-column: 1 / -1;
+}
+
+.bank-field label {
+  font-weight: 900;
+  color: rgba(255, 255, 255, .86);
+}
+
+.bank-field input,
+.bank-field select {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .075);
+  color: #fff;
+  padding: 0 14px;
+  outline: none;
+  font-weight: 850;
+}
+
+.bank-field select option {
+  color: #111827;
+}
+
+.bank-field input:focus,
+.bank-field select:focus {
+  border-color: rgba(34, 197, 94, .70);
+  box-shadow: 0 0 0 4px rgba(34, 197, 94, .14);
+}
+
+.bank-field input[readonly] {
+  opacity: .72;
+  cursor: not-allowed;
+}
+
+.bank-field small {
+  color: rgba(255, 255, 255, .55);
+  line-height: 1.4;
+}
+
+.bank-submit {
+  grid-column: 1 / -1;
+  min-height: 50px;
+  border: 0;
+  border-radius: 16px;
+  color: #052e16;
+  background: linear-gradient(135deg, #22c55e, #facc15);
+  font-weight: 950;
+  box-shadow: 0 14px 36px rgba(34, 197, 94, .18);
+}
+
+.bank-card--stats {
+  margin-top: 18px;
+}
+
+.bank-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.bank-stat {
+  min-height: 92px;
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .055);
+  border: 1px solid rgba(255, 255, 255, .09);
+}
+
+.bank-stat span {
+  display: block;
+  color: rgba(255, 255, 255, .58);
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.bank-stat strong {
+  font-size: 22px;
+  font-weight: 950;
+}
+
+@media (max-width: 992px) {
+  .bank-shell,
+  .bank-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bank-side {
+    position: static;
+  }
+
+  .bank-hero {
+    flex-direction: column;
+  }
+
+  .bank-status {
+    text-align: left;
+  }
+
+  .bank-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 576px) {
+  .bank-form,
+  .bank-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .bank-hero h1 {
+    font-size: 24px;
+  }
+
+  .bank-card-visual__no {
+    font-size: 22px;
+  }
+}
+
+/* =========================================================
+   2026-05-22 | FIX ME-CENTER WITHDRAW LAYOUT OVERFLOW
+   ========================================================= */
+.me-center,
+.me-center * {
+  box-sizing: border-box;
+}
+
+.me-center .me-main,
+.me-center .me-card,
+.me-center .withdraw-page,
+.me-center .withdraw-card,
+.me-center .withdraw-card * {
+  min-width: 0;
+}
+
+.me-center .withdraw-page {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 18px;
+}
+
+.me-center .withdraw-hero--real {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.me-center .withdraw-hero__kpis--real {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.me-center .withdraw-kpi {
+  min-height: 104px;
+  overflow: hidden;
+}
+
+.me-center .withdraw-kpi strong,
+.me-center .withdraw-kpi small {
+  overflow-wrap: anywhere;
+}
+
+.me-center .withdraw-grid--top,
+.me-center .withdraw-grid--bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.me-center .withdraw-card {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.me-center .withdraw-bank-preview__bank,
+.me-center .withdraw-bank-preview__no,
+.me-center .withdraw-bank-preview__name,
+.me-center .withdraw-livebox__row b,
+.me-center .withdraw-history-table td,
+.me-center .withdraw-history-table th {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.me-center .withdraw-form__grid,
+.me-center .withdraw-form__grid--password {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.me-center .withdraw-field input,
+.me-center .withdraw-field textarea,
+.me-center .withdraw-field select,
+.me-center .withdraw-send-otp-form input {
+  width: 100%;
+  max-width: 100%;
+}
+
+.me-center .withdraw-send-otp-form {
+  display: grid;
+  grid-template-columns: minmax(150px, .8fr) minmax(0, 1.1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.me-center .withdraw-send-otp-form .otp-channel-row {
+  margin: 0;
+}
+
+.me-center .withdraw-send-otp-form .security-refresh {
+  white-space: nowrap;
+  min-height: 42px;
+}
+
+.me-center .otp-channel-row--compact,
+.me-center .otp-channel-row--withdraw {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.me-center .otp-channel-row--compact label,
+.me-center .otp-channel-row--withdraw label {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.me-center .withdraw-quick-amounts {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.me-center .withdraw-quick-amount {
+  white-space: normal;
+  line-height: 1.15;
+  padding: 0 8px;
+}
+
+.me-center .withdraw-livebox__row {
+  align-items: flex-start;
+}
+
+.me-center .withdraw-history-table {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.me-center .withdraw-history-table table {
+  min-width: 760px;
+}
+
+@media (max-width: 760px) {
+  .me-center .withdraw-page {
+    padding: 14px;
+  }
+
+  .me-center .withdraw-hero__kpis--real,
+  .me-center .withdraw-form__grid,
+  .me-center .withdraw-form__grid--password,
+  .me-center .withdraw-send-otp-form,
+  .me-center .withdraw-quick-amounts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .me-center .withdraw-send-otp-form .security-refresh,
+  .me-center .withdraw-btn,
+  .me-center .withdraw-btn--primary {
+    width: 100%;
+  }
+}
