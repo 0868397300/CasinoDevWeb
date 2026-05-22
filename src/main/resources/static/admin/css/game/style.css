@@ -1,0 +1,170 @@
+@charset "UTF-8";
+
+/* =========================
+   WRAPPER
+========================= */
+.provider-wrapper {
+	width: 100%;
+}
+
+/* ROW */
+.provider-wrapper .row {
+	display: flex;
+	flex-wrap: wrap;
+	margin: 0 -10px;
+}
+
+/* =========================
+   2 CARD / 1 DÒNG
+========================= */
+.provider-wrapper .col-lg-6{
+    width: 50% !important;
+    max-width: 50% !important;
+    flex: 0 0 50% !important;
+
+    padding: 0 10px;
+    box-sizing: border-box;
+}
+
+/* MOBILE */
+@media ( max-width : 768px) {
+	.provider-wrapper .col-lg-6, .provider-wrapper .col-md-6,
+		.provider-wrapper .col-12 {
+		width: 100%;
+		max-width: 100%;
+		flex: 0 0 100%;
+	}
+}
+
+/* =========================
+   CARD
+========================= */
+.shopee-card {
+	position: relative;
+	width: 100%;
+	background: #fff;
+	border-radius: 14px;
+	border: 1px solid #eee;
+	overflow: hidden;
+	transition: all 0.3s ease;
+	min-height: 420px;
+}
+
+.shopee-card:hover {
+	transform: translateY(-5px);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+/* =========================
+   IMAGE
+========================= */
+.shopee-img {
+	position: relative;
+	width: 100%;
+	height: 250px;
+	overflow: hidden;
+}
+
+.shopee-img img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/* =========================
+   BADGE
+========================= */
+.badge-status {
+	position: absolute;
+	top: 12px;
+	left: 12px;
+	padding: 6px 12px;
+	border-radius: 6px;
+	color: #fff;
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.badge-status.active {
+	background: #28a745;
+}
+
+.badge-status.inactive {
+	background: #dc3545;
+}
+
+/* =========================
+   BODY
+========================= */
+.shopee-body {
+	padding: 20px;
+	padding-bottom: 90px;
+}
+
+.title {
+	font-size: 18px;
+	font-weight: bold;
+	margin-bottom: 10px;
+}
+
+.code {
+	font-size: 14px;
+	color: #666;
+	margin-bottom: 8px;
+}
+
+.website a {
+	color: #ee4d2d;
+	text-decoration: none;
+}
+
+/* =========================
+   ACTION
+========================= */
+.shopee-action {
+	position: absolute;
+	left: 50%;
+	transform: translateX(-50%);
+	bottom: -100px;
+	width: 85%;
+	display: flex;
+	justify-content: center;
+	gap: 12px;
+	padding: 15px;
+	background: #fff;
+	border-radius: 12px;
+	opacity: 0;
+	visibility: hidden;
+	transition: all 0.3s ease;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* hover mới hiện */
+.shopee-card:hover .shopee-action {
+	bottom: 15px;
+	opacity: 1;
+	visibility: visible;
+}
+
+/* BUTTON */
+.btn-detail, .btn-delete, .btn-listGame {
+	flex: 1;
+	text-align: center;
+	padding: 12px;
+	border-radius: 8px;
+	text-decoration: none;
+	color: #fff;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.btn-detail {
+	background: #007bff;
+}
+
+.btn-delete {
+	background: #dc3545;
+}
+.btn-listGame{
+	background: green;
+}

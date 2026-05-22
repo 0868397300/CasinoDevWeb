@@ -1,0 +1,93 @@
+[33md964830[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mQuang029[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/Quang029[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mmain[m[33m)[m HEAD@{0}: checkout: moving from main to Quang029
+[33md964830[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mQuang029[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/Quang029[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mmain[m[33m)[m HEAD@{1}: checkout: moving from Quang029 to main
+[33md964830[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mQuang029[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/Quang029[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mmain[m[33m)[m HEAD@{2}: checkout: moving from main to Quang029
+[33md964830[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mQuang029[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/Quang029[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mmain[m[33m)[m HEAD@{3}: pull origin main: Fast-forward
+[33me3a8f15[m HEAD@{4}: checkout: moving from Quang028 to main
+[33mf2c5fec[m[33m ([m[1;32mQuang028[m[33m)[m HEAD@{5}: commit: view listgameInprovider
+[33me3a8f15[m HEAD@{6}: checkout: moving from main to Quang028
+[33me3a8f15[m HEAD@{7}: pull origin main: Fast-forward
+[33m48aa837[m HEAD@{8}: checkout: moving from Quagn026 to main
+[33m33fa506[m[33m ([m[1;31morigin/Quagn026[m[33m, [m[1;32mQuagn026[m[33m)[m HEAD@{9}: commit: Quang026
+[33m48aa837[m HEAD@{10}: checkout: moving from main to Quagn026
+[33m48aa837[m HEAD@{11}: pull origin main: Fast-forward
+[33mee135b4[m HEAD@{12}: pull origin main: Fast-forward
+[33m5201b71[m HEAD@{13}: checkout: moving from Quang025 to main
+[33m113b603[m[33m ([m[1;31morigin/Quang025[m[33m, [m[1;32mQuang025[m[33m)[m HEAD@{14}: commit: gameTagMap + game
+[33m5201b71[m HEAD@{15}: checkout: moving from main to Quang025
+[33m5201b71[m HEAD@{16}: pull origin main: Fast-forward
+[33m65fa7ec[m HEAD@{17}: checkout: moving from Quang023 to main
+[33mbdb191b[m[33m ([m[1;31morigin/Quang023[m[33m, [m[1;32mQuang023[m[33m)[m HEAD@{18}: commit: Game upload file
+[33m65fa7ec[m HEAD@{19}: checkout: moving from main to Quang023
+[33m65fa7ec[m HEAD@{20}: pull origin main: Fast-forward
+[33m550b6c6[m HEAD@{21}: checkout: moving from Quang021 to main
+[33mfec20e9[m[33m ([m[1;31morigin/Quang021[m[33m, [m[1;32mQuang021[m[33m)[m HEAD@{22}: commit: fix paging game, leaderboard, leaderboard entry, + get data leaderboard entry
+[33m550b6c6[m HEAD@{23}: checkout: moving from main to Quang021
+[33m550b6c6[m HEAD@{24}: pull origin main: Fast-forward
+[33m7bebffc[m HEAD@{25}: checkout: moving from Quang020 to main
+[33maeed521[m[33m ([m[1;31morigin/Quang020[m[33m, [m[1;32mQuang020[m[33m)[m HEAD@{26}: commit: Leaderboard + Paging + validate periodstart, periodend
+[33m7bebffc[m HEAD@{27}: checkout: moving from main to Quang020
+[33m7bebffc[m HEAD@{28}: pull origin main: Fast-forward
+[33m877893f[m HEAD@{29}: pull origin main: Fast-forward
+[33ma81b6d0[m HEAD@{30}: checkout: moving from Quang019 to main
+[33m899b0d7[m[33m ([m[1;31morigin/Quang019[m[33m, [m[1;32mQuang019[m[33m)[m HEAD@{31}: commit: fix provider
+[33ma81b6d0[m HEAD@{32}: checkout: moving from main to Quang019
+[33ma81b6d0[m HEAD@{33}: pull origin main: Fast-forward
+[33m6ffae29[m HEAD@{34}: checkout: moving from Quang018 to main
+[33m80ea1df[m[33m ([m[1;31morigin/Quang018[m[33m, [m[1;32mQuang018[m[33m)[m HEAD@{35}: commit: update provider
+[33ma81b6d0[m HEAD@{36}: pull origin main: Fast-forward
+[33mdc1f230[m HEAD@{37}: commit: CRUD + Paging + Resize image game Provider
+[33m6ffae29[m HEAD@{38}: checkout: moving from main to Quang018
+[33m6ffae29[m HEAD@{39}: pull origin main: Fast-forward
+[33m713cfb3[m HEAD@{40}: checkout: moving from Quang017 to main
+[33mee26184[m[33m ([m[1;31morigin/Quang017[m[33m, [m[1;32mQuang017[m[33m)[m HEAD@{41}: commit: CRUD Category + resize image
+[33m713cfb3[m HEAD@{42}: checkout: moving from main to Quang017
+[33m713cfb3[m HEAD@{43}: pull origin main: Fast-forward
+[33m845ac54[m HEAD@{44}: pull origin main: Fast-forward
+[33mb7920a5[m HEAD@{45}: checkout: moving from Quagn016 to main
+[33mc053223[m[33m ([m[1;31morigin/Quagn016[m[33m, [m[1;32mQuagn016[m[33m)[m HEAD@{46}: commit: Resize image cate
+[33mb7920a5[m HEAD@{47}: checkout: moving from main to Quagn016
+[33mb7920a5[m HEAD@{48}: pull origin main: Fast-forward
+[33m4b9b822[m[33m ([m[1;31morigin/Quang015[m[33m, [m[1;32mQuang015[m[33m)[m HEAD@{49}: checkout: moving from Quang015 to main
+[33m4b9b822[m[33m ([m[1;31morigin/Quang015[m[33m, [m[1;32mQuang015[m[33m)[m HEAD@{50}: checkout: moving from main to Quang015
+[33m4b9b822[m[33m ([m[1;31morigin/Quang015[m[33m, [m[1;32mQuang015[m[33m)[m HEAD@{51}: commit: fix delete gameTag + gameType
+[33m5fa8c79[m HEAD@{52}: pull origin main: Fast-forward
+[33ma2580bb[m HEAD@{53}: checkout: moving from Quang014 to main
+[33m54eaaac[m[33m ([m[1;31morigin/Quang014[m[33m, [m[1;32mQuang014[m[33m)[m HEAD@{54}: commit: GameTag + GameType + validate + gametagMapEntity
+[33ma2580bb[m HEAD@{55}: checkout: moving from main to Quang014
+[33ma2580bb[m HEAD@{56}: pull origin main: Fast-forward
+[33mb3a2ef1[m HEAD@{57}: pull origin main: Fast-forward
+[33m2e08006[m HEAD@{58}: pull origin main: Fast-forward
+[33ma7c2273[m HEAD@{59}: checkout: moving from Quang010 to main
+[33ma892735[m[33m ([m[1;31morigin/Quang010[m[33m, [m[1;32mQuang010[m[33m)[m HEAD@{60}: commit: list gameType
+[33ma7c2273[m HEAD@{61}: checkout: moving from main to Quang010
+[33ma7c2273[m HEAD@{62}: pull origin main: Fast-forward
+[33m7572db7[m HEAD@{63}: checkout: moving from Quang09 to main
+[33m9174d5f[m[33m ([m[1;31morigin/Quang09[m[33m, [m[1;32mQuang09[m[33m)[m HEAD@{64}: commit: Get list data and paging
+[33m7572db7[m HEAD@{65}: checkout: moving from main to Quang09
+[33m7572db7[m HEAD@{66}: pull origin main: Fast-forward
+[33m846ab9d[m HEAD@{67}: checkout: moving from main to main
+[33m846ab9d[m HEAD@{68}: pull origin main: Fast-forward
+[33m4c1e8b6[m HEAD@{69}: checkout: moving from Quang08 to main
+[33mce7c9ae[m[33m ([m[1;31morigin/Quang08[m[33m, [m[1;32mQuang08[m[33m)[m HEAD@{70}: commit: fix gameTagPaging
+[33m4c1e8b6[m HEAD@{71}: checkout: moving from main to Quang08
+[33m4c1e8b6[m HEAD@{72}: pull origin main: Fast-forward
+[33mb2f5a30[m HEAD@{73}: checkout: moving from Quang07 to main
+[33m6186c0f[m[33m ([m[1;31morigin/Quang07[m[33m, [m[1;32mQuang07[m[33m)[m HEAD@{74}: commit: fix application properites
+[33mb2f5a30[m HEAD@{75}: checkout: moving from main to Quang07
+[33mb2f5a30[m HEAD@{76}: pull origin main: Fast-forward
+[33m0b7228a[m HEAD@{77}: checkout: moving from Quang06 to main
+[33mac2a026[m[33m ([m[1;31morigin/Quang06[m[33m, [m[1;32mQuang06[m[33m)[m HEAD@{78}: commit: Jpa gameTag
+[33m0b7228a[m HEAD@{79}: checkout: moving from main to Quang06
+[33m0b7228a[m HEAD@{80}: pull origin main: Fast-forward
+[33ma4efb53[m HEAD@{81}: pull origin main: Fast-forward
+[33m82c0698[m HEAD@{82}: checkout: moving from Quang05 to main
+[33mfb770bc[m[33m ([m[1;31morigin/Quang05[m[33m, [m[1;32mQuang05[m[33m)[m HEAD@{83}: commit: Paging gameTag
+[33m82c0698[m HEAD@{84}: checkout: moving from main to Quang05
+[33m82c0698[m HEAD@{85}: pull origin main: Fast-forward
+[33m0a665de[m HEAD@{86}: reset: moving to HEAD
+[33m0a665de[m HEAD@{87}: pull origin main: Fast-forward
+[33m34bccc7[m HEAD@{88}: pull origin main: Fast-forward
+[33m74ef1b3[m HEAD@{89}: checkout: moving from Quang04 to main
+[33mf6ee597[m[33m ([m[1;31morigin/Quang04[m[33m, [m[1;32mQuang04[m[33m)[m HEAD@{90}: commit: layout admin
+[33m74ef1b3[m HEAD@{91}: checkout: moving from main to Quang04
+[33m74ef1b3[m HEAD@{92}: clone: from https://github.com/0868397300/CasinoWeb.git
