@@ -4604,3 +4604,96 @@ body.lobby-modal-open{ overflow:hidden; }
     width:100%;
   }
 }
+
+.me-card--password{
+  padding:18px;
+}
+.password-otp-form{
+  margin:14px 0;
+}
+.password-change-form{
+  display:grid;
+  gap:12px;
+  max-width:520px;
+}
+.withdraw-send-otp-form{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  margin:14px 0;
+}
+.withdraw-send-otp-form input{
+  min-height:42px;
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,.13);
+  background:rgba(255,255,255,.08);
+  color:#fff;
+  padding:0 12px;
+}
+@media(max-width:640px){
+  .withdraw-send-otp-form{
+    flex-direction:column;
+    align-items:stretch;
+  }
+} 
+
+
+.me-card--password input,
+.device-security-box input,
+.password-change-form input{
+  width:100%;
+  min-height:46px;
+  border-radius:14px;
+  border:1px solid rgba(255,255,255,.13);
+  background:rgba(255,255,255,.08);
+  color:#fff;
+  padding:0 14px;
+  font-weight:800;
+  outline:none;
+  transition:.18s ease;
+}
+.me-card--password input:focus,
+.device-security-box input:focus,
+.password-change-form input:focus{
+  border-color:rgba(34,197,94,.65);
+  box-shadow:0 0 0 4px rgba(34,197,94,.14);
+  background:rgba(255,255,255,.11);
+}
+.me-card--password input::placeholder{
+  color:rgba(255,255,255,.45);
+}
+.otp-card{
+  padding:14px;
+  border-radius:18px;
+  background:rgba(255,255,255,.045);
+  border:1px solid rgba(255,255,255,.10);
+  margin:14px 0;
+}
+.otp-channel-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin:0 0 12px;
+}
+.otp-channel-row label{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:38px;
+  padding:0 12px;
+  border-radius:999px;
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.12);
+  font-weight:900;
+  cursor:pointer;
+}
+.otp-channel-row input{
+  width:16px !important;
+  min-height:16px !important;
+  accent-color:#22c55e;
+  box-shadow:none !important;
+}
+.password-change-form{
+  display:grid;
+  gap:14px;
+}
