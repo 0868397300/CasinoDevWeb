@@ -260,6 +260,11 @@ public class MyCenterController {
         return render(session, model, "withdraw");
     }
 
+    @GetMapping("/me/bank")
+    public String bank(HttpSession session, Model model) {
+        return render(session, model, "bank");
+    }
+
     @PostMapping("/me/withdraw/send-otp")
     public String sendWithdrawOtp(HttpSession session,
                                   RedirectAttributes ra,
@@ -315,6 +320,29 @@ public class MyCenterController {
         }
 
         return "redirect:/me/withdraw";
+    }
+
+    @PostMapping("/me/bank/save")
+    public String saveBankFromBankSection(HttpSession session,
+                                          RedirectAttributes ra,
+                                          @RequestParam(required = false) String bankAccountName,
+                                          @RequestParam(required = false) String bankCode,
+                                          @RequestParam(required = false) String bankName,
+                                          @RequestParam(required = false) String bankAccountNo) {
+        Long uid = AuthSession.getUserId(session);
+
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+
+        try {
+            withdrawClientService.upsertBankInfo(uid, bankAccountName, bankCode, bankName, bankAccountNo);
+            ra.addFlashAttribute("bankSuccess", "Đã lưu thông tin ngân hàng thành công.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("bankError", ex.getMessage());
+        }
+
+        return "redirect:/me/bank";
     }
 
     @PostMapping("/me/withdraw/password")
@@ -473,7 +501,7 @@ public class MyCenterController {
             model.addAttribute("depositPackages", promotionPageService.getActiveDepositPackages());
         }
 
-        if ("deposit".equals(section) || "withdraw".equals(section)) {
+        if ("deposit".equals(section) || "withdraw".equals(section) || "bank".equals(section)) {
             model.addAttribute("withdrawVm", withdrawClientService.build(uid));
         }
 
