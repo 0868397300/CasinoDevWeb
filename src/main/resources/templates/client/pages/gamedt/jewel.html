@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<section th:fragment="content">
+<style>
+  .jewel-shell{max-width:980px;margin:0 auto;padding:24px 0 36px;color:#fff}
+  .jewel-game{position:relative;overflow:hidden;border-radius:30px;padding:22px;background:radial-gradient(circle at top,#6842ff55,transparent 38%),linear-gradient(180deg,#151069,#07042e);box-shadow:0 30px 90px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.14)}
+  .jewel-layout{display:grid;grid-template-columns:280px 1fr;gap:20px}
+  .jewel-panel,.jewel-stage,.jewel-stat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+  .jewel-panel{border-radius:24px;padding:20px}
+  .jewel-title{font-size:28px;font-weight:1000;color:#ffe65c;margin-bottom:8px}
+  .jewel-sub{font-weight:800;color:#d8f8ff;line-height:1.45;margin-bottom:16px}
+  .field{margin-top:14px}
+  .field label{display:block;font-weight:1000;color:#eaffff;margin-bottom:7px}
+  .field input{width:100%;height:48px;border:none;border-radius:15px;padding:0 14px;font-size:20px;font-weight:1000;background:#f4fbff;color:#111;outline:none}
+  .jewel-btn{width:100%;height:54px;border:none;border-radius:17px;margin-top:16px;font-size:21px;font-weight:1000;cursor:pointer}
+  .btn-start{background:linear-gradient(180deg,#35e464,#088f2b);color:#fff}
+  .btn-cash{background:linear-gradient(180deg,#ffe15a,#e99500);color:#2b1600}
+  .jewel-btn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.35)}
+  .msg{margin-top:14px;min-height:46px;border-radius:15px;background:rgba(255,255,255,.1);display:flex;align-items:center;padding:0 14px;font-weight:900}
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .jewel-stat{border-radius:18px;padding:13px}
+  .jewel-stat .lb{font-size:12px;font-weight:1000;color:#bdf9ff}
+  .jewel-stat .val{font-size:25px;font-weight:1000;color:#ffe65c;margin-top:6px}
+  .jewel-stage{position:relative;min-height:520px;border-radius:26px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at center,#2c1aa9 0%,#0b0640 58%,#050320 100%)}
+  .jewel-rock-wrap{position:relative;width:300px;height:300px;display:flex;align-items:center;justify-content:center;animation:floatRock 2.4s ease-in-out infinite}
+  .jewel-rock{position:relative;width:220px;height:190px;border-radius:42% 58% 46% 54%;background:radial-gradient(circle at 35% 25%,#c9fbff,#6e61ff 28%,#3421a5 62%,#160b55 100%);box-shadow:0 0 45px rgba(123,97,255,.85),inset -18px -20px 35px rgba(0,0,0,.35),inset 18px 12px 30px rgba(255,255,255,.18);cursor:pointer;transition:.12s ease;border:none}
+  .jewel-rock::before{content:"";position:absolute;inset:28px 46px auto auto;width:52px;height:38px;border-radius:50%;background:rgba(255,255,255,.35);filter:blur(1px)}
+  .jewel-rock::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 42%,rgba(255,255,255,.22) 48%,transparent 56%);border-radius:inherit}
+  .jewel-rock.clicking{animation:hitShake .22s linear}
+  .jewel-rock.danger{filter:hue-rotate(120deg) saturate(1.4)}
+  .jewel-rock.broken{animation:breakRock .55s ease forwards;background:radial-gradient(circle,#ff7777,#6b001b)}
+  .crack{position:absolute;inset:0;opacity:0;pointer-events:none;background:linear-gradient(40deg,transparent 48%,rgba(255,255,255,.9) 49%,transparent 51%),linear-gradient(120deg,transparent 45%,rgba(0,0,0,.65) 46%,transparent 48%);border-radius:inherit}
+  .jewel-rock.danger .crack{opacity:.45}
+  .jewel-rock.broken .crack{opacity:1}
+  .particle{position:absolute;width:10px;height:10px;border-radius:3px;background:#9cf7ff;pointer-events:none;animation:debris .75s ease-out forwards}
+  .risk-bar{position:absolute;left:24px;right:24px;bottom:24px;height:14px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+  .risk-fill{height:100%;width:0%;background:linear-gradient(90deg,#37ff91,#ffe15a,#ff4141);transition:.22s ease}
+  .risk-label{position:absolute;left:24px;bottom:44px;font-weight:1000;color:#eaffff}
+  .menu{position:absolute;top:18px;right:18px;z-index:50}
+  .menu-btn{width:62px;height:62px;border:none;border-radius:50%;background:linear-gradient(180deg,#32e0d2,#00a99d);color:#073136;font-size:32px;font-weight:1000;cursor:pointer;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+  .menu-panel{display:none;margin-top:10px;flex-direction:column;gap:10px;background:rgba(5,34,46,.82);padding:10px;border-radius:20px}
+  .menu-panel.show{display:flex}
+  .menu-item{width:72px;height:72px;border:none;border-radius:18px;background:#083d46;color:#fff;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .menu-item span{font-size:26px}
+  .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:9998;background:rgba(0,0,0,.65);padding:20px}
+  .modal.show{display:flex}
+  .modal-card{width:min(760px,100%);max-height:85vh;overflow:auto;background:linear-gradient(180deg,#123f46,#08252d);border-radius:22px;border:1px solid rgba(255,255,255,.15);box-shadow:0 25px 80px rgba(0,0,0,.5);padding:20px}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .modal-title{font-size:24px;font-weight:1000;color:#ffe928}
+  .modal-close{width:38px;height:38px;border:none;border-radius:50%;background:#20c8bd;color:#062b2f;font-size:24px;font-weight:1000;cursor:pointer}
+  .guide{line-height:1.7;font-weight:850;color:#eaffff}
+  .history-table{width:100%;border-collapse:collapse}
+  .history-table th,.history-table td{padding:10px;border-bottom:1px solid rgba(255,255,255,.1);font-weight:800;text-align:left;color:#fff}
+  .history-table th{color:#bffcff}
+  .green{color:#64ffae!important}.red{color:#ff8c8c!important}.yellow{color:#ffe928!important}
+  .toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.88);opacity:0;z-index:9999;pointer-events:none;padding:24px 38px;border-radius:24px;font-size:36px;font-weight:1000;color:#fff;box-shadow:0 25px 80px rgba(0,0,0,.5);transition:.22s ease}
+  .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .toast.win{background:linear-gradient(135deg,#24e982,#05814b)}
+  .toast.lose{background:linear-gradient(135deg,#ff4b4b,#990020)}
+
+  @keyframes floatRock{0%,100%{transform:translateY(-8px)}50%{transform:translateY(10px)}}
+  @keyframes hitShake{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-7px,3px) rotate(-3deg)}50%{transform:translate(7px,-2px) rotate(3deg)}75%{transform:translate(-4px,2px) rotate(-2deg)}}
+  @keyframes breakRock{0%{transform:scale(1)}45%{transform:scale(1.12) rotate(4deg)}100%{transform:scale(.82) rotate(-8deg);opacity:.55}}
+  @keyframes debris{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(260deg) scale(.2)}}
+
+  @media(max-width:900px){
+    .jewel-layout{grid-template-columns:1fr}
+    .stat-grid{grid-template-columns:1fr 1fr}
+    .jewel-stage{min-height:430px}
+  }
+</style>
+
+<div class="container-xxl">
+  <div class="jewel-shell">
+    <div class="jewel-game">
+      <div class="jewel-layout">
+        <div class="jewel-panel">
+          <div class="jewel-title">Đào đá</div>
+          <div class="jewel-sub">Click để tăng hệ số. Đá bể trước khi cash out là mất cược.</div>
+
+          <div class="field">
+            <label>Chip balance</label>
+            <input id="chipBalance" type="text" readonly th:value="${#numbers.formatInteger(chipBalance,0,'COMMA')}" />
+          </div>
+
+          <div class="field">
+            <label>Bet</label>
+            <input id="betInput" type="number" min="10" step="10" value="100" />
+          </div>
+
+          <button id="btnStart" class="jewel-btn btn-start">START</button>
+          <button id="btnCash" class="jewel-btn btn-cash" disabled>CASH OUT</button>
+          <div class="msg" id="msg">Sẵn sàng.</div>
+        </div>
+
+        <div>
+          <div class="stat-grid">
+            <div class="jewel-stat"><div class="lb">Multiplier</div><div class="val" id="multi">1.00x</div></div>
+            <div class="jewel-stat"><div class="lb">Clicks</div><div class="val" id="clicks">0</div></div>
+            <div class="jewel-stat"><div class="lb">Current Win</div><div class="val" id="currentWin">0</div></div>
+            <div class="jewel-stat"><div class="lb">Break Risk</div><div class="val" id="risk">0%</div></div>
+          </div>
+
+          <div class="jewel-stage">
+            <div class="menu">
+              <button class="menu-btn" id="menuBtn" type="button">☰</button>
+              <div class="menu-panel" id="menuPanel">
+                <button class="menu-item" id="guideBtn" type="button"><span>?</span><small>Cách chơi</small></button>
+                <button class="menu-item" id="historyBtn" type="button"><span>▤</span><small>Lịch sử</small></button>
+              </div>
+            </div>
+
+            <div class="jewel-rock-wrap" id="rockWrap">
+              <button class="jewel-rock" id="rockBtn" type="button" disabled>
+                <span class="crack"></span>
+              </button>
+            </div>
+
+            <div class="risk-label">Rủi ro bể đá</div>
+            <div class="risk-bar"><div class="risk-fill" id="riskFill"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<div class="modal" id="guideModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="modal-title">Cách chơi Đào đá</div>
+      <button class="modal-close" data-close="guideModal" type="button">×</button>
+    </div>
+    <div class="guide">
+      <p>1. Bấm START để đặt cược.</p>
+      <p>2. Click vào cục đá để tăng hệ số nhân.</p>
+      <p>3. Càng đào lâu, hệ số càng cao nhưng rủi ro bể đá càng lớn.</p>
+      <p>4. Nếu đá bể trước khi CASH OUT: thua và mất cược.</p>
+      <p>5. CASH OUT trước khi bể để nhận tiền thắng hiện tại.</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="historyModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="modal-title">Lịch sử Đào đá</div>
+      <button class="modal-close" data-close="historyModal" type="button">×</button>
+    </div>
+    <table class="history-table">
+      <thead>
+      <tr><th>Thời gian</th><th>Bet</th><th>Clicks</th><th>x</th><th>Risk</th><th>Kết quả</th></tr>
+      </thead>
+      <tbody id="historyBody"><tr><td colspan="6">Chưa có lịch sử</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(() => {
+  const chipBalance = document.getElementById('chipBalance');
+  const betInput = document.getElementById('betInput');
+  const btnStart = document.getElementById('btnStart');
+  const btnCash = document.getElementById('btnCash');
+  const rockBtn = document.getElementById('rockBtn');
+  const rockWrap = document.getElementById('rockWrap');
+  const msg = document.getElementById('msg');
+  const multi = document.getElementById('multi');
+  const clicks = document.getElementById('clicks');
+  const currentWin = document.getElementById('currentWin');
+  const risk = document.getElementById('risk');
+  const riskFill = document.getElementById('riskFill');
+  const toast = document.getElementById('toast');
+  const menuBtn = document.getElementById('menuBtn');
+  const menuPanel = document.getElementById('menuPanel');
+  const historyBody = document.getElementById('historyBody');
+
+  let latestHistory = [];
+
+  function fmt(v){ return Number(v || 0).toLocaleString('en-US'); }
+
+  async function api(url, method='GET', body=null){
+    const res = await fetch(url,{
+      method,
+      headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},
+      body: body ? JSON.stringify(body) : null
+    });
+    const raw = await res.text();
+    let data = null;
+    try{ data = raw ? JSON.parse(raw) : null; }catch(e){}
+    if(!res.ok) throw new Error(data?.message || data?.error || raw || 'Có lỗi xảy ra');
+    return data;
+  }
+
+  function showToast(text,type){
+    toast.className = 'toast ' + type;
+    toast.textContent = text;
+    requestAnimationFrame(() => toast.classList.add('show'));
+    setTimeout(() => toast.classList.remove('show'), 1600);
+  }
+
+  function particles(count=16){
+    for(let i=0;i<count;i++){
+      const p = document.createElement('span');
+      p.className = 'particle';
+      const dx = (Math.random() * 220 - 110) + 'px';
+      const dy = (Math.random() * 160 + 80) + 'px';
+      p.style.setProperty('--dx', dx);
+      p.style.setProperty('--dy', dy);
+      p.style.left = '50%';
+      p.style.top = '50%';
+      p.style.background = Math.random() > .5 ? '#9cf7ff' : '#7b61ff';
+      rockWrap.appendChild(p);
+      setTimeout(() => p.remove(), 800);
+    }
+  }
+
+  function renderHistory(rows){
+    latestHistory = rows || [];
+
+    if(!latestHistory.length){
+      historyBody.innerHTML = '<tr><td colspan="6">Chưa có lịch sử</td></tr>';
+      return;
+    }
+
+    historyBody.innerHTML = latestHistory.map(h => {
+      const net = Number(h.net || 0);
+      const status = String(h.status || '').toUpperCase();
+      const riskPercent = Math.round(Number(h.breakChance || 0) * 100);
+      let cls = net > 0 ? 'green' : (net < 0 ? 'red' : 'yellow');
+      let text = status === 'LOSE' ? 'Thua' : ((net >= 0 ? '+' : '') + fmt(net));
+
+      return `
+        <tr>
+          <td>${h.finishedAt || ''}</td>
+          <td>${fmt(h.stake)}</td>
+          <td>${h.clicks || 0}</td>
+          <td>${Number(h.multiplier || 1).toFixed(2)}x</td>
+          <td>${riskPercent}%</td>
+          <td class="${cls}">${text}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function draw(state){
+    chipBalance.value = fmt(state.chipBalance);
+    if(state.bet) betInput.value = state.bet;
+
+    multi.textContent = Number(state.multiplier || 1).toFixed(2) + 'x';
+    clicks.textContent = state.clicks || 0;
+    currentWin.textContent = fmt(state.currentWin);
+
+    const riskPercent = Math.round(Number(state.breakChance || 0) * 100);
+    risk.textContent = riskPercent + '%';
+    riskFill.style.width = Math.min(100,riskPercent) + '%';
+    msg.textContent = state.message || '';
+
+    betInput.disabled = state.active;
+    btnStart.disabled = state.active;
+    btnCash.disabled = !state.active || (state.clicks || 0) <= 0;
+    rockBtn.disabled = !state.active;
+
+    rockBtn.classList.toggle('danger', riskPercent >= 40 && state.active);
+    rockBtn.classList.toggle('broken', state.ended && state.lost);
+
+    renderHistory(state.recentRounds || []);
+  }
+
+  btnStart.addEventListener('click', async () => {
+    try{
+      rockBtn.classList.remove('broken','danger');
+      const data = await api('/api/gamedt/jewel/start','POST',{bet:Number(betInput.value || 0)});
+      draw(data);
+    }catch(e){
+      msg.textContent = e.message;
+    }
+  });
+
+  rockBtn.addEventListener('click', async () => {
+    try{
+      rockBtn.classList.remove('clicking');
+      void rockBtn.offsetWidth;
+      rockBtn.classList.add('clicking');
+      particles(12);
+
+      const data = await api('/api/gamedt/jewel/click','POST');
+      draw(data);
+
+      if(data.ended && data.lost){
+        particles(34);
+        showToast('ĐÁ BỂ - THUA', 'lose');
+      }
+    }catch(e){
+      msg.textContent = e.message;
+    }
+  });
+
+  btnCash.addEventListener('click', async () => {
+    try{
+      const data = await api('/api/gamedt/jewel/cashout','POST');
+      draw(data);
+      showToast('NHẬN +' + fmt(data.currentWin), 'win');
+    }catch(e){
+      msg.textContent = e.message;
+    }
+  });
+
+  menuBtn.addEventListener('click', () => menuPanel.classList.toggle('show'));
+  document.getElementById('guideBtn').addEventListener('click', () => document.getElementById('guideModal').classList.add('show'));
+  document.getElementById('historyBtn').addEventListener('click', () => {
+    renderHistory(latestHistory);
+    document.getElementById('historyModal').classList.add('show');
+  });
+
+  document.querySelectorAll('.modal-close').forEach(btn => {
+    btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.remove('show'));
+  });
+
+  document.querySelectorAll('.modal').forEach(m => {
+    m.addEventListener('click', e => {
+      if(e.target === m) m.classList.remove('show');
+    });
+  });
+
+  api('/api/gamedt/jewel/state').then(draw).catch(e => msg.textContent = e.message);
+})();
+</script>
+</section>
+</body>
+</html>
