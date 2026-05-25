@@ -1,0 +1,336 @@
+package sopvn.demo.gamedt.service;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import sopvn.demo.core.service.WalletService;
+import sopvn.demo.gamedt.dto.jewel.JewelStartRequest;
+import sopvn.demo.gamedt.dto.jewel.JewelStateResponse;
+import sopvn.demo.gamedt.repository.JewelHistoryRepository;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
+@Service
+public class JewelGameService {
+
+    private static final String GAME_CODE = "JEWEL_DT_01";
+
+    private final WalletService walletService;
+    private final JdbcTemplate jdbcTemplate;
+    private final JewelHistoryRepository historyRepository;
+
+    private final Map<Long, JewelSession> sessions = new ConcurrentHashMap<>();
+    private final Random random = new Random();
+
+    public JewelGameService(WalletService walletService,
+                            JdbcTemplate jdbcTemplate,
+                            JewelHistoryRepository historyRepository) {
+        this.walletService = walletService;
+        this.jdbcTemplate = jdbcTemplate;
+        this.historyRepository = historyRepository;
+    }
+
+    public JewelStateResponse state(long userId) {
+        return toResponse(userId, sessions.get(userId), "Sẵn sàng.");
+    }
+
+    @Transactional
+    public JewelStateResponse start(long userId, JewelStartRequest req) {
+        long bet = req.getBet();
+
+        if (bet < 10) {
+            throw new IllegalArgumentException("Tiền cược tối thiểu là 10.");
+        }
+
+        long walletId = walletService.ensureWallet(userId);
+        long balance = walletService.getAvailableBalance(walletId);
+
+        if (balance < bet) {
+            throw new IllegalArgumentException("Không đủ chip.");
+        }
+
+        long gameId = gameId();
+
+        walletService.debit(
+                walletId,
+                "BET",
+                bet,
+                "JEWEL",
+                System.nanoTime(),
+                "JEWEL_BET_" + userId + "_" + System.nanoTime()
+        );
+
+        JewelSession s = new JewelSession();
+        s.walletId = walletId;
+        s.gameId = gameId;
+        s.bet = bet;
+        s.active = true;
+        s.ended = false;
+        s.lost = false;
+        s.clicks = 0;
+        s.multiplier = BigDecimal.ONE;
+        s.currentWin = bet;
+        s.breakChance = 0;
+
+        s.sessionId = historyRepository.createGameSession(userId, gameId);
+        long roundNo = historyRepository.nextRoundNo(gameId);
+        s.roundId = historyRepository.createRound(gameId, roundNo);
+        s.betId = historyRepository.createBet(
+                s.roundId,
+                userId,
+                bet,
+                "JEWEL_REQ_" + userId + "_" + System.nanoTime()
+        );
+
+        sessions.put(userId, s);
+
+        return toResponse(userId, s, "Bắt đầu đào đá.");
+    }
+
+    @Transactional
+    public JewelStateResponse click(long userId) {
+        JewelSession s = sessions.get(userId);
+
+        if (s == null || !s.active) {
+            throw new IllegalArgumentException("Chưa có ván đang chơi.");
+        }
+
+        s.clicks++;
+        s.multiplier = multiplier(s.clicks);
+        s.currentWin = BigDecimal.valueOf(s.bet)
+                .multiply(s.multiplier)
+                .setScale(0, RoundingMode.DOWN)
+                .longValue();
+
+        s.breakChance = breakChance(s.clicks, s.multiplier);
+
+        if (random.nextDouble() < s.breakChance) {
+            s.active = false;
+            s.ended = true;
+            s.lost = true;
+            s.currentWin = 0;
+
+            saveFinalHistory(userId, s, "LOSE", "BROKEN", BigDecimal.ZERO, 0, "LOSE");
+
+            return toResponse(userId, s, "Đá đã bể! Bạn thua.");
+        }
+
+        return toResponse(userId, s, "Đào thành công. Có thể cash out.");
+    }
+
+    @Transactional
+    public JewelStateResponse cashout(long userId) {
+        JewelSession s = sessions.get(userId);
+
+        if (s == null || !s.active) {
+            throw new IllegalArgumentException("Không có ván để dừng.");
+        }
+
+        if (s.clicks <= 0) {
+            throw new IllegalArgumentException("Bạn cần đào ít nhất 1 lần mới được cash out.");
+        }
+
+        walletService.credit(
+                s.walletId,
+                "WIN",
+                s.currentWin,
+                "JEWEL",
+                System.nanoTime(),
+                "JEWEL_CASHOUT_" + userId + "_" + System.nanoTime()
+        );
+
+        s.active = false;
+        s.ended = true;
+        s.lost = false;
+
+        saveFinalHistory(userId, s, "CASHOUT", "CASHOUT", s.multiplier, s.currentWin, "WIN");
+
+        return toResponse(userId, s, "Cash out thành công.");
+    }
+
+    private void saveFinalHistory(long userId,
+                                  JewelSession s,
+                                  String status,
+                                  String selectionCode,
+                                  BigDecimal odds,
+                                  long payout,
+                                  String resultStatus) {
+        historyRepository.createBetItem(
+                s.betId,
+                selectionCode,
+                s.bet,
+                odds,
+                payout,
+                resultStatus
+        );
+
+        String outcomeJson = outcomeJson(s, status);
+        historyRepository.settleBetAndRound(s.betId, s.roundId, outcomeJson);
+        historyRepository.createGameResult(s.roundId, sha256(outcomeJson), "JEWEL_" + s.roundId);
+        historyRepository.endGameSession(s.sessionId);
+    }
+
+    private JewelStateResponse toResponse(long userId, JewelSession s, String msg) {
+        long walletId = walletService.ensureWallet(userId);
+        long gameId = gameId();
+
+        JewelStateResponse r = new JewelStateResponse();
+        r.setChipBalance(walletService.getAvailableBalance(walletId));
+        r.setMessage(msg);
+        r.setRecentRounds(mapRecent(historyRepository.findRecentRounds(userId, gameId, 20)));
+
+        if (s == null) {
+            r.setActive(false);
+            r.setEnded(false);
+            r.setLost(false);
+            r.setBet(100);
+            r.setClicks(0);
+            r.setMultiplier(BigDecimal.ONE);
+            r.setCurrentWin(0);
+            r.setBreakChance(0);
+            return r;
+        }
+
+        r.setActive(s.active);
+        r.setEnded(s.ended);
+        r.setLost(s.lost);
+        r.setBet(s.bet);
+        r.setClicks(s.clicks);
+        r.setMultiplier(s.multiplier);
+        r.setCurrentWin(s.currentWin);
+        r.setBreakChance(s.breakChance);
+
+        return r;
+    }
+
+    private List<Map<String, Object>> mapRecent(List<Object[]> rows) {
+        List<Map<String, Object>> list = new ArrayList<>();
+
+        for (Object[] row : rows) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("roundRef", row[0]);
+            m.put("clicks", row[1]);
+            m.put("multiplier", row[2]);
+            m.put("breakChance", row[3]);
+            m.put("stake", row[4]);
+            m.put("payout", row[5]);
+            m.put("net", row[6]);
+            m.put("status", row[7]);
+            m.put("finishedAt", row[8]);
+            list.add(m);
+        }
+
+        return list;
+    }
+
+    private BigDecimal multiplier(int clicks) {
+        BigDecimal result;
+
+        if (clicks <= 10) {
+            result = BigDecimal.ONE.add(BigDecimal.valueOf(clicks).multiply(new BigDecimal("0.01")));
+        } else if (clicks <= 99) {
+            result = new BigDecimal("1.10")
+                    .add(BigDecimal.valueOf(clicks - 10).multiply(new BigDecimal("0.10")));
+        } else if (clicks <= 189) {
+            result = new BigDecimal("10.00")
+                    .add(BigDecimal.valueOf(clicks - 99).multiply(new BigDecimal("1.00")));
+        } else {
+            result = new BigDecimal("100.00")
+                    .add(BigDecimal.valueOf(clicks - 189).multiply(new BigDecimal("10.00")));
+        }
+
+        if (result.compareTo(new BigDecimal("1000.00")) > 0) {
+            result = new BigDecimal("1000.00");
+        }
+
+        return result.setScale(2, RoundingMode.DOWN);
+    }
+
+    private double breakChance(int clicks, BigDecimal multiplier) {
+        double x = multiplier.doubleValue();
+
+        if (x >= 500) return 0.90;
+        if (x >= 100) return 0.75;
+        if (x >= 10) return 0.60;
+
+        if (clicks <= 10) {
+            return 0.03 + (clicks * 0.005);
+        }
+
+        if (clicks <= 30) {
+            return 0.10 + ((clicks - 10) * 0.006);
+        }
+
+        if (clicks <= 60) {
+            return 0.25 + ((clicks - 30) * 0.0043);
+        }
+
+        if (clicks <= 99) {
+            return 0.42 + ((clicks - 60) * 0.0033);
+        }
+
+        return 0.60;
+    }
+
+    private long gameId() {
+        Long id = jdbcTemplate.queryForObject(
+                "SELECT id FROM game.games WHERE code = ?",
+                Long.class,
+                GAME_CODE
+        );
+
+        if (id == null) {
+            throw new IllegalStateException("Không tìm thấy game " + GAME_CODE + " trong Core DB.");
+        }
+
+        return id;
+    }
+
+    private String outcomeJson(JewelSession s, String status) {
+        return "{"
+                + "\"status\":\"" + status + "\","
+                + "\"bet\":" + s.bet + ","
+                + "\"clicks\":" + s.clicks + ","
+                + "\"multiplier\":" + s.multiplier + ","
+                + "\"currentWin\":" + s.currentWin + ","
+                + "\"breakChance\":" + s.breakChance
+                + "}";
+    }
+
+    private String sha256(String text) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(text.getBytes(StandardCharsets.UTF_8));
+
+            StringBuilder sb = new StringBuilder();
+            for (byte b : hash) {
+                sb.append(String.format("%02x", b));
+            }
+
+            return sb.toString();
+        } catch (Exception e) {
+            return UUID.randomUUID().toString().replace("-", "");
+        }
+    }
+
+    private static class JewelSession {
+        long walletId;
+        long gameId;
+        long sessionId;
+        long roundId;
+        long betId;
+        long bet;
+        int clicks;
+        boolean active;
+        boolean ended;
+        boolean lost;
+        BigDecimal multiplier = BigDecimal.ONE;
+        long currentWin;
+        double breakChance;
+    }
+}

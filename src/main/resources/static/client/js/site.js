@@ -119,9 +119,12 @@
 
   function playUrl(game) {
     const code = safeText(game.code, '');
+	
     if (code.toUpperCase() === 'HILO_DT_01') return '/gamedt/hilo';
     if (code.toUpperCase() === 'PLINKO_DT_01') return '/gamedt/plinko';
 	if (code.toUpperCase() === 'MINES_DT_01') return '/gamedt/mines';
+	if (code.toUpperCase() === 'JEWEL_DT_01') return '/gamedt/jewel';
+	
     return '/games/' + encodeURIComponent(code) + '/play';
   }
 
@@ -223,15 +226,17 @@
       const img = resolveAsset(g.thumbnailUrl, 'thumb');
       const name = safeText(g.name, 'Game');
       const code = safeText(g.code, 'GAME');
+      const url = playUrl(g);
+
       return '<article class="lobby-game-card">'
-	  	+ '<button type="button" class="favorite-heart favorite-heart--on-card" data-favorite-game-id="' + Number(g.id || 0) + '" aria-label="Yêu thích ' + name.replace(/"/g, '&quot;') + '" aria-pressed="false">♡</button>'
-        + '<a class="lobby-game-card__thumb" href="' + playUrl(g) + '" target="_blank" rel="noopener noreferrer" style="background-image:url(\'' + img.replace(/'/g, '%27') + '\')">'
+        + '<button type="button" class="favorite-heart favorite-heart--on-card" data-favorite-game-id="' + Number(g.id || 0) + '" aria-label="Yêu thích ' + name.replace(/"/g, '&quot;') + '" aria-pressed="false">♡</button>'
+        + '<a class="lobby-game-card__thumb" href="' + url + '" target="_blank" rel="noopener noreferrer" style="background-image:url(\'' + img.replace(/'/g, '%27') + '\')">'
         + '<span class="lobby-game-card__shine"></span></a>'
         + '<div class="lobby-game-card__body">'
         + '<div class="lobby-game-card__name" title="' + name.replace(/"/g, '&quot;') + '">' + name + '</div>'
         + '<div class="lobby-game-card__meta"><span>' + safeText(g.categoryName, state.categoryName) + '</span><span>•</span><span>' + safeText(g.providerName, state.providerName) + '</span></div>'
         + '<div class="lobby-game-card__info"><span>' + code + '</span><span>Từ ' + formatChip(g.minBet) + '</span></div>'
-        + '<a class="lobby-game-card__play" href="' + playUrl(g) + '" target="_blank" rel="noopener noreferrer">Chơi ngay</a>'
+        + '<a class="lobby-game-card__play" href="' + url + '" target="_blank" rel="noopener noreferrer">Chơi ngay</a>'
         + '</div></article>';
     }).join('');
   }
