@@ -1,5 +1,6 @@
 package sopvn.demo.client.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -8,13 +9,21 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import sopvn.demo.auth.session.AuthSession;
+import sopvn.demo.client.service.AccountSecurityService;
+import sopvn.demo.client.service.ActiveSessionRegistry;
 import sopvn.demo.client.service.BetHistoryService;
 import sopvn.demo.client.service.MyCenterService;
 import sopvn.demo.client.service.SecurityHistoryService;
 import sopvn.demo.client.service.TransactionHistoryService;
+import sopvn.demo.client.service.UserDeviceService;
 import sopvn.demo.client.service.VipCenterService;
+import sopvn.demo.core.service.OtpService;
 import sopvn.demo.payment.service.WithdrawClientService;
 import sopvn.demo.promo.service.PromotionPageService;
+import sopvn.demo.client.service.UserFavoriteGameService;
+
+import java.util.List;
+import java.util.UUID;
 
 @Controller
 public class MyCenterController {
@@ -26,6 +35,11 @@ public class MyCenterController {
     private final WithdrawClientService withdrawClientService;
     private final TransactionHistoryService transactionHistoryService;
     private final SecurityHistoryService securityHistoryService;
+    private final UserDeviceService userDeviceService;
+    private final ActiveSessionRegistry activeSessionRegistry;
+    private final OtpService otpService;
+    private final AccountSecurityService accountSecurityService;
+    private final UserFavoriteGameService userFavoriteGameService;
 
     public MyCenterController(MyCenterService myCenterService,
                               BetHistoryService betHistoryService,
@@ -33,7 +47,12 @@ public class MyCenterController {
                               PromotionPageService promotionPageService,
                               WithdrawClientService withdrawClientService,
                               TransactionHistoryService transactionHistoryService,
-                              SecurityHistoryService securityHistoryService) {
+                              SecurityHistoryService securityHistoryService,
+                              UserDeviceService userDeviceService,
+                              ActiveSessionRegistry activeSessionRegistry,
+                              OtpService otpService,
+                              AccountSecurityService accountSecurityService,
+                              UserFavoriteGameService userFavoriteGameService) {
         this.myCenterService = myCenterService;
         this.betHistoryService = betHistoryService;
         this.vipCenterService = vipCenterService;
@@ -41,11 +60,17 @@ public class MyCenterController {
         this.withdrawClientService = withdrawClientService;
         this.transactionHistoryService = transactionHistoryService;
         this.securityHistoryService = securityHistoryService;
+        this.userDeviceService = userDeviceService;
+        this.activeSessionRegistry = activeSessionRegistry;
+        this.otpService = otpService;
+        this.accountSecurityService = accountSecurityService;
+        this.userFavoriteGameService = userFavoriteGameService;
     }
 
     @GetMapping("/me/center")
     public String myCenter(HttpSession session, Model model) {
         Long uid = AuthSession.getUserId(session);
+
         if (uid == null) {
             return "redirect:/auth/login";
         }
@@ -55,7 +80,168 @@ public class MyCenterController {
         model.addAttribute("contentFragment", "content");
         model.addAttribute("mcSection", "account");
         model.addAttribute("mc", myCenterService.build(uid));
+
         return "client/layout";
+    }
+
+    @GetMapping("/me/favorites")
+    public String favorites(HttpSession session, Model model) {
+        return render(session, model, "favorites");
+    }
+    
+    @GetMapping("/me/password")
+    public String password(HttpSession session, Model model) {
+        return render(session, model, "password");
+    }
+
+    @PostMapping("/me/password/send-otp")
+    public String sendPasswordOtp(HttpSession session,
+                                  RedirectAttributes ra,
+                                  @RequestParam(name = "channel", required = false) String channel) {
+        Long uid = AuthSession.getUserId(session);
+
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+
+        try {
+            OtpService.OtpSendResult result = otpService.sendOtp(
+                    uid,
+                    channel,
+                    OtpService.PURPOSE_PASSWORD
+            );
+
+            ra.addFlashAttribute("passwordSuccess", result.message());
+        } catch (Exception ex) {
+            ra.addFlashAttribute("passwordError", ex.getMessage());
+        }
+
+        return "redirect:/me/password";
+    }
+
+    @PostMapping("/me/password/change")
+    public String changePassword(HttpSession session,
+                                 HttpServletRequest request,
+                                 RedirectAttributes ra,
+                                 @RequestParam(required = false) String currentPassword,
+                                 @RequestParam(required = false) String newPassword,
+                                 @RequestParam(required = false) String confirmPassword,
+                                 @RequestParam(required = false) String otpCode,
+                                 @RequestParam(name = "channel", required = false) String channel) {
+        Long uid = AuthSession.getUserId(session);
+
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+
+        try {
+            accountSecurityService.changePasswordWithOtp(
+                    uid,
+                    currentPassword,
+                    newPassword,
+                    confirmPassword,
+                    otpCode,
+                    channel,
+                    request
+            );
+
+            ra.addFlashAttribute("passwordSuccess", "Đổi mật khẩu thành công.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("passwordError", ex.getMessage());
+        }
+
+        return "redirect:/me/password";
+    }
+
+    @GetMapping("/me/devices")
+    public String devices(HttpSession session,
+                          HttpServletRequest request,
+                          Model model) {
+        model.addAttribute("device_request", request);
+        return render(session, model, "devices");
+    }
+
+    @PostMapping("/me/devices/logout-selected")
+    public String logoutSelectedDevices(HttpSession session,
+                                        HttpServletRequest request,
+                                        RedirectAttributes ra,
+                                        @RequestParam(name = "deviceIds", required = false) List<UUID> deviceIds,
+                                        @RequestParam(name = "securityPassword", required = false) String securityPassword) {
+        Long uid = AuthSession.getUserId(session);
+
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+
+        try {
+            UserDeviceService.LogoutDeviceResult result =
+                    userDeviceService.logoutSelectedDevices(uid, deviceIds, request, securityPassword);
+
+            int invalidatedSessions = activeSessionRegistry.invalidateDevices(deviceIds, session.getId());
+
+            if (result.currentDeviceAffected()) {
+                AuthSession.clear(session);
+                session.invalidate();
+
+                ra.addFlashAttribute(
+                        "logoutMessage",
+                        "Đã xác minh bảo mật và đăng xuất thiết bị hiện tại. Vui lòng đăng nhập lại."
+                );
+
+                return "redirect:/auth/login";
+            }
+
+            ra.addFlashAttribute(
+                    "deviceSuccess",
+                    "Đã xác minh bảo mật và đăng xuất thiết bị đã chọn. Token vô hiệu hóa: "
+                            + result.revokedTokenCount()
+                            + ", session bị đá: "
+                            + invalidatedSessions
+            );
+        } catch (Exception ex) {
+            ra.addFlashAttribute("deviceError", ex.getMessage());
+        }
+
+        return "redirect:/me/devices";
+    }
+
+    @PostMapping("/me/devices/logout-all")
+    public String logoutAllDevices(HttpSession session,
+                                   RedirectAttributes ra,
+                                   @RequestParam(name = "securityPassword", required = false) String securityPassword) {
+        Long uid = AuthSession.getUserId(session);
+
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+
+        try {
+            List<UUID> allDeviceIds = userDeviceService.findAllDeviceIds(uid);
+
+            UserDeviceService.LogoutDeviceResult result =
+                    userDeviceService.logoutAllDevices(uid, securityPassword);
+
+            int invalidatedSessions = activeSessionRegistry.invalidateAllByUserDevices(
+                    allDeviceIds,
+                    session.getId()
+            );
+
+            AuthSession.clear(session);
+            session.invalidate();
+
+            ra.addFlashAttribute(
+                    "logoutMessage",
+                    "Đã xác minh bảo mật và đăng xuất khỏi tất cả thiết bị. Token vô hiệu hóa: "
+                            + result.revokedTokenCount()
+                            + ", session bị đá: "
+                            + invalidatedSessions
+            );
+
+            return "redirect:/auth/login";
+        } catch (Exception ex) {
+            ra.addFlashAttribute("deviceError", ex.getMessage());
+            return "redirect:/me/devices";
+        }
     }
 
     @GetMapping("/me/security")
@@ -69,6 +255,7 @@ public class MyCenterController {
         model.addAttribute("sec_q", q);
         model.addAttribute("sec_page", page == null ? 1 : page);
         model.addAttribute("sec_size", size == null ? 20 : size);
+
         return render(session, model, "security");
     }
 
@@ -82,6 +269,45 @@ public class MyCenterController {
         return render(session, model, "withdraw");
     }
 
+    @GetMapping("/me/bank")
+    public String bank(HttpSession session, Model model) {
+        return render(session, model, "bank");
+    }
+
+    @PostMapping("/me/withdraw/send-otp")
+    public String sendWithdrawOtp(HttpSession session,
+                                  RedirectAttributes ra,
+                                  @RequestParam(required = false) Long amountChip,
+                                  @RequestParam(name = "channel", required = false) String channel) {
+        Long uid = AuthSession.getUserId(session);
+
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+
+        try {
+            if (!otpService.isLargeWithdraw(amountChip)) {
+                ra.addFlashAttribute(
+                        "withdrawSuccess",
+                        "Số tiền rút dưới " + OtpService.LARGE_WITHDRAW_THRESHOLD_CHIP + " CHIP nên không bắt buộc OTP."
+                );
+                return "redirect:/me/withdraw";
+            }
+
+            OtpService.OtpSendResult result = otpService.sendOtp(
+                    uid,
+                    channel,
+                    OtpService.PURPOSE_WITHDRAW
+            );
+
+            ra.addFlashAttribute("withdrawSuccess", result.message());
+        } catch (Exception ex) {
+            ra.addFlashAttribute("withdrawError", ex.getMessage());
+        }
+
+        return "redirect:/me/withdraw";
+    }
+
     @PostMapping("/me/withdraw/bank")
     public String saveBank(HttpSession session,
                            RedirectAttributes ra,
@@ -90,16 +316,42 @@ public class MyCenterController {
                            @RequestParam(required = false) String bankName,
                            @RequestParam(required = false) String bankAccountNo) {
         Long uid = AuthSession.getUserId(session);
+
         if (uid == null) {
             return "redirect:/auth/login";
         }
+
         try {
             withdrawClientService.upsertBankInfo(uid, bankAccountName, bankCode, bankName, bankAccountNo);
             ra.addFlashAttribute("withdrawSuccess", "Đã lưu thông tin ngân hàng thành công.");
         } catch (Exception ex) {
             ra.addFlashAttribute("withdrawError", ex.getMessage());
         }
+
         return "redirect:/me/withdraw";
+    }
+
+    @PostMapping("/me/bank/save")
+    public String saveBankFromBankSection(HttpSession session,
+                                          RedirectAttributes ra,
+                                          @RequestParam(required = false) String bankAccountName,
+                                          @RequestParam(required = false) String bankCode,
+                                          @RequestParam(required = false) String bankName,
+                                          @RequestParam(required = false) String bankAccountNo) {
+        Long uid = AuthSession.getUserId(session);
+
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+
+        try {
+            withdrawClientService.upsertBankInfo(uid, bankAccountName, bankCode, bankName, bankAccountNo);
+            ra.addFlashAttribute("bankSuccess", "Đã lưu thông tin ngân hàng thành công.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("bankError", ex.getMessage());
+        }
+
+        return "redirect:/me/bank";
     }
 
     @PostMapping("/me/withdraw/password")
@@ -109,15 +361,18 @@ public class MyCenterController {
                                        @RequestParam(required = false) String newPassword,
                                        @RequestParam(required = false) String confirmPassword) {
         Long uid = AuthSession.getUserId(session);
+
         if (uid == null) {
             return "redirect:/auth/login";
         }
+
         try {
             withdrawClientService.upsertWithdrawPassword(uid, currentPassword, newPassword, confirmPassword);
             ra.addFlashAttribute("withdrawSuccess", "Đã cài mật khẩu rút thành công.");
         } catch (Exception ex) {
             ra.addFlashAttribute("withdrawError", ex.getMessage());
         }
+
         return "redirect:/me/withdraw";
     }
 
@@ -126,17 +381,26 @@ public class MyCenterController {
                                  RedirectAttributes ra,
                                  @RequestParam(required = false) Long amountChip,
                                  @RequestParam(required = false) String withdrawPassword,
+                                 @RequestParam(required = false) String otpCode,
+                                 @RequestParam(name = "channel", required = false) String channel,
                                  @RequestParam(required = false) String note) {
         Long uid = AuthSession.getUserId(session);
+
         if (uid == null) {
             return "redirect:/auth/login";
         }
+
         try {
+            if (otpService.isLargeWithdraw(amountChip)) {
+                otpService.verifyAndConsume(uid, channel, otpCode);
+            }
+
             Long requestId = withdrawClientService.createWithdrawRequest(uid, amountChip, withdrawPassword, note);
             ra.addFlashAttribute("withdrawSuccess", "Đã tạo lệnh rút #" + requestId + " thành công.");
         } catch (Exception ex) {
             ra.addFlashAttribute("withdrawError", ex.getMessage());
         }
+
         return "redirect:/me/withdraw";
     }
 
@@ -184,6 +448,7 @@ public class MyCenterController {
         model.addAttribute("tx_to", to);
         model.addAttribute("tx_status", status);
         model.addAttribute("tx_q", q);
+
         return render(session, model, "transactions");
     }
 
@@ -214,6 +479,7 @@ public class MyCenterController {
 
     private String render(HttpSession session, Model model, String section) {
         Long uid = AuthSession.getUserId(session);
+
         if (uid == null) {
             return "redirect:/auth/login";
         }
@@ -223,6 +489,7 @@ public class MyCenterController {
         model.addAttribute("contentFragment", "content");
         model.addAttribute("mcSection", section);
         model.addAttribute("mc", myCenterService.build(uid));
+        model.addAttribute("largeWithdrawThreshold", OtpService.LARGE_WITHDRAW_THRESHOLD_CHIP);
 
         if ("bets".equals(section)) {
             betHistoryService.enrichModel(uid, model);
@@ -243,8 +510,12 @@ public class MyCenterController {
             model.addAttribute("depositPackages", promotionPageService.getActiveDepositPackages());
         }
 
-        if ("deposit".equals(section) || "withdraw".equals(section)) {
+        if ("deposit".equals(section) || "withdraw".equals(section) || "bank".equals(section)) {
             model.addAttribute("withdrawVm", withdrawClientService.build(uid));
+        }
+        
+        if ("favorites".equals(section)) {
+            model.addAttribute("favorites", userFavoriteGameService.build(uid));
         }
 
         if ("transactions".equals(section)) {
@@ -266,6 +537,13 @@ public class MyCenterController {
                     (String) model.getAttribute("sec_q"),
                     (Integer) model.getAttribute("sec_page"),
                     (Integer) model.getAttribute("sec_size")
+            ));
+        }
+
+        if ("devices".equals(section)) {
+            model.addAttribute("devices", userDeviceService.build(
+                    uid,
+                    (HttpServletRequest) model.getAttribute("device_request")
             ));
         }
 

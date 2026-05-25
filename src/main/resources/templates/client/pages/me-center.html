@@ -1,3 +1,5 @@
+
+
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <body>
@@ -20,20 +22,36 @@
             <span class="me-nav__ico">🏧</span>
             <span>Rút tiền</span>
           </a>
+          
+          <a class="me-nav__item" th:classappend="${mcSection=='bank'} ? ' is-active'" th:href="@{/me/bank}">
+            <span class="me-nav__ico">🏦</span>
+            <span>Quản lý ngân hàng</span>
+          </a>
           <a class="me-nav__item" th:classappend="${mcSection=='bets'} ? ' is-active'" th:href="@{/me/bets}">
             <span class="me-nav__ico">🧾</span>
             <span>Lịch Sử Đặt Cược</span>
           </a>
+          
+          <a class="me-nav__item" th:classappend="${mcSection=='favorites'} ? ' is-active'" th:href="@{/me/favorites}">
+			  <span class="me-nav__ico">❤️</span>
+			  <span>Game yêu thích</span>
+			</a>
           <a class="me-nav__item" th:classappend="${mcSection=='transactions'} ? ' is-active'" th:href="@{/me/transactions}">
             <span class="me-nav__ico">📜</span>
             <span>Lịch sử giao dịch</span>
           </a>
-
           <a class="me-nav__item" th:classappend="${mcSection=='security'} ? ' is-active'" th:href="@{/me/security}">
             <span class="me-nav__ico">🛡️</span>
             <span>Lịch sử bảo mật</span>
           </a>
-
+          <a class="me-nav__item" th:classappend="${mcSection=='password'} ? ' is-active'" th:href="@{/me/password}">
+            <span class="me-nav__ico">🔐</span>
+            <span>Đổi mật khẩu</span>
+          </a>
+          <a class="me-nav__item" th:classappend="${mcSection=='devices'} ? ' is-active'" th:href="@{/me/devices}">
+            <span class="me-nav__ico">💻</span>
+            <span>Thiết bị đã đăng nhập</span>
+          </a>
           <a class="me-nav__item" th:classappend="${mcSection=='profitloss'} ? ' is-active'" th:href="@{/me/profitloss}">
             <span class="me-nav__ico">📈</span>
             <span>Lịch sử lãi lỗ</span>
@@ -381,153 +399,223 @@
           </div>
         </div>
 
-        <!-- Section: SECURITY HISTORY -->
-        <div th:if="${mcSection=='security'}" class="me-card me-card--security">
-          <div class="security-head">
+
+        <!-- Section: DEVICES -->
+        <div th:if="${mcSection=='devices'}" class="me-card me-card--devices">
+          <div class="device-head">
             <div>
-              <div class="me-plain__title">Lịch sử bảo mật</div>
-              <div class="me-plain__sub">Theo dõi đăng nhập, đăng ký, đổi mật khẩu và các hoạt động bảo mật của tài khoản.</div>
+              <div class="me-plain__title">Thiết bị đã đăng nhập</div>
+              <div class="me-plain__sub">Chọn thiết bị cần đăng xuất, sau đó nhập mật khẩu rút 6 số để xác minh thao tác.</div>
             </div>
-
-            <a class="security-refresh" th:href="@{/me/security}">Làm mới</a>
+            <a class="security-refresh" th:href="@{/me/devices}">Làm mới</a>
           </div>
 
-          <div class="security-stats">
-            <div class="security-stat">
-              <span class="security-stat__label">Đăng nhập</span>
-              <b th:text="${security.loginCount}">0</b>
-            </div>
+          <div th:if="${deviceSuccess != null}" class="device-alert device-alert--success" th:text="${deviceSuccess}">Thành công</div>
+          <div th:if="${deviceError != null}" class="device-alert device-alert--error" th:text="${deviceError}">Lỗi</div>
 
-            <div class="security-stat">
-              <span class="security-stat__label">Đăng ký</span>
-              <b th:text="${security.registerCount}">0</b>
-            </div>
-
-            <div class="security-stat">
-              <span class="security-stat__label">Mật khẩu</span>
-              <b th:text="${security.passwordCount}">0</b>
-            </div>
-
-            <div class="security-stat">
-              <span class="security-stat__label">Khác</span>
-              <b th:text="${security.otherCount}">0</b>
-            </div>
+          <div class="device-stats">
+            <div class="device-stat"><span>Tổng thiết bị</span><b th:text="${devices.totalCount}">0</b></div>
+            <div class="device-stat"><span>Web</span><b th:text="${devices.webCount}">0</b></div>
+            <div class="device-stat"><span>Android</span><b th:text="${devices.androidCount}">0</b></div>
+            <div class="device-stat"><span>iOS</span><b th:text="${devices.iosCount}">0</b></div>
+            <div class="device-stat"><span>Khác</span><b th:text="${devices.otherCount}">0</b></div>
           </div>
 
-          <form class="security-filter" method="get" th:action="@{/me/security}">
-            <div class="security-filter__group">
-              <label>Loại hoạt động</label>
-              <select name="type" class="form-select">
-                <option value="ALL" th:selected="${security.type == 'ALL'}">Tất cả</option>
-                <option value="LOGIN" th:selected="${security.type == 'LOGIN'}">Đăng nhập</option>
-                <option value="REGISTER" th:selected="${security.type == 'REGISTER'}">Đăng ký</option>
-                <option value="PASSWORD" th:selected="${security.type == 'PASSWORD'}">Mật khẩu</option>
-                <option value="OTHER" th:selected="${security.type == 'OTHER'}">Khác</option>
-              </select>
+          <div class="device-alert">
+            Vì đây là thao tác nhạy cảm, hệ thống bắt buộc xác minh bằng <b>mật khẩu rút 6 số</b>.
+            Nếu chưa cài mật khẩu rút, hãy vào trang <a th:href="@{/me/withdraw}">Rút tiền</a> để cài trước.
+          </div>
+
+          <form method="post" th:action="@{/me/devices/logout-selected}" id="deviceLogoutSelectedForm">
+            <div class="device-security-box">
+              <label>Xác minh bảo mật</label>
+              <input type="password" name="securityPassword" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Nhập mật khẩu rút 6 số" required>
             </div>
 
-            <div class="security-filter__group security-filter__group--grow">
-              <label>Tìm IP / trình duyệt / loại sự kiện</label>
-              <input class="form-control"
-                     type="text"
-                     name="q"
-                     th:value="${security.q}"
-                     placeholder="VD: Chrome, LOGIN, 127.0.0.1">
+            <div class="device-toolbar">
+              <label class="device-select-all">
+                <input type="checkbox" id="deviceCheckAll">
+                <span>Chọn tất cả thiết bị trong danh sách</span>
+              </label>
+
+              <div class="device-toolbar__actions">
+                <button type="button" class="device-danger-btn" data-device-open-modal="selected">Đăng xuất thiết bị đã chọn</button>
+              </div>
             </div>
 
-            <div class="security-filter__group security-filter__group--size">
-              <label>Số dòng</label>
-              <select name="size" class="form-select">
-                <option value="10" th:selected="${security.size == 10}">10</option>
-                <option value="20" th:selected="${security.size == 20}">20</option>
-                <option value="50" th:selected="${security.size == 50}">50</option>
-              </select>
+            <div class="device-list" th:if="${devices.rows != null and !#lists.isEmpty(devices.rows)}">
+              <label class="device-row" th:each="d : ${devices.rows}" th:classappend="${d.currentDevice} ? ' is-current'">
+                <div class="device-check">
+                  <input class="device-check-input" type="checkbox" name="deviceIds" th:value="${d.id}">
+                </div>
+                <div class="device-icon" th:classappend="' ' + ${d.platformClass}" th:text="${d.platformIcon}">💻</div>
+                <div class="device-info">
+                  <div class="device-name">
+                    <span th:text="${d.deviceName}">Web • ABC123</span>
+                    <span class="device-current-badge" th:if="${d.currentDevice}">Thiết bị hiện tại</span>
+                    <span class="device-status-badge" th:classappend="${d.active} ? ' is-on' : ' is-off'" th:text="${d.active} ? 'Đang hoạt động' : 'Đã đăng xuất'">Đang hoạt động</span>
+                  </div>
+                  <div class="device-meta">
+                    <span>Lần cuối hoạt động: <b th:text="${d.lastSeenAt != null ? #temporals.format(d.lastSeenAt, 'dd/MM/yyyy HH:mm:ss') : '-'}">-</b></span>
+                    <span>Ghi nhận từ: <b th:text="${d.createdAt != null ? #temporals.format(d.createdAt, 'dd/MM/yyyy HH:mm:ss') : '-'}">-</b></span>
+                    <span>Token/session còn hiệu lực: <b th:text="${d.activeTokenCount}">0</b></span>
+                    <span>Mã thiết bị: <b th:text="${d.fingerprintShort}">ABC123</b></span>
+                  </div>
+                </div>
+                <div class="device-platform" th:text="${d.platformLabel}">Web</div>
+              </label>
             </div>
 
-            <button class="security-search-btn" type="submit">Tìm</button>
+            <div class="device-empty" th:if="${devices.rows == null or #lists.isEmpty(devices.rows)}">Chưa có thiết bị đăng nhập nào được ghi nhận.</div>
           </form>
 
-          <div class="security-table-wrap">
-            <table class="security-table">
-              <thead>
-              <tr>
-                <th>Thời gian</th>
-                <th>Hoạt động</th>
-                <th>IP</th>
-                <th>Thiết bị</th>
-                <th>User-Agent</th>
-              </tr>
-              </thead>
-
-              <tbody th:if="${!#lists.isEmpty(security.rows)}">
-              <tr th:each="r : ${security.rows}">
-                <td>
-                  <div class="security-time"
-                       th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'dd/MM/yyyy') : '-'}">
-                    19/05/2026
-                  </div>
-                  <div class="security-time-sub"
-                       th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'HH:mm:ss') : '-'}">
-                    20:10:00
-                  </div>
-                </td>
-
-                <td>
-                  <span class="security-type"
-                        th:classappend="' ' + ${r.typeClass}"
-                        th:text="${r.typeLabel}">
-                    Đăng nhập
-                  </span>
-                  <div class="security-code" th:text="${r.type}">LOGIN</div>
-                </td>
-
-                <td>
-                  <span class="security-ip" th:text="${r.ip}">127.0.0.1</span>
-                </td>
-
-                <td th:text="${r.device}">Windows • Chrome</td>
-
-                <td>
-                  <div class="security-ua"
-                       th:title="${r.userAgent}"
-                       th:text="${r.userAgent}">
-                    Mozilla...
-                  </div>
-                </td>
-              </tr>
-              </tbody>
-
-              <tbody th:if="${#lists.isEmpty(security.rows)}">
-              <tr>
-                <td colspan="5" class="security-empty">Không có lịch sử bảo mật theo bộ lọc hiện tại.</td>
-              </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="security-pager">
-            <div class="security-pager__info">
-              Tổng <b th:text="${security.totalRows}">0</b>
-              dòng • Trang
-              <b th:text="${security.page}">1</b>
-              /
-              <b th:text="${security.totalPages}">1</b>
+          <form method="post" th:action="@{/me/devices/logout-all}" class="device-logout-all" id="deviceLogoutAllForm">
+            <div class="device-security-box device-security-box--logout-all">
+              <label>Xác minh bảo mật trước khi đăng xuất tất cả</label>
+              <input type="password" name="securityPassword" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Nhập mật khẩu rút 6 số" required>
             </div>
+            <button type="button" class="device-logout-all-btn" data-device-open-modal="all">Đăng xuất khỏi tất cả thiết bị</button>
+          </form>
 
-            <div class="security-pager__actions">
-              <a class="security-page-btn"
-                 th:classappend="${!security.hasPrev} ? ' is-disabled'"
-                 th:href="@{/me/security(type=${security.type},q=${security.q},page=${security.prevPage},size=${security.size})}">
-                Trước
-              </a>
-
-              <a class="security-page-btn"
-                 th:classappend="${!security.hasNext} ? ' is-disabled'"
-                 th:href="@{/me/security(type=${security.type},q=${security.q},page=${security.nextPage},size=${security.size})}">
-                Sau
-              </a>
+          <div class="device-modal-backdrop" id="deviceConfirmModal" hidden>
+            <div class="device-modal">
+              <div class="device-modal__icon">🛡️</div>
+              <div class="device-modal__title" id="deviceModalTitle">Xác nhận đăng xuất thiết bị</div>
+              <div class="device-modal__text" id="deviceModalText">Bạn chắc chắn muốn đăng xuất thiết bị đã chọn?</div>
+              <div class="device-modal__actions">
+                <button type="button" class="device-modal__btn device-modal__btn--ghost" id="deviceModalCancel">Hủy</button>
+                <button type="button" class="device-modal__btn device-modal__btn--danger" id="deviceModalConfirm">Xác nhận</button>
+              </div>
             </div>
           </div>
+
+          <script>
+            document.addEventListener('DOMContentLoaded', function () {
+              var all = document.getElementById('deviceCheckAll');
+              var items = document.querySelectorAll('.device-check-input');
+
+              if (all && items.length) {
+                all.addEventListener('change', function () {
+                  items.forEach(function (x) { x.checked = all.checked; });
+                });
+                items.forEach(function (x) {
+                  x.addEventListener('change', function () {
+                    var checked = document.querySelectorAll('.device-check-input:checked').length;
+                    all.checked = checked === items.length;
+                  });
+                });
+              }
+
+              var modal = document.getElementById('deviceConfirmModal');
+              var title = document.getElementById('deviceModalTitle');
+              var text = document.getElementById('deviceModalText');
+              var cancel = document.getElementById('deviceModalCancel');
+              var confirmBtn = document.getElementById('deviceModalConfirm');
+              var selectedForm = document.getElementById('deviceLogoutSelectedForm');
+              var allForm = document.getElementById('deviceLogoutAllForm');
+              var pendingForm = null;
+
+              function openModal(type) {
+                pendingForm = type === 'all' ? allForm : selectedForm;
+                if (type === 'all') {
+                  title.textContent = 'Đăng xuất khỏi tất cả thiết bị?';
+                  text.textContent = 'Bạn sẽ bị đăng xuất khỏi toàn bộ thiết bị, bao gồm cả thiết bị hiện tại. Sau đó cần đăng nhập lại.';
+                  confirmBtn.textContent = 'Đăng xuất tất cả';
+                  confirmBtn.hidden = false;
+                } else {
+                  var checked = document.querySelectorAll('.device-check-input:checked').length;
+                  if (checked <= 0) {
+                    title.textContent = 'Chưa chọn thiết bị';
+                    text.textContent = 'Vui lòng chọn ít nhất một thiết bị trong danh sách trước khi đăng xuất.';
+                    confirmBtn.hidden = true;
+                  } else {
+                    title.textContent = 'Đăng xuất thiết bị đã chọn?';
+                    text.textContent = 'Hệ thống sẽ xác minh mật khẩu rút 6 số rồi đăng xuất ' + checked + ' thiết bị đã chọn.';
+                    confirmBtn.textContent = 'Đăng xuất thiết bị';
+                    confirmBtn.hidden = false;
+                  }
+                }
+                modal.hidden = false;
+                document.body.classList.add('device-modal-open');
+              }
+
+              function closeModal() {
+                modal.hidden = true;
+                pendingForm = null;
+                confirmBtn.hidden = false;
+                document.body.classList.remove('device-modal-open');
+              }
+
+              document.querySelectorAll('[data-device-open-modal]').forEach(function (btn) {
+                btn.addEventListener('click', function () { openModal(btn.getAttribute('data-device-open-modal')); });
+              });
+              if (cancel) cancel.addEventListener('click', closeModal);
+              if (modal) modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+              if (confirmBtn) confirmBtn.addEventListener('click', function () { if (pendingForm) pendingForm.submit(); });
+              document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && modal && !modal.hidden) closeModal(); });
+            });
+          </script>
+        </div>
+
+        <!-- Section: PASSWORD -->
+        <div th:if="${mcSection=='password'}" class="me-card me-card--password">
+          <div class="password-head">
+            <div>
+              <div class="me-plain__title">Đổi mật khẩu đăng nhập</div>
+              <div class="me-plain__sub">Gửi OTP qua Email/SMS rồi nhập mã 6 số để xác minh thao tác đổi mật khẩu.</div>
+            </div>
+          </div>
+
+          <div th:if="${passwordSuccess != null}" class="device-alert device-alert--success" th:text="${passwordSuccess}">OK</div>
+          <div th:if="${passwordError != null}" class="device-alert device-alert--error" th:text="${passwordError}">Lỗi</div>
+
+          <form method="post" th:action="@{/me/password/send-otp}" class="otp-card password-otp-form">
+            <div class="otp-card__title">1. Chọn kênh nhận OTP</div>
+            <input type="hidden" name="channel" value="EMAIL">
+            <div class="otp-channel-row">
+              <label class="is-active">
+                <input type="radio" name="otpChannelDisplay" value="EMAIL" checked disabled>
+                <span>Email OTP thật</span>
+              </label>
+            </div>
+            <button type="submit" class="security-refresh">Gửi OTP đổi mật khẩu</button>
+          </form>
+
+          <form method="post" th:action="@{/me/password/change}" class="password-change-form">
+            <div class="otp-card__title">2. Nhập thông tin đổi mật khẩu</div>
+
+            <input type="hidden" name="channel" value="EMAIL">
+            <div class="otp-channel-row">
+              <label class="is-active">
+                <input type="radio" name="otpChannelDisplay" value="EMAIL" checked disabled>
+                <span>Xác minh bằng Email OTP thật</span>
+              </label>
+            </div>
+
+            <div class="password-grid">
+              <div class="password-field">
+                <label>Mật khẩu hiện tại</label>
+                <input type="password" name="currentPassword" placeholder="Nhập mật khẩu hiện tại" required>
+              </div>
+
+              <div class="password-field">
+                <label>Mật khẩu mới</label>
+                <input type="password" name="newPassword" placeholder="Tối thiểu 6 ký tự" required>
+              </div>
+
+              <div class="password-field">
+                <label>Xác nhận mật khẩu mới</label>
+                <input type="password" name="confirmPassword" placeholder="Nhập lại mật khẩu mới" required>
+              </div>
+
+              <div class="password-field">
+                <label>OTP</label>
+                <input type="text" name="otpCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Nhập OTP 6 số" required>
+              </div>
+            </div>
+
+            <button type="submit" class="device-danger-btn">Xác nhận đổi mật khẩu</button>
+          </form>
         </div>
 
         <!-- Section: DEPOSIT -->
@@ -536,7 +624,7 @@
             <div>
               <div class="promo-lobby-hero__tag">NẠP TIỀN</div>
               <div class="deposit-head__title">Khu nạp tiền chuẩn giao diện web casino</div>
-              <div class="deposit-head__sub">Tối ưu lại bố cục theo kiểu web thật: chọn kênh thanh toán, chọn gói nạp, nhìn thấy ngay số CHIP thực nhận rồi mới qua cổng VNPAY nhập OTP/PIN.</div>
+              
             </div>
             <div class="deposit-head__stats">
               <div class="deposit-stat">
@@ -663,13 +751,235 @@
           </form>
         </div>
 
+
+        <!-- Section: BANK -->
+        <div th:if="${mcSection=='bank'}" class="bank-center-section">
+          <style>
+            .bank-center-section{color:#fff}.bank-hero-box{display:flex;justify-content:space-between;gap:20px;padding:24px;margin-bottom:18px;border-radius:24px;border:1px solid rgba(255,255,255,.1);background:radial-gradient(circle at 12% 10%,rgba(34,197,94,.30),transparent 34%),radial-gradient(circle at 90% 12%,rgba(250,204,21,.20),transparent 30%),linear-gradient(145deg,rgba(8,45,31,.96),rgba(7,18,17,.96));box-shadow:0 24px 80px rgba(0,0,0,.28)}.bank-hero-tag{color:#86efac;font-size:12px;font-weight:950;letter-spacing:.16em}.bank-hero-title{font-size:30px;font-weight:950;margin:7px 0}.bank-hero-sub{max-width:760px;color:rgba(255,255,255,.70);line-height:1.6}.bank-status-box{min-width:170px;align-self:center;padding:14px;border-radius:20px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);text-align:right}.bank-status-box span{display:block;color:rgba(255,255,255,.56);font-weight:800;font-size:12px}.bank-status-box strong{display:block;font-size:20px;font-weight:950;color:#fca5a5}.bank-status-box.is-linked strong{color:#86efac}.bank-layout-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:18px}.bank-panel-box{padding:20px;border-radius:24px;border:1px solid rgba(255,255,255,.10);background:linear-gradient(145deg,rgba(11,31,22,.94),rgba(9,18,16,.96));box-shadow:0 24px 80px rgba(0,0,0,.24)}.bank-panel-head{display:flex;justify-content:space-between;gap:14px;margin-bottom:16px}.bank-panel-title{font-size:20px;font-weight:950;margin-bottom:5px}.bank-panel-sub{color:rgba(255,255,255,.62);line-height:1.5}.bank-badge{height:32px;white-space:nowrap;padding:6px 11px;border-radius:999px;color:#fde68a;background:rgba(250,204,21,.12);border:1px solid rgba(250,204,21,.22);font-weight:900}.bank-card-preview{position:relative;overflow:hidden;padding:20px;min-height:210px;border-radius:24px;background:radial-gradient(circle at 85% 15%,rgba(250,204,21,.42),transparent 30%),radial-gradient(circle at 18% 85%,rgba(34,197,94,.35),transparent 30%),linear-gradient(135deg,#063f2b,#101713);border:1px solid rgba(255,255,255,.16)}.bank-card-preview::after{content:"";position:absolute;inset:auto -80px -100px auto;width:220px;height:220px;border-radius:999px;border:34px solid rgba(255,255,255,.07)}.bank-card-preview-top{display:flex;justify-content:space-between;gap:12px;position:relative;z-index:1}.bank-card-preview-top span{font-weight:950;color:#fde68a}.bank-card-preview-top b{text-align:right;max-width:280px}.bank-card-preview-no{position:relative;z-index:1;font-size:30px;font-weight:950;letter-spacing:.08em;margin:52px 0 30px}.bank-card-preview-owner{position:relative;z-index:1}.bank-card-preview-owner span{display:block;color:rgba(255,255,255,.58);font-size:12px;font-weight:850}.bank-card-preview-owner strong{font-size:18px;font-weight:950}.bank-info-list{display:grid;gap:10px;margin-top:14px}.bank-info-row{display:flex;justify-content:space-between;gap:12px;padding:12px;border-radius:15px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08)}.bank-info-row span{color:rgba(255,255,255,.58);font-weight:800}.bank-info-row b{text-align:right}.bank-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.bank-field{display:grid;gap:7px}.bank-field--full{grid-column:1/-1}.bank-field label{font-weight:900;color:rgba(255,255,255,.86)}.bank-field input,.bank-field select{width:100%;min-height:48px;border-radius:15px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.075);color:#fff;padding:0 14px;outline:none;font-weight:850}.bank-field select option{color:#111827}.bank-field input:focus,.bank-field select:focus{border-color:rgba(34,197,94,.70);box-shadow:0 0 0 4px rgba(34,197,94,.14)}.bank-field input[readonly]{opacity:.72;cursor:not-allowed}.bank-field small{color:rgba(255,255,255,.55);line-height:1.4}.bank-submit-btn{grid-column:1/-1;min-height:50px;border:0;border-radius:16px;color:#052e16;background:linear-gradient(135deg,#22c55e,#facc15);font-weight:950;box-shadow:0 14px 36px rgba(34,197,94,.18)}.bank-bottom-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:18px;margin-top:18px}.bank-check-list{display:grid;gap:10px;margin-top:14px}.bank-check-item{display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 12px;border-radius:15px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)}.bank-check-item span{width:12px;height:12px;border-radius:999px;background:#ef4444;box-shadow:0 0 0 4px rgba(239,68,68,.12)}.bank-check-item.is-ok span{background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.12)}.bank-wallet-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.bank-wallet-grid>div{padding:14px;border-radius:18px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)}.bank-wallet-grid span{display:block;color:rgba(255,255,255,.58);font-weight:800;margin-bottom:7px}.bank-wallet-grid b{font-size:19px;font-weight:950}@media(max-width:992px){.bank-hero-box,.bank-layout-grid,.bank-bottom-grid{grid-template-columns:1fr}.bank-hero-box{flex-direction:column}.bank-status-box{text-align:left}}@media(max-width:576px){.bank-form-grid,.bank-wallet-grid{grid-template-columns:1fr}.bank-hero-title{font-size:24px}.bank-card-preview-no{font-size:22px}}
+          </style>
+
+          <div class="bank-hero-box">
+            <div>
+              <div class="bank-hero-tag">BANK CENTER</div>
+              <div class="bank-hero-title">Quản lý ngân hàng</div>
+              <div class="bank-hero-sub">
+                Quản lý tài khoản nhận tiền rút. Tên chủ tài khoản chỉ được nhập lần đầu,
+                sau đó hệ thống sẽ khóa để hạn chế rút tiền sai chủ tài khoản.
+              </div>
+            </div>
+
+            <div class="bank-status-box" th:classappend="${withdrawVm.bankLinked} ? ' is-linked' : ' is-empty'">
+              <span>Trạng thái</span>
+              <strong th:text="${withdrawVm.bankLinked ? 'Đã liên kết' : 'Chưa liên kết'}">Chưa liên kết</strong>
+            </div>
+          </div>
+
+          <div th:if="${bankSuccess != null}" class="withdraw-alert withdraw-alert--success" th:text="${bankSuccess}">Đã lưu thành công.</div>
+          <div th:if="${bankError != null}" class="withdraw-alert withdraw-alert--error" th:text="${bankError}">Có lỗi xảy ra.</div>
+
+          <div class="bank-layout-grid">
+            <div class="bank-panel-box">
+              <div class="bank-panel-head">
+                <div>
+                  <div class="bank-panel-title">Tài khoản nhận tiền</div>
+                  <div class="bank-panel-sub">Thông tin này sẽ được dùng khi tạo lệnh rút và snapshot vào lịch sử rút.</div>
+                </div>
+
+                <span class="bank-badge" th:text="${withdrawVm.bankLinked ? 'Đang dùng' : 'Chưa có'}">Chưa có</span>
+              </div>
+
+              <div class="bank-card-preview" th:classappend="${withdrawVm.bankLinked} ? ' is-linked' : ' is-empty'">
+                <div class="bank-card-preview-top">
+                  <span th:text="${withdrawVm.bankCode != null ? withdrawVm.bankCode : 'BANK'}">BANK</span>
+                  <b th:text="${withdrawVm.bankName != null ? withdrawVm.bankName : 'Chưa chọn ngân hàng'}">Chưa chọn ngân hàng</b>
+                </div>
+
+                <div class="bank-card-preview-no"
+                     th:text="${withdrawVm.bankAccountNo != null && #strings.length(withdrawVm.bankAccountNo) > 4 ? '•••• •••• ' + #strings.substring(withdrawVm.bankAccountNo, #strings.length(withdrawVm.bankAccountNo) - 4) : '------'}">
+                  ------
+                </div>
+
+                <div class="bank-card-preview-owner">
+                  <span>Chủ tài khoản</span>
+                  <strong th:text="${withdrawVm.bankAccountName != null ? withdrawVm.bankAccountName : 'CHƯA CẬP NHẬT'}">CHƯA CẬP NHẬT</strong>
+                </div>
+              </div>
+
+              <div class="bank-info-list">
+                <div class="bank-info-row">
+                  <span>Tên chủ tài khoản</span>
+                  <b th:text="${withdrawVm.bankAccountName != null ? withdrawVm.bankAccountName : '-'}">-</b>
+                </div>
+
+                <div class="bank-info-row">
+                  <span>Trạng thái khóa tên</span>
+                  <b th:text="${withdrawVm.bankAccountNameLocked ? 'Đã khóa' : 'Chưa khóa'}">Chưa khóa</b>
+                </div>
+
+                <div class="bank-info-row">
+                  <span>Thời gian liên kết</span>
+                  <b th:text="${withdrawVm.bankLinkedAt != null ? #temporals.format(withdrawVm.bankLinkedAt, 'dd/MM/yyyy HH:mm') : '-'}">-</b>
+                </div>
+              </div>
+            </div>
+
+            <div class="bank-panel-box">
+              <div class="bank-panel-head">
+                <div>
+                  <div class="bank-panel-title" th:text="${withdrawVm.bankLinked ? 'Cập nhật ngân hàng' : 'Liên kết ngân hàng'}">Liên kết ngân hàng</div>
+                  <div class="bank-panel-sub"
+                       th:text="${withdrawVm.bankAccountNameLocked ? 'Tên chủ tài khoản đã khóa. Bạn chỉ được đổi ngân hàng và số tài khoản.' : 'Lần đầu liên kết phải nhập đúng tên chủ tài khoản.'}">
+                    Lần đầu liên kết phải nhập đúng tên chủ tài khoản.
+                  </div>
+                </div>
+              </div>
+
+              <form class="bank-form-grid" method="post" th:action="@{/me/bank/save}" autocomplete="off">
+                <div class="bank-field bank-field--full">
+                  <label>Tên chủ tài khoản</label>
+                  <input type="text"
+                         name="bankAccountName"
+                         maxlength="120"
+                         th:value="${withdrawVm.bankAccountName}"
+                         th:readonly="${withdrawVm.bankAccountNameLocked}"
+                         th:placeholder="${withdrawVm.bankAccountNameLocked ? '' : 'VD: NGO DANG HOANG'}">
+
+                  <small th:if="${withdrawVm.bankAccountNameLocked}">Tên chủ tài khoản đã khóa từ lần đầu để hạn chế rút tiền sai người.</small>
+                  <small th:unless="${withdrawVm.bankAccountNameLocked}">Nên nhập đúng theo app ngân hàng. Sau khi lưu lần đầu sẽ bị khóa.</small>
+                </div>
+
+                <div class="bank-field">
+                  <label>Mã ngân hàng</label>
+                  <select name="bankCode" id="bankCodeSelect" required>
+                    <option value="">-- Chọn ngân hàng --</option>
+                    <option value="VCB" data-name="Ngân hàng TMCP Ngoại thương Việt Nam" th:selected="${withdrawVm.bankCode == 'VCB'}">Vietcombank - VCB</option>
+                    <option value="TCB" data-name="Ngân hàng TMCP Kỹ thương Việt Nam" th:selected="${withdrawVm.bankCode == 'TCB'}">Techcombank - TCB</option>
+                    <option value="MB" data-name="Ngân hàng TMCP Quân đội" th:selected="${withdrawVm.bankCode == 'MB'}">MB Bank - MB</option>
+                    <option value="ACB" data-name="Ngân hàng TMCP Á Châu" th:selected="${withdrawVm.bankCode == 'ACB'}">ACB - ACB</option>
+                    <option value="BIDV" data-name="Ngân hàng TMCP Đầu tư và Phát triển Việt Nam" th:selected="${withdrawVm.bankCode == 'BIDV'}">BIDV - BIDV</option>
+                    <option value="CTG" data-name="Ngân hàng TMCP Công thương Việt Nam" th:selected="${withdrawVm.bankCode == 'CTG'}">VietinBank - CTG</option>
+                    <option value="VPB" data-name="Ngân hàng TMCP Việt Nam Thịnh Vượng" th:selected="${withdrawVm.bankCode == 'VPB'}">VPBank - VPB</option>
+                    <option value="TPB" data-name="Ngân hàng TMCP Tiên Phong" th:selected="${withdrawVm.bankCode == 'TPB'}">TPBank - TPB</option>
+                    <option value="STB" data-name="Ngân hàng TMCP Sài Gòn Thương Tín" th:selected="${withdrawVm.bankCode == 'STB'}">Sacombank - STB</option>
+                    <option value="HDB" data-name="Ngân hàng TMCP Phát triển TP.HCM" th:selected="${withdrawVm.bankCode == 'HDB'}">HDBank - HDB</option>
+                    <option value="VIB" data-name="Ngân hàng TMCP Quốc tế Việt Nam" th:selected="${withdrawVm.bankCode == 'VIB'}">VIB - VIB</option>
+                    <option value="MSB" data-name="Ngân hàng TMCP Hàng Hải Việt Nam" th:selected="${withdrawVm.bankCode == 'MSB'}">MSB - MSB</option>
+                    <option value="OCB" data-name="Ngân hàng TMCP Phương Đông" th:selected="${withdrawVm.bankCode == 'OCB'}">OCB - OCB</option>
+                    <option value="SHB" data-name="Ngân hàng TMCP Sài Gòn - Hà Nội" th:selected="${withdrawVm.bankCode == 'SHB'}">SHB - SHB</option>
+                    <option value="OTHER" data-name="Ngân hàng khác" th:selected="${withdrawVm.bankCode == 'OTHER'}">Ngân hàng khác</option>
+                  </select>
+                </div>
+
+                <div class="bank-field">
+                  <label>Tên ngân hàng</label>
+                  <input type="text"
+                         name="bankName"
+                         id="bankNameInput"
+                         maxlength="100"
+                         th:value="${withdrawVm.bankName}"
+                         placeholder="Tự điền khi chọn ngân hàng">
+                </div>
+
+                <div class="bank-field bank-field--full">
+                  <label>Số tài khoản</label>
+                  <input type="text"
+                         name="bankAccountNo"
+                         inputmode="numeric"
+                         maxlength="50"
+                         th:value="${withdrawVm.bankAccountNo}"
+                         placeholder="Nhập số tài khoản nhận tiền">
+
+                  <small>Số tài khoản nên nhập đúng như app ngân hàng. Không nhập số thẻ ATM.</small>
+                </div>
+
+                <button class="bank-submit-btn" type="submit"
+                        th:text="${withdrawVm.bankLinked ? 'Lưu thay đổi ngân hàng' : 'Liên kết ngân hàng'}">
+                  Liên kết ngân hàng
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div class="bank-bottom-grid">
+            <div class="bank-panel-box">
+              <div class="bank-panel-title">Liên quan đến rút tiền</div>
+              <div class="bank-check-list">
+                <div class="bank-check-item" th:classappend="${withdrawVm.bankLinked} ? ' is-ok' : ' is-bad'">
+                  <span></span>
+                  <b>Đã liên kết ngân hàng</b>
+                </div>
+
+                <div class="bank-check-item" th:classappend="${withdrawVm.withdrawPasswordSet} ? ' is-ok' : ' is-bad'">
+                  <span></span>
+                  <b>Đã cài mật khẩu rút</b>
+                </div>
+
+                <div class="bank-check-item" th:classappend="${withdrawVm.pendingWithdrawCount == 0} ? ' is-ok' : ' is-bad'">
+                  <span></span>
+                  <b>Không có lệnh rút đang chờ</b>
+                </div>
+
+                <div class="bank-check-item" th:classappend="${withdrawVm.wageringCompleted} ? ' is-ok' : ' is-bad'">
+                  <span></span>
+                  <b>Đã đủ cược theo khuyến mãi</b>
+                </div>
+              </div>
+            </div>
+
+            <div class="bank-panel-box">
+              <div class="bank-panel-title">Tổng quan ví</div>
+              <div class="bank-wallet-grid">
+                <div>
+                  <span>Số dư khả dụng</span>
+                  <b th:text="${#numbers.formatInteger(withdrawVm.availableBalance,0,'COMMA') + ' CHIP'}">0 CHIP</b>
+                </div>
+
+                <div>
+                  <span>Đang giữ</span>
+                  <b th:text="${#numbers.formatInteger(withdrawVm.heldBalance,0,'COMMA') + ' CHIP'}">0 CHIP</b>
+                </div>
+
+                <div>
+                  <span>Lệnh rút đang chờ</span>
+                  <b th:text="${withdrawVm.pendingWithdrawCount}">0</b>
+                </div>
+
+                <div>
+                  <span>Còn thiếu cược</span>
+                  <b th:text="${#numbers.formatInteger(withdrawVm.remainingWager,0,'COMMA') + ' CHIP'}">0 CHIP</b>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <script>
+            (function () {
+              const select = document.getElementById('bankCodeSelect');
+              const bankNameInput = document.getElementById('bankNameInput');
+
+              if (!select || !bankNameInput) {
+                return;
+              }
+
+              select.addEventListener('change', function () {
+                const option = select.options[select.selectedIndex];
+                const name = option ? option.getAttribute('data-name') : '';
+
+                if (name) {
+                  bankNameInput.value = name;
+                }
+              });
+            })();
+          </script>
+        </div>
+
+
         <!-- Section: WITHDRAW -->
         <div th:if="${mcSection=='withdraw'}" class="withdraw-center withdraw-page">
           <div class="withdraw-hero withdraw-hero--real">
             <div>
               <div class="withdraw-hero__tag">RÚT TIỀN</div>
-              <div class="withdraw-hero__title">Khu rút tiền gọn, rõ và giống flow web thật hơn</div>
-              <div class="withdraw-hero__sub">Tách riêng phần liên kết ngân hàng, mật khẩu rút, điều kiện cược và tạo lệnh rút. Người chơi sẽ nhìn ra ngay mình còn thiếu gì trước khi gửi lệnh.</div>
+              <div class="withdraw-hero__title">Rút tiền</div>
             </div>
             <div class="withdraw-hero__kpis withdraw-hero__kpis--real">
               <div class="withdraw-kpi">
@@ -811,7 +1121,17 @@
               <div class="withdraw-card__title">4. Tạo lệnh rút</div>
               <div class="withdraw-card__sub">Nhập số CHIP muốn rút, xác nhận bằng mật khẩu rút rồi gửi lệnh cho admin xử lý.</div>
 
+              <form method="post" th:action="@{/me/withdraw/send-otp}" class="withdraw-send-otp-form">
+                <input type="hidden" name="channel" value="EMAIL">
+                <div class="otp-channel-row otp-channel-row--withdraw">
+                  <label class="is-active"><input type="radio" name="otpChannelDisplay" value="EMAIL" checked disabled><span>Email OTP thật</span></label>
+                </div>
+                <input type="number" name="amountChip" min="1" step="1" placeholder="Nhập số CHIP cần rút để gửi OTP email">
+                <button type="submit" class="security-refresh">Gửi OTP rút tiền lớn</button>
+              </form>
+
               <form class="withdraw-form withdraw-form--create" method="post" th:action="@{/me/withdraw/create}">
+                <input type="hidden" name="channel" value="EMAIL">
                 <div class="withdraw-quick-amounts">
                   <button type="button" class="withdraw-quick-amount" data-amount="100">100 CHIP</button>
                   <button type="button" class="withdraw-quick-amount" data-amount="500">500 CHIP</button>
@@ -828,6 +1148,17 @@
                   <div class="withdraw-field">
                     <label>Mật khẩu rút</label>
                     <input type="password" name="withdrawPassword" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Nhập 6 chữ số">
+                  </div>
+                  <div class="withdraw-field">
+                    <label>Kênh OTP</label>
+                    <div class="otp-channel-row otp-channel-row--compact">
+                      <label class="is-active"><input type="radio" name="otpChannelDisplay" value="EMAIL" checked disabled><span>Email OTP thật</span></label>
+                    </div>
+                  </div>
+                  <div class="withdraw-field">
+                    <label>OTP nếu rút lớn</label>
+                    <input type="text" name="otpCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="OTP nếu rút từ 5,000 CHIP">
+                    <small th:text="'Bắt buộc nếu rút từ ' + ${largeWithdrawThreshold} + ' CHIP trở lên.'">Bắt buộc nếu rút lớn.</small>
                   </div>
                   <div class="withdraw-field withdraw-field--full">
                     <label>Ghi chú cho admin (không bắt buộc)</label>
@@ -890,6 +1221,127 @@
               </table>
             </div>
           </div>
+        </div>
+        
+        <!-- Section: FAVORITE GAMES -->
+        <div th:if="${mcSection=='favorites'}" class="me-card favorite-center-section favorite-center-section--pro">
+          <div class="favorite-center-hero favorite-center-hero--pro">
+            <div>
+              <div class="favorite-center-hero__tag">FAVORITES</div>
+              <div class="favorite-center-hero__title">Game yêu thích</div>
+              <div class="favorite-center-hero__sub">
+                Lưu các game hay chơi để mở nhanh hơn. Có thể tìm kiếm, lọc theo danh mục/nhà cung cấp và phân trang ngay trong khu này.
+              </div>
+            </div>
+
+            <div class="favorite-center-hero__stat">
+              <span>Tổng game đã lưu</span>
+              <strong data-fav-total-count th:text="${favorites != null ? favorites.total : 0}">0</strong>
+            </div>
+          </div>
+
+          <div class="favorite-empty"
+               th:if="${favorites == null || favorites.games == null || #lists.isEmpty(favorites.games)}">
+            <div class="favorite-empty__icon">♡</div>
+            <div>
+              <h3>Bạn chưa yêu thích game nào</h3>
+              <p>Bấm biểu tượng trái tim ở các card game ngoài trang chủ hoặc trong popup sảnh để lưu game vào khu này.</p>
+              <a th:href="@{/}" class="favorite-empty__btn">Khám phá game</a>
+            </div>
+          </div>
+
+          <div class="favorite-center-tools"
+               th:if="${favorites != null && favorites.games != null && !#lists.isEmpty(favorites.games)}">
+            <label class="favorite-search-box">
+              <span>Tìm game</span>
+              <input id="favoriteSearchInput" type="search" placeholder="Nhập tên game, danh mục, nhà cung cấp..." autocomplete="off">
+            </label>
+
+            <label class="favorite-filter-box">
+              <span>Danh mục</span>
+              <select id="favoriteCategoryFilter">
+                <option value="ALL">Tất cả danh mục</option>
+                <option th:each="g : ${favorites.games}"
+                        th:value="${g.categoryName}"
+                        th:text="${g.categoryName}">Category</option>
+              </select>
+            </label>
+
+            <label class="favorite-filter-box">
+              <span>Nhà cung cấp</span>
+              <select id="favoriteProviderFilter">
+                <option value="ALL">Tất cả nhà cung cấp</option>
+                <option th:each="g : ${favorites.games}"
+                        th:value="${g.providerName}"
+                        th:text="${g.providerName}">Provider</option>
+              </select>
+            </label>
+
+            <label class="favorite-filter-box favorite-filter-box--small">
+              <span>Sắp xếp</span>
+              <select id="favoriteSortFilter">
+                <option value="latest">Mới lưu</option>
+                <option value="name">Tên A-Z</option>
+                <option value="bet_asc">Cược thấp</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="favorite-center-summary"
+               th:if="${favorites != null && favorites.games != null && !#lists.isEmpty(favorites.games)}">
+            <span id="favoriteResultText">Đang hiển thị game yêu thích</span>
+            <button type="button" id="favoriteClearFilter" class="favorite-clear-filter">Xóa lọc</button>
+          </div>
+
+          <div class="favorite-grid favorite-grid--pro" id="favoriteCenterGrid"
+               th:if="${favorites != null && favorites.games != null && !#lists.isEmpty(favorites.games)}">
+            <article class="favorite-card favorite-card--pro"
+                     th:each="g : ${favorites.games}"
+                     th:attr="data-fav-name=${g.name},data-fav-category=${g.categoryName},data-fav-provider=${g.providerName},data-fav-minbet=${g.minBet != null ? g.minBet : 0}"
+                     th:with="t=${g.thumbnailUrl},tp=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : null}">
+              <button type="button"
+                      class="favorite-heart is-favorited"
+                      th:attr="data-favorite-game-id=${g.id},aria-label=${'Bỏ yêu thích ' + g.name}"
+                      aria-pressed="true">♥</button>
+
+              <a class="favorite-card__thumb"
+                 th:href="${g.playUrl}"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
+                <span class="home-thumb-fallback" th:if="${tp == null}" th:text="${g.name != null ? #strings.substring(g.name,0,1) : 'G'}">G</span>
+              </a>
+
+              <div class="favorite-card__body">
+                <div class="favorite-card__badges">
+                  <span th:text="${g.categoryName != null ? g.categoryName : 'Game'}">Category</span>
+                  <span th:text="${g.providerName != null ? g.providerName : 'Provider'}">Provider</span>
+                </div>
+
+                <a class="favorite-card__name"
+                   th:href="${g.playUrl}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   th:text="${g.name}">Game</a>
+
+                <div class="favorite-card__meta">
+                  <span th:text="${g.minBet != null && g.minBet > 0 ? 'Từ ' + #numbers.formatInteger(g.minBet,0,'COMMA') + ' CHIP' : 'Cược linh hoạt'}">Từ 0 CHIP</span>
+                </div>
+
+                <div class="favorite-card__foot">
+                  <span th:text="${g.favoritedAt != null ? 'Đã lưu ' + #temporals.format(g.favoritedAt, 'dd/MM') : 'Đã lưu'}">Đã lưu</span>
+                  <a th:href="${g.playUrl}" target="_blank" rel="noopener noreferrer">Chơi ngay</a>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="favorite-no-result" id="favoriteNoResult" hidden>
+            Không tìm thấy game yêu thích phù hợp với bộ lọc hiện tại.
+          </div>
+
+          <div class="favorite-pagination" id="favoritePagination"
+               th:if="${favorites != null && favorites.games != null && !#lists.isEmpty(favorites.games)}"></div>
         </div>
 
         <!-- Section: REWARDS -->
@@ -1011,6 +1463,113 @@
           </div>
         </div>
 
+
+        <!-- Section: SECURITY HISTORY -->
+        <div th:if="${mcSection=='security'}" class="me-card me-card--security">
+          <div class="security-head">
+            <div>
+              <div class="me-plain__title">Lịch sử bảo mật</div>
+              <div class="me-plain__sub">Theo dõi đăng nhập, đăng ký, đổi mật khẩu và các hoạt động bảo mật của tài khoản.</div>
+            </div>
+            <a class="security-refresh" th:href="@{/me/security}">Làm mới</a>
+          </div>
+
+          <div class="security-stats">
+            <div class="security-stat">
+              <span class="security-stat__label">Đăng nhập</span>
+              <b th:text="${security.loginCount}">0</b>
+            </div>
+            <div class="security-stat">
+              <span class="security-stat__label">Đăng ký</span>
+              <b th:text="${security.registerCount}">0</b>
+            </div>
+            <div class="security-stat">
+              <span class="security-stat__label">Mật khẩu</span>
+              <b th:text="${security.passwordCount}">0</b>
+            </div>
+            <div class="security-stat">
+              <span class="security-stat__label">Khác</span>
+              <b th:text="${security.otherCount}">0</b>
+            </div>
+          </div>
+
+          <form class="security-filter" method="get" th:action="@{/me/security}">
+            <div class="security-filter__group">
+              <label>Loại hoạt động</label>
+              <select name="type" class="form-select">
+                <option value="ALL" th:selected="${security.type == 'ALL'}">Tất cả</option>
+                <option value="LOGIN" th:selected="${security.type == 'LOGIN'}">Đăng nhập</option>
+                <option value="REGISTER" th:selected="${security.type == 'REGISTER'}">Đăng ký</option>
+                <option value="PASSWORD" th:selected="${security.type == 'PASSWORD'}">Mật khẩu</option>
+                <option value="OTHER" th:selected="${security.type == 'OTHER'}">Khác</option>
+              </select>
+            </div>
+            <div class="security-filter__group security-filter__group--grow">
+              <label>Tìm IP / trình duyệt / loại sự kiện</label>
+              <input class="form-control" type="text" name="q" th:value="${security.q}" placeholder="VD: Chrome, 127.0.0.1, LOGIN">
+            </div>
+            <div class="security-filter__group security-filter__group--size">
+              <label>Số dòng</label>
+              <select name="size" class="form-select">
+                <option value="10" th:selected="${security.size == 10}">10</option>
+                <option value="20" th:selected="${security.size == 20}">20</option>
+                <option value="50" th:selected="${security.size == 50}">50</option>
+              </select>
+            </div>
+            <button class="security-search-btn" type="submit">Tìm</button>
+          </form>
+
+          <div class="security-table-wrap">
+            <table class="security-table">
+              <thead>
+              <tr>
+                <th>Thời gian</th>
+                <th>Hoạt động</th>
+                <th>IP</th>
+                <th>Thiết bị</th>
+                <th>User-Agent</th>
+              </tr>
+              </thead>
+              <tbody th:if="${!#lists.isEmpty(security.rows)}">
+              <tr th:each="r : ${security.rows}">
+                <td>
+                  <div class="security-time" th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'dd/MM/yyyy') : '-'}">19/05/2026</div>
+                  <div class="security-time-sub" th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'HH:mm:ss') : '-'}">20:10:00</div>
+                </td>
+                <td>
+                  <span class="security-type" th:classappend="' ' + ${r.typeClass}" th:text="${r.typeLabel}">Đăng nhập</span>
+                  <div class="security-code" th:text="${r.type}">LOGIN</div>
+                </td>
+                <td><span class="security-ip" th:text="${r.ip}">127.0.0.1</span></td>
+                <td th:text="${r.device}">Windows • Chrome</td>
+                <td><div class="security-ua" th:title="${r.userAgent}" th:text="${r.userAgent}">Mozilla...</div></td>
+              </tr>
+              </tbody>
+              <tbody th:if="${#lists.isEmpty(security.rows)}">
+              <tr>
+                <td colspan="5" class="security-empty">Không có lịch sử bảo mật theo bộ lọc hiện tại.</td>
+              </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="security-pager">
+            <div class="security-pager__info">
+              Tổng <b th:text="${security.totalRows}">0</b> dòng • Trang
+              <b th:text="${security.page}">1</b>/<b th:text="${security.totalPages}">1</b>
+            </div>
+            <div class="security-pager__actions">
+              <a class="security-page-btn"
+                 th:classappend="${!security.hasPrev} ? ' is-disabled'"
+                 th:href="@{/me/security(type=${security.type},q=${security.q},page=${security.prevPage},size=${security.size})}">Trước</a>
+              <a class="security-page-btn"
+                 th:classappend="${!security.hasNext} ? ' is-disabled'"
+                 th:href="@{/me/security(type=${security.type},q=${security.q},page=${security.nextPage},size=${security.size})}">Sau</a>
+            </div>
+          </div>
+        </div>
+
+
         <!-- Other sections -->
         <div th:if="${mcSection!='account'
                      and mcSection!='bets'
@@ -1021,13 +1580,17 @@
                      and mcSection!='referral'
                      and mcSection!='cashback'
                      and mcSection!='transactions'
-                     and mcSection!='security'}"
+                     and mcSection!='security'
+                     and mcSection!='devices'
+                     and mcSection!='password'
+                     and mcSection!='bank'
+                     and mcSection!='favorites'}"
              class="me-card me-card--plain">
           <div class="me-plain__title" th:text="${
             mcSection=='profitloss' ? 'Lịch sử lãi lỗ' :
             mcSection=='mailbox' ? 'Hộp thư' : 'Trung tâm của tôi'
           }">Trang</div>
-          <div class="me-plain__sub">Trang này đã có route + layout. Bạn có thể nối dữ liệu thật theo SQL sau.</div>
+          <div class="me-plain__sub">Khu vực này đang được cập nhật giao diện và dữ liệu.</div>
           <div class="me-plain__actions">
             <a th:if="${mcSection=='profitloss'}" class="btn btn-outline-secondary" th:href="@{/me/profitloss}">Xem lãi/lỗ</a>
           </div>
@@ -1283,6 +1846,7 @@
     syncState();
   });
   </script>
+
 </section>
 </body>
 </html>
