@@ -169,9 +169,6 @@
               <a class="home-compact-item"
                  th:each="g, iter : ${vm != null ? vm.newGames : null}"
                  th:if="${iter.index < 5}"
-              <a class="home-compact-item"
-                 th:each="g, iter : ${vm != null ? vm.newGames : null}"
-                 th:if="${iter.index < 5}"
                  th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${g.code == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : (${g.code == 'MINES_DT_01'} ? @{/gamedt/mines} : (${g.code == 'JEWEL_DT_01'} ? @{/gamedt/jewel} : @{'/games/' + ${g.code} + '/play'})))"
                  target="_blank" rel="noopener noreferrer">
                 <button type="button"
