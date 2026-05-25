@@ -20,6 +20,7 @@ import sopvn.demo.client.service.VipCenterService;
 import sopvn.demo.core.service.OtpService;
 import sopvn.demo.payment.service.WithdrawClientService;
 import sopvn.demo.promo.service.PromotionPageService;
+import sopvn.demo.client.service.UserFavoriteGameService;
 
 import java.util.List;
 import java.util.UUID;
@@ -38,6 +39,7 @@ public class MyCenterController {
     private final ActiveSessionRegistry activeSessionRegistry;
     private final OtpService otpService;
     private final AccountSecurityService accountSecurityService;
+    private final UserFavoriteGameService userFavoriteGameService;
 
     public MyCenterController(MyCenterService myCenterService,
                               BetHistoryService betHistoryService,
@@ -49,7 +51,8 @@ public class MyCenterController {
                               UserDeviceService userDeviceService,
                               ActiveSessionRegistry activeSessionRegistry,
                               OtpService otpService,
-                              AccountSecurityService accountSecurityService) {
+                              AccountSecurityService accountSecurityService,
+                              UserFavoriteGameService userFavoriteGameService) {
         this.myCenterService = myCenterService;
         this.betHistoryService = betHistoryService;
         this.vipCenterService = vipCenterService;
@@ -61,6 +64,7 @@ public class MyCenterController {
         this.activeSessionRegistry = activeSessionRegistry;
         this.otpService = otpService;
         this.accountSecurityService = accountSecurityService;
+        this.userFavoriteGameService = userFavoriteGameService;
     }
 
     @GetMapping("/me/center")
@@ -80,6 +84,11 @@ public class MyCenterController {
         return "client/layout";
     }
 
+    @GetMapping("/me/favorites")
+    public String favorites(HttpSession session, Model model) {
+        return render(session, model, "favorites");
+    }
+    
     @GetMapping("/me/password")
     public String password(HttpSession session, Model model) {
         return render(session, model, "password");
@@ -503,6 +512,10 @@ public class MyCenterController {
 
         if ("deposit".equals(section) || "withdraw".equals(section) || "bank".equals(section)) {
             model.addAttribute("withdrawVm", withdrawClientService.build(uid));
+        }
+        
+        if ("favorites".equals(section)) {
+            model.addAttribute("favorites", userFavoriteGameService.build(uid));
         }
 
         if ("transactions".equals(section)) {
