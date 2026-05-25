@@ -24,7 +24,7 @@ public class JewelDtPageController {
         this.gameCatalogService = gameCatalogService;
     }
 
-    @GetMapping("/gamedt/jewel")
+    @GetMapping({"/gamedt/jewel", "/games/JEWEL_DT_01/play"})
     public String page(Model model, HttpSession session) {
         Long userId = AuthSession.getUserId(session);
         if (userId == null) {
