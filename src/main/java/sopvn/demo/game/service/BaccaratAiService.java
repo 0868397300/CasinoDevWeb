@@ -77,6 +77,10 @@ public class BaccaratAiService {
             String dealerName,
             long minBet,
             long maxBet,
+            int maxPlayers,
+            String status,
+            boolean roomFull,
+            boolean canEnter,
             String phase,
             long roundNo,
             int countdownSeconds,
@@ -170,7 +174,8 @@ public class BaccaratAiService {
         final long maxBet;
         final String dealerName;
         final Deque<Card> shoe = new ArrayDeque<>();
-
+        final int maxPlayers;
+        final String status;
         int cutCardAt;
         boolean shufflePending;
         LocalDateTime shuffleFxUntil;
@@ -190,6 +195,8 @@ public class BaccaratAiService {
             this.minBet = row.minBet();
             this.maxBet = row.maxBet();
             this.dealerName = dealerName;
+            this.maxPlayers = row.maxPlayers() == null ? 0 : row.maxPlayers();
+            this.status = row.status() == null ? "ACTIVE" : row.status();
         }
     }
 
@@ -469,7 +476,15 @@ public class BaccaratAiService {
         if (game == null) {
             return;
         }
+
         List<GameJdbcRepository.BaccaratRoomRow> rows = repo.listBaccaratRooms(GAME_CODE);
+
+        Set<String> activeCodes = rows.stream()
+                .map(GameJdbcRepository.BaccaratRoomRow::roomCode)
+                .collect(Collectors.toSet());
+
+        runtimes.keySet().removeIf(code -> !activeCodes.contains(code));
+
         AtomicInteger idx = new AtomicInteger(0);
         for (GameJdbcRepository.BaccaratRoomRow row : rows) {
             runtimes.computeIfAbsent(row.roomCode(), key -> {
@@ -828,6 +843,10 @@ public class BaccaratAiService {
                 runtime.dealerName,
                 runtime.minBet,
                 runtime.maxBet,
+                runtime.maxPlayers,
+                runtime.status,
+                runtime.maxPlayers > 0 && totalPlayers >= runtime.maxPlayers,
+                "ACTIVE".equalsIgnoreCase(runtime.status) && !(runtime.maxPlayers > 0 && totalPlayers >= runtime.maxPlayers),
                 runtime.phase.name(),
                 runtime.currentRoundNo,
                 secondsLeft(runtime),
@@ -1334,7 +1353,13 @@ public class BaccaratAiService {
         }
         return baccaratGame;
     }
-
+    private static String normalizeStatus(String status) {
+        if (status == null || status.isBlank()) {
+            return "ACTIVE";
+        }
+        return status.trim().toUpperCase(Locale.ROOT);
+    }
+    
     private String dealerNameFor(int idx, String roomCode) {
         List<String> names = List.of("Karen", "Lina", "Airi", "Mila", "Yuna", "Bella", "Nana", "Sora");
         int seed = Math.floorMod(Objects.hash(roomCode, idx), names.size());

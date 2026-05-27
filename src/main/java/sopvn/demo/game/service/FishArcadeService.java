@@ -66,6 +66,8 @@ public class FishArcadeService {
             String sceneName,
             long minBet,
             long maxBet,
+            int maxPlayers,
+            String status,
             long betStep,
             int minCannonLevel,
             int maxCannonLevel,
@@ -200,6 +202,8 @@ public class FishArcadeService {
                                 runtime.meta.sceneName(),
                                 runtime.meta.minBet(),
                                 runtime.meta.maxBet(),
+                                runtime.meta.maxPlayers() == null ? 0 : runtime.meta.maxPlayers(),
+                                normalizeStatus(runtime.meta.status()),
                                 runtime.meta.betStep(),
                                 1,
                                 runtime.meta.maxCannonLevel(),
@@ -236,6 +240,8 @@ public class FishArcadeService {
             out.put("roundNo", runtime.currentRoundNo);
             out.put("minBet", runtime.meta.minBet());
             out.put("maxBet", runtime.meta.maxBet());
+            out.put("maxPlayers", runtime.meta.maxPlayers() == null ? 0 : runtime.meta.maxPlayers());
+            out.put("status", normalizeStatus(runtime.meta.status()));
             out.put("betStep", runtime.meta.betStep());
             out.put("minCannonLevel", 1);
             out.put("maxCannonLevel", runtime.meta.maxCannonLevel());
@@ -708,9 +714,23 @@ public class FishArcadeService {
 
     private void loadRooms() {
         List<FishArcadeRepository.FishRoomRow> rooms = repo.listRooms(GAME_CODE);
+
+        java.util.Set<String> activeRoomCodes = rooms.stream()
+                .map(FishArcadeRepository.FishRoomRow::roomCode)
+                .collect(java.util.stream.Collectors.toSet());
+
+        runtimes.keySet().removeIf(code -> !activeRoomCodes.contains(code));
+
         for (FishArcadeRepository.FishRoomRow room : rooms) {
             runtimes.computeIfAbsent(room.roomCode(), code -> createRoomRuntime(room));
         }
+    }
+
+    private static String normalizeStatus(String status) {
+        if (status == null || status.isBlank()) {
+            return "ACTIVE";
+        }
+        return status.trim().toUpperCase(Locale.ROOT);
     }
 
     private RoomRuntime createRoomRuntime(FishArcadeRepository.FishRoomRow room) {
