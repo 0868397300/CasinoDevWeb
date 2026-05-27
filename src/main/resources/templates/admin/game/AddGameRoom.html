@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
+
+<head>
+<title>Add Game Room</title>
+<link
+	href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
+	rel="stylesheet" />
+</head>
+<body>
+	<div layout:fragment="content">
+		<div class="mdc-layout-grid">
+			<div class="mdc-layout-grid__inner">
+
+				<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
+					<div class="mdc-card p-4">
+
+						<div
+							class="d-flex justify-content-between align-items-center mb-4">
+							<h4 class="card-title mb-0">Add Game Room</h4>
+						</div>
+						<div th:if="${message}">
+							<p th:text="${message}"
+								th:style="${type == 'success'} ? 'color:green' : 'color:red'"></p>
+						</div>
+						<form th:action="@{/admin/newGameRoom}" method="post"
+							enctype="multipart/form-data">
+							<!-- Code -->
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Code</label>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+										<input type="hidden" name="gameId" th:value="${game.id}">
+										<input type="text" class="mdc-text-field__input"
+											id="gameRoomCode" name="roomCode" required>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__notch">
+												<label for="gameRoomCode" class="mdc-floating-label">Code</label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Name</label>
+							</div>
+							<!-- Name -->
+							<div class="form-group mb-3">
+
+								<div class="mdc-text-field mdc-text-field--outlined"
+									style="width: 500px;">
+
+									<input type="text" class="mdc-text-field__input"
+										id="gameRoomName" name="name" required>
+
+									<div class="mdc-notched-outline">
+										<div class="mdc-notched-outline__leading"></div>
+
+										<div class="mdc-notched-outline__notch">
+											<label for="gameRoomName" class="mdc-floating-label">Name</label>
+										</div>
+
+										<div class="mdc-notched-outline__trailing"></div>
+									</div>
+
+								</div>
+
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Mode</label>
+							</div>
+							<div class="form-group mb-3">
+								<div class="template-demo">
+									<div class="mdc-select demo-width-class"
+										data-mdc-auto-init="MDCSelect">
+										<input type="hidden" name="mode"> <i
+											class="mdc-select__dropdown-icon"></i>
+										<div class="mdc-select__selected-text"></div>
+										<div
+											class="mdc-select__menu mdc-menu-surface demo-width-class">
+											<ul class="mdc-list">
+												<li class="mdc-list-item mdc-list-item--selected"
+													data-value="" aria-selected="true"></li>
+												<li class="mdc-list-item" data-value="DEMO">Demo</li>
+												<li class="mdc-list-item" data-value="CHIP">
+													Chip</li>
+											</ul>
+										</div>
+										<span class="mdc-floating-label">Pick a Food Group</span>
+										<div class="mdc-line-ripple"></div>
+									</div>
+								</div>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+
+										<input type="number" class="mdc-text-field__input"
+											id="gameRoomMinBet" name="minBet" min="1" required>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__notch">
+												<label for="gameRoomMinBet" class="mdc-floating-label">Min
+													bet</label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+
+										<input type="number" class="mdc-text-field__input"
+											id="gameRoomMaxbet" name="maxBet" min="1" required>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__notch">
+												<label for="gameRoomMaxBet" class="mdc-floating-label">Max
+													Bet</label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+
+										<input type="number" class="mdc-text-field__input"
+											id="gameRoomMaxPlayer" name="maxPlayers" required>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__notch">
+												<label for="gameRoomMaxPlayer" class="mdc-floating-label">Max
+													Player</label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+							<!-- Status -->
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Status</label>
+								<div class="mdc-switch mdc-switch--success"
+									data-mdc-auto-init="MDCSwitch">
+
+									<div class="mdc-switch__track"></div>
+
+									<div class="mdc-switch__thumb-underlay">
+										<div class="mdc-switch__thumb">
+											<input type="checkbox" class="mdc-switch__native-control"
+												name="status" value="ACTIVE"> 
+										</div>
+									</div>
+								</div>
+							</div>
+							<button type="submit" class="mdc-button mdc-button--outlined">
+								Save</button>
+
+							<a th:href="@{/admin/listGameRoom(gameId=${game.id})}"
+								class="mdc-button mdc-button--outlined"> Back </a>
+						</form>
+					</div>
+				</div>
+
+			</div>
+		</div>
+	</div>
+</body>
+</html>
