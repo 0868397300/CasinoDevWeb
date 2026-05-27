@@ -1,18 +1,157 @@
 package sopvn.demo.game.controller;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import sopvn.demo.game.entity.GameEntity;
+import sopvn.demo.game.entity.GameRoomEntity;
+import sopvn.demo.game.service.GameRoomService;
+import sopvn.demo.game.service.GameService;
 
 @Controller
 @RequestMapping("/admin")
 public class GameRoomController {
-	@GetMapping("/gameRoom")
-	public String listGameRoom() {
-		return "admin/game/gameRoom";
+	@Autowired
+	private GameRoomService gameRoomService;
+	@Autowired
+	private GameService gameService;
+
+	@GetMapping("/listGameRoom")
+	public String listGameRoom(int gameId, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "10") int size, Model model) {
+		try {
+			GameEntity game = gameService.getGameById(gameId);
+			Page<GameRoomEntity> pageData = gameRoomService.getPaging(gameId, page, size);
+			model.addAttribute("list", pageData.getContent());
+			model.addAttribute("currentPage", page);
+			model.addAttribute("pageSize", size);
+			model.addAttribute("totalPage", pageData.getTotalPages());
+			model.addAttribute("game", game);
+			return "admin/game/gameRoom";
+		} catch (Exception e) {
+			e.printStackTrace();
+			return "admin/error";
+		}
 	}
+
+	@GetMapping("/addGameRoom")
+	public String addGameRoom(long gameId, Model model) {
+		try {
+			GameEntity game = gameService.getGameById(gameId);
+			model.addAttribute("game", game);
+			return "admin/game/addGameRoom";
+		} catch (Exception e) {
+			e.printStackTrace();
+			return "admin/error";
+		}
+	}
+
 	@GetMapping("/gameRoomDetail")
-	public String gameRoomDetail() {
-		return "admin/game/gameRoomDetail";
+	public String editGameRoom(long id, Model model) {
+		try {
+			GameRoomEntity gameRoom = gameRoomService.getGameRoomById(id);
+			model.addAttribute("gameRoom", gameRoom);
+			return "admin/game/gameRoomDetail";
+		} catch (Exception e) {
+			e.printStackTrace();
+			return "admin/error";
+		}
 	}
-	
+
+	@PostMapping("/newGameRoom")
+	public String newGameRoom(GameRoomEntity item, RedirectAttributes rdra, @RequestParam("gameId") Long gameId,
+			@RequestParam(value = "status", required = false) String status) {
+		try {
+			if (status == null) {
+				item.setStatus("MAINTENANCE");
+			} else {
+				item.setStatus("ACTIVE");
+			}
+			GameEntity game = gameService.getGameById(gameId);
+			item.setGame(game);
+			int result = gameRoomService.AddGameRoom(item);
+			if (result == 1) {
+				rdra.addFlashAttribute("message", "Add game room success !");
+				rdra.addFlashAttribute("type", "success");
+				return "redirect:/admin/listGameRoom?gameId=" + gameId;
+			} else if (result == 3) {
+				rdra.addFlashAttribute("message", "Code already exist !");
+				rdra.addFlashAttribute("type", "error");
+				return "redirect:/admin/addGameRoom?gameId=" + gameId;
+			} else if (result == 4) {
+				rdra.addFlashAttribute("message", "Name already exist !");
+				rdra.addFlashAttribute("type", "error");
+				return "redirect:/admin/addGameRoom?gameId=" + gameId;
+			}
+			return "redirect:/admin/listGameRoom?gameId=" + gameId;
+		} catch (Exception e) {
+			e.printStackTrace();
+			return "admin/error";
+		}
+	}
+
+	@GetMapping("/deleteGameRoom")
+	public String deleteGameRoom(@RequestParam("gameId") Long gameId, @RequestParam("id") long id,
+			RedirectAttributes rdra) {
+		try {
+			int result = gameRoomService.delete(id);
+			if (result == 1) {
+				rdra.addFlashAttribute("message", "Delete game room success !");
+				rdra.addFlashAttribute("type", "success");
+			} else if (result == 2) {
+				rdra.addFlashAttribute("message", "Cannot delete because this room is being used!");
+				rdra.addFlashAttribute("type", "error");
+			} else if (result == 0) {
+				rdra.addFlashAttribute("message", "Cannot delete game room because related data exists.");
+				rdra.addFlashAttribute("type", "error");
+			} else if (result == -1) {
+				rdra.addFlashAttribute("message", "Game room not found !");
+				rdra.addFlashAttribute("type", "error");
+			} else {
+				rdra.addFlashAttribute("message", "Delete game room failed !");
+				rdra.addFlashAttribute("type", "error");
+			}
+			return "redirect:/admin/listGameRoom?gameId=" + gameId;
+		} catch (Exception e) {
+			e.printStackTrace();
+			return "admin/error";
+		}
+	}
+	@PostMapping("/updateGameRoom")
+	public String updateGameRoom(@RequestParam("id") long id, GameRoomEntity item, @RequestParam(value = "status", required = false) String status,
+			RedirectAttributes rdra) {
+		try {
+			if (status == null) {
+				item.setStatus("MAINTENANCE");
+			} else {
+				item.setStatus("ACTIVE");
+			}
+			int result = gameRoomService.update(item);
+			if(result == 1) {
+				rdra.addFlashAttribute("message", "Update game room success !");
+				rdra.addFlashAttribute("type", "success");
+				return "redirect:/admin/listGameRoom?gameId=" + item.getGame().getId();
+			}else if(result == -1) {
+				rdra.addFlashAttribute("message", "Game room not found !");
+				rdra.addFlashAttribute("type", "error");
+			}else if(result == 3) {
+				rdra.addFlashAttribute("message", "Room code already exist !");
+				rdra.addFlashAttribute("type", "error");
+			}else if(result == 4) {
+				rdra.addFlashAttribute("message", "Name already exist !");
+				rdra.addFlashAttribute("type", "error");
+			}
+			return "redirect:/admin/gameRoomDetail?id=" + id;
+		} catch (Exception e) {
+			e.printStackTrace();
+			return "admin/error";
+		}
+	}
 }
