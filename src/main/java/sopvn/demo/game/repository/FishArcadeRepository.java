@@ -24,6 +24,8 @@ public class FishArcadeRepository {
             String roomName,
             Long minBet,
             Long maxBet,
+            Integer maxPlayers,
+            String status,
             String mode,
             String sceneCode,
             String sceneName,
@@ -115,10 +117,10 @@ public class FishArcadeRepository {
     public List<FishRoomRow> listRooms(String gameCode) {
         try {
             List<Object[]> rows = em.createNativeQuery(
-                            "SELECT r.id, r.room_code, r.name, r.min_bet, r.max_bet, r.mode " +
+                            "SELECT r.id, r.room_code, r.name, r.min_bet, r.max_bet, r.max_players, r.status, r.mode " +
                                     "FROM game.game_rooms r " +
                                     "JOIN game.games g ON g.id = r.game_id " +
-                                    "WHERE g.code = ? AND r.status = N'ACTIVE' " +
+                                    "WHERE g.code = ? AND UPPER(LTRIM(RTRIM(r.status))) = N'ACTIVE' " +
                                     "ORDER BY r.room_code ASC")
                     .setParameter(1, gameCode)
                     .getResultList();
@@ -134,7 +136,9 @@ public class FishArcadeRepository {
                         String roomName = str(r[2], roomCode);
                         Long minBet = toLong(r[3], 10L);
                         Long maxBet = toLong(r[4], 500L);
-                        String mode = str(r[5], "CHIP");
+                        Integer maxPlayers = toInt(r[5], 50);
+                        String status = str(r[6], "ACTIVE");
+                        String mode = str(r[7], "CHIP");
 
                         return new FishRoomRow(
                                 roomId,
@@ -142,6 +146,8 @@ public class FishArcadeRepository {
                                 roomName,
                                 minBet,
                                 maxBet,
+                                maxPlayers,
+                                status,
                                 mode,
                                 roomCode,
                                 roomName,
@@ -438,77 +444,93 @@ public class FishArcadeRepository {
         }
     }
 
+    private static Integer toInt(Object value, Integer fallback) {
+        if (value == null) return fallback;
+        if (value instanceof Number n) return n.intValue();
+        try {
+            return Integer.parseInt(String.valueOf(value));
+        } catch (Exception ex) {
+            return fallback;
+        }
+    }
+    
     private List<FishRoomRow> fallbackRooms() {
         return List.of(
-                new FishRoomRow(
-                        1L,
-                        "FISH_R01",
-                        "Sảnh San Hô",
-                        10L,
-                        500L,
-                        "CHIP",
-                        "CORAL_A",
-                        "Sảnh San Hô",
-                        1L,
-                        1,
-                        8,
-                        true,
-                        true,
-                        true,
-                        true,
-                        true,
-                        true,
-                        20L,
-                        50L,
-                        80L,
-                        BigDecimal.ZERO
-                ),
-                new FishRoomRow(
-                        2L,
-                        "FISH_R02",
-                        "Vườn Tiền Thưởng",
-                        20L,
-                        1000L,
-                        "CHIP",
-                        "TREASURE_B",
-                        "Vườn Tiền Thưởng",
-                        1L,
-                        1,
-                        10,
-                        true,
-                        true,
-                        false,
-                        false,
-                        false,
-                        false,
-                        30L,
-                        60L,
-                        100L,
-                        BigDecimal.ZERO
-                ),
-                new FishRoomRow(
-                        3L,
-                        "FISH_R03",
-                        "Sảnh Phú Hào",
-                        50L,
-                        2500L,
-                        "CHIP",
-                        "WEALTH_C",
-                        "Sảnh Phú Hào",
-                        5L,
-                        1,
-                        12,
-                        true,
-                        true,
-                        false,
-                        false,
-                        false,
-                        false,
-                        50L,
-                        120L,
-                        180L,
-                        BigDecimal.ZERO
-                )
+        		new FishRoomRow(
+        		        1L,
+        		        "FISH_R01",
+        		        "Sảnh San Hô",
+        		        10L,
+        		        500L,
+        		        50,
+        		        "ACTIVE",
+        		        "CHIP",
+        		        "CORAL_A",
+        		        "Sảnh San Hô",
+        		        1L,
+        		        1,
+        		        8,
+        		        true,
+        		        true,
+        		        true,
+        		        true,
+        		        true,
+        		        true,
+        		        20L,
+        		        50L,
+        		        80L,
+        		        BigDecimal.ZERO
+        		),
+        		new FishRoomRow(
+        		        2L,
+        		        "FISH_R02",
+        		        "Vườn Tiền Thưởng",
+        		        20L,
+        		        1000L,
+        		        80,
+        		        "ACTIVE",
+        		        "CHIP",
+        		        "TREASURE_B",
+        		        "Vườn Tiền Thưởng",
+        		        1L,
+        		        1,
+        		        10,
+        		        true,
+        		        true,
+        		        false,
+        		        false,
+        		        false,
+        		        false,
+        		        30L,
+        		        60L,
+        		        100L,
+        		        BigDecimal.ZERO
+        		),
+        		new FishRoomRow(
+        		        3L,
+        		        "FISH_R03",
+        		        "Sảnh Phú Hào",
+        		        50L,
+        		        2500L,
+        		        100,
+        		        "ACTIVE",
+        		        "CHIP",
+        		        "WEALTH_C",
+        		        "Sảnh Phú Hào",
+        		        5L,
+        		        1,
+        		        12,
+        		        true,
+        		        true,
+        		        false,
+        		        false,
+        		        false,
+        		        false,
+        		        50L,
+        		        120L,
+        		        180L,
+        		        BigDecimal.ZERO
+        		)
         );
     }
 

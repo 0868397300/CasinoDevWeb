@@ -12,6 +12,9 @@
 
   const fmt = n => new Intl.NumberFormat('vi-VN').format(Number(n || 0));
   const phaseText = p => ({ BETTING: 'Đang cược', LOCKED: 'Khóa cược', DEALING: 'Mở bài', SETTLED: 'Chờ ván mới' }[p]) || p || '--';
+  const statusText = s => ({ ACTIVE: 'Đang mở', INACTIVE: 'Tạm khóa', MAINTENANCE: 'Bảo trì' }[(s || '').toUpperCase()]) || s || 'Đang mở';
+  const isActive = table => String(table.status || 'ACTIVE').toUpperCase() === 'ACTIVE';
+  const canEnter = table => isActive(table) && table.canEnter !== false && table.roomFull !== true;
   const shortWinner = w => ({ PLAYER: 'P', BANKER: 'B', TIE: 'T' }[w]) || '';
 
   function buildBigRoadEntries(sequence) {
@@ -96,7 +99,7 @@
                 <div class="bac-table-lobby-card__title">${t.roomName}</div>
                 <div class="bac-table-lobby-card__code">Round #${t.roundNo}</div>
               </div>
-              <div class="bac-table-lobby-card__phase ${t.phase === 'BETTING' ? 'is-hot' : t.phase !== 'SETTLED' ? 'is-locked' : ''}">${phaseText(t.phase)} • ${t.countdownSeconds}s</div>
+              <div class="bac-table-lobby-card__phase ${!isActive(t) ? 'is-locked' : t.phase === 'BETTING' ? 'is-hot' : t.phase !== 'SETTLED' ? 'is-locked' : ''}">${statusText(t.status)} • ${phaseText(t.phase)} • ${t.countdownSeconds}s</div>
             </div>
             <div class="bac-table-lobby-road-wrap">
               <div class="bac-table-lobby-road-head">
@@ -113,10 +116,15 @@
             </div>
             <div class="bac-table-lobby-card__foot">
               <div class="bac-table-lobby-card__amounts">
-                <span>${fmt(t.minBet)} - ${fmt(t.maxBet)} chip</span>
-                <span>${t.totalPlayers || 0} người • ${fmt(t.totalBetAmount || 0)} chip</span>
+                <span>Cược ${fmt(t.minBet)} - ${fmt(t.maxBet)} chip</span>
+                <span>${t.totalPlayers || 0}/${t.maxPlayers || 0} người • ${fmt(t.totalBetAmount || 0)} chip</span>
               </div>
-              <button class="bac-enter-btn" data-room="${t.roomCode}" type="button">Vào bàn</button>
+              <button class="bac-enter-btn"
+                      data-room="${t.roomCode}"
+                      type="button"
+                      ${canEnter(t) ? '' : 'disabled'}>
+                ${canEnter(t) ? 'Vào bàn' : t.roomFull ? 'Bàn đã đầy' : 'Bàn đang khóa'}
+              </button>
             </div>
           </div>
         </div>
@@ -125,6 +133,7 @@
 
     grid.querySelectorAll('.bac-enter-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (btn.disabled) return;
         window.location.href = `/games/BACCARAT_01/play/${encodeURIComponent(btn.dataset.room)}`;
       });
     });

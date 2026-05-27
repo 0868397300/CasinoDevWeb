@@ -21,7 +21,11 @@ public class GamePlayController {
     private final GameJdbcRepository gameJdbcRepository;
     private final FishArcadeService fishArcadeService;
 
-    public GamePlayController(GameCatalogService gameCatalogService, WalletService walletService, HomeService homeService, GameJdbcRepository gameJdbcRepository, FishArcadeService fishArcadeService) {
+    public GamePlayController(GameCatalogService gameCatalogService,
+                              WalletService walletService,
+                              HomeService homeService,
+                              GameJdbcRepository gameJdbcRepository,
+                              FishArcadeService fishArcadeService) {
         this.gameCatalogService = gameCatalogService;
         this.walletService = walletService;
         this.homeService = homeService;
@@ -43,6 +47,7 @@ public class GamePlayController {
         if (game != null) {
             gameJdbcRepository.startGameSession(userId, game.id(), "CHIP");
         }
+
         model.addAttribute("game", game);
         model.addAttribute("userId", userId);
         model.addAttribute("walletId", walletId);
@@ -79,11 +84,13 @@ public class GamePlayController {
             model.addAttribute("contentFragment", "content");
             return "client/game-layout";
         }
+
         if (game != null && "CRASH_01".equalsIgnoreCase(game.code())) {
             model.addAttribute("contentTemplate", "client/pages/games/crash-room");
             model.addAttribute("contentFragment", "content");
             return "client/game-layout";
         }
+
         model.addAttribute("contentTemplate", "client/pages/games/coming-soon");
         model.addAttribute("contentFragment", "content");
         return "client/game-layout";
@@ -95,6 +102,11 @@ public class GamePlayController {
         if (userId == null) {
             return "redirect:/auth/login?requireLogin=1";
         }
+
+        if (!gameJdbcRepository.isActiveRoom("TAIXIU_01", roomCode)) {
+            return "redirect:/games/TAIXIU_01/play?roomClosed=1";
+        }
+
         Long walletId = walletService.ensureWallet(userId);
         long bal = walletService.getAvailableBalance(walletId);
 
@@ -102,6 +114,7 @@ public class GamePlayController {
         if (game != null) {
             gameJdbcRepository.startGameSession(userId, game.id(), "CHIP");
         }
+
         model.addAttribute("game", game);
         model.addAttribute("userId", userId);
         model.addAttribute("walletId", walletId);
@@ -114,13 +127,17 @@ public class GamePlayController {
         return "client/game-layout";
     }
 
-
     @GetMapping("/games/BACCARAT_01/play/{roomCode}")
     public String playBaccaratRoom(@PathVariable String roomCode, Model model, HttpSession session) {
         Long userId = AuthSession.getUserId(session);
         if (userId == null) {
             return "redirect:/auth/login?requireLogin=1";
         }
+
+        if (!gameJdbcRepository.isActiveRoom("BACCARAT_01", roomCode)) {
+            return "redirect:/games/BACCARAT_01/play?roomClosed=1";
+        }
+
         Long walletId = walletService.ensureWallet(userId);
         long bal = walletService.getAvailableBalance(walletId);
 
@@ -128,6 +145,7 @@ public class GamePlayController {
         if (game != null) {
             gameJdbcRepository.startGameSession(userId, game.id(), "CHIP");
         }
+
         model.addAttribute("game", game);
         model.addAttribute("userId", userId);
         model.addAttribute("walletId", walletId);
@@ -140,13 +158,17 @@ public class GamePlayController {
         return "client/game-layout";
     }
 
-
     @GetMapping("/games/FISH_01/play/{roomCode}")
     public String playFishRoom(@PathVariable String roomCode, Model model, HttpSession session) {
         Long userId = AuthSession.getUserId(session);
         if (userId == null) {
             return "redirect:/auth/login?requireLogin=1";
         }
+
+        if (!gameJdbcRepository.isActiveRoom("FISH_01", roomCode)) {
+            return "redirect:/games/FISH_01/play?roomClosed=1";
+        }
+
         Long walletId = walletService.ensureWallet(userId);
         long bal = walletService.getAvailableBalance(walletId);
 
@@ -154,7 +176,9 @@ public class GamePlayController {
         if (game != null) {
             gameJdbcRepository.startGameSession(userId, game.id(), "CHIP");
         }
+
         fishArcadeService.prepareRoom(roomCode, userId);
+
         model.addAttribute("game", game);
         model.addAttribute("userId", userId);
         model.addAttribute("walletId", walletId);
@@ -166,5 +190,4 @@ public class GamePlayController {
         model.addAttribute("contentFragment", "content");
         return "client/game-layout";
     }
-
 }

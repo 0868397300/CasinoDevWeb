@@ -8,6 +8,7 @@ import sopvn.demo.game.dto.GameInfo;
 import sopvn.demo.game.repository.GameJdbcRepository;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
+import java.util.stream.Collectors;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -95,6 +96,10 @@ public class TaiXiuService {
             String tier,
             long minBet,
             long maxBet,
+            int maxPlayers,
+            String status,
+            boolean roomFull,
+            boolean canEnter,
             String phase,
             long roundNo,
             int countdownSeconds,
@@ -165,6 +170,8 @@ public class TaiXiuService {
         volatile LocalDateTime revealUntil;
         volatile LocalDateTime settledAt;
         volatile DiceResult currentResult;
+        final int maxPlayers;
+        final String status;
 
         RoomRuntime(GameJdbcRepository.BaccaratRoomRow row) {
             this.roomId = row.roomId();
@@ -173,6 +180,8 @@ public class TaiXiuService {
             this.minBet = row.minBet();
             this.maxBet = row.maxBet();
             this.tier = roomTier(row.roomCode(), row.name(), row.minBet(), row.maxBet());
+            this.maxPlayers = row.maxPlayers() == null ? 0 : row.maxPlayers();
+            this.status = row.status() == null ? "ACTIVE" : row.status();
         }
     }
 
@@ -404,7 +413,15 @@ public class TaiXiuService {
         if (game == null) {
             return;
         }
+
         List<GameJdbcRepository.BaccaratRoomRow> rows = repo.listBaccaratRooms(GAME_CODE);
+
+        Set<String> activeCodes = rows.stream()
+                .map(GameJdbcRepository.BaccaratRoomRow::roomCode)
+                .collect(Collectors.toSet());
+
+        runtimes.keySet().removeIf(code -> !activeCodes.contains(code));
+
         for (GameJdbcRepository.BaccaratRoomRow row : rows) {
             runtimes.computeIfAbsent(row.roomCode(), key -> new RoomRuntime(row));
         }
@@ -584,15 +601,22 @@ public class TaiXiuService {
         Map<String, Integer> rates = buildRates(historyRows);
         List<String> recentResults = buildRecentResults(historyRows, 12);
         Map<String, Long> totals = runtime.currentRoundId > 0 ? repo.sumRoundSelectionTotals(runtime.currentRoundId) : Map.of();
+
         long totalBetAmount = totals.values().stream().mapToLong(Long::longValue).sum();
         int totalPlayers = runtime.currentRoundId > 0 ? repo.countPlayersInRound(runtime.currentRoundId) : 0;
         String lastWinner = historyRows.isEmpty() ? null : parseWinner(historyRows.getFirst().outcomeJson());
+        boolean roomFull = runtime.maxPlayers > 0 && totalPlayers >= runtime.maxPlayers;
+
         return new RoomSummary(
                 runtime.roomCode,
                 runtime.roomName,
                 runtime.tier,
                 runtime.minBet,
                 runtime.maxBet,
+                runtime.maxPlayers,
+                runtime.status,
+                roomFull,
+                !roomFull && "ACTIVE".equalsIgnoreCase(runtime.status),
                 runtime.phase.name(),
                 runtime.currentRoundNo,
                 secondsLeft(runtime),

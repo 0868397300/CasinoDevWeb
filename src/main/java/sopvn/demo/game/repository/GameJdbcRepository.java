@@ -296,7 +296,16 @@ public class GameJdbcRepository {
                 .executeUpdate();
     }
 
-    public record BaccaratRoomRow(Long roomId, String roomCode, String name, Long minBet, Long maxBet, String mode) {}
+    public record BaccaratRoomRow(
+            Long roomId,
+            String roomCode,
+            String name,
+            Long minBet,
+            Long maxBet,
+            Integer maxPlayers,
+            String status,
+            String mode
+    ) {}
     public record RoundOutcomeRow(Long roundNo, String outcomeJson, LocalDateTime settledAt) {}
     public record PendingBetItemRow(Long betId, Long itemId, Long userId, String selectionCode, String betTypeCode, Long stake) {}
     public record UserRoundSummary(Long betCount, Long totalStake, Long totalPayout, String status) {}
@@ -304,14 +313,16 @@ public class GameJdbcRepository {
     @Transactional(readOnly = true)
     public List<BaccaratRoomRow> listBaccaratRooms(String gameCode) {
         List<Object[]> rows = em.createNativeQuery(
-                "SELECT r.id, r.room_code, r.name, r.min_bet, r.max_bet, r.mode " +
+                "SELECT r.id, r.room_code, r.name, r.min_bet, r.max_bet, r.max_players, r.status, r.mode " +
                         "FROM game.game_rooms r " +
                         "JOIN game.games g ON g.id = r.game_id " +
-                        "WHERE g.code = ? AND r.status = N'ACTIVE' " +
+                        "WHERE g.code = ? AND UPPER(LTRIM(RTRIM(r.status))) = N'ACTIVE' " +
                         "ORDER BY r.room_code ASC")
                 .setParameter(1, gameCode)
                 .getResultList();
+
         List<BaccaratRoomRow> out = new ArrayList<>();
+
         for (Object[] r : rows) {
             out.add(new BaccaratRoomRow(
                     ((Number) r[0]).longValue(),
@@ -319,12 +330,32 @@ public class GameJdbcRepository {
                     (String) r[2],
                     ((Number) r[3]).longValue(),
                     ((Number) r[4]).longValue(),
-                    (String) r[5]
+                    r[5] == null ? 0 : ((Number) r[5]).intValue(),
+                    r[6] == null ? "ACTIVE" : r[6].toString(),
+                    r[7] == null ? "CHIP" : r[7].toString()
             ));
         }
+
         return out;
     }
+    
+    @Transactional(readOnly = true)
+    public boolean isActiveRoom(String gameCode, String roomCode) {
+        if (gameCode == null || gameCode.isBlank() || roomCode == null || roomCode.isBlank()) {
+            return false;
+        }
 
+        Object count = em.createNativeQuery(
+                        "SELECT COUNT(1) " +
+                                "FROM game.game_rooms r " +
+                                "JOIN game.games g ON g.id = r.game_id " +
+                                "WHERE g.code = ? AND r.room_code = ? AND UPPER(LTRIM(RTRIM(r.status))) = N'ACTIVE'")
+                .setParameter(1, gameCode)
+                .setParameter(2, roomCode)
+                .getSingleResult();
+
+        return count != null && ((Number) count).longValue() > 0L;
+    }
 
     @Transactional(transactionManager = "historyTransactionManager")
     public long startGameSession(long userId, long gameId, String mode) {
