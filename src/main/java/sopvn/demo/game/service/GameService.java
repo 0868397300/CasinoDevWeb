@@ -90,7 +90,7 @@ public class GameService {
 			item.setName(name);
 			item.setUpdatedAt(LocalDateTime.now());
 			if (!gameARepo.existsById(item.getId())) {
-				return -1;
+				return 0;
 			}
 			if (gameARepo.existsCodeIgnoreSpaceAndIdNot(code, item.getId())) {
 				return 3;

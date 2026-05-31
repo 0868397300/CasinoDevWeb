@@ -1,12 +1,11 @@
+<!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
 	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
 	layout:decorate="~{admin/layout/master}">
 
 <head>
 <title>List Game</title>
-<link rel="stylesheet" th:href="@{/admin/css/game/style.css}">
-<link href="https://fonts.googleapis.com/icon?family=Material+Icons"
-	rel="stylesheet">
+<link rel="stylesheet" th:href="@{/admin/css/games/style.css}">
 </head>
 
 <body>
@@ -19,21 +18,16 @@
 
 						<div
 							class="d-flex justify-content-between align-items-center mb-4">
-							<h4 class="card-title mb-0 d-flex align-items-center">
-
-								<span class="title-icon"> <i class="material-icons">sports_esports</i>
-								</span> <span class="ml-2">List Game</span>
-
-							</h4>
+							<h4 class="card-title mb-0">List Game</h4>
 							<div>
 								<!-- Nút Back -->
-								<a href="#" class="mdc-button mdc-button--outlined mr-2"> <i
-									class="material-icons mdc-button__icon">arrow_back</i> Back to
-									provider
-								</a><a href="#"
+								<a href=""
+									class="mdc-button mdc-button--outlined mr-2"> <i
+									class="material-icons mdc-button__icon">arrow_back</i> Back to provider
+								</a><a th:href=""
 									class="mdc-button mdc-button--raised filled-button--primary">
-									<i class="material-icons mdc-button__icon">add</i> Add Game
-								</a>
+									<i class="material-icons mdc-button__icon">add</i> Add <game>																																																																																																																																										</game>
+								</a>																																							
 							</div>
 						</div>
 						<div th:if="${message}">
@@ -50,7 +44,10 @@
 
 										<div class="shopee-img">
 											<img th:src="@{'/uploads/banners/' + ${item.bannerUrl}}"
-												alt="">
+												alt=""> <span class="badge-status"
+												th:text="${item.isActive ? 'Active' : 'Inactive'}"
+												th:classappend="${item.isActive} ? 'active' : 'inactive'">
+											</span>
 										</div>
 
 										<div class="shopee-body">
@@ -59,13 +56,16 @@
 											<div class="code">
 												Code: <span th:text="${item.code}"></span>
 											</div>
+
+											<div class="website">
+												<a th:href="${item.website}" target="_blank"> Visit </a>
+											</div>
 										</div>
 
 										<div class="shopee-action">
 											<a th:href="@{/admin/gameProvider/{id}(id=${item.id})}"
 												class="btn-detail"> Detail </a> <a
-												th:href="@{/admin/listGameRoom(gameId=${item.id})}"
-												class="btn-listGameRoom"> List Game Room</a> <a
+												th:href=""
 												onclick="return confirm('Delete?')" class="btn-delete">
 												Delete </a>
 										</div>
@@ -92,7 +92,8 @@
 								<!-- TRƯỚC -->
 								<a
 									class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
-									th:classappend="${currentPage == 0} ? 'disabled'" href="#">
+									th:classappend="${currentPage == 0} ? 'disabled'"
+									th:href="">
 									<i class="material-icons mdc-button__icon">chevron_left</i>
 									Trước
 								</a>
@@ -100,7 +101,8 @@
 								<!-- SAU -->
 								<a class="mdc-button mdc-button--raised mdc-button--dense"
 									th:classappend="${currentPage == totalPage - 1} ? 'disabled'"
-									href="#"> Sau <i class="material-icons mdc-button__icon">chevron_right</i>
+									th:href="">
+									Sau <i class="material-icons mdc-button__icon">chevron_right</i>
 								</a>
 
 							</div>
