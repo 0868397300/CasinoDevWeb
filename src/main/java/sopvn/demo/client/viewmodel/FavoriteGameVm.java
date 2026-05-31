@@ -130,10 +130,6 @@ public class FavoriteGameVm {
         if ("MINES_DT_01".equals(c)) {
             return "/gamedt/mines";
         }
-        
-        if ("JEWEL_DT_01".equals(c)) {
-            return "/gamedt/jewel";
-        } 
 
         return "/games/" + code + "/play";
     }

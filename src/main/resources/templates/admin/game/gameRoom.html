@@ -1,115 +1,317 @@
-<html xmlns:th="http://www.thymeleaf.org"
-	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-	layout:decorate="~{admin/layout/master}">
-
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
 <head>
-<title>List Game Room</title>
-<link rel="stylesheet" th:href="@{/admin/css/game/style.css}">
-<link href="https://fonts.googleapis.com/icon?family=Material+Icons"
-	rel="stylesheet">
+<meta charset="UTF-8">
+<title>Danh Sách Phòng</title>
+
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    background:#0f172a;
+    color:white;
+    min-height:100vh;
+    padding:40px;
+}
+
+.title{
+    text-align:center;
+    font-size:45px;
+    margin-bottom:40px;
+    font-weight:bold;
+}
+
+.room-container{
+    width:1200px;
+    max-width:100%;
+    margin:auto;
+
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+    gap:25px;
+}
+
+.room-card{
+    background:linear-gradient(145deg,#1e293b,#0f172a);
+    border:2px solid rgba(255,255,255,0.1);
+    border-radius:25px;
+    overflow:hidden;
+    transition:0.3s;
+    position:relative;
+}
+
+.room-card:hover{
+    transform:translateY(-8px);
+    border-color:#38bdf8;
+    box-shadow:0 10px 30px rgba(56,189,248,0.3);
+}
+
+.room-banner{
+    height:180px;
+    overflow:hidden;
+}
+
+.room-banner img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+}
+
+.room-info{
+    padding:25px;
+}
+
+.room-name{
+    font-size:28px;
+    font-weight:bold;
+    margin-bottom:15px;
+}
+
+.room-detail{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:18px;
+    font-size:18px;
+}
+
+.player-box{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    color:#38bdf8;
+    font-weight:bold;
+}
+
+.status{
+    padding:8px 15px;
+    border-radius:20px;
+    font-size:14px;
+    font-weight:bold;
+}
+
+.online{
+    background:#16a34a;
+}
+
+.full{
+    background:#dc2626;
+}
+
+.room-footer{
+    margin-top:20px;
+}
+
+.join-btn{
+    width:100%;
+    padding:15px;
+    border:none;
+    border-radius:15px;
+    background:#38bdf8;
+    color:white;
+    font-size:18px;
+    font-weight:bold;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+.join-btn:hover{
+    background:#0ea5e9;
+}
+
+.join-btn:disabled{
+    background:gray;
+    cursor:not-allowed;
+}
+
+.top-bar{
+    width:1200px;
+    max-width:100%;
+    margin:auto;
+    margin-bottom:30px;
+
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.create-btn{
+    padding:14px 25px;
+    background:#9333ea;
+    color:white;
+    text-decoration:none;
+    border-radius:15px;
+    font-weight:bold;
+    transition:0.3s;
+}
+
+.create-btn:hover{
+    background:#7e22ce;
+}
+
+.search-box input{
+    width:300px;
+    padding:14px;
+    border:none;
+    border-radius:15px;
+    outline:none;
+    font-size:16px;
+}
+
+@media(max-width:700px){
+
+    .top-bar{
+        flex-direction:column;
+        gap:20px;
+    }
+
+    .search-box input{
+        width:100%;
+    }
+
+}
+
+</style>
+
 </head>
-
 <body>
-	<div layout:fragment="content">
-		<div class="mdc-layout-grid">
-			<div class="mdc-layout-grid__inner">
 
-				<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
-					<div class="mdc-card">
+<div class="title">
+    DANH SÁCH PHÒNG
+</div>
 
-						<div
-							class="d-flex justify-content-between align-items-center mb-4">
-							<h4 class="card-title mb-0 d-flex align-items-center">
+<div class="top-bar">
 
-								<span class="title-icon"> <i class="material-icons">sports_esports</i>
-								</span> <span class="ml-2">List Game Room</span>
+    <div class="search-box">
+        <input type="text" placeholder="Tìm phòng...">
+    </div>
 
-							</h4>
-							<div>
-								<!-- Nút Back -->
-								<a href="#" class="mdc-button mdc-button--outlined mr-2"> <i
-									class="material-icons mdc-button__icon">arrow_back</i> Back to
-									game
-								</a><a th:href="@{/admin/addGameRoom(gameId=${game.id})}"
-									class="mdc-button mdc-button--raised filled-button--primary">
-									<i class="material-icons mdc-button__icon">add</i> Add Game
-									Room
-								</a>
-							</div>
-						</div>
-						<div th:if="${message}">
-							<p th:text="${message}"
-								th:style="${type == 'success'} ? 'color:green' : 'color:red'"></p>
-						</div>
-						<div class="provider-wrapper">
+    <a href="#" class="create-btn">
+        + Tạo Phòng
+    </a>
 
-							<div class="row">
+</div>
 
-								<div class="col-lg-6 col-md-6 mb-4" th:each="item : ${list}">
+<div class="room-container">
 
-									<div class="shopee-card">
+    <!-- Room -->
+    <div class="room-card">
 
-										<div class="shopee-img"></div>
+        <div class="room-banner">
+            <img th:src="@{/images/room1.jpg}">
+        </div>
 
-										<div class="shopee-body">
-											<div class="title" th:text="${item.name}"></div>
+        <div class="room-info">
 
-											<div class="code">
-												Code: <span th:text="${item.roomCode}"></span>
-											</div>
-										</div>
+            <div class="room-name">
+                Phòng Chiến Rank
+            </div>
 
-										<div class="shopee-action">
-											<a th:href="@{/admin/gameRoomDetail(id=${item.id})}"
-												class="btn-detail"> Detail </a> <a
-												th:href="@{/admin/deleteGameRoom(id=${item.id}, 
-												gameId=${item.game.id}
-												)}"
-												onclick="return confirm('Are you sure to delete this item ?')"
-												class="btn-delete"> Delete </a>
-										</div>
+            <div class="room-detail">
 
-									</div>
+                <div class="player-box">
+                    <i class="fa-solid fa-users"></i>
+                    3 / 5 Người
+                </div>
 
-								</div>
+                <div class="status online">
+                    Đang chờ
+                </div>
 
-							</div>
+            </div>
 
-						</div>
-						<!-- Pagination -->
-						<div
-							class="d-flex justify-content-between align-items-center mt-4"
-							th:if="${totalPage > 0}">
+            <div class="room-footer">
+                <button class="join-btn">
+                    Vào Phòng
+                </button>
+            </div>
 
-							<div class="text-muted small">
-								Trang <span th:text="${currentPage + 1}"></span> / <span
-									th:text="${totalPage}"></span>
-							</div>
+        </div>
 
-							<div class="d-flex">
+    </div>
 
-								<!-- TRƯỚC -->
-								<a
-									class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
-									th:classappend="${currentPage == 0} ? 'disabled'" href="#">
-									<i class="material-icons mdc-button__icon">chevron_left</i>
-									Trước
-								</a>
+    <!-- Room -->
+    <div class="room-card">
 
-								<!-- SAU -->
-								<a class="mdc-button mdc-button--raised mdc-button--dense"
-									th:classappend="${currentPage == totalPage - 1} ? 'disabled'"
-									href="#"> Sau <i class="material-icons mdc-button__icon">chevron_right</i>
-								</a>
+        <div class="room-banner">
+            <img th:src="@{/images/room2.jpg}">
+        </div>
 
-							</div>
-						</div>
+        <div class="room-info">
 
-					</div>
-				</div>
+            <div class="room-name">
+                Phòng Solo
+            </div>
 
-			</div>
-		</div>
-	</div>
+            <div class="room-detail">
+
+                <div class="player-box">
+                    <i class="fa-solid fa-users"></i>
+                    5 / 5 Người
+                </div>
+
+                <div class="status full">
+                    Đầy
+                </div>
+
+            </div>
+
+            <div class="room-footer">
+                <button class="join-btn" disabled>
+                    Phòng Đầy
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Room -->
+    <div class="room-card">
+
+        <div class="room-banner">
+            <img th:src="@{/images/room3.jpg}">
+        </div>
+
+        <div class="room-info">
+
+            <div class="room-name">
+                Phòng Casual
+            </div>
+
+            <div class="room-detail">
+
+                <div class="player-box">
+                    <i class="fa-solid fa-users"></i>
+                    1 / 5 Người
+                </div>
+
+                <div class="status online">
+                    Đang chờ
+                </div>
+
+            </div>
+
+            <div class="room-footer">
+                <button class="join-btn">
+                    Vào Phòng
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
 </body>
 </html>
