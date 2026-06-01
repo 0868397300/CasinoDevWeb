@@ -169,6 +169,7 @@ public class FishArcadeService {
         RoomRuntime runtime = getRuntime(roomCode);
         synchronized (runtime.lock) {
             ensureRound(runtime);
+            repo.enterRoom(runtime.meta.roomId(), userId, runtime.meta.maxPlayers() == null ? 0 : runtime.meta.maxPlayers());
             PlayerRuntime player = getOrCreatePlayer(runtime, userId);
             player.lastSeenAt = LocalDateTime.now();
             long sessionId = ensureSession(runtime, userId);
@@ -176,6 +177,14 @@ public class FishArcadeService {
             ensureTargetPopulation(runtime);
             refreshJackpots(runtime);
         }
+    }
+
+    public void leaveRoom(String roomCode, long userId) {
+        RoomRuntime runtime = getRuntime(roomCode);
+        repo.leaveRoom(runtime.meta.roomId(), userId);
+        runtime.players.remove(userId);
+        realtimePublisher.publishFishRooms(listRoomsSnapshot());
+        realtimePublisher.publishFishRoom(runtime.meta.roomCode(), getRoomStateSnapshot(runtime.meta.roomCode(), null));
     }
 
     public List<FishLobbyRoom> listRoomsSnapshot() {
@@ -207,7 +216,7 @@ public class FishArcadeService {
                                 runtime.meta.betStep(),
                                 1,
                                 runtime.meta.maxCannonLevel(),
-                                runtime.players.size(),
+                                repo.countActiveRoomMembers(runtime.meta.roomId()),
                                 runtime.targets.size(),
                                 speed,
                                 mega,
@@ -251,7 +260,7 @@ public class FishArcadeService {
             out.put("targets", runtime.targets.stream().map(this::toTargetPayload).toList());
             out.put("fishes", runtime.targets.stream().map(this::toTargetPayload).toList());
             out.put("fishCount", runtime.targets.size());
-            out.put("onlinePlayers", runtime.players.size());
+            out.put("onlinePlayers", repo.countActiveRoomMembers(runtime.meta.roomId()));
             out.put("feed", new ArrayList<>(runtime.feed));
             out.put("announcement", runtime.announcement);
             out.put("banner", bannerText(runtime));
@@ -278,6 +287,7 @@ public class FishArcadeService {
         RoomRuntime runtime = getRuntime(roomCode);
         synchronized (runtime.lock) {
             ensureRound(runtime);
+            repo.enterRoom(runtime.meta.roomId(), userId, runtime.meta.maxPlayers() == null ? 0 : runtime.meta.maxPlayers());
             PlayerRuntime player = getOrCreatePlayer(runtime, userId);
             player.lastSeenAt = LocalDateTime.now();
             long sessionId = ensureSession(runtime, userId);
@@ -422,6 +432,7 @@ public class FishArcadeService {
         RoomRuntime runtime = getRuntime(roomCode);
         synchronized (runtime.lock) {
             ensureRound(runtime);
+            repo.enterRoom(runtime.meta.roomId(), userId, runtime.meta.maxPlayers() == null ? 0 : runtime.meta.maxPlayers());
             PlayerRuntime player = getOrCreatePlayer(runtime, userId);
             player.lastSeenAt = LocalDateTime.now();
             long sessionId = ensureSession(runtime, userId);

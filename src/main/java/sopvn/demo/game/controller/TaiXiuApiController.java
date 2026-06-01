@@ -35,6 +35,29 @@ public class TaiXiuApiController {
         return ResponseEntity.ok(taiXiuService.getRoomStateSnapshot(roomCode, userId));
     }
 
+    @PostMapping("/rooms/{roomCode}/join")
+    public ResponseEntity<?> join(@PathVariable String roomCode, HttpSession session) {
+        Long userId = AuthSession.getUserId(session);
+        if (userId == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập để vào phòng.");
+        }
+        try {
+            taiXiuService.enterRoom(roomCode, userId);
+            return ResponseEntity.ok(taiXiuService.getRoomStateSnapshot(roomCode, userId));
+        } catch (IllegalStateException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex);
+        }
+    }
+
+    @PostMapping("/rooms/{roomCode}/leave")
+    public ResponseEntity<?> leave(@PathVariable String roomCode, HttpSession session) {
+        Long userId = AuthSession.getUserId(session);
+        if (userId != null) {
+            taiXiuService.leaveRoom(roomCode, userId);
+        }
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping(path = "/rooms/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter streamRooms() {
         SseEmitter emitter = new SseEmitter(0L);

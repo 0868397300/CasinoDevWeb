@@ -517,7 +517,7 @@
     els.tableList.innerHTML = (tables || []).map(t => `
       <button class="bac-mini-table ${t.roomCode === state.roomCode ? 'is-active' : ''}" type="button" data-room="${t.roomCode}">
         <div class="bac-mini-table__head"><span class="bac-mini-table__name">${t.roomCode} • ${t.roomName}</span><span>${t.countdownSeconds}s</span></div>
-        <div class="bac-mini-table__meta">${t.dealerName} • ${t.totalPlayers || 0} người • ${fmt(t.totalBetAmount || 0)} chip</div>
+        <div class="bac-mini-table__meta">${t.dealerName} • ${t.maxPlayers > 0 ? `${t.totalPlayers || 0}/${t.maxPlayers}` : (t.totalPlayers || 0)} người • ${fmt(t.totalBetAmount || 0)} chip</div>
         <div class="bac-mini-road">${(t.previewRoad || []).slice(-10).map(w => `<span class="road-dot road-dot--${w}" style="width:14px;height:14px;font-size:.55rem">${winnerShort(w)}</span>`).join('')}</div>
       </button>
     `).join('');
@@ -720,6 +720,30 @@
     }
   }
 
+  async function joinCurrentTable() {
+    const res = await fetch(`/api/games/BACCARAT_01/tables/${encodeURIComponent(state.roomCode)}/join`, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store'
+    });
+    if (!res.ok) {
+      const msg = await res.text().catch(() => '');
+      throw new Error(msg || 'Không thể vào bàn.');
+    }
+    applyState(await res.json());
+  }
+
+  function leaveCurrentTable() {
+    const url = `/api/games/BACCARAT_01/tables/${encodeURIComponent(state.roomCode)}/leave`;
+    try {
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(url, new Blob([], { type: 'text/plain' }));
+        return;
+      }
+    } catch (_) {}
+    fetch(url, { method: 'POST', keepalive: true }).catch(() => {});
+  }
+
   async function fetchRoomState(silent = false) {
     try {
       const res = await fetch(`/api/games/BACCARAT_01/tables/${encodeURIComponent(state.roomCode)}/state`, { headers: { Accept: 'application/json' } });
@@ -822,7 +846,8 @@
   bindBetAreas();
   renderChipRow();
   updatePendingInfo();
-  fetchRoomState();
+  window.addEventListener('pagehide', leaveCurrentTable);
+  joinCurrentTable().catch(e => setStatus(e.message || 'Không thể vào bàn', true));
   fetchTablesOnce();
   connectRoomStream();
   connectTablesStream();

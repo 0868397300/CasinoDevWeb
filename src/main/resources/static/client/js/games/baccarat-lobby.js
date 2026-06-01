@@ -13,6 +13,7 @@
   const fmt = n => new Intl.NumberFormat('vi-VN').format(Number(n || 0));
   const phaseText = p => ({ BETTING: 'Đang cược', LOCKED: 'Khóa cược', DEALING: 'Mở bài', SETTLED: 'Chờ ván mới' }[p]) || p || '--';
   const shortWinner = w => ({ PLAYER: 'P', BANKER: 'B', TIE: 'T' }[w]) || '';
+  const playerText = t => t.maxPlayers > 0 ? `${t.totalPlayers || 0}/${t.maxPlayers} người` : `${t.totalPlayers || 0} người`;
 
   const countdownStore = new Map();
 
@@ -139,9 +140,9 @@
             <div class="bac-table-lobby-card__foot">
               <div class="bac-table-lobby-card__amounts">
                 <span>${fmt(t.minBet)} - ${fmt(t.maxBet)} chip</span>
-                <span>${t.totalPlayers || 0} người • ${fmt(t.totalBetAmount || 0)} chip</span>
+                <span>${playerText(t)} • ${fmt(t.totalBetAmount || 0)} chip</span>
               </div>
-              <button class="bac-enter-btn" data-room="${t.roomCode}" type="button">Vào bàn</button>
+              <button class="bac-enter-btn" data-room="${t.roomCode}" type="button" ${t.canEnter === false ? 'disabled' : ''}>${t.canEnter === false ? 'Bàn đầy' : 'Vào bàn'}</button>
             </div>
           </div>
         </div>
@@ -150,7 +151,7 @@
 
     grid.querySelectorAll('.bac-enter-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        window.location.href = `/games/BACCARAT_01/play/${encodeURIComponent(btn.dataset.room)}`;
+        if (!btn.disabled) window.location.href = `/games/BACCARAT_01/play/${encodeURIComponent(btn.dataset.room)}`;
       });
     });
   }

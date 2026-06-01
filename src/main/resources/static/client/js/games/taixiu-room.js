@@ -266,7 +266,7 @@
       <div class="tx-room__drawer-item ${room.roomCode === currentRoom ? 'is-active' : ''}" data-room-go="${room.roomCode}">
         <strong>${room.roomName}</strong>
         <span>${room.tier || ''} • ${fmt(room.minBet || 0)} - ${fmt(room.maxBet || 0)} chip</span>
-        <span>${phaseText(room.phase)} • ${room.totalPlayers || 0} người • ${fmt(room.totalBetAmount || 0)} chip</span>
+        <span>${phaseText(room.phase)} • ${room.maxPlayers > 0 ? `${room.totalPlayers || 0}/${room.maxPlayers}` : (room.totalPlayers || 0)} người • ${fmt(room.totalBetAmount || 0)} chip</span>
       </div>
     `).join('');
     els.roomList.querySelectorAll('[data-room-go]').forEach(item => {
@@ -500,6 +500,30 @@
     lastPhaseValue = state.phase;
   }
 
+  async function joinCurrentRoom() {
+    const res = await fetch(`/api/games/TAIXIU_01/rooms/${encodeURIComponent(currentRoom)}/join`, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store'
+    });
+    if (!res.ok) {
+      const msg = await res.text().catch(() => '');
+      throw new Error(msg || 'Không thể vào phòng.');
+    }
+    return res.json();
+  }
+
+  function leaveCurrentRoom() {
+    const url = `/api/games/TAIXIU_01/rooms/${encodeURIComponent(currentRoom)}/leave`;
+    try {
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(url, new Blob([], { type: 'text/plain' }));
+        return;
+      }
+    } catch (_) {}
+    fetch(url, { method: 'POST', keepalive: true }).catch(() => {});
+  }
+
   async function fetchRooms() {
     const res = await fetch('/api/games/TAIXIU_01/rooms', { headers: { Accept: 'application/json' } });
     if (!res.ok) throw new Error('Không tải được danh sách phòng.');
@@ -672,7 +696,9 @@
 
   initAudioMix();
 
-  Promise.all([fetchRooms(), fetchState()])
+  window.addEventListener('pagehide', leaveCurrentRoom);
+
+  Promise.all([fetchRooms(), joinCurrentRoom()])
     .then(([rooms, state]) => {
       state.rooms = rooms;
       renderState(state);

@@ -249,12 +249,26 @@ public class BaccaratAiService {
                 RoomState snapshot = getRoomStateSnapshot(runtime.roomCode, null);
                 realtimePublisher.publishBaccaratRoom(runtime.roomCode, snapshot);
                 Map<String, Long> totals = repo.sumRoundSelectionTotals(runtime.currentRoundId);
-                int totalPlayers = repo.countPlayersInRound(runtime.currentRoundId);
+                int totalPlayers = repo.countActiveRoomMembers(runtime.roomId);
                 out.add(toSummary(runtime, totals, totalPlayers));
             }
         }
         out.sort(Comparator.comparing(TableSummary::roomCode));
         return out;
+    }
+
+    public void enterRoom(String roomCode, long userId) {
+        RoomRuntime runtime = getRuntime(roomCode);
+        repo.enterRoom(runtime.roomId, userId, runtime.maxPlayers);
+        realtimePublisher.publishBaccaratTables(listTablesSnapshot());
+        realtimePublisher.publishBaccaratRoom(runtime.roomCode, getRoomStateSnapshot(runtime.roomCode, userId));
+    }
+
+    public void leaveRoom(String roomCode, long userId) {
+        RoomRuntime runtime = getRuntime(roomCode);
+        repo.leaveRoom(runtime.roomId, userId);
+        realtimePublisher.publishBaccaratTables(listTablesSnapshot());
+        realtimePublisher.publishBaccaratRoom(runtime.roomCode, getRoomStateSnapshot(runtime.roomCode, null));
     }
 
     public List<TableSummary> listTablesSnapshot() {
@@ -280,7 +294,7 @@ public class BaccaratAiService {
             advanceRoom(runtime);
 
             Map<String, Long> totals = repo.sumRoundSelectionTotals(runtime.currentRoundId);
-            int totalPlayers = repo.countPlayersInRound(runtime.currentRoundId);
+            int totalPlayers = repo.countActiveRoomMembers(runtime.roomId);
             LocalDateTime lastShuffleAt = repo.findLastShuffleAt(runtime.roomId);
             List<GameJdbcRepository.RoundOutcomeRow> history = filterHistorySince(repo.findRecentSettledOutcomes(runtime.roomId, 120), lastShuffleAt);
             List<String> winnerSequence = buildWinnerSequence(history);

@@ -1258,6 +1258,17 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     }
   }
 
+  function leaveFishRoom() {
+    const url = `/api/games/FISH_01/rooms/${encodeURIComponent(roomCode)}/leave`;
+    try {
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(url, new Blob([], { type: 'text/plain' }));
+        return;
+      }
+    } catch (_) {}
+    fetch(url, { method: 'POST', keepalive: true }).catch(() => {});
+  }
+
   async function bootstrap() {
     await initStage();
     bindEvents();
@@ -1272,5 +1283,6 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     syncTimer = setInterval(() => refreshState(true), 4000);
   }
 
+  window.addEventListener('pagehide', leaveFishRoom);
   bootstrap();
 })();
