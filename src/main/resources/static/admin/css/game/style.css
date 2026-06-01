@@ -168,19 +168,3 @@
 .btn-listGame{
 	background: green;
 }
-.btn-listGameRoom{
-	background: #ff8040;
-}
-.title-icon{
-    width: 42px;
-    height: 42px;
-    background: linear-gradient(135deg,#5c6bc0,#8e24aa);
-    border-radius: 12px;
-
-    display:flex;
-    align-items:center;
-    justify-content:center;
-
-    color:white;
-    box-shadow:0 4px 10px rgba(0,0,0,0.2);
-}

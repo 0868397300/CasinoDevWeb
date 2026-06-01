@@ -4,6 +4,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+
+import sopvn.demo.game.entity.GameTypeEntity;
 import sopvn.demo.game.entity.LeaderboardEntryEntity;
 import sopvn.demo.game.repository.LeaderBoardEntryRepository;
 
@@ -24,5 +26,4 @@ public class LeaderboardEntryService {
 			return Page.empty();
 		}
 	}	
-	
 }

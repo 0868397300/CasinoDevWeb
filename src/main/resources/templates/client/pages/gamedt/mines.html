@@ -38,15 +38,15 @@
     .menu-item span{font-size:26px}
     .modal{position:fixed;inset:0;z-index:9998;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.65);padding:20px}
     .modal.show{display:flex}
-    .modal-card{width:min(720px,100%);max-height:80vh;overflow:auto;background:linear-gradient(180deg,#123f46,#08252d);border:1px solid rgba(255,255,255,.14);border-radius:22px;box-shadow:0 25px 80px rgba(0,0,0,.5);padding:20px}
+    .modal-card{width:min(620px,100%);max-height:80vh;overflow:auto;background:linear-gradient(180deg,#123f46,#08252d);border:1px solid rgba(255,255,255,.14);border-radius:22px;box-shadow:0 25px 80px rgba(0,0,0,.5);padding:20px}
     .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
     .modal-title{font-size:24px;font-weight:1000;color:#ffe928}
     .modal-close{width:38px;height:38px;border:none;border-radius:50%;background:#20c8bd;color:#062b2f;font-size:24px;font-weight:1000;cursor:pointer}
     .guide-list{line-height:1.7;font-weight:800;color:#e9ffff}
     .history-table{width:100%;border-collapse:collapse}
-    .history-table th,.history-table td{padding:10px;border-bottom:1px solid rgba(255,255,255,.1);font-weight:800;text-align:left;color:#fff}
+    .history-table th,.history-table td{padding:10px;border-bottom:1px solid rgba(255,255,255,.1);font-weight:800;text-align:left}
     .history-table th{color:#bffcff}
-    .green{color:#64ffae!important}.red{color:#ff8c8c!important}.yellow{color:#ffe928!important}
+    .green{color:#64ffae}.red{color:#ff8c8c}
     .toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;z-index:9999;padding:22px 34px;border-radius:20px;font-size:34px;font-weight:1000;color:#fff;pointer-events:none;transition:.22s ease;box-shadow:0 25px 70px rgba(0,0,0,.45)}
     .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
     .toast.win{background:linear-gradient(135deg,#24e982,#05814b)}
@@ -108,8 +108,8 @@
     <div class="modal-card">
       <div class="modal-head"><div class="modal-title">Lịch sử Mines</div><button class="modal-close" data-close="historyModal">×</button></div>
       <table class="history-table">
-        <thead><tr><th>Thời gian</th><th>Bom</th><th>Mở</th><th>x</th><th>Cược</th><th>Kết quả</th></tr></thead>
-        <tbody id="historyBody"><tr><td colspan="6">Chưa có lịch sử</td></tr></tbody>
+        <thead><tr><th>Thời gian</th><th>Bom</th><th>Mở</th><th>x</th><th>Kết quả</th></tr></thead>
+        <tbody id="historyBody"><tr><td colspan="5">Chưa có lịch sử</td></tr></tbody>
       </table>
     </div>
   </div>
@@ -132,8 +132,9 @@
       const menuBtn = document.getElementById('menuBtn');
       const menuPanel = document.getElementById('menuPanel');
       const historyBody = document.getElementById('historyBody');
+      const LS_KEY = 'mines_history_v1';
 
-      let latestHistory = [];
+      let lastSavedKey = '';
 
       function fmt(v){ return Number(v || 0).toLocaleString('en-US'); }
 
@@ -157,31 +158,48 @@
         setTimeout(() => toast.classList.remove('show'), 1500);
       }
 
-      function renderHistory(rows){
-        latestHistory = rows || [];
+      function loadHistory(){
+        try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); }
+        catch(e){ return []; }
+      }
 
-        if(!latestHistory.length){
-          historyBody.innerHTML = '<tr><td colspan="6">Chưa có lịch sử</td></tr>';
+      function saveHistory(state){
+        if(!state || !state.ended) return;
+
+        const key = [state.bet,state.mines,state.found,state.currentWin,state.lost,state.opened?.join('-')].join('|');
+        if(key === lastSavedKey) return;
+        lastSavedKey = key;
+
+        const list = loadHistory();
+        list.unshift({
+          time: new Date().toLocaleString('vi-VN'),
+          mines: state.mines,
+          found: state.found,
+          multi: Number(state.multiplier || 0).toFixed(2),
+          win: state.currentWin,
+          lost: state.lost
+        });
+
+        localStorage.setItem(LS_KEY, JSON.stringify(list.slice(0,20)));
+        renderHistory();
+      }
+
+      function renderHistory(){
+        const list = loadHistory();
+        if(!list.length){
+          historyBody.innerHTML = '<tr><td colspan="5">Chưa có lịch sử</td></tr>';
           return;
         }
 
-        historyBody.innerHTML = latestHistory.map(h => {
-          const net = Number(h.net || 0);
-          const status = String(h.status || '').toUpperCase();
-          let cls = net > 0 ? 'green' : (net < 0 ? 'red' : 'yellow');
-          let text = status === 'LOSE' ? 'Thua' : ((net >= 0 ? '+' : '') + fmt(net));
-
-          return `
-            <tr>
-              <td>${h.finishedAt || ''}</td>
-              <td>${h.mines || 0}</td>
-              <td>${h.found || 0}</td>
-              <td>${Number(h.multiplier || 0).toFixed(2)}x</td>
-              <td>${fmt(h.stake)}</td>
-              <td class="${cls}">${text}</td>
-            </tr>
-          `;
-        }).join('');
+        historyBody.innerHTML = list.map(h => `
+          <tr>
+            <td>${h.time}</td>
+            <td>${h.mines}</td>
+            <td>${h.found}</td>
+            <td>${h.multi}x</td>
+            <td class="${h.lost ? 'red' : 'green'}">${h.lost ? 'Thua' : '+' + fmt(h.win)}</td>
+          </tr>
+        `).join('');
       }
 
       function draw(state){
@@ -193,15 +211,13 @@
         multi.textContent = Number(state.multiplier || 0).toFixed(2);
         msg.textContent = state.message || '';
 
-        if(state.bet) betInput.value = state.bet;
-        if(state.mines) minesInput.value = state.mines;
+        betInput.value = state.bet || betInput.value || 100;
+        minesInput.value = state.mines || minesInput.value || 5;
 
         betInput.disabled = state.active;
         minesInput.disabled = state.active;
         btnStart.disabled = state.active;
         btnCash.disabled = !state.active || (state.found || 0) <= 0;
-
-        renderHistory(state.recentRounds || []);
 
         board.innerHTML = '';
 
@@ -231,8 +247,8 @@
             try{
               const data = await api('/api/gamedt/mines/open','POST',{index:i});
               draw(data);
-
               if(data.ended){
+                saveHistory(data);
                 showToast(data.lost ? 'THUA -' + fmt(data.bet) : 'THẮNG +' + fmt(data.currentWin), data.lost ? 'lose' : 'win');
               }
             }catch(e){
@@ -246,6 +262,7 @@
 
       btnStart.addEventListener('click', async () => {
         try{
+          lastSavedKey = '';
           const data = await api('/api/gamedt/mines/start','POST',{
             bet:Number(betInput.value || 0),
             mines:Number(minesInput.value || 0)
@@ -260,6 +277,7 @@
         try{
           const data = await api('/api/gamedt/mines/cashout','POST');
           draw(data);
+          saveHistory(data);
           showToast('NHẬN +' + fmt(data.currentWin), 'win');
         }catch(e){
           msg.textContent = e.message;
@@ -268,10 +286,7 @@
 
       menuBtn.addEventListener('click', () => menuPanel.classList.toggle('show'));
       document.getElementById('guideBtn').addEventListener('click', () => document.getElementById('guideModal').classList.add('show'));
-      document.getElementById('historyBtn').addEventListener('click', () => {
-        renderHistory(latestHistory);
-        document.getElementById('historyModal').classList.add('show');
-      });
+      document.getElementById('historyBtn').addEventListener('click', () => { renderHistory(); document.getElementById('historyModal').classList.add('show'); });
 
       document.querySelectorAll('.modal-close').forEach(btn => {
         btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.remove('show'));
@@ -283,6 +298,7 @@
         });
       });
 
+      renderHistory();
       api('/api/gamedt/mines/state').then(draw).catch(e => msg.textContent = e.message);
     })();
   </script>

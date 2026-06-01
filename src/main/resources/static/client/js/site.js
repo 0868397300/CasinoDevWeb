@@ -1,3 +1,4 @@
+// Client UI behaviors (desktop-first)
 (function () {
   const slider = document.getElementById('promoSlider');
   if (slider) {
@@ -118,12 +119,9 @@
 
   function playUrl(game) {
     const code = safeText(game.code, '');
-
     if (code.toUpperCase() === 'HILO_DT_01') return '/gamedt/hilo';
     if (code.toUpperCase() === 'PLINKO_DT_01') return '/gamedt/plinko';
 	if (code.toUpperCase() === 'MINES_DT_01') return '/gamedt/mines';
-	if (code.toUpperCase() === 'JEWEL_DT_01') return '/gamedt/jewel';
-
     return '/games/' + encodeURIComponent(code) + '/play';
   }
 
@@ -225,8 +223,6 @@
       const img = resolveAsset(g.thumbnailUrl, 'thumb');
       const name = safeText(g.name, 'Game');
       const code = safeText(g.code, 'GAME');
-
-
       return '<article class="lobby-game-card">'
 	  	+ '<button type="button" class="favorite-heart favorite-heart--on-card" data-favorite-game-id="' + Number(g.id || 0) + '" aria-label="Yêu thích ' + name.replace(/"/g, '&quot;') + '" aria-pressed="false">♡</button>'
         + '<a class="lobby-game-card__thumb" href="' + playUrl(g) + '" target="_blank" rel="noopener noreferrer" style="background-image:url(\'' + img.replace(/'/g, '%27') + '\')">'
@@ -341,7 +337,6 @@
     if (code === 'HILO_DT_01') return '/gamedt/hilo';
     if (code === 'PLINKO_DT_01') return '/gamedt/plinko';
     if (code === 'MINES_DT_01') return '/gamedt/mines';
-	if (code === 'JEWEL_DT_01') return '/gamedt/jewel';
     return '/games/' + encodeURIComponent(game && game.code ? game.code : '') + '/play';
   }
 

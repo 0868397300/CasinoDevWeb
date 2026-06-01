@@ -12,10 +12,32 @@
 
   const fmt = n => new Intl.NumberFormat('vi-VN').format(Number(n || 0));
   const phaseText = p => ({ BETTING: 'Đang cược', LOCKED: 'Khóa cược', DEALING: 'Mở bài', SETTLED: 'Chờ ván mới' }[p]) || p || '--';
-  const statusText = s => ({ ACTIVE: 'Đang mở', INACTIVE: 'Tạm khóa', MAINTENANCE: 'Bảo trì' }[(s || '').toUpperCase()]) || s || 'Đang mở';
-  const isActive = table => String(table.status || 'ACTIVE').toUpperCase() === 'ACTIVE';
-  const canEnter = table => isActive(table) && table.canEnter !== false && table.roomFull !== true;
   const shortWinner = w => ({ PLAYER: 'P', BANKER: 'B', TIE: 'T' }[w]) || '';
+
+  const countdownStore = new Map();
+
+  function snapshotCountdown(roomCode, seconds) {
+    const safeSeconds = Math.max(0, Number(seconds || 0));
+    countdownStore.set(roomCode, {
+      base: safeSeconds,
+      receivedAt: Date.now()
+    });
+    return safeSeconds;
+  }
+
+  function currentCountdown(roomCode) {
+    const item = countdownStore.get(roomCode);
+    if (!item) return 0;
+    const elapsed = Math.floor((Date.now() - item.receivedAt) / 1000);
+    return Math.max(0, item.base - elapsed);
+  }
+
+  function refreshCountdownLabels() {
+    document.querySelectorAll('[data-bac-lobby-countdown]').forEach(el => {
+      const roomCode = el.getAttribute('data-bac-lobby-countdown');
+      el.textContent = `${currentCountdown(roomCode)}s`;
+    });
+  }
 
   function buildBigRoadEntries(sequence) {
     const entries = [];
@@ -99,7 +121,7 @@
                 <div class="bac-table-lobby-card__title">${t.roomName}</div>
                 <div class="bac-table-lobby-card__code">Round #${t.roundNo}</div>
               </div>
-              <div class="bac-table-lobby-card__phase ${!isActive(t) ? 'is-locked' : t.phase === 'BETTING' ? 'is-hot' : t.phase !== 'SETTLED' ? 'is-locked' : ''}">${statusText(t.status)} • ${phaseText(t.phase)} • ${t.countdownSeconds}s</div>
+              <div class="bac-table-lobby-card__phase ${t.phase === 'BETTING' ? 'is-hot' : t.phase !== 'SETTLED' ? 'is-locked' : ''}">${phaseText(t.phase)} • ${t.countdownSeconds}s</div>
             </div>
             <div class="bac-table-lobby-road-wrap">
               <div class="bac-table-lobby-road-head">
@@ -116,15 +138,10 @@
             </div>
             <div class="bac-table-lobby-card__foot">
               <div class="bac-table-lobby-card__amounts">
-                <span>Cược ${fmt(t.minBet)} - ${fmt(t.maxBet)} chip</span>
-                <span>${t.totalPlayers || 0}/${t.maxPlayers || 0} người • ${fmt(t.totalBetAmount || 0)} chip</span>
+                <span>${fmt(t.minBet)} - ${fmt(t.maxBet)} chip</span>
+                <span>${t.totalPlayers || 0} người • ${fmt(t.totalBetAmount || 0)} chip</span>
               </div>
-              <button class="bac-enter-btn"
-                      data-room="${t.roomCode}"
-                      type="button"
-                      ${canEnter(t) ? '' : 'disabled'}>
-                ${canEnter(t) ? 'Vào bàn' : t.roomFull ? 'Bàn đã đầy' : 'Bàn đang khóa'}
-              </button>
+              <button class="bac-enter-btn" data-room="${t.roomCode}" type="button">Vào bàn</button>
             </div>
           </div>
         </div>
@@ -133,7 +150,6 @@
 
     grid.querySelectorAll('.bac-enter-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        if (btn.disabled) return;
         window.location.href = `/games/BACCARAT_01/play/${encodeURIComponent(btn.dataset.room)}`;
       });
     });
@@ -218,6 +234,9 @@
       console.error(err);
     });
   });
+
+  setInterval(refreshCountdownLabels, 250);
+
   fetchTables().catch(err => {
     grid.innerHTML = `<div class="bac-lobby-empty">${err.message || 'Không tải được danh sách bàn.'}</div>`;
     console.error(err);
