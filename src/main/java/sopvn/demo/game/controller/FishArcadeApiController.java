@@ -43,6 +43,15 @@ public class FishArcadeApiController {
         return ResponseEntity.ok(fishArcadeService.getRoomStateSnapshot(roomCode, userId));
     }
 
+    @PostMapping("/rooms/{roomCode}/leave")
+    public ResponseEntity<?> leave(@PathVariable String roomCode, HttpSession session) {
+        Long userId = AuthSession.getUserId(session);
+        if (userId != null) {
+            fishArcadeService.leaveRoom(roomCode, userId);
+        }
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/rooms/{roomCode}/fire")
     public ResponseEntity<?> fire(@PathVariable String roomCode,
                                   @RequestBody(required = false) FishArcadeService.FishFireRequest request,

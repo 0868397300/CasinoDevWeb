@@ -204,6 +204,20 @@ public class TaiXiuService {
         realtimePublisher.publishTaiXiuRooms(listRoomsSnapshot());
     }
 
+    public void enterRoom(String roomCode, long userId) {
+        RoomRuntime runtime = getRuntime(roomCode);
+        repo.enterRoom(runtime.roomId, userId, runtime.maxPlayers);
+        realtimePublisher.publishTaiXiuRooms(listRoomsSnapshot());
+        realtimePublisher.publishTaiXiuRoom(runtime.roomCode, getRoomStateSnapshot(runtime.roomCode, userId));
+    }
+
+    public void leaveRoom(String roomCode, long userId) {
+        RoomRuntime runtime = getRuntime(roomCode);
+        repo.leaveRoom(runtime.roomId, userId);
+        realtimePublisher.publishTaiXiuRooms(listRoomsSnapshot());
+        realtimePublisher.publishTaiXiuRoom(runtime.roomCode, getRoomStateSnapshot(runtime.roomCode, null));
+    }
+
     public List<RoomSummary> listRoomsSnapshot() {
         loadRooms();
         List<RoomSummary> out = new ArrayList<>();
@@ -228,7 +242,7 @@ public class TaiXiuService {
 
             Map<String, Long> totals = repo.sumRoundSelectionTotals(runtime.currentRoundId);
             long totalBetAmount = totals.values().stream().mapToLong(Long::longValue).sum();
-            int totalPlayers = repo.countPlayersInRound(runtime.currentRoundId);
+            int totalPlayers = repo.countActiveRoomMembers(runtime.roomId);
 
             List<GameJdbcRepository.RoundOutcomeRow> historyRows = repo.findRecentSettledOutcomes(runtime.roomId, 60);
             List<Map<String, Object>> history = buildHistory(historyRows);
@@ -603,7 +617,7 @@ public class TaiXiuService {
         Map<String, Long> totals = runtime.currentRoundId > 0 ? repo.sumRoundSelectionTotals(runtime.currentRoundId) : Map.of();
 
         long totalBetAmount = totals.values().stream().mapToLong(Long::longValue).sum();
-        int totalPlayers = runtime.currentRoundId > 0 ? repo.countPlayersInRound(runtime.currentRoundId) : 0;
+        int totalPlayers = repo.countActiveRoomMembers(runtime.roomId);
         String lastWinner = historyRows.isEmpty() ? null : parseWinner(historyRows.getFirst().outcomeJson());
         boolean roomFull = runtime.maxPlayers > 0 && totalPlayers >= runtime.maxPlayers;
 
