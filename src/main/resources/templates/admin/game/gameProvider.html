@@ -27,7 +27,7 @@
 									Category
 								</a><a th:href="@{/admin/addGameProvider(cateId=${category.id})}"
 									class="mdc-button mdc-button--raised filled-button--primary">
-									<i class="material-icons mdc-button__icon">add</i> Add
+									<i class="material-icons mdc-button__icon">add</i> Add game provider
 								</a>
 							</div>
 						</div>
@@ -66,7 +66,7 @@
 										<div class="shopee-action">
 											<a th:href="@{/admin/gameProvider/{id}(id=${item.id})}"
 												class="btn-detail"> Detail </a> <a
-												th:href="@{/admin/listGameByProviderId(providerId=${item.id})}"
+												th:href="@{/admin/listGameByProviderId(providerId=${item.id}, cateId=${item.category.id})}"
 												class="btn-listGame"> List Game </a> <a
 												th:href="@{/admin/deleteGameProvider(
                         id=${item.id},

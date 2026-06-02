@@ -55,7 +55,8 @@ public class GameAdminController {
 	}
 
 	@GetMapping("/listGameByProviderId")
-	public String listGameByProviderId(@RequestParam("providerId") long providerId, @RequestParam(defaultValue = "0") int page,
+	public String listGameByProviderId(@RequestParam("providerId") long providerId,   
+			@RequestParam("cateId") long cateId, @RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "10") int size, Model model) {
 		try {
 			Page<GameEntity> pageData = gameService.getPagingByProviderId(providerId, page, size);
@@ -63,6 +64,7 @@ public class GameAdminController {
 			model.addAttribute("currentPage", page);
 			model.addAttribute("pageSize", size);
 			model.addAttribute("totalPage", pageData.getTotalPages());
+			model.addAttribute("cateId", cateId);
 			return "admin/game/listGame";
 		} catch (Exception e) {
 			e.printStackTrace();

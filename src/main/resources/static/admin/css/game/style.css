@@ -147,7 +147,7 @@
 }
 
 /* BUTTON */
-.btn-detail, .btn-delete, .btn-listGame {
+.btn-detail, .btn-delete, .btn-listGame, .btn-listGameRoom {
 	flex: 1;
 	text-align: center;
 	padding: 12px;
@@ -160,6 +160,9 @@
 
 .btn-detail {
 	background: #007bff;
+}
+.btn-listGameRoom{
+	background: orange;
 }
 
 .btn-delete {

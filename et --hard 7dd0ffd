@@ -1,0 +1,137 @@
+[33m59a414a[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Merge pull request #91 from 0868397300/Quang034
+[33mac07654[m Merge branch 'main' into Quang034
+[33mb0df8ea[m[33m ([m[1;31morigin/Quang034[m[33m, [m[1;32mQuang034[m[33m)[m jackpot
+[33m25aa762[m Merge pull request #90 from 0868397300/demo41
+[33m8e07931[m chặn phòng Inactive
+[33mf17ac63[m Merge pull request #89 from 0868397300/Quang033
+[33m7dd0ffd[m[33m ([m[1;31morigin/Quang033[m[33m, [m[1;32mQuang033[m[33m)[m gameRoom CRUD
+[33m1d630df[m Merge pull request #88 from 0868397300/demo40
+[33mbcf2e2c[m unclock room any game
+[33mb68af3d[m Merge pull request #87 from 0868397300/luong15
+[33mf9254bb[m giao dien da
+[33ma698893[m Merge pull request #86 from 0868397300/luong13
+[33m87d4cb7[m hoanthien dao da
+[33mc82be60[m Merge pull request #85 from 0868397300/luong12
+[33me1d4ea6[m ko co gi
+[33m52b3677[m Merge pull request #84 from 0868397300/luong11
+[33md4baf8f[m Merge branch 'main' into luong11
+[33m0cacf99[m game dap da
+[33m8a99c75[m Merge pull request #83 from 0868397300/demo39
+[33mec8d194[m favourite games
+[33ma7d7056[m Merge pull request #82 from 0868397300/demo38
+[33m3a3e32c[m Trang quản lí ngân hàng trong me-center
+[33md97646c[m Merge pull request #81 from 0868397300/demo37
+[33m049e9f1[m otp change password va otp rut tiền lớn
+[33m907fee6[m Merge pull request #80 from 0868397300/Quang032
+[33m18976cf[m[33m ([m[1;31morigin/Quang032[m[33m, [m[1;32mQuang032[m[33m)[m Provider
+[33mbae2cb7[m Merge pull request #79 from 0868397300/demo36
+[33m4b765da[m Xem thiet bi login và logout thiết bị
+[33m519e78b[m Merge pull request #78 from 0868397300/luong10
+[33m72e5909[m bom
+[33m626cdf9[m Merge pull request #77 from 0868397300/demo35
+[33m2fa0a1e[m Lich su  bao mat  trong client
+[33m4b93a20[m Merge pull request #76 from 0868397300/B
+[33mca2401d[m fixpopup maybay
+[33m48bc6d5[m Merge pull request #75 from huynhnhu2103/user1
+[33md964830[m[33m ([m[1;31morigin/Quang029[m[33m, [m[1;32mQuang029[m[33m)[m Merge branch '0868397300:main' into main
+[33m6f10592[m complete user  management
+[33m4e73a69[m Merge pull request #73 from 0868397300/demo34
+[33m1047cb8[m fix layout client (Trong)
+[33m63256d6[m Merge pull request #72 from 0868397300/demo33
+[33mcb16767[m fix add data leaderboard
+[33m0b1748f[m Merge pull request #71 from 0868397300/demo31
+[33mbd6f1df[m update data of table leaderboard and leaderboard_entries when player play games
+[33m054dc2c[m Merge pull request #70 from 0868397300/beo2
+[33m6c2d84d[m fix game may bay
+[33m14e1b53[m Merge pull request #69 from 0868397300/beo1
+[33m110229b[m gamemaybay
+[33m1f9b428[m Merge pull request #68 from 0868397300/demo29
+[33mff42640[m fix complete game ban ca
+[33m95c7b9c[m Merge pull request #67 from 0868397300/demo28
+[33m74b117c[m fix bug ban ca
+[33mb8e1e41[m Merge pull request #66 from 0868397300/luong2
+[33m888f500[m Merge branch 'main' into luong2
+[33m35870b4[m game tha bong
+[33me3a8f15[m Merge pull request #65 from 0868397300/Quagn026
+[33m33fa506[m[33m ([m[1;31morigin/Quagn026[m[33m, [m[1;32mQuagn026[m[33m)[m Quang026
+[33m48aa837[m extend admin (#64)
+[33mba49def[m Merge pull request #63 from 0868397300/demo26
+[33mb71230b[m game ban ca
+[33m72ceba1[m demo3 promo admin (#62)
+[33mee135b4[m Merge pull request #61 from 0868397300/Quang025
+[33m113b603[m[33m ([m[1;31morigin/Quang025[m[33m, [m[1;32mQuang025[m[33m)[m gameTagMap + game
+[33m5201b71[m Merge pull request #60 from 0868397300/Quang023
+[33mbdb191b[m[33m ([m[1;31morigin/Quang023[m[33m, [m[1;32mQuang023[m[33m)[m Game upload file
+[33mcb1beaf[m Merge pull request #59 from 0868397300/giaodien
+[33mfc05f43[m trong an cut cho
+[33m716e926[m Demo2promoadmin (#58)
+[33mbb87247[m Merge pull request #57 from 0868397300/fixnaptien
+[33m2532daf[m fix nap tien
+[33m95ac0e7[m Merge branch '0868397300:main' into main
+[33mfb78193[m user1
+[33m01ef689[m Promo admin (#56)
+[33m65fa7ec[m Merge pull request #55 from 0868397300/Quang021
+[33mfec20e9[m[33m ([m[1;31morigin/Quang021[m[33m, [m[1;32mQuang021[m[33m)[m fix paging game, leaderboard, leaderboard entry, + get data leaderboard entry
+[33mc2f6466[m Merge pull request #54 from 0868397300/demo25
+[33mc17c7a4[m game tai xiu
+[33m6e83340[m Merge pull request #53 from 0868397300/ruttien
+[33mffdb3dc[m chucnang rut tien
+[33m550b6c6[m Merge pull request #52 from 0868397300/Quang020
+[33maeed521[m[33m ([m[1;31morigin/Quang020[m[33m, [m[1;32mQuang020[m[33m)[m Leaderboard + Paging + validate periodstart, periodend
+[33mb21a1d0[m Fixbug depositorderentity (#51)
+[33m1c674a4[m Demo2 wallet payment
+[33m10cbf18[m Merge pull request #49 from 0868397300/luong1
+[33me52465b[m Merge branch 'main' into luong1
+[33m12210ae[m fix hilo update hítory
+[33m699c31f[m Merge pull request #48 from 0868397300/demo24
+[33mcb94c0b[m fix update baccarrat
+[33m39b61e6[m Merge branch 'main' of https://github.com/0868397300/CasinoWeb
+[33m6badce8[m tao lao
+[33m7bebffc[m Merge pull request #47 from 0868397300/demo23
+[33m43d0db4[m Merge branch 'main' into demo23
+[33mf7d7bd1[m new game baccarrat AI
+[33m877893f[m Merge pull request #46 from 0868397300/Quang019
+[33m899b0d7[m[33m ([m[1;31morigin/Quang019[m[33m, [m[1;32mQuang019[m[33m)[m fix provider
+[33ma81b6d0[m Merge pull request #45 from 0868397300/Quang018
+[33mdc1f230[m CRUD + Paging + Resize image game Provider
+[33m6ffae29[m Merge pull request #44 from 0868397300/Quang017
+[33mee26184[m[33m ([m[1;31morigin/Quang017[m[33m, [m[1;32mQuang017[m[33m)[m CRUD Category + resize image
+[33m713cfb3[m Merge pull request #43 from tructam05/fixAdminRole
+[33m3b4a36c[m fix sidebar with role
+[33m6899c4d[m Merge pull request #42 from 0868397300/demo22
+[33m7f514e3[m phan quyen login for 11 role
+[33m845ac54[m Merge pull request #41 from 0868397300/Quagn016
+[33ma1944ac[m Merge branch 'main' into Quagn016
+[33mc053223[m[33m ([m[1;31morigin/Quagn016[m[33m, [m[1;32mQuagn016[m[33m)[m Resize image cate
+[33me6cf1e5[m Merge pull request #40 from 0868397300/demo21
+[33m5ad16dd[m import zip into demo21
+[33mec2b996[m Merge pull request #39 from 0868397300/naptien
+[33m7624c46[m update recharge feature
+[33m9a0efcc[m Merge pull request #38 from 0868397300/demo18
+[33m872f0d2[m update and fix Qc & DMC
+[33meca48f0[m Merge pull request #37 from 0868397300/demo18
+[33m87b0cb6[m fix game QC
+[33ma0a844f[m Merge pull request #36 from 0868397300/khuyenmai
+[33m2ce1643[m Merge branch 'main' into khuyenmai
+[33m7a26edc[m update promotion feature
+[33m580b36d[m Merge pull request #35 from 0868397300/demo17
+[33m0af0cc0[m fix history bet & vip
+[33mb7920a5[m Merge pull request #34 from 0868397300/Quang015
+[33m4b9b822[m[33m ([m[1;31morigin/Quang015[m[33m, [m[1;32mQuang015[m[33m)[m fix delete gameTag + gameType
+[33m5fa8c79[m Merge pull request #33 from 0868397300/Quang014
+[33m54eaaac[m[33m ([m[1;31morigin/Quang014[m[33m, [m[1;32mQuang014[m[33m)[m GameTag + GameType + validate + gametagMapEntity
+[33ma2580bb[m Merge pull request #32 from 0868397300/demo17
+[33mb17a41e[m fix history and vip
+[33md387ce4[m Merge pull request #31 from 0868397300/demo16
+[33m8b3007e[m fix bug client
+[33mb3a2ef1[m Merge pull request #30 from 0868397300/demo15
+[33mc3244b4[m tach 2 database
+[33m660b0ed[m Merge pull request #29 from tructam05/demo_admin_payment_module_27_2
+[33ma3bd25d[m demo1 payment admin
+[33m2e08006[m Merge pull request #28 from 0868397300/Quang010
+[33ma892735[m[33m ([m[1;31morigin/Quang010[m[33m, [m[1;32mQuang010[m[33m)[m list gameType
+[33ma7c2273[m Merge pull request #27 from 0868397300/Quang09
+[33m9174d5f[m[33m ([m[1;31morigin/Quang09[m[33m, [m[1;32mQuang09[m[33m)[m Get list data and paging
+[33m7572db7[m Merge pull request #26 from 0868397300/demo14
+[33m66563a9[m Lam thong tin ca nhan
+[33md454e3f[m Merge branch 'main' of github.com:0868397300
