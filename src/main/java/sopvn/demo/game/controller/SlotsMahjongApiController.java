@@ -38,14 +38,6 @@ public class SlotsMahjongApiController {
      */
     @GetMapping("/SLOTS_MJ_01/state")
     public ResponseEntity<Map<String, Object>> state(HttpSession session) {
-        int fsRemain = session.getAttribute(FS_REMAIN) instanceof Integer v ? v : 0;
-        Long lockedBet = session.getAttribute(FS_BET) instanceof Number n ? n.longValue() : null;
-
-        Map<String, Object> out = new HashMap<>();
-        out.put("gameCode", "SLOTS_MJ_01");
-        out.put("freeSpinsRemaining", fsRemain);
-        out.put("lockedBet", lockedBet);
-        out.put("inFreeSpins", fsRemain > 0);
-        return ResponseEntity.ok(out);
+        return ResponseEntity.ok(slotsService.state("SLOTS_MJ_01", session));
     }
 }

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{admin/layout/master}">
+<head><title>Odds Profiles</title></head>
+<body>
+<div layout:fragment="content">
+    <div th:replace="~{admin/game-config/fragments :: nav}"></div>
+    <div class="gcc-two-col wide-left">
+        <div class="gcc-card">
+            <h3>Odds / Payout profiles</h3>
+            <p class="gcc-muted">Quản lý tỉ lệ cược, multiplier, paytable và RTP profile.</p>
+            <div class="gcc-table-wrap">
+                <table class="gcc-table">
+                    <thead><tr><th>Code</th><th>Tên</th><th>Loại</th><th>Đang dùng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                    <tbody>
+                    <tr th:each="o:${oddsProfiles}">
+                        <td><b th:text="${o.code}"></b></td>
+                        <td th:text="${o.name}"></td>
+                        <td><code th:text="${o.profile_type == null ? 'ODDS_PROFILE' : o.profile_type}"></code></td>
+                        <td th:text="${o.used_count + ' binding'}"></td>
+                        <td><span th:class="${o.is_active == true ? 'gcc-badge ok' : 'gcc-badge muted'}" th:text="${o.is_active == true ? 'Active' : 'Inactive/Draft'}"></span></td>
+                        <td class="gcc-actions">
+                            <a class="gcc-mini" th:href="@{/admin/game-config/odds-profiles(editId=${o.id})}">Sửa</a>
+                            <a class="gcc-mini warn" th:href="@{/admin/game-config/odds-profiles(cloneId=${o.id})}">Nhân bản</a>
+                            <form th:action="@{/admin/game-config/odds-profiles/{id}/toggle(id=${o.id})}" method="post" style="display:inline"><input type="hidden" name="active" th:value="${!(o.is_active == true)}"><button class="gcc-mini" type="submit" th:text="${o.is_active == true ? 'Tắt' : 'Kích hoạt'}"></button></form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="gcc-card sticky-form">
+            <h3 th:text="${editOdds != null or oldOdds != null ? 'Sửa odds profile' : 'Tạo odds profile mới'}"></h3>
+            <p class="gcc-muted">Nhập bằng form. Hệ thống sẽ tự tạo params_json.</p>
+            <form method="post" action="/admin/game-config/odds-profiles/save" class="gcc-form gcc-json-builder-form" data-builder="odds">
+                <input type="hidden" name="id" th:value="${oldOdds != null ? oldOdds.id : (editOdds != null ? editOdds.id : '')}">
+                <label>Code</label>
+                <input name="code" required th:value="${oldOdds != null ? oldOdds.code : (editOdds != null ? editOdds.code : '')}" placeholder="Ví dụ: TAIXIU_LOW_180">
+                <label>Tên hiển thị</label>
+                <input name="name" required th:value="${oldOdds != null ? oldOdds.name : (editOdds != null ? editOdds.name : '')}" placeholder="Ví dụ: Tài Xỉu odds thấp x1.80">
+                <label>Loại profile</label>
+                <input class="js-odds-profile-type" placeholder="Ví dụ: BACCARAT_ODDS, TAIXIU_ODDS, SLOT_WAYS_PAYOUT">
+                <label>Tỉ lệ / multiplier chính</label>
+                <div class="gcc-form-help">Nhập các cửa cược hoặc multiplier chính. Ví dụ TAI=1.985, XIU=1.985, BANKER=1.95, PLAYER=2.0. Với game phức tạp như Plinko/Slot/Bắn Cá, có thể để một vài multiplier chính ở đây và đặt bảng chi tiết ở tham số bổ sung.</div>
+                <div class="gcc-kv-list js-odds-list"></div>
+                <button class="gcc-mini" type="button" data-add-odds>+ Thêm cửa cược / multiplier</button>
+                <label>Tham số bổ sung</label>
+                <div class="gcc-form-help">Dùng để nhập payout table/risk table nâng cao. Giá trị có thể là số, true/false hoặc JSON nhỏ. Ví dụ fishPayout={"SMALL":1.8,"BOSS":70}, houseFactor=0.97, jackpotChance=0.0001.</div>
+                <div class="gcc-param-cheatsheet">
+                    <details><summary>Gợi ý key odds/payout theo game</summary><code>Tài Xỉu: TAI=1.985, XIU=1.985
+Baccarat: PLAYER=2.0, BANKER=1.95, TIE=9.0, PLAYER_PAIR=12, BANKER_PAIR=12
+Bắn Cá: bulletCostMultiplier=1.25, fishPayout={"SMALL":1.8,"MEDIUM":3,"BIG":8,"BOSS":70}
+Mines: houseFactor=0.97
+Plinko: riskProfiles={"LOW":{"8":[0.5,0.8,1.2,2.0]},"HIGH":{"8":[0.2,0.5,3,12]}}
+HiLo: houseFactor=0.98, sameOdds=12
+Jewel: stage1Step=0.01, stage2Step=0.1, maxMultiplier=1000
+Slot/QC: payTable={"A":{"3":5,"4":20,"5":100}}, scatterPay={"3":10,"4":50}</code></details>
+                </div>
+                <div class="gcc-kv-list js-kv-list" data-target="odds"></div>
+                <button class="gcc-mini" type="button" data-add-kv="odds">+ Thêm tham số</button>
+                <details class="gcc-json-advanced">
+                    <summary>JSON nâng cao</summary>
+                    <textarea name="paramsJson" rows="12" required th:text="${oldOdds != null ? oldOdds.params_json : (editOdds != null ? editOdds.params_json : '')}" placeholder='{"odds":{"TAI":1.90,"XIU":1.90}}'></textarea>
+                    <div class="gcc-hint">Mặc định hệ thống tạo JSON từ form. Chỉ sửa phần này khi cần cấu hình phức tạp như paytable slot hoặc Plinko matrix.</div>
+                </details>
+                <label class="gcc-check"><input type="checkbox" name="active" th:checked="${oldOdds != null ? oldOdds.is_active : (editOdds != null ? editOdds.is_active : false)}"> Active</label>
+                <label class="gcc-check danger"><input type="checkbox" name="allowDirectEdit"> Tôi hiểu rủi ro và vẫn sửa trực tiếp profile đang dùng</label>
+                <button class="gcc-btn" type="submit">Lưu odds profile</button>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

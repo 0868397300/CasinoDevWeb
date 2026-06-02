@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{admin/layout/master}">
+<head><title>Bộ luật game</title></head>
+<body>
+<div layout:fragment="content">
+    <div th:replace="~{admin/game-config/fragments :: nav}"></div>
+    <div class="gcc-two-col wide-left">
+        <div class="gcc-card">
+            <div class="gcc-card-head"><div><h3>Bộ luật game</h3><p class="gcc-muted">Tạo, nhân bản và kích hoạt luật vận hành cho từng game.</p></div></div>
+            <form method="get" action="/admin/game-config/rule-sets" class="gcc-filter">
+                <select name="gameId">
+                    <option value="">Tất cả game</option>
+                    <option th:each="g:${games}" th:value="${g.id}" th:selected="${selectedGameId != null and selectedGameId == g.id}" th:text="${g.code + ' - ' + g.name}"></option>
+                </select>
+                <button class="gcc-btn" type="submit">Lọc</button>
+            </form>
+            <div class="gcc-table-wrap">
+                <table class="gcc-table">
+                    <thead><tr><th>Game</th><th>Version</th><th>Engine</th><th>Đang dùng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                    <tbody>
+                    <tr th:each="r:${ruleSets}">
+                        <td><b th:text="${r.game_code}"></b><br><small th:text="${r.game_name}"></small></td>
+                        <td><span class="gcc-badge" th:text="${'v' + r.version}"></span></td>
+                        <td><code th:text="${r.engine == null ? 'Chưa có engine' : r.engine}"></code></td>
+                        <td th:text="${r.used_count + ' binding'}"></td>
+                        <td><span th:class="${r.is_active == true ? 'gcc-badge ok' : 'gcc-badge muted'}" th:text="${r.is_active == true ? 'Active' : 'Inactive/Draft'}"></span></td>
+                        <td class="gcc-actions">
+                            <a class="gcc-mini" th:href="@{/admin/game-config/rule-sets(editId=${r.id},gameId=${selectedGameId})}">Sửa</a>
+                            <a class="gcc-mini warn" th:href="@{/admin/game-config/rule-sets(cloneId=${r.id},gameId=${selectedGameId})}">Nhân bản</a>
+                            <form th:action="@{/admin/game-config/rule-sets/{id}/toggle(id=${r.id})}" method="post" style="display:inline"><input type="hidden" name="active" th:value="${!(r.is_active == true)}"><button class="gcc-mini" type="submit" th:text="${r.is_active == true ? 'Tắt' : 'Kích hoạt'}"></button></form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="gcc-card sticky-form">
+            <h3 th:text="${editRule != null or oldRule != null ? 'Sửa ruleset' : 'Tạo ruleset mới'}"></h3>
+            <p class="gcc-muted">Nhập bằng form. Hệ thống sẽ tự chuyển thành JSON khi lưu.</p>
+            <form method="post" action="/admin/game-config/rule-sets/save" class="gcc-form gcc-json-builder-form" data-builder="rule">
+                <input type="hidden" name="id" th:value="${oldRule != null ? oldRule.id : (editRule != null ? editRule.id : '')}">
+                <label>Game</label>
+                <select name="gameId" required>
+                    <option value="">-- Chọn game --</option>
+                    <option th:each="g:${games}" th:value="${g.id}" th:selected="${(oldRule != null and oldRule.game_id == g.id) or (editRule != null and editRule.game_id == g.id)}" th:text="${g.code + ' - ' + g.name}"></option>
+                </select>
+                <label>Version</label>
+                <input type="number" name="version" min="1" required th:value="${oldRule != null ? oldRule.version : (editRule != null ? editRule.version : '')}" placeholder="Ví dụ: 2">
+                <label>Engine</label>
+                <input class="js-rule-engine" placeholder="Ví dụ: TAIXIU_V1, BACCARAT_AI_LIVE, MINES_DT_V1" required>
+                <div class="gcc-form-row two">
+                    <div><label>Min bet</label><input class="js-rule-field" data-key="minBet" type="number" placeholder="10"></div>
+                    <div><label>Max bet</label><input class="js-rule-field" data-key="maxBet" type="number" placeholder="20000"></div>
+                </div>
+                <div class="gcc-form-row two">
+                    <div><label>Thời gian cược / default</label><input class="js-rule-field" data-key="bettingSeconds" type="number" placeholder="10"></div>
+                    <div><label>Max win cap</label><input class="js-rule-field" data-key="maxWinX" type="number" step="0.01" placeholder="5000"></div>
+                </div>
+                <label>Tham số bổ sung</label>
+                <div class="gcc-form-help">Dùng khi game cần luật riêng ngoài các trường cơ bản. Ví dụ Mines dùng gridSize/minMines/maxMines; Plinko dùng defaultRows/defaultRisk; Baccarat dùng variant/decks; Slot dùng reels/rows/maxCascades. Nếu không thêm, game sẽ dùng giá trị mặc định trong code hoặc config cũ.</div>
+                <div class="gcc-param-cheatsheet">
+                    <details><summary>Gợi ý key thường dùng cho từng game</summary><code>Mines: gridSize=25, minMines=1, maxMines=24, allowCashout=true
+Plinko: minRows=8, maxRows=16, defaultRows=12, defaultRisk=MEDIUM
+HiLo: skipLimit=3, allowSame=true
+Jewel: maxMultiplier=1000, stage1To=10, stage2To=99
+Tài Xỉu: bettingSeconds=10, revealSeconds=5
+Baccarat: variant=SPEED_BACCARAT, decks=8, burnCard=true
+Slot/QC: reels=5, rows=3, maxWinX=5000, maxCascades=12</code></details>
+                </div>
+                <div class="gcc-kv-list js-kv-list" data-target="rule"></div>
+                <button class="gcc-mini" type="button" data-add-kv="rule">+ Thêm tham số</button>
+                <details class="gcc-json-advanced">
+                    <summary>JSON nâng cao</summary>
+                    <textarea name="configJson" rows="12" required th:text="${oldRule != null ? oldRule.config_json : (editRule != null ? editRule.config_json : '')}" placeholder='{"engine":"TAIXIU_V1"}'></textarea>
+                    <div class="gcc-hint">Nếu bạn không sửa JSON nâng cao, hệ thống sẽ lấy dữ liệu từ form phía trên.</div>
+                </details>
+                <label class="gcc-check"><input type="checkbox" name="active" th:checked="${oldRule != null ? oldRule.is_active : (editRule != null ? editRule.is_active : false)}"> Active</label>
+                <label class="gcc-check danger"><input type="checkbox" name="allowDirectEdit"> Tôi hiểu rủi ro và vẫn sửa trực tiếp config đang dùng</label>
+                <button class="gcc-btn" type="submit">Lưu ruleset</button>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

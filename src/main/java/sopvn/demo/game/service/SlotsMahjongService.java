@@ -10,6 +10,7 @@ import tools.jackson.databind.ObjectMapper;
 import sopvn.demo.game.dto.GameInfo;
 import sopvn.demo.game.dto.SlotsSpinResponse;
 import sopvn.demo.game.repository.GameJdbcRepository;
+import sopvn.demo.gamedt.service.MiniGameRuleConfigService;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -30,15 +31,21 @@ public class SlotsMahjongService {
     private final GameJdbcRepository repo;
     private final WalletService walletService;
     private final LeaderBoardService leaderBoardService;
+    private final MiniGameRuleConfigService ruleConfigService;
 
     private final SlotsMahjongEngine engine = new SlotsMahjongEngine();
     private final ObjectMapper mapper = new ObjectMapper();
 
-    public SlotsMahjongService(GameCatalogService gameCatalogService, GameJdbcRepository repo, WalletService walletService, LeaderBoardService leaderBoardService) {
+    public SlotsMahjongService(GameCatalogService gameCatalogService,
+                               GameJdbcRepository repo,
+                               WalletService walletService,
+                               LeaderBoardService leaderBoardService,
+                               MiniGameRuleConfigService ruleConfigService) {
         this.gameCatalogService = gameCatalogService;
         this.repo = repo;
         this.walletService = walletService;
         this.leaderBoardService = leaderBoardService;
+        this.ruleConfigService = ruleConfigService;
     }
 
     @Transactional
@@ -53,9 +60,11 @@ public class SlotsMahjongService {
         GameInfo game = gameCatalogService.findByCode(gameCode);
         if (game == null) throw new IllegalArgumentException("Game not found: " + gameCode);
 
-        // Enforce per-request bounds (requested by user)
-        long minBet = MIN_BET;
-        long maxBet = MAX_BET;
+        MiniGameRuleConfigService.MiniRuleConfig dynamicCfg = ruleConfigService.load(gameCode);
+
+        // Enforce per-request bounds from DB config, fallback to legacy constants.
+        long minBet = dynamicCfg.longRule("minBet", MIN_BET);
+        long maxBet = dynamicCfg.longRule("maxBet", MAX_BET);
         if (bet < minBet || bet > maxBet) {
             throw new IllegalArgumentException("Bet must be in [" + minBet + ", " + maxBet + "]");
         }
@@ -89,7 +98,7 @@ public class SlotsMahjongService {
 
         // Balance checks
         if (isPurchaseSpin) {
-            long cost = safeMul(bet, 75);
+            long cost = safeMul(bet, dynamicCfg.longRule("buyFeatureCostX", 75L));
             if (available < cost) {
                 throw new InsufficientChipsException(cost, available);
             }
@@ -105,7 +114,7 @@ public class SlotsMahjongService {
 
         // 1) Buy Scatter cost (only for purchase spin)
         if (isPurchaseSpin) {
-            long cost = safeMul(bet, 75);
+            long cost = safeMul(bet, dynamicCfg.longRule("buyFeatureCostX", 75L));
             if (cost > 0) {
                 walletService.debit(walletId, "BUY_SCATTER", cost, "BET", betId, "BS_" + betId);
             }
@@ -135,7 +144,7 @@ public class SlotsMahjongService {
         // Run engine with a small role-based bias:
         // - role_id = 1  => harder (pick the weaker of 2 candidates)
         // - role_id = 4  => easier (pick the stronger of 2 candidates)
-        SlotsMahjongEngine.SpinResult r = spinWithBias(bet, inFreeSpin, isPurchaseSpin, bias);
+        SlotsMahjongEngine.SpinResult r = spinWithBias(bet, inFreeSpin, isPurchaseSpin, bias, dynamicCfg);
 
         // Handle Free Spins
         int freeAwarded = 0;
@@ -210,8 +219,22 @@ public class SlotsMahjongService {
                 jackpotWin,
                 freeAwarded,
                 fsRemain,
-                r.steps()
+                r.steps(),
+                dynamicCfg.payload()
         );
+    }
+
+    public Map<String, Object> state(String gameCode, HttpSession session) {
+        int fsRemain = session.getAttribute(FS_REMAIN) instanceof Integer v ? v : 0;
+        Long lockedBet = session.getAttribute(FS_BET) instanceof Number n ? n.longValue() : null;
+        MiniGameRuleConfigService.MiniRuleConfig dynamicCfg = ruleConfigService.load(gameCode);
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        out.put("gameCode", gameCode);
+        out.put("freeSpinsRemaining", fsRemain);
+        out.put("lockedBet", lockedBet);
+        out.put("inFreeSpins", fsRemain > 0);
+        out.put("ruleConfig", dynamicCfg.payload());
+        return out;
     }
 
     private enum OddsBias { HARD, NORMAL, EASY }
@@ -223,11 +246,11 @@ public class SlotsMahjongService {
         return OddsBias.NORMAL;
     }
 
-    private SlotsMahjongEngine.SpinResult spinWithBias(long bet, boolean inFreeSpin, boolean isPurchaseSpin, OddsBias bias) {
-        SlotsMahjongEngine.SpinResult first = engine.spin(bet, inFreeSpin, isPurchaseSpin);
+    private SlotsMahjongEngine.SpinResult spinWithBias(long bet, boolean inFreeSpin, boolean isPurchaseSpin, OddsBias bias, MiniGameRuleConfigService.MiniRuleConfig dynamicCfg) {
+        SlotsMahjongEngine.SpinResult first = engine.spin(bet, inFreeSpin, isPurchaseSpin, dynamicCfg.rule(), dynamicCfg.odds());
         if (bias == OddsBias.NORMAL) return first;
 
-        SlotsMahjongEngine.SpinResult second = engine.spin(bet, inFreeSpin, isPurchaseSpin);
+        SlotsMahjongEngine.SpinResult second = engine.spin(bet, inFreeSpin, isPurchaseSpin, dynamicCfg.rule(), dynamicCfg.odds());
         long s1 = score(first, bet);
         long s2 = score(second, bet);
 

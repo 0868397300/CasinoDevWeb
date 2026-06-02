@@ -19,5 +19,6 @@ public record QcSpinResponse(
         List<Map<String,Object>> cascades, // each cascade {win, multiplier, wins:[...], removed:[[r,c]...]}
         long jackpotPool,
         boolean jackpotHit,
-        long jackpotWin
+        long jackpotWin,
+        Map<String, Object> ruleConfig
 ) {}

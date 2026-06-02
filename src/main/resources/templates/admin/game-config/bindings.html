@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{admin/layout/master}">
+<head><title>Gán luật/odds</title></head>
+<body>
+<div layout:fragment="content">
+    <div th:replace="~{admin/game-config/fragments :: nav}"></div>
+    <div class="gcc-card">
+        <h3>Gán luật/odds vào game hoặc từng phòng</h3>
+        <p class="gcc-muted">Game có phòng có thể dùng cấu hình mặc định hoặc override riêng từng phòng. Nếu tất cả phòng đã override đủ rule + odds thì dòng mặc định không bắt buộc.</p>
+        <form method="get" action="/admin/game-config/bindings" class="gcc-filter big">
+            <select name="gameId" required>
+                <option value="">-- Chọn game để quản lý binding --</option>
+                <option th:each="g:${games}" th:value="${g.id}" th:selected="${selectedGameId != null and selectedGameId == g.id}" th:text="${g.code + ' - ' + g.name}"></option>
+            </select>
+            <button class="gcc-btn" type="submit">Tải cấu hình</button>
+        </form>
+    </div>
+
+    <div th:if="${selectedGameId != null}" class="gcc-two-col wide-left">
+        <div class="gcc-card">
+            <h3>Binding hiện tại</h3>
+            <div class="gcc-table-wrap">
+                <table class="gcc-table">
+                    <thead><tr><th>Scope</th><th>Phòng</th><th>Ruleset</th><th>Odds profile</th><th>Cảnh báo</th></tr></thead>
+                    <tbody>
+                    <tr th:each="b:${bindings}">
+                        <td><span th:class="${b.binding_scope == 'DEFAULT' ? 'gcc-badge ok' : 'gcc-badge'}" th:text="${b.binding_scope == 'DEFAULT' ? 'Default toàn game' : 'Override phòng'}"></span></td>
+                        <td><b th:text="${b.room_code == null ? 'Tất cả phòng' : b.room_code}"></b><br><small th:text="${b.room_name == null ? '' : b.room_name}"></small></td>
+                        <td>Version <b th:text="${b.ruleset_version}"></b><br><span th:class="${b.ruleset_active == true ? 'gcc-badge ok' : 'gcc-badge danger'}" th:text="${b.ruleset_active == true ? 'Active' : 'Inactive'}"></span></td>
+                        <td>
+                            <b th:text="${b.odds_code == null ? 'Chưa gán odds' : b.odds_code}"></b><br>
+                            <small th:text="${b.odds_name == null ? '' : b.odds_name}"></small>
+                        </td>
+                        <td>
+                            <span th:if="${b.default_not_required == true}" class="gcc-badge soft">Không bắt buộc: đã override đủ phòng</span>
+                            <span th:if="${b.default_not_required != true and b.odds_profile_id == null}" class="gcc-badge danger">Thiếu odds</span>
+                            <span th:if="${b.default_not_required != true and b.odds_profile_id != null and b.odds_active == false}" class="gcc-badge danger">Odds inactive</span>
+                            <span th:if="${b.default_not_required != true and b.ruleset_active == false}" class="gcc-badge danger">Rule inactive</span>
+                            <span th:if="${b.default_not_required != true and b.odds_profile_id != null and b.odds_active == true and b.ruleset_active == true}" class="gcc-badge ok">OK</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="gcc-card sticky-form">
+            <h3>Đổi cấu hình</h3>
+            <p class="gcc-muted">Nếu game có nhiều phòng, hãy chọn đúng phòng cần override. Chỉ dùng “mặc định toàn game” khi muốn làm cấu hình fallback cho các phòng chưa override.</p>
+            <form method="post" action="/admin/game-config/bindings/save" class="gcc-form">
+                <input type="hidden" name="gameId" th:value="${selectedGameId}">
+                <label>Phạm vi áp dụng</label>
+                <select name="roomId">
+                    <option value="">Mặc định toàn game / fallback</option>
+                    <option th:each="r:${rooms}" th:value="${r.id}" th:text="${r.room_code + ' - ' + r.name + (r.scene_name != null ? ' / ' + r.scene_name : '') + ' (' + r.status + ')'}"></option>
+                </select>
+                <label>Rule set active của game</label>
+                <select name="ruleSetId" required>
+                    <option value="">-- Chọn ruleset --</option>
+                    <option th:each="r:${ruleOptions}" th:value="${r.id}" th:text="${'Version ' + r.version + ' - ' + (r.engine == null ? 'No engine' : r.engine)}"></option>
+                </select>
+                <label>Odds profile active</label>
+                <select name="oddsProfileId" required>
+                    <option value="">-- Chọn odds profile --</option>
+                    <option th:each="o:${oddsOptions}" th:value="${o.id}" th:text="${o.code + ' - ' + o.name}"></option>
+                </select>
+                <label>Thời điểm áp dụng</label>
+                <select name="applyMode" required>
+                    <option value="NEXT_ROUND">Áp dụng từ ván tiếp theo</option>
+                    <option value="NOW">Áp dụng ngay</option>
+                    <option value="SCHEDULED">Lên lịch</option>
+                </select>
+                <label>Lý do thay đổi / ghi chú audit</label>
+                <textarea name="reason" rows="4" required placeholder="Ví dụ: Gán odds riêng cho TX06 để test phòng thấp RTP."></textarea>
+                <div class="gcc-hint">Nếu chọn sai phòng/game, rule inactive hoặc odds inactive, hệ thống sẽ báo rõ vị trí sai và cách xử lý.</div>
+                <button class="gcc-btn" type="submit">Xác nhận gán cấu hình</button>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

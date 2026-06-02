@@ -187,6 +187,16 @@
             </div>
           </div>
 
+
+          <div class="mdc-list-item mdc-drawer-item"
+               th:classappend="${activeModule == 'GAME_CONFIG'} ? 'mdc-drawer-item--activated' : ''"
+               th:if="${authRoleCode == 'GAME_MANAGER' or authRoleCode == 'SYS_ADMIN'}">
+            <a class="mdc-drawer-link" href="/admin/game-config">
+              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">tune</i>
+              Game Config Center
+            </a>
+          </div>
+
           <div class="mdc-list-item mdc-drawer-item"
                th:classappend="${activeModule == 'SUPPORT'} ? 'mdc-drawer-item--activated' : ''"
                th:if="${authRoleCode == 'SUPPORT_AGENT' or authRoleCode == 'SYS_ADMIN'}">
