@@ -103,6 +103,35 @@
   const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
   const DEALING_VOICE_KEYS = new Set(['check_third_card', 'player_third_card', 'banker_third_card']);
 
+
+  function oddsValue(ruleConfig, code, fallback) {
+    const odds = ruleConfig?.odds || ruleConfig?.oddsProfile?.params || {};
+    const nested = odds.odds || {};
+    return Number(odds[code] ?? odds[String(code).toLowerCase()] ?? nested[code] ?? nested[String(code).toLowerCase()] ?? fallback);
+  }
+
+  function baccaratOddsLabel(totalMultiplier) {
+    const v = Number(totalMultiplier || 0);
+    if (!Number.isFinite(v) || v <= 0) return '';
+    const profit = Math.max(0, v - 1);
+    return `1:${profit.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')}`;
+  }
+
+  function renderDynamicRules(ruleConfig) {
+    const fallback = { PLAYER: 2, BANKER: 1.95, TIE: 9, PLAYER_PAIR: 12, BANKER_PAIR: 12, BIG: 1.54, SMALL: 2.5, P_DRAGON: 31, B_DRAGON: 31 };
+    Object.keys(fallback).forEach(code => {
+      const btn = document.querySelector(`.bet-area[data-selection="${code}"]`);
+      const small = btn?.querySelector('small');
+      if (!small) return;
+      if (code === 'P_DRAGON') { small.textContent = 'P • max ' + baccaratOddsLabel(oddsValue(ruleConfig, code, fallback[code])); return; }
+      if (code === 'B_DRAGON') { small.textContent = 'B • max ' + baccaratOddsLabel(oddsValue(ruleConfig, code, fallback[code])); return; }
+      small.textContent = baccaratOddsLabel(oddsValue(ruleConfig, code, fallback[code]));
+    });
+    const ruleName = ruleConfig?.ruleset?.config?.name || ruleConfig?.oddsProfile?.name || '';
+    if (ruleName && els.roomTitle) {
+      els.roomTitle.title = `Luật/odds đang áp dụng: ${ruleName}`;
+    }
+  }
   function chipLabel(value) {
     const n = Number(value || 0);
     if (n >= 1000 && n % 1000 === 0) return `${n / 1000}K`;
@@ -517,7 +546,7 @@
     els.tableList.innerHTML = (tables || []).map(t => `
       <button class="bac-mini-table ${t.roomCode === state.roomCode ? 'is-active' : ''}" type="button" data-room="${t.roomCode}">
         <div class="bac-mini-table__head"><span class="bac-mini-table__name">${t.roomCode} • ${t.roomName}</span><span>${t.countdownSeconds}s</span></div>
-        <div class="bac-mini-table__meta">${t.dealerName} • ${t.maxPlayers > 0 ? `${t.totalPlayers || 0}/${t.maxPlayers}` : (t.totalPlayers || 0)} người • ${fmt(t.totalBetAmount || 0)} chip</div>
+        <div class="bac-mini-table__meta">${t.dealerName} • ${t.totalPlayers || 0} người • ${fmt(t.totalBetAmount || 0)} chip</div>
         <div class="bac-mini-road">${(t.previewRoad || []).slice(-10).map(w => `<span class="road-dot road-dot--${w}" style="width:14px;height:14px;font-size:.55rem">${winnerShort(w)}</span>`).join('')}</div>
       </button>
     `).join('');
@@ -570,6 +599,7 @@
     state.lastRoundId = Number(data.roundId || 0);
     state.currentPhase = data.phase;
     state.currentWinner = data.winner;
+    renderDynamicRules(data.ruleConfig || {});
 
     els.roomTitle.textContent = data.roomName || 'Baccarat';
     els.dealerName.textContent = data.dealerName || 'Dealer';
@@ -720,30 +750,6 @@
     }
   }
 
-  async function joinCurrentTable() {
-    const res = await fetch(`/api/games/BACCARAT_01/tables/${encodeURIComponent(state.roomCode)}/join`, {
-      method: 'POST',
-      headers: { Accept: 'application/json' },
-      cache: 'no-store'
-    });
-    if (!res.ok) {
-      const msg = await res.text().catch(() => '');
-      throw new Error(msg || 'Không thể vào bàn.');
-    }
-    applyState(await res.json());
-  }
-
-  function leaveCurrentTable() {
-    const url = `/api/games/BACCARAT_01/tables/${encodeURIComponent(state.roomCode)}/leave`;
-    try {
-      if (navigator.sendBeacon) {
-        navigator.sendBeacon(url, new Blob([], { type: 'text/plain' }));
-        return;
-      }
-    } catch (_) {}
-    fetch(url, { method: 'POST', keepalive: true }).catch(() => {});
-  }
-
   async function fetchRoomState(silent = false) {
     try {
       const res = await fetch(`/api/games/BACCARAT_01/tables/${encodeURIComponent(state.roomCode)}/state`, { headers: { Accept: 'application/json' } });
@@ -846,8 +852,7 @@
   bindBetAreas();
   renderChipRow();
   updatePendingInfo();
-  window.addEventListener('pagehide', leaveCurrentTable);
-  joinCurrentTable().catch(e => setStatus(e.message || 'Không thể vào bàn', true));
+  fetchRoomState();
   fetchTablesOnce();
   connectRoomStream();
   connectTablesStream();

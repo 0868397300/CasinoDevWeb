@@ -23,7 +23,7 @@ public class GameTypeService {
 			if (page < 0) {
 				page = 0;
 			}
-			else if (size <= 0) {
+			if (size <= 0) {
 				size = 10;
 			}
 			return gameTypeRepository.findAllPaging(PageRequest.of(page, size));

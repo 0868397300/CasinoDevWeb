@@ -3,7 +3,6 @@ package sopvn.demo.game.repository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -172,83 +171,6 @@ public class FishArcadeRepository {
         } catch (Exception ex) {
             return fallbackRooms();
         }
-    }
-
-
-    @Transactional
-    public void enterRoom(long roomId, long userId, int maxPlayers) {
-        if (roomId <= 0 || userId <= 0) {
-            return;
-        }
-
-        Object alreadyObj = em.createNativeQuery(
-                        "SELECT COUNT(1) FROM game.room_members WHERE room_id=? AND user_id=? AND left_at IS NULL")
-                .setParameter(1, roomId)
-                .setParameter(2, userId)
-                .getSingleResult();
-        boolean alreadyInRoom = alreadyObj != null && ((Number) alreadyObj).longValue() > 0L;
-
-        if (!alreadyInRoom && maxPlayers > 0) {
-            int activeCount = countActiveRoomMembers(roomId);
-            if (activeCount >= maxPlayers) {
-                throw new IllegalStateException("Phòng đã đủ người.");
-            }
-        }
-
-        em.createNativeQuery(
-                        "UPDATE rm SET left_at=SYSUTCDATETIME() " +
-                                "FROM game.room_members rm " +
-                                "JOIN game.game_rooms current_room ON current_room.id=? " +
-                                "JOIN game.game_rooms old_room ON old_room.id=rm.room_id " +
-                                "WHERE rm.user_id=? AND rm.left_at IS NULL " +
-                                "AND old_room.game_id=current_room.game_id AND rm.room_id<>?")
-                .setParameter(1, roomId)
-                .setParameter(2, userId)
-                .setParameter(3, roomId)
-                .executeUpdate();
-
-        if (alreadyInRoom) {
-            return;
-        }
-
-        Object seatObj = em.createNativeQuery(
-                        "SELECT ISNULL(MAX(seat_no), 0) + 1 FROM game.room_members WHERE room_id=? AND left_at IS NULL")
-                .setParameter(1, roomId)
-                .getSingleResult();
-        int seatNo = seatObj == null ? 1 : ((Number) seatObj).intValue();
-
-        em.createNativeQuery(
-                        "INSERT INTO game.room_members(room_id, user_id, seat_no, joined_at, left_at) " +
-                                "VALUES (?, ?, ?, SYSUTCDATETIME(), NULL)")
-                .setParameter(1, roomId)
-                .setParameter(2, userId)
-                .setParameter(3, seatNo)
-                .executeUpdate();
-    }
-
-    @Transactional
-    public void leaveRoom(long roomId, long userId) {
-        if (roomId <= 0 || userId <= 0) {
-            return;
-        }
-        em.createNativeQuery(
-                        "UPDATE game.room_members SET left_at=SYSUTCDATETIME() " +
-                                "WHERE room_id=? AND user_id=? AND left_at IS NULL")
-                .setParameter(1, roomId)
-                .setParameter(2, userId)
-                .executeUpdate();
-    }
-
-    @Transactional(readOnly = true)
-    public int countActiveRoomMembers(long roomId) {
-        if (roomId <= 0) {
-            return 0;
-        }
-        Object v = em.createNativeQuery(
-                        "SELECT COUNT(DISTINCT user_id) FROM game.room_members WHERE room_id=? AND left_at IS NULL")
-                .setParameter(1, roomId)
-                .getSingleResult();
-        return v == null ? 0 : ((Number) v).intValue();
     }
 
     public List<FishTargetRow> listTargets(String gameCode) {

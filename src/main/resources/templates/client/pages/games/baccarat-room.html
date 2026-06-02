@@ -1,5 +1,5 @@
 <div xmlns:th="http://www.thymeleaf.org" th:fragment="content">
-  <link rel="stylesheet" th:href="@{/client/css/baccarat-room.css(v=20260601roommembers2)}" />
+  <link rel="stylesheet" th:href="@{/client/css/baccarat-room.css(v=20260320popup1)}" />
 
   <section class="bac-room"
            th:attr="data-room=${roomCode != null ? roomCode : 'T01'},data-balance=${chipBalance != null ? chipBalance : 0},data-user=${userId != null ? userId : 0}">
@@ -212,5 +212,5 @@
 
   <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
-  <script th:src="@{/client/js/games/baccarat-room.js(v=20260601roommembers2)}"></script>
+  <script th:src="@{/client/js/games/baccarat-room.js(v=20260601rulesodds1)}"></script>
 </div>

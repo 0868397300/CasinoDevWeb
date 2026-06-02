@@ -12,27 +12,15 @@
 
   const fmt = n => new Intl.NumberFormat('vi-VN').format(Number(n || 0));
   const phaseText = p => ({ BETTING: 'Đang cược', LOCKED: 'Khóa cược', ROLLING: 'Mở bát', SETTLED: 'Chờ ván mới' }[p]) || p || '--';
-  const playerText = room => room.maxPlayers > 0 ? `${room.totalPlayers || 0}/${room.maxPlayers} người` : `${room.totalPlayers || 0} người`;
-
-  const countdownStore = new Map();
-
-  function snapshotCountdown(roomCode, seconds) {
-    const safeSeconds = Math.max(0, Number(seconds || 0));
-    countdownStore.set(roomCode, { base: safeSeconds, receivedAt: Date.now() });
-    return safeSeconds;
-  }
-
-  function currentCountdown(roomCode) {
-    const item = countdownStore.get(roomCode);
-    if (!item) return 0;
-    const elapsed = Math.floor((Date.now() - item.receivedAt) / 1000);
-    return Math.max(0, item.base - elapsed);
-  }
 
   function refreshCountdownLabels() {
-    document.querySelectorAll('[data-tx-lobby-countdown]').forEach(el => {
-      const roomCode = el.getAttribute('data-tx-lobby-countdown');
-      el.textContent = `${currentCountdown(roomCode)}s`;
+    grid?.querySelectorAll('.tx-room-card__phase').forEach(el => {
+      const roomCard = el.closest('.tx-room-card');
+      const raw = Number(roomCard?.dataset.deadline || 0);
+      if (!raw) return;
+      const seconds = Math.max(0, Math.ceil((raw - Date.now()) / 1000));
+      const phase = roomCard?.dataset.phase || '';
+      el.textContent = `${phaseText(phase)} • ${seconds}s`;
     });
   }
 
@@ -43,30 +31,30 @@
       return;
     }
     grid.innerHTML = rooms.map(room => `
-      <article class="tx-room-card">
+      <article class="tx-room-card" data-phase="${room.phase || ''}" data-deadline="${Date.now() + Number(room.countdownSeconds || 0) * 1000}">
         <div class="tx-room-card__header">
           <div>
             <div class="tx-room-card__code">${room.roomCode || ''}</div>
             <div class="tx-room-card__name">${room.roomName || ''}</div>
           </div>
-          <div class="tx-room-card__phase">${phaseText(room.phase)} • <span data-tx-lobby-countdown="${room.roomCode || ''}">${snapshotCountdown(room.roomCode || '', room.countdownSeconds || 0)}s</span></div>
+          <div class="tx-room-card__phase">${phaseText(room.phase)} • ${room.countdownSeconds || 0}s</div>
         </div>
         <div class="tx-room-card__body">
           <div class="tx-room-card__meta">
             <span>${fmt(room.minBet)} - ${fmt(room.maxBet)} chip</span>
-            <span>${playerText(room)}</span>
+            <span>${room.totalPlayers || 0} người</span>
           </div>
           <div class="tx-room-card__pots">
             <span>Tài <b>${fmt(room.totalTaiBet || 0)}</b></span>
             <span>Xỉu <b>${fmt(room.totalXiuBet || 0)}</b></span>
           </div>
-          <button class="tx-room-card__enter" type="button" data-room="${room.roomCode}" ${room.canEnter === false ? 'disabled' : ''}>${room.canEnter === false ? 'Phòng đầy' : 'Vào phòng'}</button>
+          <button class="tx-room-card__enter" type="button" data-room="${room.roomCode}">Vào phòng</button>
         </div>
       </article>
     `).join('');
     grid.querySelectorAll('.tx-room-card__enter').forEach(btn => {
       btn.addEventListener('click', () => {
-        if (!btn.disabled) window.location.href = `/games/TAIXIU_01/play/${encodeURIComponent(btn.dataset.room)}`;
+        window.location.href = `/games/TAIXIU_01/play/${encodeURIComponent(btn.dataset.room)}`;
       });
     });
   }

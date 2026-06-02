@@ -111,6 +111,11 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   function player() { return state?.playerState || state?.player || {}; }
   function cooldowns() { return player().cooldowns || {}; }
   function setStatus(text) { if (text && els.status) els.status.textContent = text; }
+
+  function dynamicRuleName(ruleConfig) {
+    return ruleConfig?.ruleset?.config?.name || ruleConfig?.oddsProfile?.name || '';
+  }
+
   function isEnergyReady(ps = player()) {
     const energy = Number(ps?.energy || 0);
     const max = Math.max(1, Number(ps?.energyMax || 1));
@@ -738,7 +743,10 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       state = next;
       syncTargets(state.targets || state.fishes || []);
       renderUi();
-      if (!silent) setStatus(state.banner || 'Đại dương đang sôi động.');
+      if (!silent) {
+        const rn = dynamicRuleName(state.ruleConfig || {});
+        setStatus((state.banner || 'Đại dương đang sôi động.') + (rn ? ` • ${rn}` : ''));
+      }
     } catch (err) {
       setStatus(err.message || 'Không tải được trạng thái phòng.');
     }
@@ -1258,17 +1266,6 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     }
   }
 
-  function leaveFishRoom() {
-    const url = `/api/games/FISH_01/rooms/${encodeURIComponent(roomCode)}/leave`;
-    try {
-      if (navigator.sendBeacon) {
-        navigator.sendBeacon(url, new Blob([], { type: 'text/plain' }));
-        return;
-      }
-    } catch (_) {}
-    fetch(url, { method: 'POST', keepalive: true }).catch(() => {});
-  }
-
   async function bootstrap() {
     await initStage();
     bindEvents();
@@ -1283,6 +1280,5 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     syncTimer = setInterval(() => refreshState(true), 4000);
   }
 
-  window.addEventListener('pagehide', leaveFishRoom);
   bootstrap();
 })();

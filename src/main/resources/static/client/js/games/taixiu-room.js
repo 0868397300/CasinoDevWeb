@@ -224,6 +224,26 @@
     $$('.tx-bet-zone').forEach(btn => btn.classList.remove('is-targeted'));
   }
 
+
+  function oddsValue(ruleConfig, code) {
+    const odds = ruleConfig?.odds || ruleConfig?.oddsProfile?.params || {};
+    const nested = odds.odds || {};
+    return Number(odds[code] ?? odds[String(code).toLowerCase()] ?? nested[code] ?? nested[String(code).toLowerCase()] ?? 0);
+  }
+
+  function renderDynamicRules(ruleConfig) {
+    const tai = oddsValue(ruleConfig, 'TAI');
+    const xiu = oddsValue(ruleConfig, 'XIU');
+    const labels = { TAI: `11 - 17 • x${tai ? tai.toFixed(3).replace(/0+$/, '').replace(/\.$/, '') : '1.985'}`, XIU: `4 - 10 • x${xiu ? xiu.toFixed(3).replace(/0+$/, '').replace(/\.$/, '') : '1.985'}` };
+    Object.entries(labels).forEach(([code, text]) => {
+      const small = document.querySelector(`.tx-bet-zone[data-selection="${code}"] small`);
+      if (small) small.textContent = text;
+    });
+    const ruleName = ruleConfig?.ruleset?.config?.name || ruleConfig?.oddsProfile?.name || '';
+    if (ruleName && els.roomSub) {
+      els.roomSub.title = `Luật/odds đang áp dụng: ${ruleName}`;
+    }
+  }
   function renderPending() {
     els.pendingStake.textContent = fmt(pendingTotal());
     els.selectedChip.textContent = fmt(selectedChip || 0);
@@ -266,7 +286,7 @@
       <div class="tx-room__drawer-item ${room.roomCode === currentRoom ? 'is-active' : ''}" data-room-go="${room.roomCode}">
         <strong>${room.roomName}</strong>
         <span>${room.tier || ''} • ${fmt(room.minBet || 0)} - ${fmt(room.maxBet || 0)} chip</span>
-        <span>${phaseText(room.phase)} • ${room.maxPlayers > 0 ? `${room.totalPlayers || 0}/${room.maxPlayers}` : (room.totalPlayers || 0)} người • ${fmt(room.totalBetAmount || 0)} chip</span>
+        <span>${phaseText(room.phase)} • ${room.totalPlayers || 0} người • ${fmt(room.totalBetAmount || 0)} chip</span>
       </div>
     `).join('');
     els.roomList.querySelectorAll('[data-room-go]').forEach(item => {
@@ -434,6 +454,7 @@
     currentRoom = state.roomCode || currentRoom;
 
     chipOptions = (state.chipOptions || []).map(Number).filter(Boolean);
+    renderDynamicRules(state.ruleConfig || {});
     renderChipRow();
     renderRooms(state.rooms || []);
 
@@ -498,30 +519,6 @@
 
     maybeResultPopup(state, prevPhase, prevWinner);
     lastPhaseValue = state.phase;
-  }
-
-  async function joinCurrentRoom() {
-    const res = await fetch(`/api/games/TAIXIU_01/rooms/${encodeURIComponent(currentRoom)}/join`, {
-      method: 'POST',
-      headers: { Accept: 'application/json' },
-      cache: 'no-store'
-    });
-    if (!res.ok) {
-      const msg = await res.text().catch(() => '');
-      throw new Error(msg || 'Không thể vào phòng.');
-    }
-    return res.json();
-  }
-
-  function leaveCurrentRoom() {
-    const url = `/api/games/TAIXIU_01/rooms/${encodeURIComponent(currentRoom)}/leave`;
-    try {
-      if (navigator.sendBeacon) {
-        navigator.sendBeacon(url, new Blob([], { type: 'text/plain' }));
-        return;
-      }
-    } catch (_) {}
-    fetch(url, { method: 'POST', keepalive: true }).catch(() => {});
   }
 
   async function fetchRooms() {
@@ -696,9 +693,7 @@
 
   initAudioMix();
 
-  window.addEventListener('pagehide', leaveCurrentRoom);
-
-  Promise.all([fetchRooms(), joinCurrentRoom()])
+  Promise.all([fetchRooms(), fetchState()])
     .then(([rooms, state]) => {
       state.rooms = rooms;
       renderState(state);
