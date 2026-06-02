@@ -3,6 +3,7 @@ package sopvn.demo.gamedt.dto.mines;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class MinesStateResponse {
     private long chipBalance;
@@ -19,6 +20,7 @@ public class MinesStateResponse {
     private List<Integer> opened = new ArrayList<>();
     private List<Integer> revealedBombs = new ArrayList<>();
     private String message;
+    private Map<String, Object> ruleConfig = Map.of();
 
     public long getChipBalance() { return chipBalance; }
     public void setChipBalance(long chipBalance) { this.chipBalance = chipBalance; }
@@ -61,4 +63,7 @@ public class MinesStateResponse {
 
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
+
+    public Map<String, Object> getRuleConfig() { return ruleConfig; }
+    public void setRuleConfig(Map<String, Object> ruleConfig) { this.ruleConfig = ruleConfig == null ? Map.of() : ruleConfig; }
 }

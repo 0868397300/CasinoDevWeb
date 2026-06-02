@@ -2,6 +2,7 @@ package sopvn.demo.gamedt.dto.hilo;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 public record HiloStateResponse(
         String status,
@@ -32,6 +33,7 @@ public record HiloStateResponse(
         int skipRemaining,
         boolean previewMode,
         List<HiloCardView> history,
-        List<HiloRoundHistoryItem> recentRounds
+        List<HiloRoundHistoryItem> recentRounds,
+        Map<String, Object> ruleConfig
 ) {
 }

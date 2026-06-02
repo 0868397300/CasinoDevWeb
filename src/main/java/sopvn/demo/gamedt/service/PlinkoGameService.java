@@ -34,6 +34,7 @@ public class PlinkoGameService {
 
     private final WalletService walletService;
     private final GameRepository gameRepository;
+    private final MiniGameRuleConfigService ruleConfigService;
     private final PlinkoHistoryRepository historyRepository;
     private final LeaderBoardService leaderBoardService;
     private final Map<Long, List<PlinkoRoundHistoryItem>> roundMemory = new ConcurrentHashMap<>();
@@ -42,34 +43,45 @@ public class PlinkoGameService {
     public PlinkoGameService(WalletService walletService,
                              GameRepository gameRepository,
                              PlinkoHistoryRepository historyRepository,
-                             LeaderBoardService leaderBoardService) {
+                             LeaderBoardService leaderBoardService,
+                             MiniGameRuleConfigService ruleConfigService) {
         this.walletService = walletService;
         this.gameRepository = gameRepository;
         this.historyRepository = historyRepository;
         this.leaderBoardService = leaderBoardService;
+        this.ruleConfigService = ruleConfigService;
     }
 
     public PlinkoStateResponse getState(long userId) {
         long walletId = walletService.ensureWallet(userId);
         long balance = walletService.getAvailableBalance(walletId);
 
+        MiniGameRuleConfigService.MiniRuleConfig cfg = ruleConfigService.load(PLINKO_GAME_CODE);
+        int defaultRows = cfg.intRule("defaultRows", DEFAULT_ROWS);
+        String defaultRisk = normalizeRisk(cfg.stringRule("defaultRisk", DEFAULT_RISK));
+
         return new PlinkoStateResponse(
                 balance,
-                DEFAULT_ROWS,
-                DEFAULT_RISK,
-                multipliersFor(DEFAULT_ROWS, DEFAULT_RISK),
+                defaultRows,
+                defaultRisk,
+                multipliersFor(defaultRows, defaultRisk, cfg),
                 List.of(),
                 -1,
                 0.0,
                 0L,
                 0L,
                 0L,
-                loadRecentRounds(userId)
+                loadRecentRounds(userId),
+                cfg.payload()
         );
     }
 
     public PlinkoStateResponse drop(long userId, PlinkoDropRequest req) {
-        int rows = req.rows() > 0 ? Math.max(8, Math.min(16, req.rows())) : DEFAULT_ROWS;
+        MiniGameRuleConfigService.MiniRuleConfig cfg = ruleConfigService.load(PLINKO_GAME_CODE);
+        int minRows = cfg.intRule("minRows", 8);
+        int maxRows = cfg.intRule("maxRows", 16);
+        int defaultRows = cfg.intRule("defaultRows", DEFAULT_ROWS);
+        int rows = req.rows() > 0 ? Math.max(minRows, Math.min(maxRows, req.rows())) : defaultRows;
         String risk = normalizeRisk(req.risk());
         long stake = req.stake();
 
@@ -91,7 +103,7 @@ public class PlinkoGameService {
             throw new IllegalStateException("Không đủ chip");
         }
 
-        List<Double> multipliers = multipliersFor(rows, risk);
+        List<Double> multipliers = multipliersFor(rows, risk, cfg);
         List<Integer> path = new ArrayList<>();
         int rights = 0;
 
@@ -172,7 +184,8 @@ public class PlinkoGameService {
                 stake,
                 payout,
                 net,
-                loadRecentRounds(userId)
+                loadRecentRounds(userId),
+                cfg.payload()
         );
     }
 
@@ -223,6 +236,12 @@ public class PlinkoGameService {
     }
 
     private List<Double> multipliersFor(int rows, String risk) {
+        return multipliersFor(rows, risk, ruleConfigService.load(PLINKO_GAME_CODE));
+    }
+
+    private List<Double> multipliersFor(int rows, String risk, MiniGameRuleConfigService.MiniRuleConfig cfg) {
+        List<Double> fromDb = cfg.multiplierList(rows, risk);
+        if (fromDb.size() == rows + 1) return fromDb;
         if (rows == 14) {
             return switch (risk) {
                 case "LOW" -> fixed(8, 3, 1.5, 1.2, 1.1, 1, 0.8, 0.7, 0.8, 1, 1.1, 1.2, 1.5, 3, 8);
@@ -232,10 +251,16 @@ public class PlinkoGameService {
         }
 
         return switch (risk) {
-            case "LOW" -> interpolateBuckets(rows + 1, new double[]{5.6, 3.2, 1.6, 1.2, 1.0, 0.9, 0.8});
-            case "HIGH" -> interpolateBuckets(rows + 1, new double[]{29.0, 9.0, 4.0, 1.8, 0.8, 0.4, 0.2});
-            default -> interpolateBuckets(rows + 1, new double[]{13.0, 5.6, 2.4, 1.4, 1.0, 0.6, 0.3});
+            case "LOW" -> interpolateBuckets(rows + 1, cfg.anchorList("LOW").isEmpty() ? new double[]{5.6, 3.2, 1.6, 1.2, 1.0, 0.9, 0.8} : toArray(cfg.anchorList("LOW")));
+            case "HIGH" -> interpolateBuckets(rows + 1, cfg.anchorList("HIGH").isEmpty() ? new double[]{29.0, 9.0, 4.0, 1.8, 0.8, 0.4, 0.2} : toArray(cfg.anchorList("HIGH")));
+            default -> interpolateBuckets(rows + 1, cfg.anchorList("MEDIUM").isEmpty() ? new double[]{13.0, 5.6, 2.4, 1.4, 1.0, 0.6, 0.3} : toArray(cfg.anchorList("MEDIUM")));
         };
+    }
+
+    private double[] toArray(List<Double> values) {
+        double[] out = new double[values.size()];
+        for (int i = 0; i < values.size(); i++) out[i] = values.get(i);
+        return out;
     }
 
     private List<Double> fixed(double... values) {

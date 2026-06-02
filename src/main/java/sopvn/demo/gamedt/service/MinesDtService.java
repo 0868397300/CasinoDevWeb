@@ -15,14 +15,18 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class MinesDtService {
 
+    private static final String GAME_CODE = "MINES_DT_01";
     private static final int SIZE = 25;
 
     private final WalletService walletService;
+    private final MiniGameRuleConfigService ruleConfigService;
     private final Map<Long, MinesSession> sessions = new ConcurrentHashMap<>();
     private final Random random = new Random();
 
-    public MinesDtService(WalletService walletService) {
+    public MinesDtService(WalletService walletService,
+                          MiniGameRuleConfigService ruleConfigService) {
         this.walletService = walletService;
+        this.ruleConfigService = ruleConfigService;
     }
 
     public MinesStateResponse state(long userId) {
@@ -31,11 +35,17 @@ public class MinesDtService {
 
     @Transactional
     public MinesStateResponse start(long userId, MinesStartRequest req) {
+        MiniGameRuleConfigService.MiniRuleConfig cfg = ruleConfigService.load(GAME_CODE);
+        int gridSize = Math.max(9, cfg.intRule("gridSize", SIZE));
+        int minMines = Math.max(1, cfg.intRule("minMines", 1));
+        int maxMines = Math.min(gridSize - 1, cfg.intRule("maxMines", gridSize - 1));
+        long minBet = Math.max(1, cfg.longRule("minBet", 10));
+
         long bet = req.getBet();
         int mines = req.getMines();
 
-        if (bet < 10) throw new IllegalArgumentException("Tiền cược tối thiểu là 10.");
-        if (mines < 1 || mines > 24) throw new IllegalArgumentException("Số bom phải từ 1 đến 24.");
+        if (bet < minBet) throw new IllegalArgumentException("Tiền cược tối thiểu là " + minBet + ".");
+        if (mines < minMines || mines > maxMines) throw new IllegalArgumentException("Số bom phải từ " + minMines + " đến " + maxMines + ".");
 
         long walletId = walletService.ensureWallet(userId);
         long balance = walletService.getAvailableBalance(walletId);
@@ -48,11 +58,13 @@ public class MinesDtService {
         s.walletId = walletId;
         s.bet = bet;
         s.mines = mines;
-        s.safeTotal = SIZE - mines;
+        s.gridSize = gridSize;
+        s.houseFactor = BigDecimal.valueOf(cfg.doubleOdds("houseFactor", 0.97));
+        s.safeTotal = gridSize - mines;
         s.active = true;
 
         List<Integer> indexes = new ArrayList<>();
-        for (int i = 0; i < SIZE; i++) indexes.add(i);
+        for (int i = 0; i < gridSize; i++) indexes.add(i);
         Collections.shuffle(indexes, random);
 
         for (int i = 0; i < mines; i++) {
@@ -71,7 +83,7 @@ public class MinesDtService {
 
         int index = req.getIndex();
 
-        if (index < 0 || index >= SIZE) throw new IllegalArgumentException("Ô không hợp lệ.");
+        if (index < 0 || index >= s.gridSize) throw new IllegalArgumentException("Ô không hợp lệ.");
         if (s.opened.contains(index)) throw new IllegalArgumentException("Ô này đã mở rồi.");
 
         if (s.bombs.contains(index)) {
@@ -87,7 +99,7 @@ public class MinesDtService {
         s.opened.add(index);
         s.found++;
 
-        BigDecimal multi = multiplier(s.mines, s.found);
+        BigDecimal multi = multiplier(s.gridSize, s.mines, s.found, s.houseFactor);
         s.multiplier = multi;
         s.currentWin = BigDecimal.valueOf(s.bet).multiply(multi).setScale(0, RoundingMode.DOWN).longValue();
 
@@ -121,7 +133,9 @@ public class MinesDtService {
     }
 
     private MinesStateResponse toResponse(long userId, MinesSession s, String msg) {
+        MiniGameRuleConfigService.MiniRuleConfig cfg = ruleConfigService.load(GAME_CODE);
         MinesStateResponse r = new MinesStateResponse();
+        r.setRuleConfig(cfg.payload());
 
         long walletId = walletService.ensureWallet(userId);
         r.setChipBalance(walletService.getAvailableBalance(walletId));
@@ -133,7 +147,8 @@ public class MinesDtService {
             r.setLost(false);
             r.setBet(100);
             r.setMines(5);
-            r.setSafeTotal(20);
+            int gridSize = Math.max(9, cfg.intRule("gridSize", SIZE));
+            r.setSafeTotal(gridSize - r.getMines());
             r.setFound(0);
             r.setCurrentWin(0);
             r.setNextWin(0);
@@ -160,18 +175,18 @@ public class MinesDtService {
     private long nextWin(MinesSession s) {
         if (s == null || !s.active || s.found >= s.safeTotal) return 0;
 
-        BigDecimal nextMulti = multiplier(s.mines, s.found + 1);
+        BigDecimal nextMulti = multiplier(s.gridSize, s.mines, s.found + 1, s.houseFactor);
         return BigDecimal.valueOf(s.bet).multiply(nextMulti).setScale(0, RoundingMode.DOWN).longValue();
     }
 
-    private BigDecimal multiplier(int mines, int foundSafe) {
+    private BigDecimal multiplier(int gridSize, int mines, int foundSafe, BigDecimal houseFactor) {
         if (foundSafe <= 0) return BigDecimal.ZERO;
 
-        BigDecimal result = new BigDecimal("0.97");
+        BigDecimal result = houseFactor == null ? new BigDecimal("0.97") : houseFactor;
 
         for (int i = 0; i < foundSafe; i++) {
-            BigDecimal top = BigDecimal.valueOf(SIZE - i);
-            BigDecimal bottom = BigDecimal.valueOf(SIZE - mines - i);
+            BigDecimal top = BigDecimal.valueOf(gridSize - i);
+            BigDecimal bottom = BigDecimal.valueOf(gridSize - mines - i);
             result = result.multiply(top.divide(bottom, 12, RoundingMode.HALF_UP));
         }
 
@@ -182,6 +197,8 @@ public class MinesDtService {
         long walletId;
         long bet;
         int mines;
+        int gridSize = SIZE;
+        BigDecimal houseFactor = new BigDecimal("0.97");
         int safeTotal;
         int found;
         boolean active;

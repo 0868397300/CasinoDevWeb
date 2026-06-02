@@ -17,6 +17,7 @@ public class JewelStateResponse {
     private double breakChance;
     private List<Map<String, Object>> recentRounds = new ArrayList<>();
     private String message;
+    private Map<String, Object> ruleConfig = Map.of();
 
     public long getChipBalance() { return chipBalance; }
     public void setChipBalance(long chipBalance) { this.chipBalance = chipBalance; }
@@ -50,4 +51,7 @@ public class JewelStateResponse {
 
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
+
+    public Map<String, Object> getRuleConfig() { return ruleConfig; }
+    public void setRuleConfig(Map<String, Object> ruleConfig) { this.ruleConfig = ruleConfig == null ? Map.of() : ruleConfig; }
 }
