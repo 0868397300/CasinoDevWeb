@@ -1,6 +1,7 @@
 package sopvn.demo.gamedt.dto.plinko;
 
 import java.util.List;
+import java.util.Map;
 
 public record PlinkoStateResponse(
         long chipBalance,
@@ -13,6 +14,7 @@ public record PlinkoStateResponse(
         long lastStake,
         long lastPayout,
         long lastNet,
-        List<PlinkoRoundHistoryItem> recentRounds
+        List<PlinkoRoundHistoryItem> recentRounds,
+        Map<String, Object> ruleConfig
 ) {
 }

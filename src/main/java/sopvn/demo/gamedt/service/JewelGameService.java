@@ -23,16 +23,19 @@ public class JewelGameService {
     private final WalletService walletService;
     private final JdbcTemplate jdbcTemplate;
     private final JewelHistoryRepository historyRepository;
+    private final MiniGameRuleConfigService ruleConfigService;
 
     private final Map<Long, JewelSession> sessions = new ConcurrentHashMap<>();
     private final Random random = new Random();
 
     public JewelGameService(WalletService walletService,
                             JdbcTemplate jdbcTemplate,
-                            JewelHistoryRepository historyRepository) {
+                            JewelHistoryRepository historyRepository,
+                            MiniGameRuleConfigService ruleConfigService) {
         this.walletService = walletService;
         this.jdbcTemplate = jdbcTemplate;
         this.historyRepository = historyRepository;
+        this.ruleConfigService = ruleConfigService;
     }
 
     public JewelStateResponse state(long userId) {
@@ -41,10 +44,12 @@ public class JewelGameService {
 
     @Transactional
     public JewelStateResponse start(long userId, JewelStartRequest req) {
+        MiniGameRuleConfigService.MiniRuleConfig cfg = ruleConfigService.load(GAME_CODE);
         long bet = req.getBet();
+        long minBet = Math.max(1, cfg.longRule("minBet", 10));
 
-        if (bet < 10) {
-            throw new IllegalArgumentException("Tiền cược tối thiểu là 10.");
+        if (bet < minBet) {
+            throw new IllegalArgumentException("Tiền cược tối thiểu là " + minBet + ".");
         }
 
         long walletId = walletService.ensureWallet(userId);
@@ -76,6 +81,7 @@ public class JewelGameService {
         s.multiplier = BigDecimal.ONE;
         s.currentWin = bet;
         s.breakChance = 0;
+        s.ruleConfig = cfg;
 
         s.sessionId = historyRepository.createGameSession(userId, gameId);
         long roundNo = historyRepository.nextRoundNo(gameId);
@@ -101,13 +107,14 @@ public class JewelGameService {
         }
 
         s.clicks++;
-        s.multiplier = multiplier(s.clicks);
+        MiniGameRuleConfigService.MiniRuleConfig cfg = s.ruleConfig == null ? ruleConfigService.load(GAME_CODE) : s.ruleConfig;
+        s.multiplier = multiplier(s.clicks, cfg);
         s.currentWin = BigDecimal.valueOf(s.bet)
                 .multiply(s.multiplier)
                 .setScale(0, RoundingMode.DOWN)
                 .longValue();
 
-        s.breakChance = breakChance(s.clicks, s.multiplier);
+        s.breakChance = breakChance(s.clicks, s.multiplier, cfg);
 
         if (random.nextDouble() < s.breakChance) {
             s.active = false;
@@ -179,7 +186,9 @@ public class JewelGameService {
         long walletId = walletService.ensureWallet(userId);
         long gameId = gameId();
 
+        MiniGameRuleConfigService.MiniRuleConfig cfg = ruleConfigService.load(GAME_CODE);
         JewelStateResponse r = new JewelStateResponse();
+        r.setRuleConfig(cfg.payload());
         r.setChipBalance(walletService.getAvailableBalance(walletId));
         r.setMessage(msg);
         r.setRecentRounds(mapRecent(historyRepository.findRecentRounds(userId, gameId, 20)));
@@ -229,52 +238,61 @@ public class JewelGameService {
     }
 
     private BigDecimal multiplier(int clicks) {
+        return multiplier(clicks, ruleConfigService.load(GAME_CODE));
+    }
+
+    private BigDecimal multiplier(int clicks, MiniGameRuleConfigService.MiniRuleConfig cfg) {
         BigDecimal result;
 
         if (clicks <= 10) {
-            result = BigDecimal.ONE.add(BigDecimal.valueOf(clicks).multiply(new BigDecimal("0.01")));
+            result = BigDecimal.ONE.add(BigDecimal.valueOf(clicks).multiply(cfg.decimalOdds("stage1Step", new BigDecimal("0.01"))));
         } else if (clicks <= 99) {
-            result = new BigDecimal("1.10")
-                    .add(BigDecimal.valueOf(clicks - 10).multiply(new BigDecimal("0.10")));
+            result = cfg.decimalOdds("stage2Base", new BigDecimal("1.10"))
+                    .add(BigDecimal.valueOf(clicks - 10).multiply(cfg.decimalOdds("stage2Step", new BigDecimal("0.10"))));
         } else if (clicks <= 189) {
-            result = new BigDecimal("10.00")
-                    .add(BigDecimal.valueOf(clicks - 99).multiply(new BigDecimal("1.00")));
+            result = cfg.decimalOdds("stage3Base", new BigDecimal("10.00"))
+                    .add(BigDecimal.valueOf(clicks - 99).multiply(cfg.decimalOdds("stage3Step", new BigDecimal("1.00"))));
         } else {
-            result = new BigDecimal("100.00")
-                    .add(BigDecimal.valueOf(clicks - 189).multiply(new BigDecimal("10.00")));
+            result = cfg.decimalOdds("stage4Base", new BigDecimal("100.00"))
+                    .add(BigDecimal.valueOf(clicks - 189).multiply(cfg.decimalOdds("stage4Step", new BigDecimal("10.00"))));
         }
 
-        if (result.compareTo(new BigDecimal("1000.00")) > 0) {
-            result = new BigDecimal("1000.00");
+        BigDecimal maxMultiplier = cfg.decimalOdds("maxMultiplier", new BigDecimal("1000.00"));
+        if (result.compareTo(maxMultiplier) > 0) {
+            result = maxMultiplier;
         }
 
         return result.setScale(2, RoundingMode.DOWN);
     }
 
     private double breakChance(int clicks, BigDecimal multiplier) {
+        return breakChance(clicks, multiplier, ruleConfigService.load(GAME_CODE));
+    }
+
+    private double breakChance(int clicks, BigDecimal multiplier, MiniGameRuleConfigService.MiniRuleConfig cfg) {
         double x = multiplier.doubleValue();
 
-        if (x >= 500) return 0.90;
-        if (x >= 100) return 0.75;
-        if (x >= 10) return 0.60;
+        if (x >= 500) return cfg.doubleOdds("riskAt500", 0.90);
+        if (x >= 100) return cfg.doubleOdds("riskAt100", 0.75);
+        if (x >= 10) return cfg.doubleOdds("riskAt10", 0.60);
 
         if (clicks <= 10) {
-            return 0.03 + (clicks * 0.005);
+            return cfg.doubleOdds("riskBaseStage1", 0.03) + (clicks * cfg.doubleOdds("riskStepStage1", 0.005));
         }
 
         if (clicks <= 30) {
-            return 0.10 + ((clicks - 10) * 0.006);
+            return cfg.doubleOdds("riskBaseStage2", 0.10) + ((clicks - 10) * cfg.doubleOdds("riskStepStage2", 0.006));
         }
 
         if (clicks <= 60) {
-            return 0.25 + ((clicks - 30) * 0.0043);
+            return cfg.doubleOdds("riskBaseStage3", 0.25) + ((clicks - 30) * cfg.doubleOdds("riskStepStage3", 0.0043));
         }
 
         if (clicks <= 99) {
-            return 0.42 + ((clicks - 60) * 0.0033);
+            return cfg.doubleOdds("riskBaseStage4", 0.42) + ((clicks - 60) * cfg.doubleOdds("riskStepStage4", 0.0033));
         }
 
-        return 0.60;
+        return cfg.doubleOdds("riskAfter99", 0.60);
     }
 
     private long gameId() {
@@ -332,5 +350,6 @@ public class JewelGameService {
         BigDecimal multiplier = BigDecimal.ONE;
         long currentWin;
         double breakChance;
+        MiniGameRuleConfigService.MiniRuleConfig ruleConfig;
     }
 }
