@@ -5,7 +5,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import sopvn.demo.core.service.WalletService;
 import sopvn.demo.game.dto.GameInfo;
+import sopvn.demo.game.dto.GameRuleOddsConfig;
 import sopvn.demo.game.repository.GameJdbcRepository;
+import sopvn.demo.game.repository.GameRuleConfigRepository;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 import java.util.stream.Collectors;
@@ -41,6 +43,7 @@ public class TaiXiuService {
     private final WalletService walletService;
     private final LeaderBoardService leaderBoardService;
         private final GameRealtimePublisher realtimePublisher;
+    private final GameRuleConfigRepository ruleConfigRepository;
     private final ObjectMapper mapper = new ObjectMapper();
 
     private final Map<String, RoomRuntime> runtimes = new ConcurrentHashMap<>();
@@ -50,12 +53,14 @@ public class TaiXiuService {
                          GameJdbcRepository repo,
                          WalletService walletService,
                          LeaderBoardService leaderBoardService,
-                         GameRealtimePublisher realtimePublisher) {
+                         GameRealtimePublisher realtimePublisher,
+                         GameRuleConfigRepository ruleConfigRepository) {
         this.gameCatalogService = gameCatalogService;
         this.repo = repo;
         this.walletService = walletService;
         this.leaderBoardService = leaderBoardService;
         this.realtimePublisher = realtimePublisher;
+        this.ruleConfigRepository = ruleConfigRepository;
     }
 
     public record BetChip(String selectionCode, long amount) {}
@@ -111,7 +116,8 @@ public class TaiXiuService {
             int totalPlayers,
             List<String> recentResults,
             List<Long> chipOptions,
-            String hint
+            String hint,
+            Map<String, Object> ruleConfig
     ) {}
 
     public record RoomState(
@@ -140,6 +146,7 @@ public class TaiXiuService {
             List<Map<String, Object>> history,
             List<Map<String, Object>> recentEvents,
             String announcement,
+            Map<String, Object> ruleConfig,
             Long currentBalance,
             Long userStake,
             Long userPayout,
@@ -172,6 +179,9 @@ public class TaiXiuService {
         volatile DiceResult currentResult;
         final int maxPlayers;
         final String status;
+        volatile GameRuleOddsConfig ruleOddsConfig;
+        volatile Map<String, Object> rulePayload = Map.of();
+        volatile Map<String, BigDecimal> odds = Map.of();
 
         RoomRuntime(GameJdbcRepository.BaccaratRoomRow row) {
             this.roomId = row.roomId();
@@ -204,20 +214,6 @@ public class TaiXiuService {
         realtimePublisher.publishTaiXiuRooms(listRoomsSnapshot());
     }
 
-    public void enterRoom(String roomCode, long userId) {
-        RoomRuntime runtime = getRuntime(roomCode);
-        repo.enterRoom(runtime.roomId, userId, runtime.maxPlayers);
-        realtimePublisher.publishTaiXiuRooms(listRoomsSnapshot());
-        realtimePublisher.publishTaiXiuRoom(runtime.roomCode, getRoomStateSnapshot(runtime.roomCode, userId));
-    }
-
-    public void leaveRoom(String roomCode, long userId) {
-        RoomRuntime runtime = getRuntime(roomCode);
-        repo.leaveRoom(runtime.roomId, userId);
-        realtimePublisher.publishTaiXiuRooms(listRoomsSnapshot());
-        realtimePublisher.publishTaiXiuRoom(runtime.roomCode, getRoomStateSnapshot(runtime.roomCode, null));
-    }
-
     public List<RoomSummary> listRoomsSnapshot() {
         loadRooms();
         List<RoomSummary> out = new ArrayList<>();
@@ -242,7 +238,7 @@ public class TaiXiuService {
 
             Map<String, Long> totals = repo.sumRoundSelectionTotals(runtime.currentRoundId);
             long totalBetAmount = totals.values().stream().mapToLong(Long::longValue).sum();
-            int totalPlayers = repo.countActiveRoomMembers(runtime.roomId);
+            int totalPlayers = repo.countPlayersInRound(runtime.currentRoundId);
 
             List<GameJdbcRepository.RoundOutcomeRow> historyRows = repo.findRecentSettledOutcomes(runtime.roomId, 60);
             List<Map<String, Object>> history = buildHistory(historyRows);
@@ -312,6 +308,7 @@ public class TaiXiuService {
                     history,
                     recentEvents,
                     buildAnnouncement(runtime, result, totalPlayers, totalBetAmount),
+                    runtime.rulePayload,
                     currentBalance,
                     userStake,
                     userPayout,
@@ -378,7 +375,7 @@ public class TaiXiuService {
                             "TAIXIU_MAIN",
                             chip.selectionCode(),
                             chip.amount(),
-                            MAIN_ODDS
+                            oddsForSelection(runtime, chip.selectionCode())
                     );
                 }
                 walletService.debit(walletId, "TAIXIU_BET", totalStake, "BET", betId, "TX_BET_" + betId);
@@ -437,7 +434,8 @@ public class TaiXiuService {
         runtimes.keySet().removeIf(code -> !activeCodes.contains(code));
 
         for (GameJdbcRepository.BaccaratRoomRow row : rows) {
-            runtimes.computeIfAbsent(row.roomCode(), key -> new RoomRuntime(row));
+            RoomRuntime runtime = runtimes.computeIfAbsent(row.roomCode(), key -> new RoomRuntime(row));
+            refreshRuleConfig(runtime);
         }
     }
 
@@ -526,7 +524,7 @@ public class TaiXiuService {
         Map<Long, Long> betCredits = new HashMap<>();
         Map<Long, Long> betUsers = new HashMap<>();
         for (GameJdbcRepository.PendingBetItemRow item : items) {
-            long payout = payoutFor(item.selectionCode(), item.stake(), result);
+            long payout = payoutFor(runtime, item.selectionCode(), item.stake(), result);
             String resultStatus = payout > 0 ? "WIN" : "LOSE";
             repo.applyBetItemSettlement(item.itemId(), payout, resultStatus);
             betCredits.merge(item.betId(), payout, Long::sum);
@@ -599,7 +597,7 @@ public class TaiXiuService {
         leaderBoardService.rebuildDailyLeaderboardByPayout(GAME_CODE);
     }
 
-    private long payoutFor(String selectionCode, long stake, DiceResult result) {
+    private long payoutFor(RoomRuntime runtime, String selectionCode, long stake, DiceResult result) {
         if (result.isTriple()) {
             return 0L;
         }
@@ -607,7 +605,67 @@ public class TaiXiuService {
         if (!Objects.equals(normalized, result.winner())) {
             return 0L;
         }
-        return MAIN_ODDS.multiply(BigDecimal.valueOf(stake)).setScale(0, RoundingMode.DOWN).longValue();
+        return oddsForSelection(runtime, selectionCode).multiply(BigDecimal.valueOf(stake)).setScale(0, RoundingMode.DOWN).longValue();
+    }
+
+    private void refreshRuleConfig(RoomRuntime runtime) {
+        try {
+            GameRuleOddsConfig cfg = ruleConfigRepository.findForRoom(GAME_CODE, runtime.roomCode);
+            runtime.ruleOddsConfig = cfg;
+            Map<String, Object> ruleMap = parseJsonMap(cfg == null ? null : cfg.ruleConfigJson());
+            Map<String, Object> oddsMap = parseJsonMap(cfg == null ? null : cfg.oddsParamsJson());
+            runtime.rulePayload = cfg == null ? Map.of() : cfg.toPayload(ruleMap, oddsMap);
+            runtime.odds = toOddsMap(oddsMap, Map.of(
+                    "TAI", MAIN_ODDS,
+                    "XIU", MAIN_ODDS
+            ));
+        } catch (Exception ex) {
+            runtime.rulePayload = Map.of();
+            runtime.odds = Map.of("TAI", MAIN_ODDS, "XIU", MAIN_ODDS);
+        }
+    }
+
+    private Map<String, Object> parseJsonMap(String json) {
+        if (json == null || json.isBlank()) return Map.of();
+        try {
+            Map<String, Object> parsed = mapper.readValue(json, new TypeReference<Map<String, Object>>() {});
+            return parsed == null ? Map.of() : parsed;
+        } catch (Exception ex) {
+            return Map.of();
+        }
+    }
+
+    private Map<String, BigDecimal> toOddsMap(Map<String, Object> raw, Map<String, BigDecimal> defaults) {
+        Map<String, BigDecimal> out = new LinkedHashMap<>(defaults);
+        if (raw == null) return out;
+        for (Map.Entry<String, Object> e : raw.entrySet()) {
+            BigDecimal v = decimalValue(e.getValue());
+            if (v != null && v.signum() > 0) {
+                out.put(e.getKey().trim().toUpperCase(Locale.ROOT), v);
+            }
+        }
+        Object nested = raw.get("odds");
+        if (nested instanceof Map<?, ?> m) {
+            for (Map.Entry<?, ?> e : m.entrySet()) {
+                if (e.getKey() == null) continue;
+                BigDecimal v = decimalValue(e.getValue());
+                if (v != null && v.signum() > 0) {
+                    out.put(e.getKey().toString().trim().toUpperCase(Locale.ROOT), v);
+                }
+            }
+        }
+        return out;
+    }
+
+    private BigDecimal decimalValue(Object value) {
+        if (value == null) return null;
+        if (value instanceof Number n) return BigDecimal.valueOf(n.doubleValue());
+        try { return new BigDecimal(value.toString().trim()); } catch (Exception ex) { return null; }
+    }
+
+    private BigDecimal oddsForSelection(RoomRuntime runtime, String selectionCode) {
+        if (runtime == null || selectionCode == null) return MAIN_ODDS;
+        return runtime.odds.getOrDefault(selectionCode.trim().toUpperCase(Locale.ROOT), MAIN_ODDS);
     }
 
     private RoomSummary buildRoomSummary(RoomRuntime runtime) {
@@ -617,7 +675,7 @@ public class TaiXiuService {
         Map<String, Long> totals = runtime.currentRoundId > 0 ? repo.sumRoundSelectionTotals(runtime.currentRoundId) : Map.of();
 
         long totalBetAmount = totals.values().stream().mapToLong(Long::longValue).sum();
-        int totalPlayers = repo.countActiveRoomMembers(runtime.roomId);
+        int totalPlayers = runtime.currentRoundId > 0 ? repo.countPlayersInRound(runtime.currentRoundId) : 0;
         String lastWinner = historyRows.isEmpty() ? null : parseWinner(historyRows.getFirst().outcomeJson());
         boolean roomFull = runtime.maxPlayers > 0 && totalPlayers >= runtime.maxPlayers;
 
@@ -642,7 +700,8 @@ public class TaiXiuService {
                 totalPlayers,
                 recentResults,
                 chipOptions(runtime.roomCode, runtime.minBet, runtime.maxBet),
-                roomHint(runtime)
+                roomHint(runtime),
+                runtime.rulePayload
         );
     }
 

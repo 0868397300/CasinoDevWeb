@@ -9,10 +9,8 @@ import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.core.service.HomeService;
 import sopvn.demo.core.service.WalletService;
 import sopvn.demo.game.repository.GameJdbcRepository;
-import sopvn.demo.game.service.BaccaratAiService;
 import sopvn.demo.game.service.FishArcadeService;
 import sopvn.demo.game.service.GameCatalogService;
-import sopvn.demo.game.service.TaiXiuService;
 
 @Controller("slotsGamePlayController")
 public class GamePlayController {
@@ -22,23 +20,17 @@ public class GamePlayController {
     private final HomeService homeService;
     private final GameJdbcRepository gameJdbcRepository;
     private final FishArcadeService fishArcadeService;
-    private final TaiXiuService taiXiuService;
-    private final BaccaratAiService baccaratAiService;
 
     public GamePlayController(GameCatalogService gameCatalogService,
                               WalletService walletService,
                               HomeService homeService,
                               GameJdbcRepository gameJdbcRepository,
-                              FishArcadeService fishArcadeService,
-                              TaiXiuService taiXiuService,
-                              BaccaratAiService baccaratAiService) {
+                              FishArcadeService fishArcadeService) {
         this.gameCatalogService = gameCatalogService;
         this.walletService = walletService;
         this.homeService = homeService;
         this.gameJdbcRepository = gameJdbcRepository;
         this.fishArcadeService = fishArcadeService;
-        this.taiXiuService = taiXiuService;
-        this.baccaratAiService = baccaratAiService;
     }
 
     @GetMapping("/games/{code}/play")
@@ -123,12 +115,6 @@ public class GamePlayController {
             gameJdbcRepository.startGameSession(userId, game.id(), "CHIP");
         }
 
-        try {
-            taiXiuService.enterRoom(roomCode, userId);
-        } catch (IllegalStateException ex) {
-            return "redirect:/games/TAIXIU_01/play?roomFull=1";
-        }
-
         model.addAttribute("game", game);
         model.addAttribute("userId", userId);
         model.addAttribute("walletId", walletId);
@@ -158,12 +144,6 @@ public class GamePlayController {
         var game = gameCatalogService.findByCode("BACCARAT_01");
         if (game != null) {
             gameJdbcRepository.startGameSession(userId, game.id(), "CHIP");
-        }
-
-        try {
-            baccaratAiService.enterRoom(roomCode, userId);
-        } catch (IllegalStateException ex) {
-            return "redirect:/games/BACCARAT_01/play?roomFull=1";
         }
 
         model.addAttribute("game", game);

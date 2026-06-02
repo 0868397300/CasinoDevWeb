@@ -44,7 +44,5 @@ public interface GameAdminRepository extends JpaRepository<GameEntity, Long> {
 			""")
 	Page<GameEntity> findAllPaging(Pageable pageable);
 	@Query("SELECT g FROM GameEntity g WHERE g.provider.id = :providerId")
-	Page<GameEntity> findByProviderIdPaging(@Param("providerId") Long providerId, Pageable pageable);
-	@Query("SELECT g FROM GameEntity g WHERE g.category.id = :categoryId")
-	Page<GameEntity> findByCategoryIdPaging(@Param("categoryId") Long categoryId, Pageable pageable);
+	Page<GameEntity> findByCategoryIdPaging(@Param("providerId") Long providerId, Pageable pageable);
 }

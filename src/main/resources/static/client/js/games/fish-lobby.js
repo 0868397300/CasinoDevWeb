@@ -4,11 +4,8 @@
   const jackpotWrap = document.getElementById('fishLobbyJackpots');
   const heroJackpot = document.getElementById('fishLobbyJackpot');
   const refreshBtn = document.getElementById('fishLobbyRefresh');
-  let stomp = null;
-  let retryMs = 3000;
 
   function fmt(v){ return Number(v || 0).toLocaleString('en-US'); }
-  const playerText = room => room.maxPlayers > 0 ? `${fmt(room.onlinePlayers)}/${fmt(room.maxPlayers)}` : fmt(room.onlinePlayers);
 
   function roomJackpots(room){
     return [
@@ -57,7 +54,7 @@
         </div>
         <div class="fish-room-card__meta">
           <div class="fish-room-card__meta-item"><span>Cược</span><strong>${fmt(room.minBet)} - ${fmt(room.maxBet)}</strong></div>
-          <div class="fish-room-card__meta-item"><span>Online</span><strong>${playerText(room)}</strong></div>
+          <div class="fish-room-card__meta-item"><span>Online</span><strong>${fmt(room.onlinePlayers)}</strong></div>
           <div class="fish-room-card__meta-item"><span>Mục tiêu</span><strong>${fmt(room.targetCount)}</strong></div>
         </div>
         <div class="fish-room-card__tags">${tags.map(tag => `<span class="fish-pill">${tag}</span>`).join('')}</div>
@@ -81,39 +78,7 @@
     }
   }
 
-  function connectSocket(){
-    if (!(window.SockJS && window.Stomp)) return;
-    try {
-      const socket = new SockJS('/game-ws');
-      const client = Stomp.over(socket);
-      client.debug = () => {};
-      client.connect({}, () => {
-        stomp = client;
-        retryMs = 3000;
-        client.subscribe('/topic/fish/rooms', msg => {
-          try {
-            const rooms = JSON.parse(msg.body);
-            renderJackpots(rooms);
-            renderRooms(rooms);
-          } catch (err) { console.error(err); }
-        });
-        loadRooms();
-      }, () => {
-        stomp = null;
-        setTimeout(connectSocket, retryMs);
-        retryMs = Math.min(retryMs * 2, 15000);
-      });
-    } catch (err) {
-      stomp = null;
-      setTimeout(connectSocket, retryMs);
-      retryMs = Math.min(retryMs * 2, 15000);
-    }
-  }
-
   refreshBtn?.addEventListener('click', loadRooms);
   loadRooms();
-  connectSocket();
-  setInterval(() => {
-    if (!(stomp && stomp.connected)) loadRooms();
-  }, 1500);
+  setInterval(loadRooms, 6000);
 })();

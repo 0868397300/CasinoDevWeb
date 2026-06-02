@@ -5,7 +5,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import sopvn.demo.core.service.WalletService;
 import sopvn.demo.game.dto.GameInfo;
+import sopvn.demo.game.dto.GameRuleOddsConfig;
 import sopvn.demo.game.repository.GameJdbcRepository;
+import sopvn.demo.game.repository.GameRuleConfigRepository;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
@@ -54,6 +56,7 @@ public class BaccaratAiService {
     private final WalletService walletService;
     private final LeaderBoardService leaderBoardService;
         private final GameRealtimePublisher realtimePublisher;
+    private final GameRuleConfigRepository ruleConfigRepository;
     private final ObjectMapper mapper = new ObjectMapper();
 
     private final Map<String, RoomRuntime> runtimes = new ConcurrentHashMap<>();
@@ -63,12 +66,14 @@ public class BaccaratAiService {
                              GameJdbcRepository repo,
                              WalletService walletService,
                              GameRealtimePublisher realtimePublisher,
-                             LeaderBoardService leaderBoardService) {
+                             LeaderBoardService leaderBoardService,
+                             GameRuleConfigRepository ruleConfigRepository) {
         this.gameCatalogService = gameCatalogService;
         this.repo = repo;
         this.walletService = walletService;
         this.leaderBoardService = leaderBoardService;
         this.realtimePublisher = realtimePublisher;
+        this.ruleConfigRepository = ruleConfigRepository;
     }
 
     public record TableSummary(
@@ -92,7 +97,8 @@ public class BaccaratAiService {
             List<String> previewRoad,
             int playerWins,
             int bankerWins,
-            int tieWins
+            int tieWins,
+            Map<String, Object> ruleConfig
     ) {}
 
     public record BetChip(String selectionCode, long amount) {}
@@ -149,6 +155,7 @@ public class BaccaratAiService {
             List<Map<String, Object>> smallRoad,
             List<Map<String, Object>> cockroachRoad,
             List<Map<String, Object>> recentEvents,
+            Map<String, Object> ruleConfig,
             Long currentBalance,
             Long userStake,
             Long userPayout,
@@ -187,6 +194,9 @@ public class BaccaratAiService {
         LocalDateTime dealingUntil;
         LocalDateTime settledAt;
         BaccaratOutcome currentOutcome;
+        volatile GameRuleOddsConfig ruleOddsConfig;
+        volatile Map<String, Object> rulePayload = Map.of();
+        volatile Map<String, BigDecimal> odds = Map.of();
 
         RoomRuntime(GameJdbcRepository.BaccaratRoomRow row, String dealerName) {
             this.roomId = row.roomId();
@@ -249,26 +259,12 @@ public class BaccaratAiService {
                 RoomState snapshot = getRoomStateSnapshot(runtime.roomCode, null);
                 realtimePublisher.publishBaccaratRoom(runtime.roomCode, snapshot);
                 Map<String, Long> totals = repo.sumRoundSelectionTotals(runtime.currentRoundId);
-                int totalPlayers = repo.countActiveRoomMembers(runtime.roomId);
+                int totalPlayers = repo.countPlayersInRound(runtime.currentRoundId);
                 out.add(toSummary(runtime, totals, totalPlayers));
             }
         }
         out.sort(Comparator.comparing(TableSummary::roomCode));
         return out;
-    }
-
-    public void enterRoom(String roomCode, long userId) {
-        RoomRuntime runtime = getRuntime(roomCode);
-        repo.enterRoom(runtime.roomId, userId, runtime.maxPlayers);
-        realtimePublisher.publishBaccaratTables(listTablesSnapshot());
-        realtimePublisher.publishBaccaratRoom(runtime.roomCode, getRoomStateSnapshot(runtime.roomCode, userId));
-    }
-
-    public void leaveRoom(String roomCode, long userId) {
-        RoomRuntime runtime = getRuntime(roomCode);
-        repo.leaveRoom(runtime.roomId, userId);
-        realtimePublisher.publishBaccaratTables(listTablesSnapshot());
-        realtimePublisher.publishBaccaratRoom(runtime.roomCode, getRoomStateSnapshot(runtime.roomCode, null));
     }
 
     public List<TableSummary> listTablesSnapshot() {
@@ -294,7 +290,7 @@ public class BaccaratAiService {
             advanceRoom(runtime);
 
             Map<String, Long> totals = repo.sumRoundSelectionTotals(runtime.currentRoundId);
-            int totalPlayers = repo.countActiveRoomMembers(runtime.roomId);
+            int totalPlayers = repo.countPlayersInRound(runtime.currentRoundId);
             LocalDateTime lastShuffleAt = repo.findLastShuffleAt(runtime.roomId);
             List<GameJdbcRepository.RoundOutcomeRow> history = filterHistorySince(repo.findRecentSettledOutcomes(runtime.roomId, 120), lastShuffleAt);
             List<String> winnerSequence = buildWinnerSequence(history);
@@ -386,6 +382,7 @@ public class BaccaratAiService {
                     smallRoad,
                     cockroachRoad,
                     recentEvents,
+                    runtime.rulePayload,
                     currentBalance,
                     userStake,
                     userPayout,
@@ -452,7 +449,7 @@ public class BaccaratAiService {
                             betTypeCode(chip.selectionCode()),
                             chip.selectionCode(),
                             chip.amount(),
-                            oddsForSelection(chip.selectionCode())
+                            oddsForSelection(runtime, chip.selectionCode())
                     );
                 }
                 walletService.debit(walletId, "BACCARAT_BET", totalStake, "BET", betId, "BAC_BET_" + betId);
@@ -501,12 +498,82 @@ public class BaccaratAiService {
 
         AtomicInteger idx = new AtomicInteger(0);
         for (GameJdbcRepository.BaccaratRoomRow row : rows) {
-            runtimes.computeIfAbsent(row.roomCode(), key -> {
-                RoomRuntime runtime = new RoomRuntime(row, dealerNameFor(idx.incrementAndGet(), row.roomCode()));
-                shuffleShoe(runtime, true);
-                return runtime;
+            RoomRuntime runtime = runtimes.computeIfAbsent(row.roomCode(), key -> {
+                RoomRuntime created = new RoomRuntime(row, dealerNameFor(idx.incrementAndGet(), row.roomCode()));
+                shuffleShoe(created, true);
+                return created;
             });
+            refreshRuleConfig(runtime);
         }
+    }
+
+    private void refreshRuleConfig(RoomRuntime runtime) {
+        try {
+            GameRuleOddsConfig cfg = ruleConfigRepository.findForRoom(GAME_CODE, runtime.roomCode);
+            runtime.ruleOddsConfig = cfg;
+            Map<String, Object> ruleMap = parseJsonMap(cfg == null ? null : cfg.ruleConfigJson());
+            Map<String, Object> oddsMap = parseJsonMap(cfg == null ? null : cfg.oddsParamsJson());
+            runtime.rulePayload = cfg == null ? Map.of() : cfg.toPayload(ruleMap, oddsMap);
+            runtime.odds = toOddsMap(oddsMap);
+        } catch (Exception ex) {
+            runtime.rulePayload = Map.of();
+            runtime.odds = defaultOddsMap();
+        }
+    }
+
+    private Map<String, Object> parseJsonMap(String json) {
+        if (json == null || json.isBlank()) return Map.of();
+        try {
+            Map<String, Object> parsed = mapper.readValue(json, new TypeReference<Map<String, Object>>() {});
+            return parsed == null ? Map.of() : parsed;
+        } catch (Exception ex) {
+            return Map.of();
+        }
+    }
+
+    private Map<String, BigDecimal> defaultOddsMap() {
+        Map<String, BigDecimal> out = new LinkedHashMap<>();
+        for (String code : List.of("PLAYER", "BANKER", "TIE", "PLAYER_PAIR", "BANKER_PAIR", "BIG", "SMALL", "P_DRAGON", "B_DRAGON")) {
+            out.put(code, defaultOddsForSelection(code));
+        }
+        return out;
+    }
+
+    private Map<String, BigDecimal> toOddsMap(Map<String, Object> raw) {
+        Map<String, BigDecimal> out = defaultOddsMap();
+        if (raw == null) return out;
+        for (Map.Entry<String, Object> e : raw.entrySet()) {
+            BigDecimal v = decimalValue(e.getValue());
+            if (v != null && v.signum() > 0) out.put(e.getKey().trim().toUpperCase(Locale.ROOT), v);
+        }
+        Object nested = raw.get("odds");
+        if (nested instanceof Map<?, ?> m) {
+            for (Map.Entry<?, ?> e : m.entrySet()) {
+                if (e.getKey() == null) continue;
+                BigDecimal v = decimalValue(e.getValue());
+                if (v != null && v.signum() > 0) out.put(e.getKey().toString().trim().toUpperCase(Locale.ROOT), v);
+            }
+        }
+        return out;
+    }
+
+    private BigDecimal decimalValue(Object value) {
+        if (value == null) return null;
+        if (value instanceof Number n) return BigDecimal.valueOf(n.doubleValue());
+        try { return new BigDecimal(value.toString().trim()); } catch (Exception ex) { return null; }
+    }
+
+    private BigDecimal oddsForSelection(RoomRuntime runtime, String selectionCode) {
+        if (selectionCode == null) return BigDecimal.ONE;
+        String code = selectionCode.trim().toUpperCase(Locale.ROOT);
+        if (runtime != null && runtime.odds != null && runtime.odds.containsKey(code)) {
+            return runtime.odds.get(code);
+        }
+        return defaultOddsForSelection(code);
+    }
+
+    private long multiplyStake(long stake, BigDecimal multiplier) {
+        return BigDecimal.valueOf(stake).multiply(multiplier).setScale(0, RoundingMode.DOWN).longValue();
     }
 
     private void ensureRound(RoomRuntime runtime) {
@@ -678,7 +745,7 @@ public class BaccaratAiService {
         Map<Long, Long> betCredits = new HashMap<>();
         Map<Long, Set<Long>> betUsers = new HashMap<>();
         for (GameJdbcRepository.PendingBetItemRow item : items) {
-            long payout = payoutFor(item.selectionCode(), item.stake(), outcome);
+            long payout = payoutFor(runtime, item.selectionCode(), item.stake(), outcome);
             String resultStatus = payout > 0 ? (isPush(item.selectionCode(), outcome) ? "VOID" : "WIN") : "LOSE";
             repo.applyBetItemSettlement(item.itemId(), payout, resultStatus);
             betCredits.merge(item.betId(), payout, Long::sum);
@@ -758,21 +825,21 @@ public class BaccaratAiService {
         }
     }
 
-    private long payoutFor(String selectionCode, long stake, BaccaratOutcome outcome) {
+    private long payoutFor(RoomRuntime runtime, String selectionCode, long stake, BaccaratOutcome outcome) {
         String code = selectionCode.toUpperCase(Locale.ROOT);
         return switch (code) {
-            case "PLAYER" -> "PLAYER".equals(outcome.winner()) ? stake * 2L : "TIE".equals(outcome.winner()) ? stake : 0L;
+            case "PLAYER" -> "PLAYER".equals(outcome.winner()) ? multiplyStake(stake, oddsForSelection(runtime, "PLAYER")) : "TIE".equals(outcome.winner()) ? stake : 0L;
             case "BANKER" -> "BANKER".equals(outcome.winner())
-                    ? BigDecimal.valueOf(stake).multiply(new BigDecimal("1.95")).setScale(0, RoundingMode.DOWN).longValue()
+                    ? multiplyStake(stake, oddsForSelection(runtime, "BANKER"))
                     : "TIE".equals(outcome.winner()) ? stake : 0L;
-            case "TIE" -> "TIE".equals(outcome.winner()) ? stake * 9L : 0L;
-            case "PLAYER_PAIR" -> outcome.playerPair() ? stake * 12L : 0L;
-            case "BANKER_PAIR" -> outcome.bankerPair() ? stake * 12L : 0L;
+            case "TIE" -> "TIE".equals(outcome.winner()) ? multiplyStake(stake, oddsForSelection(runtime, "TIE")) : 0L;
+            case "PLAYER_PAIR" -> outcome.playerPair() ? multiplyStake(stake, oddsForSelection(runtime, "PLAYER_PAIR")) : 0L;
+            case "BANKER_PAIR" -> outcome.bankerPair() ? multiplyStake(stake, oddsForSelection(runtime, "BANKER_PAIR")) : 0L;
             case "BIG" -> outcome.totalCards() >= 5
-                    ? BigDecimal.valueOf(stake).multiply(new BigDecimal("1.54")).setScale(0, RoundingMode.DOWN).longValue()
+                    ? multiplyStake(stake, oddsForSelection(runtime, "BIG"))
                     : 0L;
             case "SMALL" -> outcome.totalCards() == 4
-                    ? BigDecimal.valueOf(stake).multiply(new BigDecimal("2.50")).setScale(0, RoundingMode.DOWN).longValue()
+                    ? multiplyStake(stake, oddsForSelection(runtime, "SMALL"))
                     : 0L;
             case "P_DRAGON" -> dragonBonusPayout(stake, "PLAYER", outcome);
             case "B_DRAGON" -> dragonBonusPayout(stake, "BANKER", outcome);
@@ -820,7 +887,7 @@ public class BaccaratAiService {
         return "MAIN";
     }
 
-    private BigDecimal oddsForSelection(String selectionCode) {
+    private BigDecimal defaultOddsForSelection(String selectionCode) {
         return switch (selectionCode) {
             case "PLAYER" -> new BigDecimal("2.000000");
             case "BANKER" -> new BigDecimal("1.950000");
@@ -872,7 +939,8 @@ public class BaccaratAiService {
                 previewRoad,
                 playerWins,
                 bankerWins,
-                tieWins
+                tieWins,
+                runtime.rulePayload
         );
     }
 

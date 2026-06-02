@@ -5,7 +5,10 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import sopvn.demo.core.service.WalletService;
 import sopvn.demo.game.dto.GameInfo;
+import sopvn.demo.game.dto.GameRuleOddsConfig;
 import sopvn.demo.game.repository.FishArcadeRepository;
+import sopvn.demo.game.repository.GameRuleConfigRepository;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
@@ -44,6 +47,7 @@ public class FishArcadeService {
     private final FishArcadeRepository repo;
     private final WalletService walletService;
         private final GameRealtimePublisher realtimePublisher;
+    private final GameRuleConfigRepository ruleConfigRepository;
     private final ObjectMapper mapper = new ObjectMapper();
 
     private final Map<String, RoomRuntime> runtimes = new ConcurrentHashMap<>();
@@ -52,11 +56,13 @@ public class FishArcadeService {
     public FishArcadeService(GameCatalogService gameCatalogService,
                              FishArcadeRepository repo,
                              WalletService walletService,
-                             GameRealtimePublisher realtimePublisher) {
+                             GameRealtimePublisher realtimePublisher,
+                             GameRuleConfigRepository ruleConfigRepository) {
         this.gameCatalogService = gameCatalogService;
         this.repo = repo;
         this.walletService = walletService;
         this.realtimePublisher = realtimePublisher;
+        this.ruleConfigRepository = ruleConfigRepository;
     }
 
     public record FishLobbyRoom(
@@ -78,7 +84,8 @@ public class FishArcadeService {
             long jackpotLucky,
             String hotTargetName,
             String hint,
-            List<Long> chipOptions
+            List<Long> chipOptions,
+            Map<String, Object> ruleConfig
     ) {}
 
     public record FishFireRequest(
@@ -169,7 +176,6 @@ public class FishArcadeService {
         RoomRuntime runtime = getRuntime(roomCode);
         synchronized (runtime.lock) {
             ensureRound(runtime);
-            repo.enterRoom(runtime.meta.roomId(), userId, runtime.meta.maxPlayers() == null ? 0 : runtime.meta.maxPlayers());
             PlayerRuntime player = getOrCreatePlayer(runtime, userId);
             player.lastSeenAt = LocalDateTime.now();
             long sessionId = ensureSession(runtime, userId);
@@ -177,14 +183,6 @@ public class FishArcadeService {
             ensureTargetPopulation(runtime);
             refreshJackpots(runtime);
         }
-    }
-
-    public void leaveRoom(String roomCode, long userId) {
-        RoomRuntime runtime = getRuntime(roomCode);
-        repo.leaveRoom(runtime.meta.roomId(), userId);
-        runtime.players.remove(userId);
-        realtimePublisher.publishFishRooms(listRoomsSnapshot());
-        realtimePublisher.publishFishRoom(runtime.meta.roomCode(), getRoomStateSnapshot(runtime.meta.roomCode(), null));
     }
 
     public List<FishLobbyRoom> listRoomsSnapshot() {
@@ -216,14 +214,15 @@ public class FishArcadeService {
                                 runtime.meta.betStep(),
                                 1,
                                 runtime.meta.maxCannonLevel(),
-                                repo.countActiveRoomMembers(runtime.meta.roomId()),
+                                runtime.players.size(),
                                 runtime.targets.size(),
                                 speed,
                                 mega,
                                 lucky,
                                 hot == null ? "Cá ngũ sắc" : hot.name(),
                                 lobbyHint(runtime, hot),
-                                chipOptions(runtime)
+                                chipOptions(runtime),
+                                runtime.rulePayload
                         );
                     }
                 })
@@ -260,12 +259,13 @@ public class FishArcadeService {
             out.put("targets", runtime.targets.stream().map(this::toTargetPayload).toList());
             out.put("fishes", runtime.targets.stream().map(this::toTargetPayload).toList());
             out.put("fishCount", runtime.targets.size());
-            out.put("onlinePlayers", repo.countActiveRoomMembers(runtime.meta.roomId()));
+            out.put("onlinePlayers", runtime.players.size());
             out.put("feed", new ArrayList<>(runtime.feed));
             out.put("announcement", runtime.announcement);
             out.put("banner", bannerText(runtime));
             out.put("roomStats", roomStats(runtime));
             out.put("helpPages", helpPages(runtime));
+            out.put("ruleConfig", runtime.rulePayload);
 
             if (viewerUserId != null) {
                 PlayerRuntime player = getOrCreatePlayer(runtime, viewerUserId);
@@ -287,7 +287,6 @@ public class FishArcadeService {
         RoomRuntime runtime = getRuntime(roomCode);
         synchronized (runtime.lock) {
             ensureRound(runtime);
-            repo.enterRoom(runtime.meta.roomId(), userId, runtime.meta.maxPlayers() == null ? 0 : runtime.meta.maxPlayers());
             PlayerRuntime player = getOrCreatePlayer(runtime, userId);
             player.lastSeenAt = LocalDateTime.now();
             long sessionId = ensureSession(runtime, userId);
@@ -432,7 +431,6 @@ public class FishArcadeService {
         RoomRuntime runtime = getRuntime(roomCode);
         synchronized (runtime.lock) {
             ensureRound(runtime);
-            repo.enterRoom(runtime.meta.roomId(), userId, runtime.meta.maxPlayers() == null ? 0 : runtime.meta.maxPlayers());
             PlayerRuntime player = getOrCreatePlayer(runtime, userId);
             player.lastSeenAt = LocalDateTime.now();
             long sessionId = ensureSession(runtime, userId);
@@ -733,7 +731,8 @@ public class FishArcadeService {
         runtimes.keySet().removeIf(code -> !activeRoomCodes.contains(code));
 
         for (FishArcadeRepository.FishRoomRow room : rooms) {
-            runtimes.computeIfAbsent(room.roomCode(), code -> createRoomRuntime(room));
+            RoomRuntime runtime = runtimes.computeIfAbsent(room.roomCode(), code -> createRoomRuntime(room));
+            refreshRuleConfig(runtime);
         }
     }
 
@@ -744,8 +743,33 @@ public class FishArcadeService {
         return status.trim().toUpperCase(Locale.ROOT);
     }
 
+    private void refreshRuleConfig(RoomRuntime runtime) {
+        if (runtime == null || runtime.meta == null) return;
+        try {
+            GameRuleOddsConfig cfg = ruleConfigRepository.findForRoom(GAME_CODE, runtime.meta.roomCode());
+            runtime.ruleOddsConfig = cfg;
+            Map<String, Object> ruleMap = parseJsonMap(cfg == null ? null : cfg.ruleConfigJson());
+            Map<String, Object> oddsMap = parseJsonMap(cfg == null ? null : cfg.oddsParamsJson());
+            runtime.rulePayload = cfg == null ? Map.of() : cfg.toPayload(ruleMap, oddsMap);
+        } catch (Exception ex) {
+            runtime.rulePayload = Map.of();
+        }
+    }
+
+    private Map<String, Object> parseJsonMap(String json) {
+        if (json == null || json.isBlank()) return Map.of();
+        try {
+            Map<String, Object> parsed = mapper.readValue(json, new TypeReference<Map<String, Object>>() {});
+            return parsed == null ? Map.of() : parsed;
+        } catch (Exception ex) {
+            return Map.of();
+        }
+    }
+
     private RoomRuntime createRoomRuntime(FishArcadeRepository.FishRoomRow room) {
-        return new RoomRuntime(room, repo.listTargets(GAME_CODE), repo.listSkills(GAME_CODE), repo.listJackpotTiers(GAME_CODE, room.roomId()));
+        RoomRuntime runtime = new RoomRuntime(room, repo.listTargets(GAME_CODE), repo.listSkills(GAME_CODE), repo.listJackpotTiers(GAME_CODE, room.roomId()));
+        refreshRuleConfig(runtime);
+        return runtime;
     }
 
     private RoomRuntime getRuntime(String roomCode) {
@@ -1406,6 +1430,8 @@ public class FishArcadeService {
         final List<SpawnedTarget> targets = new ArrayList<>();
         final Deque<Map<String, Object>> feed = new ArrayDeque<>();
         List<FishArcadeRepository.FishJackpotTierRow> jackpots;
+        volatile GameRuleOddsConfig ruleOddsConfig;
+        volatile Map<String, Object> rulePayload = Map.of();
         volatile long currentRoundId;
         volatile long currentRoundNo;
         volatile LocalDateTime freezeUntil;

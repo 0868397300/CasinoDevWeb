@@ -209,3 +209,124 @@
   .tx-die-face{width:50px;height:50px}
   .tx-pip{width:11px;height:11px}
 }
+
+
+/* Desktop compact layout: fit the whole Tai Xiu table inside one 100% viewport */
+@media (min-width: 1181px) {
+  .tx-room{
+    min-height:100vh;
+    height:100vh;
+    padding:10px 18px 12px;
+    overflow:hidden;
+  }
+  .tx-room__topbar,
+  .tx-room__statsbar,
+  .tx-room__meta-row,
+  .tx-bottom-panel,
+  .tx-room__stage-wrap{
+    max-width:min(1840px, calc(100vw - 36px));
+  }
+  .tx-room__topbar{margin-bottom:8px;gap:12px}
+  .tx-room__brand{gap:12px;align-items:center}
+  .tx-room__back{font-size:.9rem;white-space:nowrap}
+  .tx-room__logo{font-size:2rem}
+  .tx-room__sub{font-size:.98rem}
+  .tx-room__subline{font-size:.72rem;margin-top:2px}
+  .tx-room__tools{gap:7px}
+  .tx-room__balance,.tx-tool-btn{min-height:38px;padding:7px 12px;font-size:.86rem}
+  .tx-room__timer{width:48px;height:48px;font-size:1.25rem}
+
+  .tx-room__statsbar{gap:8px;margin-bottom:8px}
+  .tx-rate,.tx-streak{padding:8px 10px;border-radius:14px;min-height:42px}
+  .tx-rate{font-size:.88rem}
+  .tx-rate strong{font-size:.95rem}
+  .tx-streak{gap:5px}
+  .tx-streak__dot{width:23px;height:23px;font-size:.66rem}
+
+  .tx-room__stage-wrap{
+    padding:12px 18px 12px;
+    border-radius:24px;
+    height:calc(100vh - 122px);
+    display:grid;
+    grid-template-columns:minmax(520px,.92fr) minmax(560px,1.08fr);
+    grid-template-areas:
+      "phase phase"
+      "meta meta"
+      "bowl bets"
+      "bowl bottom";
+    gap:8px 16px;
+    align-items:stretch;
+  }
+  .tx-room__phase{grid-area:phase;font-size:1.35rem;margin:0;line-height:1.05}
+  .tx-room__announcement{grid-area:phase;align-self:end;margin:21px 0 0;font-size:.82rem;line-height:1}
+  .tx-room__phase-sub{grid-area:phase;align-self:end;margin:37px 0 0;font-size:.72rem;line-height:1;color:#d4c6b7}
+  .tx-room__meta-row{grid-area:meta;width:100%;max-width:none;gap:8px;margin:0}
+  .tx-room__meta-card{padding:8px 10px;border-radius:14px}
+  .tx-room__meta-card span{font-size:.68rem;margin-bottom:2px}
+  .tx-room__meta-card strong{font-size:.92rem}
+
+  .tx-bowl-zone{grid-area:bowl;grid-template-columns:1fr;gap:8px;margin:0;align-content:stretch;min-height:0}
+  .tx-bowl{height:242px;min-height:0}
+  .tx-bowl__shadow{bottom:8px;width:280px;height:54px}
+  .tx-bowl__base{bottom:20px;width:276px;height:126px;border-radius:0 0 138px 138px}
+  .tx-bowl__base::before{height:18px}
+  .tx-bowl__base::after{top:-13px;height:32px}
+  .tx-bowl__lid{top:8px;width:242px;height:178px}
+  .tx-bowl__lid::before{width:72px;height:26px}
+  .tx-bowl.is-open .tx-bowl__lid{translate:0 -82px}
+  .tx-dice-tray{bottom:55px;gap:12px}
+  .tx-die{width:58px;height:58px;border-radius:16px}
+  .tx-die-face{width:42px;height:42px;gap:3px}
+  .tx-pip{width:9px;height:9px}
+  .tx-result-card{min-height:130px;padding:14px 16px;border-radius:20px;gap:4px}
+  .tx-result-card__eyebrow{font-size:.72rem}
+  .tx-result-card__label{font-size:2rem}
+  .tx-result-card__sum{font-size:.92rem}.tx-result-card__sum strong{font-size:1.5rem}
+  .tx-result-card__dice{font-size:.86rem}
+  .tx-result-card__hint{font-size:.72rem;margin-top:2px}
+
+  .tx-bets-grid{grid-area:bets;gap:10px;margin:0;align-self:stretch}
+  .tx-bet-zone{min-height:116px;border-radius:22px;padding:12px;gap:4px}
+  .tx-bet-zone__title{font-size:2.55rem}
+  .tx-bet-zone small{font-size:.82rem}
+  .tx-bet-zone b{font-size:1.45rem}
+  .tx-stack-tag{right:10px;top:8px;padding:4px 8px;font-size:.7rem}
+
+  .tx-bottom-panel{grid-area:bottom;width:100%;max-width:none;gap:12px;grid-template-columns:.95fr 1.05fr;min-height:0}
+  .tx-history-panel,.tx-controls-panel{padding:12px;border-radius:20px;min-height:0;overflow:hidden}
+  .tx-panel__head{margin-bottom:8px;font-size:.82rem}
+  .tx-panel__head strong{font-size:.92rem}
+  #txHistoryHint{font-size:.72rem}
+  .tx-history-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-height:150px}
+  .tx-history-item{padding:8px;border-radius:12px;font-size:.72rem}
+  .tx-history-item__top{margin-bottom:4px}
+  .tx-history-item__badge{padding:2px 6px;font-size:.62rem}
+  .tx-history-item strong{font-size:.86rem}
+  .tx-history-item__meta{font-size:.66rem}
+  .tx-history-item__dice{gap:3px;margin-top:5px}
+  .tx-history-die{width:18px;height:18px;border-radius:6px;font-size:.64rem}
+  .tx-chip-row{gap:7px;margin-bottom:9px;justify-content:center}
+  .tx-chip{min-width:70px;padding:9px 12px;font-size:.82rem}
+  .tx-action-row{gap:8px}
+  .tx-action-note{font-size:.82rem}
+  .tx-action-buttons{gap:7px}
+  .tx-action-btn{padding:9px 13px;border-radius:11px;font-size:.82rem}
+  .tx-status-bar{margin-top:8px;padding:9px 10px;border-radius:12px;font-size:.78rem}
+}
+
+@media (min-width: 1181px) and (max-height: 760px){
+  .tx-room{padding-top:7px;padding-bottom:8px}
+  .tx-room__topbar{margin-bottom:6px}
+  .tx-room__statsbar{margin-bottom:6px}
+  .tx-room__stage-wrap{height:calc(100vh - 112px);padding-top:10px;padding-bottom:10px;gap:6px 14px}
+  .tx-room__logo{font-size:1.82rem}
+  .tx-room__timer{width:44px;height:44px;font-size:1.12rem}
+  .tx-rate,.tx-streak{min-height:38px;padding:7px 9px}
+  .tx-bowl{height:218px}
+  .tx-bowl__base{width:252px;height:114px}
+  .tx-bowl__lid{width:222px;height:162px}
+  .tx-result-card{min-height:116px}
+  .tx-bet-zone{min-height:104px}
+  .tx-bet-zone__title{font-size:2.25rem}
+  .tx-history-grid{max-height:128px}
+}
