@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{admin/layout/master}">
+<head><title>Game Config Center</title></head>
+<body>
+<div layout:fragment="content">
+    <div th:replace="~{admin/game-config/fragments :: nav}"></div>
+
+    <div class="gcc-grid gcc-stats">
+        <div class="gcc-card stat"><span>Rule sets</span><b th:text="${dashboard.ruleCount}">0</b><small>Bộ luật trong DB</small></div>
+        <div class="gcc-card stat"><span>Odds profiles</span><b th:text="${dashboard.oddsCount}">0</b><small>Bảng tỉ lệ/payout</small></div>
+        <div class="gcc-card stat"><span>Bindings</span><b th:text="${dashboard.bindingCount}">0</b><small>Game/phòng đã gán</small></div>
+        <div class="gcc-card stat warn"><span>Cần xử lý</span><b th:text="${dashboard.needsCheckCount}">0</b><small>Thiếu rule/binding/odds/inactive</small></div>
+    </div>
+
+    <div class="gcc-card">
+        <h3>Trạng thái cấu hình theo game</h3>
+        <p class="gcc-muted">Bấm trực tiếp vào cảnh báo để đi tới đúng màn hình xử lý.</p>
+        <div class="gcc-table-wrap">
+            <table class="gcc-table">
+                <thead><tr><th>Game</th><th>Rules</th><th>Bindings</th><th>Override phòng</th><th>Trạng thái / xử lý nhanh</th></tr></thead>
+                <tbody>
+                <tr th:each="g : ${dashboard.gameSummaries}">
+                    <td><b th:text="${g.code}"></b><br><small th:text="${g.name}"></small></td>
+                    <td th:text="${g.rule_count}"></td>
+                    <td th:text="${g.binding_count}"></td>
+                    <td>
+                        <span th:text="${g.room_override_count == null ? 0 : g.room_override_count}"></span>
+                        <small th:if="${g.room_count != null and g.room_count > 0}" th:text="${' / ' + g.room_count + ' phòng'}"></small>
+                    </td>
+                    <td class="gcc-status-actions">
+                        <span th:if="${g.status_ok}" class="gcc-badge ok">OK</span>
+                        <a th:if="${g.missing_rule}" class="gcc-badge danger as-link" th:href="@{/admin/game-config/rule-sets(gameId=${g.id})}">Thiếu bộ luật</a>
+                        <a th:if="${g.missing_binding}" class="gcc-badge danger as-link" th:href="@{/admin/game-config/bindings(gameId=${g.id})}">Chưa binding</a>
+                        <a th:if="${g.missing_odds}" class="gcc-badge warn as-link" th:href="@{/admin/game-config/bindings(gameId=${g.id})}">Thiếu odds</a>
+                        <a th:if="${g.inactive_config}" class="gcc-badge warn as-link" th:href="@{/admin/game-config/bindings(gameId=${g.id})}">Có config inactive</a>
+                        <span th:if="${g.all_rooms_overridden}" class="gcc-badge soft">Tất cả phòng đã override</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="gcc-card">
+        <h3>Hướng dẫn xử lý nhanh</h3>
+        <div class="gcc-guide-grid">
+            <div class="gcc-guide">
+                <span class="gcc-pill soft">Trường hợp 1</span>
+                <h4>Đổi odds Tài Xỉu cho toàn bộ phòng</h4>
+                <ol>
+                    <li>Vào <b>Odds / Payout</b>, nhân bản profile Tài Xỉu hiện tại.</li>
+                    <li>Chỉnh TAI/XIU bằng form nhập liệu, lưu và kích hoạt.</li>
+                    <li>Vào <b>Gán game/phòng</b>, chọn game Tài Xỉu.</li>
+                    <li>Gán profile mới ở dòng mặc định toàn game.</li>
+                    <li>Chọn áp dụng từ ván tiếp theo và nhập lý do.</li>
+                </ol>
+            </div>
+            <div class="gcc-guide">
+                <span class="gcc-pill soft">Trường hợp 2</span>
+                <h4>Riêng phòng TX06 odds thấp hơn</h4>
+                <ol>
+                    <li>Tạo profile mới, ví dụ <b>TAIXIU_LOW_180</b>.</li>
+                    <li>Set TAI/XIU bằng form = <b>1.80</b>.</li>
+                    <li>Qua <b>Gán game/phòng</b>, chọn phòng <b>TX06</b>.</li>
+                    <li>Gán odds profile mới cho riêng TX06.</li>
+                    <li>Lưu với lý do rõ ràng để đối soát audit.</li>
+                </ol>
+            </div>
+            <div class="gcc-guide">
+                <span class="gcc-pill soft">Trường hợp 3</span>
+                <h4>Test rule mới nhưng chưa public</h4>
+                <ol>
+                    <li>Nhân bản ruleset cũ thành version mới.</li>
+                    <li>Để inactive trong lúc chỉnh và kiểm tra.</li>
+                    <li>Tạo odds test nếu cần.</li>
+                    <li>Gán vào phòng test nội bộ.</li>
+                    <li>Test UI + payout rồi mới kích hoạt cho phòng thật.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

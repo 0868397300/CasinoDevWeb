@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="nav">
+    <link rel="stylesheet" href="/admin/css/game-config-center.css?v=20260602admin2">
+    <script src="/admin/js/game-config-center.js?v=20260602admin2" defer></script>
+
+    <div class="gcc-hero compact-hero">
+        <div>
+            <span class="gcc-pill">Dynamic Rules • Odds • Payout</span>
+            <h2>Game Config Center</h2>
+        </div>
+        <div class="gcc-hero-actions">
+            <a class="gcc-btn ghost" href="/admin/game-config">Tổng quan</a>
+            <a class="gcc-btn" href="/admin/game-config/bindings">Gán cấu hình</a>
+        </div>
+    </div>
+
+    <div th:if="${success}" class="gcc-alert success">
+        <i class="material-icons">check_circle</i><span th:text="${success}"></span>
+    </div>
+    <div th:if="${errors}" class="gcc-alert danger">
+        <i class="material-icons">error</i>
+        <div>
+            <b>Không thể lưu vì còn lỗi cần sửa:</b>
+            <ul><li th:each="e : ${errors}" th:text="${e}"></li></ul>
+        </div>
+    </div>
+
+    <div class="gcc-tabs">
+        <a th:classappend="${configTab == 'DASHBOARD'} ? 'active'" href="/admin/game-config">Tổng quan & hướng dẫn</a>
+        <a th:classappend="${configTab == 'RULE_SETS'} ? 'active'" href="/admin/game-config/rule-sets">Bộ luật game</a>
+        <a th:classappend="${configTab == 'ODDS_PROFILES'} ? 'active'" href="/admin/game-config/odds-profiles">Odds / Payout</a>
+        <a th:classappend="${configTab == 'BINDINGS'} ? 'active'" href="/admin/game-config/bindings">Gán game/phòng</a>
+    </div>
+</div>
+</body>
+</html>

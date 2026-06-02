@@ -13,5 +13,6 @@ public record SlotsSpinResponse(
         long jackpotWin,
         int freeSpinsAwarded,
         int freeSpinsRemaining,
-        List<Map<String, Object>> steps
+        List<Map<String, Object>> steps,
+        Map<String, Object> ruleConfig
 ) {}

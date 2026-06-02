@@ -11,6 +11,7 @@ import sopvn.demo.game.dto.qc.QcSpinRequest;
 import sopvn.demo.game.dto.qc.QcSpinResponse;
 import sopvn.demo.game.repository.GameJdbcRepository;
 import sopvn.demo.wallet.exception.InsufficientChipsException;
+import sopvn.demo.gamedt.service.MiniGameRuleConfigService;
 import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
@@ -52,15 +53,18 @@ public class QuyetChienRngService {
     private final GameCatalogService gameCatalogService;
     private final GameJdbcRepository repo;
     private final WalletService walletService;
+    private final MiniGameRuleConfigService ruleConfigService;
 
     private final ObjectMapper mapper = new ObjectMapper();
 
     public QuyetChienRngService(GameCatalogService gameCatalogService,
                                 GameJdbcRepository repo,
-                                WalletService walletService) {
+                                WalletService walletService,
+                                MiniGameRuleConfigService ruleConfigService) {
         this.gameCatalogService = gameCatalogService;
         this.repo = repo;
         this.walletService = walletService;
+        this.ruleConfigService = ruleConfigService;
     }
 
     private enum OddsBias { HARD, NORMAL, EASY }
@@ -146,6 +150,17 @@ public class QuyetChienRngService {
             throw new IllegalArgumentException("Game not found: " + GAME_CODE);
         }
 
+        MiniGameRuleConfigService.MiniRuleConfig dynamicCfg = ruleConfigService.load(GAME_CODE);
+        long minBetCfg = dynamicCfg.longRule("minBet", MIN_BET);
+        long maxBetCfg = dynamicCfg.longRule("maxBet", MAX_BET);
+        int buyCostX = dynamicCfg.intRule("buyFeatureCostX", BUY_COST_X);
+        int payDiv = dynamicCfg.intOdds("payDiv", PAY_DIV);
+        double jackpotChance = dynamicCfg.doubleOdds("jackpotChance", 0.00025d);
+        int maxMult = dynamicCfg.intRule("maxMultiplier", MAX_MULT);
+        long maxWinX = dynamicCfg.longRule("maxWinX", MAX_WIN_X);
+        int maxCascades = dynamicCfg.intRule("maxCascades", MAX_CASCADES);
+        Map<Sym, int[]> payMap = dynamicPayMap(dynamicCfg.mapOdds("payTable"));
+
         long betReq = req != null ? req.bet() : 0;
         boolean buyFeature = req != null && req.buyFeature();
 
@@ -156,17 +171,17 @@ public class QuyetChienRngService {
         long betUsed;
         if (inFs) {
             if (lockedBet == null || lockedBet <= 0) {
-                lockedBet = Math.max(MIN_BET, Math.min(MAX_BET, Math.max(1, betReq)));
+                lockedBet = Math.max(minBetCfg, Math.min(maxBetCfg, Math.max(1, betReq)));
                 session.setAttribute(SKEY_FS_BET, lockedBet);
             }
             betUsed = lockedBet;
             buyFeature = false;
         } else {
-            betUsed = Math.max(MIN_BET, Math.min(MAX_BET, Math.max(1, betReq)));
+            betUsed = Math.max(minBetCfg, Math.min(maxBetCfg, Math.max(1, betReq)));
         }
 
-        if (betUsed < MIN_BET || betUsed > MAX_BET) {
-            throw new IllegalArgumentException("Bet must be in [" + MIN_BET + ", " + MAX_BET + "]");
+        if (betUsed < minBetCfg || betUsed > maxBetCfg) {
+            throw new IllegalArgumentException("Bet must be in [" + minBetCfg + ", " + maxBetCfg + "]");
         }
 
         long walletId = walletService.ensureWallet(userId);
@@ -174,7 +189,7 @@ public class QuyetChienRngService {
         boolean purchaseSpin = buyFeature && !inFs;
 
         if (purchaseSpin) {
-            long cost = safeMul(betUsed, BUY_COST_X);
+            long cost = safeMul(betUsed, buyCostX);
             if (available < cost) throw new InsufficientChipsException(cost, available);
         } else if (!inFs) {
             if (available < betUsed) throw new InsufficientChipsException(betUsed, available);
@@ -184,7 +199,7 @@ public class QuyetChienRngService {
         long betId = repo.createBet(roundId, userId, betUsed);
 
         if (purchaseSpin) {
-            long cost = safeMul(betUsed, BUY_COST_X);
+            long cost = safeMul(betUsed, buyCostX);
             walletService.debit(walletId, "BUY_FS", cost, "BET", betId, "QC_BFS_" + betId);
         } else if (!inFs) {
             walletService.debit(walletId, "BET", betUsed, "BET", betId, "QC_BET_" + betId);
@@ -201,7 +216,7 @@ public class QuyetChienRngService {
         }
 
         OddsBias bias = resolveBias(repo.findPrimaryRoleId(userId));
-        SpinAttempt attempt = spinWithBias(betUsed, inFs, purchaseSpin, bias);
+        SpinAttempt attempt = spinWithBias(betUsed, inFs, purchaseSpin, bias, payMap, payDiv, maxMult, maxWinX, maxCascades, jackpotChance);
 
         // Buy feature: chỉ dùng để vào vòng FS, không lấy win của entry spin
         if (purchaseSpin) {
@@ -214,7 +229,7 @@ public class QuyetChienRngService {
             );
         }
 
-        int addFs = awardByScatter(attempt.scatterInitial());
+        int addFs = awardByScatter(attempt.scatterInitial(), dynamicCfg);
         int freeAwarded = 0;
 
         if (purchaseSpin) {
@@ -222,20 +237,20 @@ public class QuyetChienRngService {
             fsRemain = freeAwarded;
             session.setAttribute(SKEY_FS_REMAIN, fsRemain);
             session.setAttribute(SKEY_FS_BET, betUsed);
-            session.setAttribute(SKEY_FS_MULT, 8);
+            session.setAttribute(SKEY_FS_MULT, dynamicCfg.intRule("freeSpinStartMultiplier", 8));
         } else if (!inFs) {
             freeAwarded = addFs;
             if (freeAwarded > 0) {
                 fsRemain = freeAwarded;
                 session.setAttribute(SKEY_FS_REMAIN, fsRemain);
                 session.setAttribute(SKEY_FS_BET, betUsed);
-                session.setAttribute(SKEY_FS_MULT, 8);
+                session.setAttribute(SKEY_FS_MULT, dynamicCfg.intRule("freeSpinStartMultiplier", 8));
             }
         } else {
             fsRemain = Math.max(0, fsRemain - 1);
             fsRemain += addFs;
             session.setAttribute(SKEY_FS_REMAIN, fsRemain);
-            session.setAttribute(SKEY_FS_MULT, 8);
+            session.setAttribute(SKEY_FS_MULT, dynamicCfg.intRule("freeSpinStartMultiplier", 8));
         }
 
         if (getInt(session, SKEY_FS_REMAIN, 0) <= 0) {
@@ -317,7 +332,8 @@ public class QuyetChienRngService {
                 attempt.cascades(),
                 jackpotPool,
                 jackpotHit,
-                jackpotWin
+                jackpotWin,
+                dynamicCfg.payload()
         );
     }
 
@@ -325,9 +341,10 @@ public class QuyetChienRngService {
         Long userId = AuthSession.getUserId(session);
         if (userId == null) return Map.of("loggedIn", false);
 
+        MiniGameRuleConfigService.MiniRuleConfig dynamicCfg = ruleConfigService.load(GAME_CODE);
         int fs = getInt(session, SKEY_FS_REMAIN, 0);
         long lockedBet = getLong(session, SKEY_FS_BET, 0);
-        int mult = (fs > 0) ? getInt(session, SKEY_FS_MULT, 8) : 1;
+        int mult = (fs > 0) ? getInt(session, SKEY_FS_MULT, dynamicCfg.intRule("freeSpinStartMultiplier", 8)) : 1;
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("loggedIn", true);
@@ -336,6 +353,7 @@ public class QuyetChienRngService {
         out.put("freeSpinsRemaining", fs);
         out.put("lockedBet", lockedBet);
         out.put("multiplier", mult);
+        out.put("ruleConfig", dynamicCfg.payload());
         return out;
     }
 
@@ -346,11 +364,11 @@ public class QuyetChienRngService {
         return OddsBias.NORMAL;
     }
 
-    private SpinAttempt spinWithBias(long betUsed, boolean inFs, boolean purchaseSpin, OddsBias bias) {
-        SpinAttempt first = runSpinAttempt(betUsed, inFs, purchaseSpin);
+    private SpinAttempt spinWithBias(long betUsed, boolean inFs, boolean purchaseSpin, OddsBias bias, Map<Sym, int[]> payMap, int payDiv, int maxMult, long maxWinX, int maxCascades, double jackpotChance) {
+        SpinAttempt first = runSpinAttempt(betUsed, inFs, purchaseSpin, payMap, payDiv, maxMult, maxWinX, maxCascades, jackpotChance);
         if (bias == OddsBias.NORMAL) return first;
 
-        SpinAttempt second = runSpinAttempt(betUsed, inFs, purchaseSpin);
+        SpinAttempt second = runSpinAttempt(betUsed, inFs, purchaseSpin, payMap, payDiv, maxMult, maxWinX, maxCascades, jackpotChance);
         long s1 = score(first, betUsed);
         long s2 = score(second, betUsed);
 
@@ -363,7 +381,7 @@ public class QuyetChienRngService {
 
     private long score(SpinAttempt attempt, long betUsed) {
         long score = Math.max(0L, attempt.totalWin());
-        score += Math.max(0, awardByScatter(attempt.scatterInitial())) * Math.max(1L, betUsed) * 4L;
+        score += Math.max(0, awardByScatter(attempt.scatterInitial(), null)) * Math.max(1L, betUsed) * 4L;
         if (attempt.jackpotCandidate()) score += Math.max(1L, betUsed) * 500L;
         return score;
     }
@@ -378,25 +396,25 @@ public class QuyetChienRngService {
         return Math.random() < gate;
     }
 
-    private SpinAttempt runSpinAttempt(long betUsed, boolean inFs, boolean purchaseSpin) {
+    private SpinAttempt runSpinAttempt(long betUsed, boolean inFs, boolean purchaseSpin, Map<Sym, int[]> payMap, int payDiv, int maxMult, long maxWinX, int maxCascades, double jackpotChance) {
         Random rng = new Random();
         Board b = new Board(ROWS, COLS, COL_HEIGHTS);
         b.fillRandom(rng);
 
         int scatterSeen = b.count(Sym.SCATTER);
-        int mult = purchaseSpin ? 1 : (inFs ? 8 : 1);
+        int mult = purchaseSpin ? 1 : (inFs ? Math.max(1, maxMult >= 8 ? 8 : maxMult) : 1);
 
         List<Map<String, Object>> cascadesOut = new ArrayList<>();
         long totalWinThisSpin = 0L;
         int cascades = 0;
 
-        while (cascades++ < MAX_CASCADES) {
+        while (cascades++ < maxCascades) {
             String[][] gridBefore = b.toStringGrid();
-            EvalResult er = b.evalWays();
+            EvalResult er = b.evalWays(payMap);
             if (er.totalCoefUnits <= 0) break;
 
             long rawWinCash = safeMul(safeMul(er.totalCoefUnits, Math.max(1L, betUsed)), Math.max(1, mult));
-            long winCash = rawWinCash / PAY_DIV;
+            long winCash = rawWinCash / payDiv;
             if (er.totalCoefUnits > 0 && winCash <= 0) {
                 winCash = 1L;
             }
@@ -417,9 +435,9 @@ public class QuyetChienRngService {
             c.put("gridAfter", gridAfter);
             cascadesOut.add(c);
 
-            mult = Math.min(MAX_MULT, mult * 2);
+            mult = Math.min(maxMult, mult * 2);
 
-            long cap = safeMul(betUsed, MAX_WIN_X);
+            long cap = safeMul(betUsed, maxWinX);
             if (totalWinThisSpin >= cap) {
                 totalWinThisSpin = cap;
                 break;
@@ -427,7 +445,7 @@ public class QuyetChienRngService {
         }
 
         scatterSeen = Math.max(scatterSeen, b.count(Sym.SCATTER));
-        boolean jackpotCandidate = rng.nextDouble() < 0.00025;
+        boolean jackpotCandidate = rng.nextDouble() < jackpotChance;
         return new SpinAttempt(
                 totalWinThisSpin,
                 scatterSeen,
@@ -437,8 +455,13 @@ public class QuyetChienRngService {
         );
     }
 
-    private static int awardByScatter(int scatter) {
+    private static int awardByScatter(int scatter, MiniGameRuleConfigService.MiniRuleConfig cfg) {
         if (scatter < 3) return 0;
+        if (cfg != null) {
+            Map<String, Object> awards = cfg.mapRule("scatterAwards");
+            int v = MiniGameRuleConfigService.MiniRuleConfig.intValue(awards.get(String.valueOf(Math.min(5, scatter))), -1);
+            if (v >= 0) return v;
+        }
         if (scatter == 3) return FS_AWARD_3;
         if (scatter == 4) return FS_AWARD_4;
         return FS_AWARD_5;
@@ -463,6 +486,23 @@ public class QuyetChienRngService {
     private static Long getLongObj(HttpSession s, String k) {
         Object v = s.getAttribute(k);
         return (v instanceof Number n) ? n.longValue() : null;
+    }
+
+    private Map<Sym, int[]> dynamicPayMap(Map<String, Object> raw) {
+        if (raw == null || raw.isEmpty()) return PAY;
+        Map<Sym, int[]> out = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> e : raw.entrySet()) {
+            try {
+                Sym sym = Sym.valueOf(e.getKey());
+                List<Integer> vals = MiniGameRuleConfigService.MiniRuleConfig.intList(e.getValue());
+                if (vals.size() >= 6) {
+                    int[] arr = new int[vals.size()];
+                    for (int i = 0; i < vals.size(); i++) arr[i] = vals.get(i);
+                    out.put(sym, arr);
+                }
+            } catch (Exception ignored) {}
+        }
+        return out.isEmpty() ? PAY : out;
     }
 
     private record SpinAttempt(
@@ -524,7 +564,7 @@ public class QuyetChienRngService {
             return out;
         }
 
-        EvalResult evalWays() {
+        EvalResult evalWays(Map<Sym, int[]> activePayMap) {
             long totalCoefUnits = 0L;
             Set<Long> removed = new HashSet<>();
             Set<Long> reserved = new HashSet<>();
@@ -579,8 +619,9 @@ public class QuyetChienRngService {
                 }
 
                 int totalHits = flat.size();
-                int[] payArr = PAY.get(target);
-                int baseTenths = payArr[Math.min(len, 5)];
+                int[] payArr = activePayMap.get(target);
+                if (payArr == null) continue;
+                int baseTenths = payArr[Math.min(len, Math.min(5, payArr.length - 1))];
                 int coefTenths = baseTenths + Math.max(0, totalHits - 5) * 10;
 
                 // ways × hệ số
