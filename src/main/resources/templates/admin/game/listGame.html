@@ -27,7 +27,8 @@
 							</h4>
 							<div>
 								<!-- Nút Back -->
-								<a th:href="@{/admin/gameProvider(cateId=${cateId})}" class="mdc-button mdc-button--outlined mr-2"> <i
+								<a th:href="@{/admin/gameProvider(cateId=${cateId})}"
+									class="mdc-button mdc-button--outlined mr-2"> <i
 									class="material-icons mdc-button__icon">arrow_back</i> Back to
 									provider
 								</a><a href="#"
@@ -92,7 +93,9 @@
 								<!-- TRƯỚC -->
 								<a
 									class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
-									th:classappend="${currentPage == 0} ? 'disabled'" href="#">
+									th:classappend="${currentPage == 0} ? 'disabled'"
+									th:href="${currentPage == 0} ? '#'
+                : @{/admin/listGameByProviderId(cateId=${cateId},providerId=${providerId},page=${currentPage - 1})}">
 									<i class="material-icons mdc-button__icon">chevron_left</i>
 									Trước
 								</a>
@@ -100,7 +103,9 @@
 								<!-- SAU -->
 								<a class="mdc-button mdc-button--raised mdc-button--dense"
 									th:classappend="${currentPage == totalPage - 1} ? 'disabled'"
-									href="#"> Sau <i class="material-icons mdc-button__icon">chevron_right</i>
+									th:href="${currentPage == totalPage - 1} ? '#'
+                : @{/admin/listGameByProviderId(cateId=${cateId},providerId=${providerId},page=${currentPage + 1})}">
+									Sau <i class="material-icons mdc-button__icon">chevron_right</i>
 								</a>
 
 							</div>

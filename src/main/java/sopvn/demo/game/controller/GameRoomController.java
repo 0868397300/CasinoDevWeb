@@ -24,7 +24,7 @@ public class GameRoomController {
 
 	@GetMapping("/listGameRoom")
 	public String listGameRoom(int gameId, @RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "10") int size, Model model) {
+			@RequestParam(defaultValue = "1") int size, Model model) {
 		try {
 			GameEntity game = gameService.getGameById(gameId);
 			Page<GameRoomEntity> pageData = gameRoomService.getPaging(gameId, page, size);
@@ -33,6 +33,7 @@ public class GameRoomController {
 			model.addAttribute("pageSize", size);
 			model.addAttribute("totalPage", pageData.getTotalPages());
 			model.addAttribute("game", game);
+			model.addAttribute("gameId", gameId);
 			return "admin/game/gameRoom";
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -72,6 +73,11 @@ public class GameRoomController {
 				item.setStatus("MAINTENANCE");
 			} else {
 				item.setStatus("ACTIVE");
+			}
+			if(item.getMinBet() > item.getMaxBet()) {
+				rdra.addFlashAttribute("message", "Min bet must be lower than max bet !");
+				rdra.addFlashAttribute("type", "error");
+				return "redirect:/admin/addGameRoom?gameId=" + gameId;
 			}
 			GameEntity game = gameService.getGameById(gameId);
 			item.setGame(game);
@@ -131,6 +137,11 @@ public class GameRoomController {
 				item.setStatus("MAINTENANCE");
 			} else {
 				item.setStatus("ACTIVE");
+			}
+			if(item.getMinBet() > item.getMaxBet()) {
+				rdra.addFlashAttribute("message", "Min bet must be lower than max bet !");
+				rdra.addFlashAttribute("type", "error");
+				return "redirect:/admin/gameRoomDetail?id=" + id;
 			}
 			int result = gameRoomService.update(item);
 			if(result == 1) {

@@ -37,8 +37,8 @@
 
 									<div class="mdc-text-field mdc-text-field--outlined"
 										style="width: 500px">
-										<input type="hidden" name="categoryId"
-											th:value="${category.id}"> <input type="text"
+										<input type="hidden" name="cateId"
+											th:value="${cateId}"> <input type="text"
 											class="mdc-text-field__input" id="gameProviderCode"
 											name="code" required>
 
@@ -141,7 +141,7 @@
 							<button type="submit" class="mdc-button mdc-button--outlined">
 								Save</button>
 
-							<a th:href="@{/admin/gameProvider(cateId=${category.id})}"
+							<a th:href="@{/admin/gameProvider(cateId=${cateId})}"
 								class="mdc-button mdc-button--outlined"> Back </a>
 						</form>
 					</div>
