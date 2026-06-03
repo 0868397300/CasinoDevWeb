@@ -45,10 +45,9 @@ public class GameProviderController {
 	}
 
 	@GetMapping("/addGameProvider")
-	public String addGameProvider(Long cateId, Model model) {
+	public String addGameProvider(long cateId, Model model) {
 		try {
-			GameCategoryEntity cate = gameCategoryService.getGameCategoryById(cateId);
-			model.addAttribute("category", cate);
+			model.addAttribute("cateId", cateId);
 			return "admin/game/AddGameProvider";
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -58,7 +57,7 @@ public class GameProviderController {
 
 	@PostMapping("/newProvider")
 	public String newGameProvider(GameProviderEntity item, RedirectAttributes rdra,
-			@RequestParam("categoryId") Long cateId, @RequestParam("banner") MultipartFile banner,
+			@RequestParam("cateId") Long cateId, @RequestParam("banner") MultipartFile banner,
 			@RequestParam("logo") MultipartFile logo, @RequestParam(value = "active", defaultValue = "0") int active) {
 
 		try {
@@ -99,11 +98,11 @@ public class GameProviderController {
 			if (result == 3) {
 				rdra.addFlashAttribute("message", "Code already exist !");
 				rdra.addFlashAttribute("type", "error");
-				return "redirect:/admin/addGameProvider";
+				return "redirect:/admin/addGameProvider?cateId=" + cateId;
 			} else if (result == 4) {
 				rdra.addFlashAttribute("message", "Name already exist !");
 				rdra.addFlashAttribute("type", "error");
-				return "redirect:/admin/addGameProvider";
+				return "redirect:/admin/addGameProvider?cateId=" + cateId;
 			}
 
 		} catch (Exception e) {
