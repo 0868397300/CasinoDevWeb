@@ -4,13 +4,7 @@
 	layout:decorate="~{admin/layout/master}">
 
 <head>
-<title>Danh sách Ví</title>
-<style>
-.filter-section { margin-bottom: 20px; }
-.table-responsive { overflow-x: auto; }
-/* Tooltip cho balance info */
-.balance-cell [title] { cursor: help; border-bottom: 1px dashed #999; }
-</style>
+    <title>Wallet Management | Casino Admin</title>
 </head>
 
 <body>
@@ -18,16 +12,16 @@
 		<div class="mdc-layout-grid">
 			<div class="mdc-layout-grid__inner">
 
-				<!-- Thống kê tổng quan -->
+				<!-- Stats Cards -->
 				<div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-4-desktop mdc-layout-grid__cell--span-4-tablet">
 					<div class="mdc-card info-card info-card--success">
 						<div class="card-inner">
-							<h5 class="card-title">Tổng Khả Dụng</h5>
+							<h5 class="card-title">Total Available Balance</h5>
 							<h5 class="font-weight-light pb-2 mb-1 border-bottom">
 								<span th:text="${#numbers.formatDecimal(stats.totalAvailable, 0, 'COMMA', 0, 'POINT')}">0</span>
-								<small class="text-muted" style="font-size: 14px;">CHIP</small>
+								<small class="text-muted font-weight-bold" style="font-size:12px;"> CHIP</small>
 							</h5>
-							<p class="tx-12 text-muted">Tiền đang lưu thông</p>
+							<p class="tx-12 text-muted mb-0">Chips currently in circulation</p>
 							<div class="card-icon-wrapper">
 								<i class="material-icons">account_balance_wallet</i>
 							</div>
@@ -35,16 +29,15 @@
 					</div>
 				</div>
 
-				<!-- FIX: Sửa stats.totalAvailable → stats.totalHeld (bug hiển thị sai) -->
 				<div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-4-desktop mdc-layout-grid__cell--span-4-tablet">
 					<div class="mdc-card info-card info-card--danger">
 						<div class="card-inner">
-							<h5 class="card-title">Đang bị Hold</h5>
+							<h5 class="card-title">Total Frozen Balance</h5>
 							<h5 class="font-weight-light pb-2 mb-1 border-bottom">
 								<span th:text="${#numbers.formatDecimal(stats.totalHeld, 0, 'COMMA', 0, 'POINT')}">0</span>
-								<small class="text-muted" style="font-size: 14px;">CHIP</small>
+								<small class="text-muted font-weight-bold" style="font-size:12px;"> CHIP</small>
 							</h5>
-							<p class="tx-12 text-muted">Lệnh rút chờ duyệt</p>
+							<p class="tx-12 text-muted mb-0">On hold — withdrawal or review</p>
 							<div class="card-icon-wrapper">
 								<i class="material-icons">lock</i>
 							</div>
@@ -55,11 +48,12 @@
 				<div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-4-desktop mdc-layout-grid__cell--span-4-tablet">
 					<div class="mdc-card info-card info-card--primary">
 						<div class="card-inner">
-							<h5 class="card-title">Tổng Ví Active</h5>
+							<h5 class="card-title">Total Wallet Accounts</h5>
 							<h5 class="font-weight-light pb-2 mb-1 border-bottom">
 								<span th:text="${#numbers.formatDecimal(stats.totalWallets, 0, 'COMMA', 0, 'POINT')}">0</span>
+								<small class="text-muted font-weight-bold" style="font-size:12px;"> WALLETS</small>
 							</h5>
-							<p class="tx-12 text-muted">User thực tế</p>
+							<p class="tx-12 text-muted mb-0">Active player wallet accounts</p>
 							<div class="card-icon-wrapper">
 								<i class="material-icons">people</i>
 							</div>
@@ -67,184 +61,126 @@
 					</div>
 				</div>
 
+				<!-- Main Table Card -->
 				<div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
 					<div class="mdc-card">
 
-						<div class="d-flex justify-content-between align-items-center mb-4">
-							<h4 class="card-title mb-0">Quản lý Ví Người Chơi</h4>
-							<button
-								class="mdc-button mdc-button--outlined outlined-button--secondary mdc-ripple-upgraded"
-								onclick="toggleFilter()">
-								<i class="material-icons mdc-button__icon">filter_list</i>
-								<span class="mdc-button__label">Bộ lọc</span>
+						<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap" style="gap: 12px;">
+							<div>
+								<h4 class="card-title" style="font-size: 1rem; margin-bottom: 4px;">Player Wallet Management</h4>
+								<p class="text-muted mb-0 small">View and manage available balance, frozen funds, and lifetime earnings for each player.</p>
+							</div>
+							<button class="btn-premium btn-premium-outline" onclick="toggleFilter()">
+								<i class="material-icons" style="font-size:18px;">filter_list</i>&nbsp;Advanced Filter
 							</button>
 						</div>
 
+						<!-- Filter Panel -->
 						<form action="/admin/wallets" method="get" id="filterForm">
 							<input type="hidden" name="size" th:value="${size}">
-
-							<div id="filterPanel" class="filter-section" style="display: none;">
-								<div class="mdc-layout-grid__inner align-items-center">
-
+							<div id="filterPanel" class="filter-panel" style="display: none;">
+								<div class="mdc-layout-grid__inner">
 									<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-3-desktop">
-										<div class="mdc-text-field mdc-text-field--outlined w-100">
-											<input class="mdc-text-field__input" name="keyword" th:value="${keyword}">
-											<div class="mdc-notched-outline">
-												<div class="mdc-notched-outline__leading"></div>
-												<div class="mdc-notched-outline__notch">
-													<label class="mdc-floating-label">Tìm kiếm (Email/User)</label>
-												</div>
-												<div class="mdc-notched-outline__trailing"></div>
-											</div>
-										</div>
+										<label class="small font-weight-bold text-muted mb-1 d-block">Search</label>
+										<input type="text" class="form-control" name="keyword" th:value="${keyword}" placeholder="Username or email...">
 									</div>
-
 									<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-2-desktop">
-										<div class="mdc-text-field mdc-text-field--outlined w-100">
-											<select class="mdc-text-field__input custom-select-arrow"
-												id="status-select" name="status" style="padding: 12px 10px;">
-												<option value="" th:selected="${status == null || status == ''}">Tất cả</option>
-												<option value="ACTIVE"  th:selected="${status == 'ACTIVE'}">✅ Active</option>
-												<option value="LOCKED"  th:selected="${status == 'LOCKED'}">🔒 Locked</option>
-												<option value="BANNED"  th:selected="${status == 'BANNED'}">🚫 Banned</option>
-											</select>
-											<div class="mdc-notched-outline mdc-notched-outline--notched">
-												<div class="mdc-notched-outline__leading"></div>
-												<div class="mdc-notched-outline__notch">
-													<label for="status-select" class="mdc-floating-label mdc-floating-label--float-above">Trạng thái</label>
-												</div>
-												<div class="mdc-notched-outline__trailing"></div>
-											</div>
-										</div>
+										<label class="small font-weight-bold text-muted mb-1 d-block">User Status</label>
+										<select class="form-control" name="status">
+											<option value="" th:selected="${status == null || status == ''}">All</option>
+											<option value="ACTIVE" th:selected="${status == 'ACTIVE'}">✅ Active</option>
+											<option value="LOCKED" th:selected="${status == 'LOCKED'}">🔒 Locked</option>
+											<option value="BANNED" th:selected="${status == 'BANNED'}">🚫 Banned</option>
+										</select>
 									</div>
-
 									<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-2-desktop">
-										<div class="mdc-text-field mdc-text-field--outlined w-100">
-											<input type="number" class="mdc-text-field__input" name="minBalance"
-												th:value="${minBalance}" placeholder="0" min="0">
-											<div class="mdc-notched-outline">
-												<div class="mdc-notched-outline__leading"></div>
-												<div class="mdc-notched-outline__notch">
-													<label class="mdc-floating-label">Số dư từ (CHIP)</label>
-												</div>
-												<div class="mdc-notched-outline__trailing"></div>
-											</div>
-										</div>
+										<label class="small font-weight-bold text-muted mb-1 d-block">Balance From</label>
+										<input type="number" class="form-control" name="minBalance" th:value="${minBalance}" placeholder="0" min="0">
 									</div>
-
 									<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-2-desktop">
-										<div class="mdc-text-field mdc-text-field--outlined w-100">
-											<input type="number" class="mdc-text-field__input" name="maxBalance"
-												th:value="${maxBalance}" placeholder="Không giới hạn" min="0">
-											<div class="mdc-notched-outline">
-												<div class="mdc-notched-outline__leading"></div>
-												<div class="mdc-notched-outline__notch">
-													<label class="mdc-floating-label">Đến (CHIP)</label>
-												</div>
-												<div class="mdc-notched-outline__trailing"></div>
-											</div>
-										</div>
+										<label class="small font-weight-bold text-muted mb-1 d-block">Balance To</label>
+										<input type="number" class="form-control" name="maxBalance" th:value="${maxBalance}" placeholder="No limit" min="0">
 									</div>
-
-									<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-3-desktop d-flex align-items-center justify-content-between">
-										<div class="mdc-form-field">
-											<div class="mdc-checkbox">
-												<input type="checkbox" class="mdc-checkbox__native-control"
-													id="heldCheck" name="hasHeldBalance"
-													th:checked="${hasHeldBalance}" value="true" />
-												<div class="mdc-checkbox__background">
-													<svg class="mdc-checkbox__checkmark" viewBox="0 0 24 24">
-														<path class="mdc-checkbox__checkmark-path" fill="none" d="M1.73,12.91 8.1,19.28 22.79,4.59" />
-													</svg>
-													<div class="mdc-checkbox__mixedmark"></div>
-												</div>
+									<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-3-desktop">
+										<label class="small font-weight-bold text-muted mb-1 d-block">&nbsp;</label>
+										<div class="d-flex align-items-center" style="height: 38px; gap: 10px;">
+											<div class="d-flex align-items-center" style="white-space: nowrap;">
+												<input type="checkbox" class="status-toggle" id="heldCheck" name="hasHeldBalance" th:checked="${hasHeldBalance}" value="true">
+												<label for="heldCheck" class="text-danger small font-weight-bold mb-0" style="cursor: pointer; margin-left: 8px;">Has Hold</label>
 											</div>
-											<label for="heldCheck" class="text-danger small font-weight-bold"
-												style="cursor: pointer; margin-bottom: 0;">Đang bị Hold</label>
-										</div>
-
-										<div class="d-flex align-items-center">
-											<button type="submit"
-												class="mdc-button mdc-button--raised filled-button--primary mdc-button--dense"
-												style="min-width: 36px; padding: 0 10px; margin-right: 5px;">
-												<i class="material-icons mdc-button__icon" style="margin: 0;">search</i>
-											</button>
-											<a href="/admin/wallets"
-												class="mdc-button mdc-button--outlined mdc-button--dense"
-												title="Xóa bộ lọc"
-												style="min-width: 36px; padding: 0 10px; border-color: #d1d1d1;">
-												<i class="material-icons mdc-button__icon" style="margin: 0; color: #666;">refresh</i>
-											</a>
+											<div class="d-flex ml-auto" style="gap: 6px;">
+												<button type="submit" class="btn-premium btn-premium-primary" style="width: 42px; height: 38px;" title="Search">
+													<i class="material-icons" style="font-size:18px;">search</i>
+												</button>
+												<a href="/admin/wallets" class="btn-premium btn-premium-outline" style="width: 42px; height: 38px;" title="Reset">
+													<i class="material-icons" style="font-size:18px;">refresh</i>
+												</a>
+											</div>
 										</div>
 									</div>
 								</div>
 							</div>
 						</form>
 
-						<div class="table-responsive">
-							<table class="table table-hoverable">
+						<!-- Data Table -->
+						<div class="table-responsive premium-table-container">
+							<table class="table premium-table">
 								<thead>
 									<tr>
-										<th class="text-left">User Info</th>
+										<th>Player</th>
 										<th class="text-right">
 											<a th:href="@{/admin/wallets(page=0, size=${size}, keyword=${keyword}, status=${status}, minBalance=${minBalance}, maxBalance=${maxBalance}, sort=${sort == 'balance_asc' ? 'balance_desc' : 'balance_asc'})}"
-												class="text-dark" style="text-decoration: none; display: inline-flex; align-items: center;">
-												Số dư
-												<i class="material-icons tx-12 ml-1" th:if="${sort == 'balance_desc'}">arrow_downward</i>
-												<i class="material-icons tx-12 ml-1" th:if="${sort == 'balance_asc'}">arrow_upward</i>
+												class="text-dark" style="text-decoration: none; display: inline-flex; align-items: center; font-weight: 700;">
+												Available Balance
+												<i class="material-icons" style="font-size:14px; margin-left:4px;" th:if="${sort == 'balance_desc'}">arrow_downward</i>
+												<i class="material-icons" style="font-size:14px; margin-left:4px;" th:if="${sort == 'balance_asc'}">arrow_upward</i>
 											</a>
 										</th>
-										<th class="text-right">Hold</th>
-										<th class="text-right">Tổng thắng</th>
-										<th class="text-center">Trạng thái</th>
-										<th class="text-center">Thao tác</th>
+										<th class="text-right">On Hold</th>
+										<th class="text-right">Lifetime Winnings</th>
+										<th class="text-center" style="width: 100px;">Status</th>
+										<th class="text-center" style="width: 110px;">Action</th>
 									</tr>
 								</thead>
 								<tbody>
 									<tr th:if="${walletPage == null or walletPage.isEmpty()}">
 										<td colspan="6" class="text-center text-muted py-5">
-											<i class="material-icons" style="font-size: 48px; color: #ccc;">account_balance_wallet</i>
-											<p class="mt-2">Không tìm thấy ví nào.</p>
+											<i class="material-icons" style="font-size: 40px; color: #cbd5e1;">account_balance_wallet</i>
+											<p class="mt-2 font-weight-bold text-muted mb-0">No wallet accounts found.</p>
 										</td>
 									</tr>
 									<tr th:each="w : ${walletPage.content}">
-										<td class="text-left">
-											<div class="d-flex align-items-center">
-												<div class="mdc-button mdc-button--raised icon-button filled-button--secondary rounded-circle mr-3"
-													style="width: 35px; height: 35px; min-width: 35px; padding: 0;">
-													<span th:text="${#strings.substring(w.username, 0, 1).toUpperCase()}" style="font-size: 16px;">U</span>
-												</div>
-												<div>
-													<h6 class="mb-0 font-weight-bold" th:text="${w.username}">User</h6>
-													<small class="text-muted" th:text="${w.email}">email</small>
-												</div>
+										<td>
+											<div>
+												<div class="font-weight-bold text-dark" style="font-size: 0.9rem; line-height: 1.2;" th:text="${w.username}">User</div>
+												<div class="text-muted" style="font-size: 0.78rem;" th:text="${w.email}">email</div>
 											</div>
 										</td>
-										<td class="text-right font-weight-bold text-success balance-cell">
-											<span th:text="${#numbers.formatDecimal(w.availableBalance, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"
-												title="Số dư khả dụng"></span>
+										<td class="text-right font-weight-bold text-success" style="font-size: 0.92rem;">
+											<span th:text="${#numbers.formatDecimal(w.availableBalance, 0, 'COMMA', 0, 'POINT')}"></span>
+											<small class="text-muted font-weight-normal" style="font-size: 11px;"> CHIP</small>
 										</td>
-										<td class="text-right">
-											<span th:if="${w.heldBalance != null and w.heldBalance > 0}" class="text-danger">
-												<i class="material-icons tx-12 align-middle">lock</i>
-												<span th:text="${#numbers.formatDecimal(w.heldBalance, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span>
+										<td class="text-right font-weight-bold text-danger" style="font-size: 0.92rem;">
+											<span th:if="${w.heldBalance != null and w.heldBalance > 0}">
+												<span th:text="${#numbers.formatDecimal(w.heldBalance, 0, 'COMMA', 0, 'POINT')}"></span>
+												<small class="text-muted font-weight-normal" style="font-size: 11px;"> CHIP</small>
 											</span>
 											<span th:unless="${w.heldBalance != null and w.heldBalance > 0}" class="text-muted">—</span>
 										</td>
-										<td class="text-right text-muted">
-											<span th:text="${#numbers.formatDecimal(w.lifetimeEarned, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span>
+										<td class="text-right font-weight-bold" style="color: var(--info); font-size: 0.92rem;">
+											<span th:text="${#numbers.formatDecimal(w.lifetimeEarned, 0, 'COMMA', 0, 'POINT')}"></span>
+											<small class="text-muted font-weight-normal" style="font-size: 11px;"> CHIP</small>
 										</td>
 										<td class="text-center">
 											<span th:if="${w.status == 'ACTIVE'}"  class="badge badge-success">Active</span>
 											<span th:if="${w.status == 'LOCKED'}"  class="badge badge-danger">Locked</span>
 											<span th:if="${w.status == 'BANNED'}"  class="badge badge-dark">Banned</span>
 											<span th:if="${w.status != 'ACTIVE' and w.status != 'LOCKED' and w.status != 'BANNED'}"
-												class="badge badge-secondary" th:text="${w.status}">Unknown</span>
+												class="badge badge-dark" th:text="${w.status}">Unknown</span>
 										</td>
 										<td class="text-center">
-											<a th:href="@{/admin/wallets/{id}(id=${w.walletId})}"
-												class="mdc-button mdc-button--outlined outlined-button--primary mdc-button--dense">
-												<i class="material-icons mdc-button__icon">visibility</i> Chi tiết
+											<a th:href="@{/admin/wallets/{id}(id=${w.walletId})}" class="btn-premium btn-premium-primary" style="height: 30px; font-size: 0.78rem !important; padding: 0 10px !important; border-radius: 8px !important;">
+												<i class="material-icons" style="font-size: 15px;">visibility</i>&nbsp;View
 											</a>
 										</td>
 									</tr>
@@ -252,26 +188,27 @@
 							</table>
 						</div>
 
-						<div class="d-flex justify-content-between align-items-center mt-4"
-							th:if="${walletPage != null and walletPage.totalPages > 0}">
+						<!-- Pagination -->
+						<div class="d-flex justify-content-between align-items-center mt-4 flex-wrap"
+							th:if="${walletPage != null and walletPage.totalPages > 0}" style="gap: 12px;">
 							<div class="text-muted small">
-								Trang <span th:text="${walletPage.number + 1}"></span> /
-								<span th:text="${walletPage.totalPages}"></span>
+								Page <span th:text="${walletPage.number + 1}" class="font-weight-bold text-dark"></span>
+								of <span th:text="${walletPage.totalPages}" class="font-weight-bold text-dark"></span>
 								&nbsp;·&nbsp;
-								Tổng <span th:text="${#numbers.formatDecimal(walletPage.totalElements, 0, 'COMMA', 0, 'POINT')}"></span> ví
+								<span th:text="${#numbers.formatDecimal(walletPage.totalElements, 0, 'COMMA', 0, 'POINT')}" class="font-weight-bold text-dark"></span> total accounts
 							</div>
-							<div class="d-flex">
-								<a class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
+							<div class="d-flex" style="gap: 8px;">
+								<a class="btn-premium btn-premium-outline"
 									th:classappend="${walletPage.first} ? 'disabled'"
 									th:style="${walletPage.first} ? 'pointer-events: none; opacity: 0.5;' : ''"
 									th:href="@{/admin/wallets(page=${walletPage.number - 1}, size=${size}, keyword=${keyword}, status=${status}, minBalance=${minBalance}, maxBalance=${maxBalance}, hasHeldBalance=${hasHeldBalance}, sort=${sort})}">
-									<i class="material-icons mdc-button__icon">chevron_left</i> Trước
+									<i class="material-icons" style="font-size:18px;">chevron_left</i>&nbsp;Prev
 								</a>
-								<a class="mdc-button mdc-button--raised mdc-button--dense"
+								<a class="btn-premium btn-premium-primary"
 									th:classappend="${walletPage.last} ? 'disabled'"
 									th:style="${walletPage.last} ? 'pointer-events: none; opacity: 0.5;' : ''"
 									th:href="@{/admin/wallets(page=${walletPage.number + 1}, size=${size}, keyword=${keyword}, status=${status}, minBalance=${minBalance}, maxBalance=${maxBalance}, hasHeldBalance=${hasHeldBalance}, sort=${sort})}">
-									Sau <i class="material-icons mdc-button__icon">chevron_right</i>
+									Next&nbsp;<i class="material-icons" style="font-size:18px;">chevron_right</i>
 								</a>
 							</div>
 						</div>
@@ -288,14 +225,9 @@
 				var panel = document.getElementById("filterPanel");
 				panel.style.display = (panel.style.display === "none") ? "block" : "none";
 			}
-
 			document.addEventListener("DOMContentLoaded", function () {
-				if (window.mdc) { window.mdc.autoInit(); }
-
-				// Tự động mở filter nếu đang có tham số tìm kiếm
 				const urlParams = new URLSearchParams(window.location.search);
-				if (urlParams.has('keyword') || urlParams.has('minBalance')
-						|| urlParams.has('status') || urlParams.has('hasHeldBalance')) {
+				if (urlParams.has('keyword') || urlParams.has('minBalance') || urlParams.has('status') || urlParams.has('hasHeldBalance')) {
 					document.getElementById("filterPanel").style.display = "block";
 				}
 			});

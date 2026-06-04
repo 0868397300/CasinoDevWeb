@@ -96,7 +96,7 @@
             
             <a class="mdc-expansion-panel-link" href="#" data-toggle="expansionPanel" data-target="wallet-sub-menu">
                 <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">account_balance_wallet</i>
-                Wallet (Ví & Số dư)
+                Ví &amp; Số Dư
                 <i class="mdc-drawer-arrow material-icons">chevron_right</i>
             </a>
 
@@ -108,6 +108,11 @@
                     <a href="/admin/wallets" class="custom-sub-item"
                        th:classappend="${activeTab == 'WALLET_LIST'} ? 'is-active' : ''">
                         Danh sách Ví
+                    </a>
+
+                    <a href="/admin/wallets/ledger" class="custom-sub-item"
+                       th:classappend="${activeTab == 'WALLET_LEDGER'} ? 'is-active' : ''">
+                        Sổ cái Ledger
                     </a>
 
                     <a href="/admin/wallets/reconciliation" class="custom-sub-item"
@@ -128,7 +133,7 @@
             
             <a class="mdc-expansion-panel-link" href="#" data-toggle="expansionPanel" data-target="payment-sub-menu">
                 <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">payment</i>
-                Payment (Nạp/Rút)
+                Nạp &amp; Rút Tiền
                 <i class="mdc-drawer-arrow material-icons">chevron_right</i>
             </a>
 
@@ -142,9 +147,34 @@
                         Đơn Nạp (Deposit)
                     </a>
 
+                    <a href="/admin/payments/deposits/reconciliation" class="custom-sub-item"
+                       th:classappend="${activeTab == 'PAYMENT_DEPOSIT_RECON'} ? 'is-active' : ''">
+                        Đối soát Đơn nạp
+                    </a>
+
+                    <a href="/admin/payments/packages" class="custom-sub-item"
+                       th:classappend="${activeTab == 'PAYMENT_PACKAGES' or activeTab == 'PAYMENT_CONFIG_PKG'} ? 'is-active' : ''">
+                        Gói Nạp (Packages)
+                    </a>
+
+                    <a href="/admin/payments/events" class="custom-sub-item"
+                       th:classappend="${activeTab == 'PAYMENT_EVENTS'} ? 'is-active' : ''">
+                        Sự kiện IPN VNPAY
+                    </a>
+
                     <a href="/admin/payments/withdraws" class="custom-sub-item"
                        th:classappend="${activeTab == 'PAYMENT_WITHDRAW'} ? 'is-active' : ''">
                         Lệnh Rút (Withdraw)
+                    </a>
+
+                    <a href="/admin/payments/withdraw-channels" class="custom-sub-item"
+                       th:classappend="${activeTab == 'PAYMENT_WITHDRAW_CHANNELS'} ? 'is-active' : ''">
+                        Kênh Rút tiền
+                    </a>
+
+                    <a href="/admin/payments/payout-jobs" class="custom-sub-item"
+                       th:classappend="${activeTab == 'PAYMENT_PAYOUT_JOBS'} ? 'is-active' : ''">
+                        Lệnh chi tiền (Payout)
                     </a>
 
                     <a href="/admin/payments/configs" class="custom-sub-item"

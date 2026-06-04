@@ -21,7 +21,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.wallet.dto.BalanceAdjustmentRequest;
-import sopvn.demo.wallet.entity.BalanceSnapshotEntity;
+import sopvn.demo.wallet.dto.BalanceSnapshotDto;
 import sopvn.demo.wallet.entity.WalletHoldEntity;
 import sopvn.demo.wallet.service.AdminWalletService;
 
@@ -42,7 +42,7 @@ public class AdminWalletViewController {
             @RequestParam(required = false) Long minBalance,
             @RequestParam(required = false) Long maxBalance,
             @RequestParam(required = false) Boolean hasHeldBalance,
-            @RequestParam(defaultValue = "balance_desc") String sort) {
+            @RequestParam(defaultValue = "id_desc") String sort) {
 
         String[] sortParams = sort.split("_");
         String sortField = "availableBalance";
@@ -79,7 +79,7 @@ public class AdminWalletViewController {
             @RequestParam(defaultValue = "20") int size) {
 
         model.addAttribute("wallet", adminWalletService.getWalletDetail(id));
-        model.addAttribute("ledgerPage", adminWalletService.getWalletLedger(id, PageRequest.of(page, size)));
+        model.addAttribute("ledgerPage", adminWalletService.getWalletLedger(id, PageRequest.of(page, size, Sort.by("createdAt").descending())));
         model.addAttribute("holds", adminWalletService.getWalletHolds(id));
         model.addAttribute("adjustRequest", new BalanceAdjustmentRequest());
         model.addAttribute("activeModule", "WALLET");
@@ -99,12 +99,12 @@ public class AdminWalletViewController {
             var wallet = adminWalletService.getWalletByUserId(userId);
             return "redirect:/admin/wallets/" + wallet.getWalletId();
         } catch (Exception e) {
-            ra.addFlashAttribute("errorMessage", "Không tìm thấy ví của user #" + userId);
+            ra.addFlashAttribute("errorMessage", "Wallet not found for user #" + userId);
             return "redirect:/admin/wallets";
         }
     }
 
-    // 3. Xử lý điều chỉnh số dư
+    // 3. Handle Balance Adjustment
     @PostMapping("/{id}/adjust")
     public String handleAdjustment(@PathVariable Long id,
             @Valid @ModelAttribute BalanceAdjustmentRequest request,
@@ -113,10 +113,10 @@ public class AdminWalletViewController {
             RedirectAttributes redirectAttributes) {
 
         if (bindingResult.hasErrors()) {
-            String errorMsg = "Dữ liệu nhập vào không hợp lệ.";
+            String errorMsg = "Invalid input data.";
             if (bindingResult.getFieldError("amount") != null) {
                 errorMsg = bindingResult.getFieldError("amount").isBindingFailure()
-                        ? "Số tiền quá lớn hoặc không đúng định dạng số."
+                        ? "Amount is too large or invalid number format."
                         : bindingResult.getFieldError("amount").getDefaultMessage();
             } else if (bindingResult.getFieldError("reason") != null) {
                 errorMsg = bindingResult.getFieldError("reason").getDefaultMessage();
@@ -129,7 +129,7 @@ public class AdminWalletViewController {
             // FIX: Lấy adminId từ session thật, không hardcode = 1L
             Long adminId = AuthSession.getUserId(session);
             adminWalletService.adjustBalance(id, request, adminId);
-            redirectAttributes.addFlashAttribute("successMessage", "Giao dịch thành công!");
+            redirectAttributes.addFlashAttribute("successMessage", "Transaction completed successfully!");
         } catch (RuntimeException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }
@@ -144,7 +144,7 @@ public class AdminWalletViewController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
 
-        Page<BalanceSnapshotEntity> snapshots = adminWalletService.getAllSnapshots(date,
+        Page<BalanceSnapshotDto> snapshots = adminWalletService.getAllSnapshots(date,
                 PageRequest.of(page, size, Sort.by("createdAt").descending()));
 
         model.addAttribute("snapshotPage", snapshots);
@@ -160,6 +160,8 @@ public class AdminWalletViewController {
     public String viewHolds(Model model,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String holdType,
+            @RequestParam(required = false) String refType,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
 
@@ -174,33 +176,41 @@ public class AdminWalletViewController {
             viewStatus = "ALL";
         }
 
+        String effectiveHoldType = (holdType != null && !holdType.isBlank()) ? holdType.trim() : null;
+        String effectiveRefType = (refType != null && !refType.isBlank()) ? refType.trim() : null;
+
         Page<WalletHoldEntity> holds = adminWalletService.getAllHolds(
-                keyword, effectiveStatus,
+                keyword, effectiveStatus, effectiveHoldType, effectiveRefType,
                 PageRequest.of(page, size, Sort.by("createdAt").descending()));
 
         model.addAttribute("holdPage", holds);
         model.addAttribute("totalHeldAmount", adminWalletService.getTotalHeldAmount());
         model.addAttribute("keyword", keyword);
         model.addAttribute("currentStatus", viewStatus);
+        model.addAttribute("holdType", holdType);
+        model.addAttribute("refType", refType);
         model.addAttribute("activeModule", "WALLET");
         model.addAttribute("activeTab", "WALLET_HOLDS");
 
         return "admin/wallet/wallet-holds";
     }
 
-    // 6. Release Hold thủ công
+    // 6. Manual Release Hold
     @PostMapping("/holds/{id}/release")
     public String releaseHold(@PathVariable Long id,
+            @RequestParam(required = false) String reason,
             @RequestParam(required = false) String returnUrl,
-            HttpSession session,  // FIX: dùng session thật thay vì fakeAdminId = 1L
+            HttpSession session,
             RedirectAttributes redirectAttributes) {
         try {
-            // FIX: Lấy adminId từ session thật, không hardcode = 1L
             Long adminId = AuthSession.getUserId(session);
-            adminWalletService.releaseHoldManually(id, adminId, "Admin release thủ công");
-            redirectAttributes.addFlashAttribute("successMessage", "Đã giải phóng khoản tiền giữ thành công!");
+            String cleanReason = (reason != null && !reason.trim().isEmpty()) 
+                    ? reason.trim() 
+                    : "Admin released held balance";
+            adminWalletService.releaseHoldManually(id, adminId, cleanReason);
+            redirectAttributes.addFlashAttribute("successMessage", "Held balance released successfully!");
         } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage", "Error: " + e.getMessage());
         }
 
         if (returnUrl != null && !returnUrl.isEmpty()) {
@@ -208,6 +218,24 @@ public class AdminWalletViewController {
         }
         return "redirect:/admin/wallets/holds";
     }
+
+    // 6.5. Manual Hold (Freeze) Balance
+    @PostMapping("/holds/create")
+    public String createManualHold(@RequestParam Long userId,
+                                   @RequestParam long amount,
+                                   @RequestParam String reason,
+                                   HttpSession session,
+                                   RedirectAttributes redirectAttributes) {
+        try {
+            Long adminId = AuthSession.getUserId(session);
+            adminWalletService.holdBalanceManually(userId, amount, reason, adminId);
+            redirectAttributes.addFlashAttribute("successMessage", "Successfully froze " + amount + " CHIP for user!");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Freeze error: " + e.getMessage());
+        }
+        return "redirect:/admin/wallets/holds";
+    }
+
 
     // 7. Export Reconciliation Excel
     @GetMapping("/reconciliation/export")
@@ -217,14 +245,14 @@ public class AdminWalletViewController {
         adminWalletService.exportSnapshotsToExcel(response, date);
     }
 
-    // 8. Trigger Snapshot thủ công
+    // 8. Trigger Manual Snapshot
     @PostMapping("/reconciliation/trigger")
     public String triggerSnapshot(RedirectAttributes redirectAttributes) {
         try {
             adminWalletService.triggerManualSnapshot();
-            redirectAttributes.addFlashAttribute("successMessage", "Đã chạy Snapshot thủ công thành công!");
+            redirectAttributes.addFlashAttribute("successMessage", "Manual snapshot executed successfully!");
         } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Lỗi khi chạy Snapshot: " + e.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage", "Snapshot execution error: " + e.getMessage());
         }
         return "redirect:/admin/wallets/reconciliation";
     }

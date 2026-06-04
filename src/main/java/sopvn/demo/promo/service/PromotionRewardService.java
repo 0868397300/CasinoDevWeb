@@ -180,18 +180,22 @@ public class PromotionRewardService {
     }
 
     private long countSuccessfulDepositsOnDate(Long userId, LocalDateTime completedAt, Long currentOrderId) {
-        LocalDate date = completedAt != null ? completedAt.toLocalDate() : LocalDate.now();
+        LocalDateTime dt = completedAt != null ? completedAt : LocalDateTime.now();
+        LocalDateTime startOfDay = dt.toLocalDate().atStartOfDay();
+        LocalDateTime endOfDay = dt.toLocalDate().plusDays(1).atStartOfDay();
         Object value = entityManager.createNativeQuery("""
                 SELECT COUNT(1)
                 FROM payment.deposit_orders
                 WHERE user_id = ?
                   AND status = N'SUCCESS'
                   AND id <> ?
-                  AND CAST(completed_at AS date) = ?
+                  AND completed_at >= ?
+                  AND completed_at < ?
                 """)
                 .setParameter(1, userId)
                 .setParameter(2, currentOrderId)
-                .setParameter(3, date)
+                .setParameter(3, startOfDay)
+                .setParameter(4, endOfDay)
                 .getSingleResult();
         return value == null ? 0L : ((Number) value).longValue();
     }

@@ -33,6 +33,7 @@ public class AdminPaymentService {
     @Autowired private DepositOrderRepository depositRepository;
     @Autowired private WithdrawRequestRepository withdrawRepository;
     @Autowired private PayoutJobRepository payoutJobRepository;
+    @Autowired private PayoutEventRepository payoutEventRepository;
     @Autowired private WalletHoldRepository walletHoldRepository;
     @Autowired private AdminWalletService adminWalletService;
     @Autowired private WalletRepository walletRepository;
@@ -48,7 +49,11 @@ public class AdminPaymentService {
     // ==========================================
 
     public Page<DepositOrderEntity> getDeposits(String keyword, String status, Pageable pageable) {
-        return depositRepository.searchDeposits(keyword, status, pageable);
+        return depositRepository.searchDeposits(keyword, status, null, null, pageable);
+    }
+
+    public Page<DepositOrderEntity> getDeposits(String keyword, String status, Long packageId, Long promotionId, Pageable pageable) {
+        return depositRepository.searchDeposits(keyword, status, packageId, promotionId, pageable);
     }
 
     public Long getPendingDepositCount() {
@@ -67,10 +72,10 @@ public class AdminPaymentService {
     @Transactional
     public void syncDepositManually(Long orderId, Long adminId) {
         DepositOrderEntity order = depositRepository.findById(orderId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn nạp #" + orderId));
+                .orElseThrow(() -> new RuntimeException("Deposit order #" + orderId + " not found"));
 
         if (!"PENDING".equals(order.getStatus())) {
-            throw new RuntimeException("Chỉ có thể đồng bộ đơn đang chờ (PENDING). Trạng thái hiện tại: " + order.getStatus());
+            throw new RuntimeException("Only PENDING deposit orders can be synchronized. Current status: " + order.getStatus());
         }
 
         // FIX: Key cố định, idempotent — không dùng currentTimeMillis()
@@ -95,11 +100,14 @@ public class AdminPaymentService {
 
         // 3. Lấy Ví của User và cộng tiền
         WalletEntity wallet = walletRepository.findByUserId(order.getUser().getId())
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy Ví của User này"));
+                .orElseThrow(() -> new RuntimeException("Wallet not found for this user"));
 
         wallet.setAvailableBalance(wallet.getAvailableBalance() + chipToAdd);
         wallet.setLifetimeEarned(wallet.getLifetimeEarned() + chipToAdd);
-        walletRepository.save(wallet);
+        
+        // Thực thi cập nhật ví ngay lập tức để SQL Server sinh ra rowversion (rv) mới, sau đó refresh đối tượng Java
+        walletRepository.saveAndFlush(wallet);
+        entityManager.refresh(wallet);
 
         // 4. Ghi Ledger với idempotency key cố định
         WalletLedgerEntryEntity ledger = new WalletLedgerEntryEntity();
@@ -113,16 +121,15 @@ public class AdminPaymentService {
         ledger.setCreatedAt(LocalDateTime.now());
         ledgerRepository.save(ledger);
 
-        // 5. Áp dụng khuyến mãi
-        long promoChip = 0L;
+        // 5. Áp dụng khuyến mãi (chương trình sẽ cập nhật tiếp số dư ví và lưu ledger/claim, tự động Flush sử dụng rv mới nhất vừa refresh)
         if (order.getSelectedPromotion() != null && order.getSelectedPromotion().getId() != null) {
-            promoChip = promotionRewardService.applySelectedDepositPromotion(order, wallet, order.getSelectedPromotion().getId());
+            promotionRewardService.applySelectedDepositPromotion(order, wallet, order.getSelectedPromotion().getId());
         } else {
-            promoChip = promotionRewardService.applyDepositPromotions(order, wallet);
+            promotionRewardService.applyDepositPromotions(order, wallet);
         }
-        if (promoChip > 0) {
-            walletRepository.save(wallet);
-        }
+
+        // 6. Lưu Ví của User lần cuối cùng tại cuối Transaction để ghi nhận toàn bộ số dư đã tích lũy (bao gồm cả khuyến mãi)
+        walletRepository.save(wallet);
     }
 
     // ==========================================
@@ -140,10 +147,10 @@ public class AdminPaymentService {
     @Transactional
     public void approveWithdraw(Long requestId, Long adminId) {
         WithdrawRequestEntity req = withdrawRepository.findById(requestId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy lệnh rút #" + requestId));
+                .orElseThrow(() -> new RuntimeException("Withdrawal request #" + requestId + " not found"));
 
         if (!"PENDING_REVIEW".equals(req.getStatus())) {
-            throw new RuntimeException("Lệnh này không ở trạng thái chờ duyệt. Trạng thái hiện tại: " + req.getStatus());
+            throw new RuntimeException("Withdrawal request is not in PENDING_REVIEW status. Current status: " + req.getStatus());
         }
 
         // --- KIỂM SOÁT RỦI RO (RISK CONTROL) ---
@@ -158,7 +165,7 @@ public class AdminPaymentService {
 
             // Cảnh báo nếu: user nạp 0đ mà rút tiền, hoặc rút nhiều gấp 10 lần nạp
             if (withdrawAmount > 0 && (totalDepositChip == 0 || withdrawAmount > totalDepositChip * 10)) {
-                String riskNote = String.format("[CẢNH BÁO RỦI RO: Tổng nạp %d CHIP nhưng rút %d CHIP]", totalDepositChip, withdrawAmount);
+                String riskNote = String.format("[RISK WARNING: Total deposit %d CHIP but withdraw %d CHIP]", totalDepositChip, withdrawAmount);
                 req.setNote((req.getNote() != null ? req.getNote() + " | " : "") + riskNote);
             }
         } catch (Exception e) {}
@@ -177,55 +184,51 @@ public class AdminPaymentService {
 
         supportNotificationService.notifyUser(req.getUser().getId(),
                 "WITHDRAW_APPROVED",
-                "Lệnh rút đã được duyệt",
-                "Lệnh rút #" + req.getId() + " đã được admin duyệt. Hệ thống đang chờ xác nhận đã chuyển khoản.",
+                "Withdrawal request approved",
+                "Withdrawal request #" + req.getId() + " has been approved by admin. System is awaiting gateway payout confirmation.",
                 "{\"withdrawRequestId\":" + req.getId() + "}");
     }
 
     @Transactional
     public void rejectWithdraw(Long requestId, Long adminId, String reason) {
         WithdrawRequestEntity req = withdrawRepository.findById(requestId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy lệnh rút #" + requestId));
+                .orElseThrow(() -> new RuntimeException("Withdrawal request #" + requestId + " not found"));
 
         if (!"PENDING_REVIEW".equals(req.getStatus())) {
-            throw new RuntimeException("Lệnh này không ở trạng thái chờ duyệt.");
+            throw new RuntimeException("Withdrawal request is not in PENDING_REVIEW status.");
         }
 
         req.setStatus("REJECTED");
         req.setNote(req.getNote() != null
-                ? req.getNote() + " | Lý do từ chối: " + reason
-                : "Lý do: " + reason);
+                ? req.getNote() + " | Rejection reason: " + reason
+                : "Reason: " + reason);
         req.setDecidedAt(LocalDateTime.now());
         withdrawRepository.save(req);
 
         WalletHoldEntity hold = walletHoldRepository.findByRefTypeAndRefId("WITHDRAW_REQUEST", requestId)
                 .orElseThrow(() -> new RuntimeException(
-                        "Lỗi nghiêm trọng: Không tìm thấy khoản tiền Hold tương ứng (WITHDRAW_REQUEST #" + requestId + ")"));
+                        "Critical error: Corresponding held funds not found (WITHDRAW_REQUEST #" + requestId + ")"));
 
         adminWalletService.releaseHoldManually(hold.getId(), adminId,
-                "Từ chối lệnh rút ID: " + requestId + ". Lý do: " + reason);
+                "Rejected withdrawal request ID: " + requestId + ". Reason: " + reason);
 
         supportNotificationService.notifyUser(req.getUser().getId(),
                 "WITHDRAW_REJECTED",
-                "Lệnh rút bị từ chối",
-                "Lệnh rút #" + req.getId() + " đã bị từ chối. Lý do: " + reason,
+                "Withdrawal request rejected",
+                "Withdrawal request #" + req.getId() + " has been rejected. Reason: " + reason,
                 "{\"withdrawRequestId\":" + req.getId() + "}");
     }
 
-    /**
-     * Giả lập Bank chuyển tiền thành công (webhook mock).
-     * FIX: Idempotency key cho ledger phải cố định theo requestId, KHÔNG dùng timestamp.
-     */
     @Transactional
     public void simulateWebhookBankSuccess(Long requestId) {
         WithdrawRequestEntity req = withdrawRepository.findById(requestId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy lệnh rút #" + requestId));
+                .orElseThrow(() -> new RuntimeException("Withdrawal request #" + requestId + " not found"));
 
         if ("PAID".equals(req.getStatus())) {
-            throw new RuntimeException("Lệnh rút này đã được xử lý hoàn tất rồi.");
+            throw new RuntimeException("This withdrawal request has already been processed.");
         }
         if (!"APPROVED".equals(req.getStatus())) {
-            throw new RuntimeException("Lệnh rút chưa được duyệt hoặc ở trạng thái không hợp lệ: " + req.getStatus());
+            throw new RuntimeException("Withdrawal request has not been approved or is in an invalid state: " + req.getStatus());
         }
 
         // Nếu hệ thống cũ đã ghi ledger hoàn tất thì chỉ update status để tránh trừ kép.
@@ -246,21 +249,29 @@ public class AdminPaymentService {
             job.setStatus("PAID");
             job.setCompletedAt(LocalDateTime.now());
             payoutJobRepository.save(job);
+
+            // Log event thành công
+            PayoutEventEntity event = new PayoutEventEntity();
+            event.setPayoutJob(job);
+            event.setEventType("PAYOUT_SUCCESS");
+            event.setRawPayload("{\"status\":\"SUCCESS\",\"amount\":" + req.getAmountChip() + ",\"bank\":\"" + req.getBankName() + "\",\"account\":\"" + req.getBankAccountNo() + "\",\"txNo\":\"TX_" + System.currentTimeMillis() + "\"}");
+            event.setCreatedAt(LocalDateTime.now());
+            payoutEventRepository.save(event);
         }
 
         WalletHoldEntity hold = walletHoldRepository.findByRefTypeAndRefId("WITHDRAW_REQUEST", requestId)
                 .orElseThrow(() -> new RuntimeException(
-                        "Không tìm thấy khoản Hold cho WITHDRAW_REQUEST #" + requestId));
+                        "Held funds not found for WITHDRAW_REQUEST #" + requestId));
         hold.setStatus("CONSUMED");
         hold.setReleasedAt(LocalDateTime.now());
         walletHoldRepository.save(hold);
 
         WalletEntity wallet = walletRepository.findByUserId(req.getUser().getId())
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy ví của User"));
+                .orElseThrow(() -> new RuntimeException("Wallet not found for this user"));
 
         if (wallet.getHeldBalance() < hold.getAmount()) {
-            throw new RuntimeException("Lỗi dữ liệu: heldBalance (" + wallet.getHeldBalance()
-                    + ") không đủ để trừ khoản hold " + hold.getAmount());
+            throw new RuntimeException("Data error: heldBalance (" + wallet.getHeldBalance()
+                    + ") is insufficient to deduct hold amount " + hold.getAmount());
         }
         wallet.setHeldBalance(wallet.getHeldBalance() - hold.getAmount());
         walletRepository.save(wallet);
@@ -269,8 +280,76 @@ public class AdminPaymentService {
         // Available balance đã bị trừ ngay lúc tạo lệnh rút bằng ledger WITHDRAW_HOLD.
         supportNotificationService.notifyUser(req.getUser().getId(),
                 "WITHDRAW_PAID",
-                "Lệnh rút đã hoàn tất",
-                "Lệnh rút #" + req.getId() + " đã được xác nhận chuyển khoản thành công.",
+                "Withdrawal completed",
+                "Withdrawal request #" + req.getId() + " has been successfully completed and paid.",
+                "{\"withdrawRequestId\":" + req.getId() + "}");
+    }
+
+    @Transactional
+    public void simulateWebhookBankFailure(Long requestId, String reason) {
+        WithdrawRequestEntity req = withdrawRepository.findById(requestId)
+                .orElseThrow(() -> new RuntimeException("Withdrawal request #" + requestId + " not found"));
+
+        if (!"APPROVED".equals(req.getStatus())) {
+            throw new RuntimeException("Withdrawal request has not been approved or is in an invalid state to report failure.");
+        }
+
+        // Cập nhật PayoutJob sang FAILED
+        PayoutJobEntity job = payoutJobRepository.findByWithdrawRequestId(requestId).orElse(null);
+        if (job != null) {
+            job.setStatus("FAILED");
+            job.setCompletedAt(LocalDateTime.now());
+            payoutJobRepository.save(job);
+
+            // Log event lỗi
+            PayoutEventEntity event = new PayoutEventEntity();
+            event.setPayoutJob(job);
+            event.setEventType("PAYOUT_FAILED");
+            event.setRawPayload("{\"status\":\"FAILED\",\"errorCode\":\"GATEWAY_REJECTED\",\"errorMsg\":\"" + reason + "\",\"timestamp\":" + System.currentTimeMillis() + "}");
+            event.setCreatedAt(LocalDateTime.now());
+            payoutEventRepository.save(event);
+        }
+
+        // Hoàn tiền cho User nếu Payout bị lỗi (Giải phóng số dư đóng băng trả về khả dụng)
+        WalletHoldEntity hold = walletHoldRepository.findByRefTypeAndRefId("WITHDRAW_REQUEST", requestId)
+                .orElse(null);
+
+        if (hold != null && "HELD".equals(hold.getStatus())) {
+            // Giải phóng hold, cộng lại số tiền vào Available Balance
+            WalletEntity wallet = walletRepository.findByUserId(req.getUser().getId())
+                    .orElseThrow(() -> new RuntimeException("Wallet not found for this user"));
+
+            long holdAmount = hold.getAmount();
+            wallet.setHeldBalance(Math.max(0L, wallet.getHeldBalance() - holdAmount));
+            wallet.setAvailableBalance(wallet.getAvailableBalance() + holdAmount);
+            walletRepository.save(wallet);
+
+            hold.setStatus("RELEASED");
+            hold.setReleasedAt(LocalDateTime.now());
+            walletHoldRepository.save(hold);
+
+            // Tạo Ledger ghi nhận hoàn trả số dư bị lỗi
+            WalletLedgerEntryEntity ledger = new WalletLedgerEntryEntity();
+            ledger.setWallet(wallet);
+            ledger.setType("WITHDRAW_REFUND");
+            ledger.setDirection("CREDIT");
+            ledger.setAmount(holdAmount);
+            ledger.setRefType("WITHDRAW_REQUEST");
+            ledger.setRefId(requestId);
+            ledger.setIdempotencyKey("WD_REFUND_" + requestId + "_" + System.currentTimeMillis());
+            ledger.setCreatedAt(LocalDateTime.now());
+            ledgerRepository.save(ledger);
+        }
+
+        req.setStatus("REJECTED");
+        req.setNote((req.getNote() != null ? req.getNote() + " | " : "") + "Payout error: " + reason);
+        req.setDecidedAt(LocalDateTime.now());
+        withdrawRepository.save(req);
+
+        supportNotificationService.notifyUser(req.getUser().getId(),
+                "WITHDRAW_FAILED",
+                "Bank payout transfer failed - Balance refunded",
+                "Withdrawal request #" + req.getId() + " encountered a bank transfer error (" + reason + "). The amount of " + (hold != null ? hold.getAmount() : 0) + " CHIP has been refunded to your available balance.",
                 "{\"withdrawRequestId\":" + req.getId() + "}");
     }
 
@@ -305,7 +384,7 @@ public class AdminPaymentService {
                 long withdrawAmount = req.getAmountChip() != null ? req.getAmountChip() : 0L;
 
                 if (withdrawAmount > 0 && (totalDepositChip == 0 || withdrawAmount > totalDepositChip * 10)) {
-                    warnings.put(req.getId(), String.format("Nạp %d - Rút %d", totalDepositChip, withdrawAmount));
+                    warnings.put(req.getId(), String.format("Deposit %d - Withdraw %d", totalDepositChip, withdrawAmount));
                 }
             }
         } catch (Exception e) {
@@ -326,13 +405,13 @@ public class AdminPaymentService {
     public void updateConfig(Long id, String merchantCode, String secret,
                              String returnUrl, String ipnUrl, String mode) {
         PaymentGatewayConfigEntity config = configRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy cấu hình cổng thanh toán #" + id));
+                .orElseThrow(() -> new RuntimeException("Payment gateway configuration #" + id + " not found"));
 
         if (merchantCode == null || merchantCode.isBlank()) {
-            throw new RuntimeException("Merchant Code không được để trống.");
+            throw new RuntimeException("Merchant Code cannot be empty.");
         }
         if (secret == null || secret.isBlank()) {
-            throw new RuntimeException("Secret Key không được để trống.");
+            throw new RuntimeException("Secret Key cannot be empty.");
         }
 
         config.setMerchantCode(merchantCode.trim());
@@ -345,6 +424,18 @@ public class AdminPaymentService {
         }
 
         configRepository.save(config);
+    }
+
+    // ==========================================
+    // MODULE: PAYOUT SIMULATION
+    // ==========================================
+
+    public Page<PayoutJobEntity> getPayoutJobs(String keyword, String status, org.springframework.data.domain.Pageable pageable) {
+        return payoutJobRepository.searchPayoutJobs(keyword, status, pageable);
+    }
+
+    public List<PayoutEventEntity> getPayoutEvents(Long jobId) {
+        return payoutEventRepository.findByPayoutJobIdOrderByCreatedAtDesc(jobId);
     }
 
     // ==========================================

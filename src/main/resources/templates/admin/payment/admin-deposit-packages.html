@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{admin/layout/master}">
+<head>
+    <title>Deposit Package Management | Casino Admin</title>
+    <style>
+        .premium-card {
+            border-radius: 16px !important;
+            border: 1px solid var(--glass-border);
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            box-shadow: var(--card-shadow);
+            transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+        .premium-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--card-shadow-hover);
+        }
+
+        .premium-header-card {
+            border-radius: 16px !important;
+            padding: 24px !important;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 24px !important;
+        }
+
+        .package-row-active {
+            border-left: 4px solid var(--success) !important;
+        }
+        .package-row-inactive {
+            border-left: 4px solid #cbd5e1 !important;
+            opacity: 0.8;
+        }
+        .package-row-inactive td {
+            color: #94a3b8 !important;
+            background-color: rgba(0, 0, 0, 0.02) !important;
+        }
+
+        /* iOS-style toggle switch */
+        .switch-container {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        .switch-label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+        .ios-switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+        .ios-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #cbd5e1;
+            transition: .3s;
+            border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+        }
+        input:checked + .slider {
+            background-color: #10B981;
+        }
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+
+        /* Modals & Form Sections */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            backdrop-filter: blur(8px) !important;
+            background: rgba(15, 23, 42, 0.45) !important;
+            z-index: 9999;
+            align-items: flex-start;
+            justify-content: center;
+            overflow-y: auto;
+            padding: 40px 0;
+        }
+        .modal-card {
+            width: 580px;
+            max-width: 95%;
+            margin: auto;
+            border-radius: 20px !important;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.15) !important;
+            border: 1px solid rgba(255, 255, 255, 0.8) !important;
+            background: rgba(255, 255, 255, 0.98) !important;
+            animation: modalFadeIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .form-section {
+            background: rgba(248, 250, 252, 0.6) !important;
+            border-radius: 14px !important;
+            padding: 16px 20px !important;
+            margin-bottom: 16px !important;
+            border: 1px solid #f1f5f9 !important;
+        }
+        .form-section-title {
+            font-size: 0.75rem !important;
+            font-weight: 800 !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.08em !important;
+            color: var(--primary) !important;
+            margin-bottom: 12px !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 6px !important;
+            border-bottom: 1px solid rgba(0,0,0,0.04);
+            padding-bottom: 6px;
+        }
+        .form-section label {
+            font-weight: 700 !important;
+            color: #475569 !important;
+            font-size: 0.75rem !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.02em !important;
+            margin-bottom: 5px !important;
+            display: block;
+        }
+
+        /* Flash notifications */
+        .flash-success, .flash-error {
+            border-radius: 12px;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideDown .3s cubic-bezier(0.16, 1, 0.3, 1);
+            margin-bottom: 16px;
+            border: 1px solid transparent;
+            font-weight: 500;
+        }
+        .flash-success {
+            background: #f0fdf4;
+            color: #166534;
+            border-color: #bbf7d0;
+            box-shadow: 0 4px 12px rgba(34, 197, 94, 0.08);
+        }
+        .flash-error {
+            background: #fef2f2;
+            color: #991b1b;
+            border-color: #fecaca;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.08);
+        }
+        .flash-success .material-icons { color: #22c55e; font-size: 22px; }
+        .flash-error .material-icons { color: #ef4444; font-size: 22px; }
+        .flash-close {
+            margin-left: auto;
+            cursor: pointer;
+            opacity: .5;
+            font-size: 18px;
+            background: none;
+            border: none;
+            color: inherit;
+            transition: opacity 0.2s ease;
+        }
+        .flash-close:hover { opacity: 1; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
+
+        .modern-input {
+            height: 38px !important;
+            border-radius: 10px !important;
+            border: 1px solid rgba(0, 0, 0, 0.1) !important;
+            background: rgba(255, 255, 255, 0.9) !important;
+            padding: 0 14px !important;
+            font-size: 0.88rem !important;
+            color: #1e293b !important;
+            transition: all 0.2s ease !important;
+            width: 100%;
+        }
+        .modern-input:focus {
+            border-color: #6200EE !important;
+            box-shadow: 0 0 0 3px rgba(98, 0, 238, 0.15) !important;
+            outline: none !important;
+        }
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div th:if="${successMessage}" class="flash-success">
+        <i class="material-icons">check_circle</i>
+        <span th:text="${successMessage}" class="font-weight-bold"></span>
+        <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
+    </div>
+    <div th:if="${errorMessage}" class="flash-error">
+        <i class="material-icons">error_outline</i>
+        <div>
+            <div class="font-weight-bold">An error occurred</div>
+            <small th:text="${errorMessage}"></small>
+        </div>
+        <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
+    </div>
+
+    <!-- Header Card -->
+    <div class="mdc-layout-grid__inner mb-4">
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+            <div class="premium-header-card p-4" style="background: linear-gradient(135deg, #4F46E5 0%, #3730A3 100%); border: none; box-shadow: 0 8px 32px rgba(79, 70, 229, 0.25);">
+                <div class="d-flex align-items-center">
+                    <div>
+                        <h4 class="text-white font-weight-bold mb-1 d-flex align-items-center" style="gap: 8px;">
+                            <i class="material-icons text-warning">card_giftcard</i> Chip Deposit Package Management
+                        </h4>
+                        <p class="mb-0" style="color: rgba(255,255,255,0.85); font-size: 0.88rem; font-weight: 500; line-height: 1.5;">
+                            Configure VND quick-deposit bundles that players can select on the client portal to acquire CHIPs. Set custom prices, base chip values, and promotional bonus chip amounts.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table Card -->
+    <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+        <div class="mdc-card premium-card p-0">
+            <div class="d-flex justify-content-between align-items-center p-4 border-bottom flex-wrap" style="gap: 16px;">
+                <h6 class="card-title mb-0 font-weight-bold text-dark" style="font-size: 1.05rem;">Supported Deposit Packages</h6>
+                
+                <div class="d-flex align-items-center flex-wrap" style="gap: 12px;">
+                    <!-- Real-time search bar -->
+                    <div style="position: relative; width: 280px;">
+                        <input type="text" id="packageSearch" class="modern-input" placeholder="Search package name or code..." style="height: 36px !important; padding-left: 36px !important; font-size: 0.85rem !important;">
+                        <i class="material-icons" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 18px; color: #64748b; pointer-events: none;">search</i>
+                    </div>
+                    
+                    <!-- Create New Package Button -->
+                    <button class="btn-premium btn-premium-primary" onclick="openModal('createModal')" style="height: 36px !important; display: inline-flex; align-items: center; justify-content: center; padding: 0 16px !important; font-size: 0.85rem !important; font-weight: bold; white-space: nowrap;">
+                        <i class="material-icons" style="font-size: 18px; margin-right: 4px;">add</i> Create Package
+                    </button>
+                </div>
+            </div>
+
+            <div class="premium-table-container">
+                <table class="premium-table">
+                    <thead>
+                        <tr>
+                            <th class="text-center">Package Code</th>
+                            <th class="text-center">Package Name</th>
+                            <th class="text-center">Price (VND)</th>
+                            <th class="text-center">Chips Received</th>
+                            <th class="text-center">Bonus Chips</th>
+                            <th class="text-center" style="width: 120px;">Status</th>
+                            <th class="text-center" style="width: 140px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${packages == null or packages.isEmpty()}">
+                            <td colspan="7" class="text-center text-muted py-5">
+                                <i class="material-icons" style="font-size: 48px; color: #cbd5e1;">card_giftcard</i>
+                                <p class="mt-2 font-weight-bold">No deposit packages created yet.</p>
+                            </td>
+                        </tr>
+                        <tr th:each="pkg : ${packages}" class="package-row" th:classappend="${pkg.isActive} ? 'package-row-active' : 'package-row-inactive'">
+                            <td class="text-center"><code class="text-primary font-weight-bold" th:text="${pkg.code}"></code></td>
+                            <td class="text-center font-weight-bold text-dark" th:text="${pkg.name}"></td>
+                            <td class="text-center font-weight-bold text-dark">
+                                <span th:text="${#numbers.formatDecimal(pkg.priceAmount, 0, 'COMMA', 0, 'POINT')}"></span>
+                                <small class="text-muted"> đ</small>
+                            </td>
+                            <td class="text-center font-weight-bold text-success">
+                                <span th:text="${#numbers.formatDecimal(pkg.chipAmount, 0, 'COMMA', 0, 'POINT')}"></span>
+                                <small class="text-muted"> CHIP</small>
+                            </td>
+                            <td class="text-center font-weight-bold text-info">
+                                <span th:text="${#numbers.formatDecimal(pkg.bonusChip, 0, 'COMMA', 0, 'POINT')}"></span>
+                                <small class="text-muted"> CHIP</small>
+                            </td>
+                            <td class="text-center">
+                                <form th:action="@{/admin/payments/packages/{id}/toggle(id=${pkg.id})}" method="post">
+                                    <div class="switch-container">
+                                        <label class="ios-switch">
+                                            <input type="checkbox" th:checked="${pkg.isActive}" onchange="this.form.submit()">
+                                            <span class="slider"></span>
+                                        </label>
+                                        <span class="switch-label" th:text="${pkg.isActive} ? 'ACTIVE' : 'INACTIVE'" th:style="${pkg.isActive} ? 'color: #10B981;' : 'color: #64748b;'"></span>
+                                    </div>
+                                </form>
+                            </td>
+                            <td class="text-center">
+                                <div class="d-flex justify-content-center align-items-center" style="gap: 6px;">
+                                    <button class="btn-premium btn-premium-outline py-1 px-2" style="height: 32px; display: inline-flex; align-items: center; justify-content: center;"
+                                            th:data-id="${pkg.id}"
+                                            th:data-code="${pkg.code}"
+                                            th:data-name="${pkg.name}"
+                                            th:data-price="${pkg.priceAmount}"
+                                            th:data-chip="${pkg.chipAmount}"
+                                            th:data-bonus="${pkg.bonusChip}"
+                                            onclick="openEditModal(this)"
+                                            title="Edit package details">
+                                        <i class="material-icons" style="font-size: 16px;">edit</i>
+                                    </button>
+                                    <button type="button" class="btn-premium btn-premium-outline py-1 px-2 text-danger" 
+                                            style="height: 32px; border-color: rgba(220, 53, 69, 0.2) !important; display: inline-flex; align-items: center; justify-content: center;"
+                                            th:data-id="${pkg.id}"
+                                            th:data-name="${pkg.name}"
+                                            onclick="confirmDelete(this)"
+                                            title="Delete package">
+                                        <i class="material-icons" style="font-size: 16px;">delete</i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Modal -->
+    <div id="createModal" class="modal-overlay">
+        <div class="mdc-card modal-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                <h5 class="mb-0 text-primary font-weight-bold d-flex align-items-center"><i class="material-icons align-middle mr-1">add_circle</i> Create New Deposit Package</h5>
+                <button type="button" class="btn btn-sm btn-light rounded-circle" style="width: 30px; height: 30px; border: none; display: inline-flex; align-items: center; justify-content: center;" onclick="closeModal('createModal')">✕</button>
+            </div>
+            <form method="POST" action="/admin/payments/packages/create">
+                <div class="form-section">
+                    <div class="form-section-title"><i class="material-icons" style="font-size: 14px; margin-right: 4px;">info</i> Basic Information</div>
+                    <div class="row">
+                        <div class="col-md-4 mb-2">
+                            <label>Package Code <span class="text-danger">*</span></label>
+                            <input type="text" class="modern-input" name="code" required placeholder="e.g., PKG_100K" style="height: 38px;"
+                                   oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9_]/g,'')">
+                            <small class="text-muted d-block mt-1" style="font-size: 10px;">Uppercase, numbers, and _ only.</small>
+                        </div>
+                        <div class="col-md-8 mb-2">
+                            <label>Package Name <span class="text-danger">*</span></label>
+                            <input type="text" class="modern-input" name="name" required placeholder="e.g., Starter Pack 100K" style="height: 38px;">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <div class="form-section-title"><i class="material-icons" style="font-size: 14px; margin-right: 4px;">payments</i> Values & Exchange Rates</div>
+                    <div class="row">
+                        <div class="col-md-4 mb-2">
+                            <label>Price VND (đ) <span class="text-danger">*</span></label>
+                            <input type="number" class="modern-input" name="priceAmount" required min="1000" placeholder="100000" style="height: 38px;">
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <label>Exchange CHIP <span class="text-danger">*</span></label>
+                            <input type="number" class="modern-input" name="chipAmount" required min="1" placeholder="100" style="height: 38px;">
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <label>Bonus CHIP</label>
+                            <input type="number" class="modern-input" name="bonusChip" value="0" min="0" placeholder="10" style="height: 38px;">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <strong class="text-dark">Activate Package</strong>
+                            <p class="text-muted mb-0 small" style="font-size: 11px;">Allow this package to be displayed on the client-side deposit portal.</p>
+                        </div>
+                        <div class="switch-container">
+                            <label class="ios-switch">
+                                <input type="checkbox" name="isActive" value="true" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end" style="gap: 8px;">
+                    <button type="button" class="btn-premium btn-premium-outline" onclick="closeModal('createModal')" style="height: 38px; display: inline-flex; align-items: center; justify-content: center;">Cancel</button>
+                    <button type="submit" class="btn-premium btn-premium-primary" style="height: 38px; display: inline-flex; align-items: center; justify-content: center;">
+                        <i class="material-icons" style="font-size: 16px; margin-right: 4px;">save</i> Create Package
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal-overlay">
+        <div class="mdc-card modal-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                <h5 class="mb-0 text-primary font-weight-bold d-flex align-items-center"><i class="material-icons align-middle mr-1">edit</i> Edit Deposit Package</h5>
+                <button type="button" class="btn btn-sm btn-light rounded-circle" style="width: 30px; height: 30px; border: none; display: inline-flex; align-items: center; justify-content: center;" onclick="closeModal('editModal')">✕</button>
+            </div>
+            <form id="editForm" method="POST" action="">
+                <div class="form-section">
+                    <div class="form-section-title"><i class="material-icons" style="font-size: 14px; margin-right: 4px;">info</i> Basic Information</div>
+                    <div class="row">
+                        <div class="col-md-4 mb-2">
+                            <label>Package Code</label>
+                            <input type="text" class="modern-input" id="editCode" readonly style="background-color: #cbd5e1; color: #475569; height: 38px;">
+                        </div>
+                        <div class="col-md-8 mb-2">
+                            <label>Package Name <span class="text-danger">*</span></label>
+                            <input type="text" class="modern-input" id="editName" name="name" required style="height: 38px;">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <div class="form-section-title"><i class="material-icons" style="font-size: 14px; margin-right: 4px;">payments</i> Values & Exchange Rates</div>
+                    <div class="row">
+                        <div class="col-md-4 mb-2">
+                            <label>Price VND (đ) <span class="text-danger">*</span></label>
+                            <input type="number" class="modern-input" id="editPrice" name="priceAmount" required min="1000" style="height: 38px;">
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <label>Exchange CHIP <span class="text-danger">*</span></label>
+                            <input type="number" class="modern-input" id="editChip" name="chipAmount" required min="1" style="height: 38px;">
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <label>Bonus CHIP</label>
+                            <input type="number" class="modern-input" id="editBonus" name="bonusChip" min="0" style="height: 38px;">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end" style="gap: 8px;">
+                    <button type="button" class="btn-premium btn-premium-outline" onclick="closeModal('editModal')" style="height: 38px; display: inline-flex; align-items: center; justify-content: center;">Cancel</button>
+                    <button type="submit" class="btn-premium btn-premium-primary" style="height: 38px; display: inline-flex; align-items: center; justify-content: center;">
+                        <i class="material-icons" style="font-size: 16px; margin-right: 4px;">save</i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal xác nhận Xóa gói nạp (Glassmorphic Delete Modal) -->
+    <div id="deleteConfirmModal" class="modal-overlay">
+        <div class="mdc-card modal-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                <h5 class="mb-0 text-danger font-weight-bold d-flex align-items-center" style="gap: 6px; font-size: 1.15rem;">
+                    <i class="material-icons">warning</i> Confirm Package Deletion
+                </h5>
+                <button type="button" class="btn btn-sm btn-light rounded-circle" style="width: 30px; height: 30px; border: none; display: inline-flex; align-items: center; justify-content: center;" onclick="closeDeleteModal()">✕</button>
+            </div>
+            
+            <div class="mb-4">
+                <p class="text-dark mb-0 font-weight-medium" style="font-size: 0.92rem; line-height: 1.6;">
+                    Are you sure you want to delete the deposit package <strong id="deletePackageName" class="text-danger"></strong>? This action cannot be undone.
+                </p>
+            </div>
+
+            <div class="d-flex justify-content-end" style="gap: 8px;">
+                <button type="button" class="btn-premium btn-premium-outline" onclick="closeDeleteModal()" style="height: 38px !important; display: inline-flex; align-items: center; justify-content: center;">Cancel</button>
+                <form id="deletePackageForm" method="post" action="">
+                    <button type="submit" class="btn-premium btn-premium-primary" style="height: 38px !important; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%) !important; border: none !important;">
+                        Delete Package
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<th:block layout:fragment="script">
+<script>
+    function openModal(id) {
+        document.getElementById(id).style.display = 'flex';
+    }
+    function closeModal(id) {
+        document.getElementById(id).style.display = 'none';
+    }
+
+    // Close on backdrop click
+    ['createModal', 'editModal', 'deleteConfirmModal'].forEach(id => {
+        document.getElementById(id).addEventListener('click', function(e) {
+            if (e.target === this) closeModal(id);
+        });
+    });
+
+    function openEditModal(btn) {
+        const { id, code, name, price, chip, bonus } = btn.dataset;
+        
+        document.getElementById('editForm').action = '/admin/payments/packages/' + id + '/update';
+        document.getElementById('editCode').value = code;
+        document.getElementById('editName').value = name;
+        document.getElementById('editPrice').value = price;
+        document.getElementById('editChip').value = chip;
+        document.getElementById('editBonus').value = bonus;
+        
+        openModal('editModal');
+    }
+
+    function confirmDelete(btn) {
+        const { id, name } = btn.dataset;
+        document.getElementById('deletePackageName').textContent = name;
+        document.getElementById('deletePackageForm').action = '/admin/payments/packages/' + id + '/delete';
+        openModal('deleteConfirmModal');
+    }
+
+    function closeDeleteModal() {
+        closeModal('deleteConfirmModal');
+    }
+
+    // Real-time client-side package search filtering
+    document.getElementById('packageSearch').addEventListener('input', function() {
+        const query = this.value.toLowerCase().trim();
+        const rows = document.querySelectorAll('.package-row');
+        let hasVisibleRow = false;
+        
+        rows.forEach(row => {
+            const code = row.querySelector('td:nth-child(1)').textContent.toLowerCase();
+            const name = row.querySelector('td:nth-child(2)').textContent.toLowerCase();
+            
+            if (code.includes(query) || name.includes(query)) {
+                row.style.display = '';
+                hasVisibleRow = true;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        let noResultRow = document.getElementById('no-result-row');
+        if (!hasVisibleRow) {
+            if (!noResultRow) {
+                const tbody = document.querySelector('.premium-table tbody');
+                noResultRow = document.createElement('tr');
+                noResultRow.id = 'no-result-row';
+                noResultRow.innerHTML = `
+                    <td colspan="7" class="text-center text-muted py-5">
+                        <i class="material-icons d-block text-muted mb-2" style="font-size: 36px;">search_off</i>
+                        No deposit packages match your search query.
+                    </td>
+                `;
+                tbody.appendChild(noResultRow);
+            }
+        } else {
+            if (noResultRow) {
+                noResultRow.remove();
+            }
+        }
+    });
+</script>
+</th:block>
+</body>
+</html>

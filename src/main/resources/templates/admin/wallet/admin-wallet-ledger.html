@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{admin/layout/master}">
+<head>
+    <title>General Ledger | Casino Admin</title>
+    <style>
+        /* Ledger direction row indicator */
+        .ledger-row-credit td:first-child { border-left: 4px solid var(--success) !important; }
+        .ledger-row-debit  td:first-child { border-left: 4px solid var(--danger)  !important; }
+
+        .badge-credit { background:#f0fdf4!important; color:#166534!important; border:1px solid #bbf7d0!important; }
+        .badge-debit  { background:#fef2f2!important; color:#991b1b!important; border:1px solid #fecaca!important; }
+
+        .type-badge          { background:#f1f5f9; color:#475569; border:1px solid #e2e8f0; }
+        .type-badge-deposit  { background:#eff6ff!important; color:#1d4ed8!important; border-color:#bfdbfe!important; }
+        .type-badge-withdraw { background:#fff1f2!important; color:#9f1239!important; border-color:#fecdd3!important; }
+        .type-badge-bet      { background:#faf5ff!important; color:#6b21a8!important; border-color:#e9d5ff!important; }
+        .type-badge-win      { background:#f0fdf4!important; color:#166534!important; border-color:#bbf7d0!important; }
+        .type-badge-bonus    { background:#fffbeb!important; color:#92400e!important; border-color:#fef3c7!important; }
+        .type-badge-revoke   { background:#fef2f2!important; color:#991b1b!important; border-color:#fecaca!important; }
+        .type-badge-adjust   { background:#f0f9ff!important; color:#0369a1!important; border-color:#bae6fd!important; }
+        .type-badge-hold     { background:#fdf2f8!important; color:#be185d!important; border-color:#fbcfe8!important; }
+        .type-badge-release  { background:#ecfeff!important; color:#0f766e!important; border-color:#99f6e4!important; }
+
+        code.idem-code {
+            background: #f1f5f9;
+            padding: 3px 7px;
+            border-radius: 5px;
+            border: 1px solid #e2e8f0;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            font-size: 11px;
+            color: #64748b;
+            display: inline-block;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="mdc-layout-grid">
+        <div class="mdc-layout-grid__inner">
+
+            <!-- Filter Card -->
+            <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
+                <div class="mdc-card">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap" style="gap: 12px;">
+                        <div>
+                            <h4 class="card-title" style="font-size: 1rem; margin-bottom: 4px;">General Ledger</h4>
+                            <p class="text-muted mb-0 small">
+                                <i class="material-icons align-middle text-info" style="font-size:15px; vertical-align:middle;">info</i>
+                                Audit and track all chip balance movements for every player account in the system.
+                            </p>
+                        </div>
+                        <button type="button" class="btn-premium" style="height: 38px; background-color: #28a745 !important; color: #fff !important; box-shadow: 0 4px 12px rgba(40,167,69,0.2) !important; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px !important; border: none; border-radius: 8px;" onclick="exportLedger()" title="Export Excel">
+                            <i class="material-icons" style="font-size:18px;">cloud_download</i>&nbsp;Export
+                        </button>
+                    </div>
+
+                    <form action="/admin/wallets/ledger" method="get">
+                        <div class="mdc-layout-grid__inner">
+                            <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-2-desktop">
+                                <label class="small font-weight-bold text-muted mb-1 d-block">Quick Search</label>
+                                <input type="text" class="form-control" name="keyword" th:value="${keyword}" placeholder="Username, email, idempotency key...">
+                            </div>
+                            <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-2-desktop">
+                                <label class="small font-weight-bold text-muted mb-1 d-block">Transaction Type</label>
+                                <select class="form-control" name="type">
+                                    <option value="">-- All Types --</option>
+                                    <option value="DEPOSIT"             th:selected="${currentType == 'DEPOSIT'}">DEPOSIT</option>
+                                    <option value="WITHDRAW_HOLD"       th:selected="${currentType == 'WITHDRAW_HOLD'}">WITHDRAW_HOLD</option>
+                                    <option value="WITHDRAW_REFUND"     th:selected="${currentType == 'WITHDRAW_REFUND'}">WITHDRAW_REFUND</option>
+                                    <option value="BET"                 th:selected="${currentType == 'BET'}">BET</option>
+                                    <option value="WIN"                 th:selected="${currentType == 'WIN'}">WIN</option>
+                                    <option value="BONUS"               th:selected="${currentType == 'BONUS'}">BONUS</option>
+                                    <option value="PROMO_REVOKE"        th:selected="${currentType == 'PROMO_REVOKE'}">PROMO_REVOKE</option>
+                                    <option value="ADMIN_ADJUSTMENT"    th:selected="${currentType == 'ADMIN_ADJUSTMENT'}">ADMIN_ADJUSTMENT</option>
+                                    <option value="HOLD_MANUAL"         th:selected="${currentType == 'HOLD_MANUAL'}">HOLD_MANUAL</option>
+                                    <option value="HOLD_RELEASE_MANUAL" th:selected="${currentType == 'HOLD_RELEASE_MANUAL'}">HOLD_RELEASE_MANUAL</option>
+                                </select>
+                            </div>
+                            <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-1-desktop">
+                                <label class="small font-weight-bold text-muted mb-1 d-block">Direction</label>
+                                <select class="form-control" name="direction">
+                                    <option value="">All</option>
+                                    <option value="CREDIT" th:selected="${currentDirection == 'CREDIT'}">CREDIT (+)</option>
+                                    <option value="DEBIT"  th:selected="${currentDirection == 'DEBIT'}">DEBIT (−)</option>
+                                </select>
+                            </div>
+                            <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-2-desktop">
+                                <label class="small font-weight-bold text-muted mb-1 d-block">From Date</label>
+                                <input type="datetime-local" class="form-control" name="startDate" th:value="${startDate}">
+                            </div>
+                            <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-2-desktop">
+                                <label class="small font-weight-bold text-muted mb-1 d-block">To Date</label>
+                                <input type="datetime-local" class="form-control" name="endDate" th:value="${endDate}">
+                            </div>
+                            <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-3-desktop">
+                                <label class="small font-weight-bold text-muted mb-1 d-block">&nbsp;</label>
+                                <div class="d-flex" style="height: 38px; gap: 6px;">
+                                    <button type="submit" class="btn-premium btn-premium-primary" style="flex: 1; height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;" title="Search">
+                                        <i class="material-icons" style="font-size:18px;">search</i>&nbsp;Search
+                                    </button>
+                                    <a href="/admin/wallets/ledger" class="btn-premium btn-premium-outline" style="width: 42px; height: 38px; display: inline-flex; align-items: center; justify-content: center;" title="Reset">
+                                        <i class="material-icons" style="font-size:18px;">refresh</i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Table Card -->
+            <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
+                <div class="mdc-card" style="padding: 0 !important; overflow: hidden;">
+                    <div class="table-responsive premium-table-container" style="margin-bottom: 0; border-radius: 0; border: none;">
+                        <table class="table premium-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 180px;">Player</th>
+                                    <th style="width: 200px;">Idempotency Key</th>
+                                    <th style="width: 130px;">Type</th>
+                                    <th class="text-center" style="width: 90px;">Direction</th>
+                                    <th class="text-right" style="width: 140px;">Amount</th>
+                                    <th>Reference</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:if="${systemLedgerPage == null or systemLedgerPage.isEmpty()}">
+                                    <td colspan="6" class="text-center text-muted py-5">
+                                        <i class="material-icons" style="font-size: 40px; color: #cbd5e1; width: 40px !important; height: 40px !important; display: inline-block !important;">receipt_long</i>
+                                        <p class="mt-2 mb-0">No transaction records found.</p>
+                                    </td>
+                                </tr>
+                                <tr th:each="entry : ${systemLedgerPage.content}"
+                                    th:classappend="${entry.direction == 'CREDIT'} ? 'ledger-row-credit' : 'ledger-row-debit'">
+                                    <td>
+                                        <div th:if="${entry.userId != null}">
+                                            <a th:href="@{/admin/wallets/by-user/{userId}(userId=${entry.userId})}"
+                                               target="_blank" class="font-weight-bold text-primary" style="font-size:0.88rem;"
+                                               th:text="${entry.username != null ? entry.username : 'Unknown'}"></a>
+                                            <div class="text-muted" style="font-size:11px;" th:text="${entry.email != null ? entry.email : ''}"></div>
+                                        </div>
+                                        <div th:if="${entry.userId == null}">
+                                            <span class="font-weight-bold text-muted" style="font-size:0.88rem;" th:text="${entry.username != null ? entry.username : 'Unknown'}"></span>
+                                        </div>
+                                        <div class="text-muted mt-1 small d-flex align-items-center" style="font-size: 11px;">
+                                            <i class="material-icons align-middle text-muted mr-1" style="font-size: 12px; width: 12px !important; height: 12px !important; display: inline-block !important; line-height: 12px !important;">schedule</i>
+                                            <span th:text="${entry.createdAt != null ? #temporals.format(entry.createdAt, 'dd/MM/yyyy HH:mm:ss') : 'N/A'}"></span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <code class="idem-code" th:text="${entry.idempotencyKey != null ? entry.idempotencyKey : '—'}"></code>
+                                    </td>
+                                    <td>
+                                        <span class="badge type-badge"
+                                              th:classappend="${entry.type == 'DEPOSIT'} ? 'type-badge-deposit' :
+                                                             (${entry.type == 'WITHDRAW_HOLD' or entry.type == 'WITHDRAW_REFUND'} ? 'type-badge-withdraw' :
+                                                             (${entry.type == 'BET'} ? 'type-badge-bet' :
+                                                             (${entry.type == 'WIN'} ? 'type-badge-win' :
+                                                             (${entry.type == 'BONUS'} ? 'type-badge-bonus' :
+                                                             (${entry.type == 'PROMO_REVOKE'} ? 'type-badge-revoke' :
+                                                             (${entry.type == 'ADMIN_ADJUSTMENT'} ? 'type-badge-adjust' :
+                                                             (${entry.type == 'HOLD_MANUAL'} ? 'type-badge-hold' :
+                                                             (${entry.type == 'HOLD_RELEASE_MANUAL'} ? 'type-badge-release' : ''))))))))"
+                                              th:text="${entry.type != null ? entry.type : 'UNKNOWN'}"></span>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge"
+                                              th:classappend="${entry.direction == 'CREDIT'} ? 'badge-credit' : 'badge-debit'"
+                                              th:text="${entry.direction == 'CREDIT'} ? 'CREDIT +' : 'DEBIT −'"></span>
+                                    </td>
+                                    <td class="text-right font-weight-bold" style="font-size:0.92rem;"
+                                        th:classappend="${entry.direction == 'CREDIT'} ? 'text-success' : 'text-danger'">
+                                        <span th:text="${entry.direction == 'CREDIT'} ? '+' : '−'"></span><span th:text="${entry.amount != null ? #numbers.formatDecimal(entry.amount, 0, 'COMMA', 0, 'POINT') : '0'}"></span>
+                                        <small class="text-muted font-weight-normal" style="font-size:11px;"> CHIP</small>
+                                    </td>
+                                    <td>
+                                        <span class="font-weight-bold text-dark small" th:text="${entry.refType != null ? entry.refType : 'N/A'}"></span>
+                                        <span class="text-muted small" th:if="${entry.refId != null}" th:text="' #' + ${entry.refId}"></span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="d-flex justify-content-between align-items-center px-4 py-3 border-top flex-wrap" style="gap: 12px;"
+                         th:if="${systemLedgerPage != null and systemLedgerPage.totalPages > 0}">
+                        <div class="text-muted small">
+                            Page <span th:text="${systemLedgerPage.number + 1}" class="font-weight-bold text-dark"></span>
+                            of <span th:text="${systemLedgerPage.totalPages}" class="font-weight-bold text-dark"></span>
+                            &nbsp;·&nbsp; <span th:text="${systemLedgerPage.totalElements}" class="font-weight-bold text-dark"></span> transactions
+                        </div>
+                        <div class="d-flex" style="gap: 8px;">
+                            <a class="btn-premium btn-premium-outline"
+                               th:classappend="${systemLedgerPage.first} ? 'disabled'"
+                               th:style="${systemLedgerPage.first} ? 'pointer-events:none;opacity:.5' : ''"
+                               th:href="@{/admin/wallets/ledger(page=${systemLedgerPage.number - 1}, keyword=${keyword}, type=${currentType}, direction=${currentDirection}, startDate=${startDate}, endDate=${endDate})}">
+                                <i class="material-icons" style="font-size:18px;">chevron_left</i>&nbsp;Prev
+                            </a>
+                            <a class="btn-premium btn-premium-primary"
+                               th:classappend="${systemLedgerPage.last} ? 'disabled'"
+                               th:style="${systemLedgerPage.last} ? 'pointer-events:none;opacity:.5' : ''"
+                               th:href="@{/admin/wallets/ledger(page=${systemLedgerPage.number + 1}, keyword=${keyword}, type=${currentType}, direction=${currentDirection}, startDate=${startDate}, endDate=${endDate})}">
+                                Next&nbsp;<i class="material-icons" style="font-size:18px;">chevron_right</i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="script">
+    <script>
+        function exportLedger() {
+            const form = document.querySelector('form');
+            const params = new URLSearchParams(new FormData(form)).toString();
+            window.location.href = "/admin/wallets/ledger/export?" + params;
+        }
+    </script>
+</th:block>
+</body>
+</html>

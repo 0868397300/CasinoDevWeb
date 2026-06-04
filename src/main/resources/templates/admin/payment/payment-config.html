@@ -3,188 +3,358 @@
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{admin/layout/master}">
 <head>
-    <title>Cấu hình Cổng Nạp Tiền | Casino Admin</title>
+    <title>Payment Gateway Configuration | Casino Admin</title>
     <style>
-        .config-card { transition: all 0.3s ease; border-left: 5px solid #6200ee; }
-        .config-card:hover { box-shadow: 0 8px 15px rgba(0,0,0,0.1); transform: translateY(-2px); }
-        .secret-text { filter: blur(4px); transition: filter 0.3s; cursor: pointer; font-family: monospace; }
-        .secret-text:hover { filter: blur(0); }
+        .premium-header-card {
+            border-radius: 16px !important;
+            padding: 24px !important;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 24px !important;
+        }
+
+        .config-card {
+            border-left: 5px solid var(--primary) !important;
+            border-radius: 16px !important;
+            background: var(--glass-bg) !important;
+            backdrop-filter: blur(12px) !important;
+            box-shadow: var(--card-shadow) !important;
+            border: 1px solid var(--glass-border) !important;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            margin-bottom: 24px;
+        }
+        .config-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--card-shadow-hover) !important;
+        }
+
+        .secret-container {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.7) !important;
+            padding: 4px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+        }
+        .secret-text {
+            filter: blur(4px);
+            transition: filter 0.25s ease-in-out;
+            cursor: pointer;
+            font-family: monospace;
+            user-select: none;
+        }
+        .secret-text:hover {
+            filter: blur(0) !important;
+        }
+        .secret-text.revealed {
+            filter: blur(0) !important;
+            user-select: text;
+        }
+        .secret-toggle-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            color: #64748b;
+            transition: color 0.2s;
+        }
+        .secret-toggle-btn:hover {
+            color: var(--primary);
+        }
+
+        /* Reminder Box Styling */
+        .reminder-card {
+            border-radius: 20px !important;
+            background: rgba(255, 255, 255, 0.7) !important;
+            backdrop-filter: blur(16px) !important;
+            box-shadow: var(--card-shadow) !important;
+            border: 1px solid var(--glass-border) !important;
+            margin-top: 24px;
+        }
+        .flow-column {
+            background: rgba(255, 255, 255, 0.4) !important;
+            border: 1px solid rgba(255, 255, 255, 0.6) !important;
+            border-radius: 14px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+        .flow-column:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+            background: rgba(255, 255, 255, 0.6) !important;
+        }
+        .flow-step-number {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+        .flow-step-item {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 12px;
+            font-size: 0.85rem;
+            color: #475569;
+        }
+        .flow-step-item:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Modals & Form Sections */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            backdrop-filter: blur(8px) !important;
+            background: rgba(15, 23, 42, 0.45) !important;
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-card {
+            width: 540px;
+            max-width: 95%;
+            border-radius: 20px !important;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.15) !important;
+            border: 1px solid rgba(255, 255, 255, 0.8) !important;
+            background: rgba(255, 255, 255, 0.98) !important;
+            animation: modalFadeIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .modern-input {
+            height: 38px !important;
+            border-radius: 10px !important;
+            border: 1px solid rgba(0, 0, 0, 0.1) !important;
+            background: rgba(255, 255, 255, 0.9) !important;
+            padding: 0 14px !important;
+            font-size: 0.88rem !important;
+            color: #1e293b !important;
+            transition: all 0.2s ease !important;
+            width: 100%;
+        }
+        .modern-input:focus {
+            border-color: #6200EE !important;
+            box-shadow: 0 0 0 3px rgba(98, 0, 238, 0.15) !important;
+            outline: none !important;
+        }
     </style>
 </head>
 <body>
 <div layout:fragment="content">
 
-    <div class="d-flex justify-content-between align-items-start mb-4">
-        <div>
-            <h4 class="card-title mb-1 text-primary">Cấu hình Cổng Nạp Tiền (VNPAY Sandbox)</h4>
-            <p class="text-muted mb-0" style="font-size: 0.88rem;">
-                <i class="material-icons align-middle text-info" style="font-size: 16px;">info</i>
-                Cài đặt này chỉ áp dụng cho luồng <strong>nạp chip qua VNPAY Sandbox</strong>.
-                Luồng <strong>rút tiền</strong> là thủ công — không dùng cấu hình này.
-            </p>
+    <!-- Premium Header Card -->
+    <div class="premium-header-card p-4" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important; border: none !important; box-shadow: 0 8px 32px rgba(3, 105, 161, 0.25) !important; color: white !important;">
+        <div class="d-flex align-items-center">
+            <div class="mr-3" style="background: rgba(255,255,255,0.2); width: 48px; height: 48px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <i class="material-icons text-white" style="font-size: 28px;">settings_ethernet</i>
+            </div>
+            <div>
+                <h4 class="text-white font-weight-bold mb-1" style="font-size: 1.25rem;">Gateway Configuration (VNPAY Sandbox)</h4>
+                <p class="text-white mb-0 small" style="opacity: 0.9;">
+                    Configure merchant credentials and server endpoints for VNPAY Sandbox to process player chip deposits automatically.
+                </p>
+            </div>
         </div>
     </div>
 
     <!-- Flash messages -->
-    <div th:if="${successMessage}" class="alert alert-success mb-3">
-        <i class="material-icons align-middle">check_circle</i>
+    <div th:if="${successMessage}" class="alert alert-success mb-3" style="color: #155724; background-color: #d4edda; border-color: #c3e6cb; padding: 12px; border-radius: 8px;">
+        <i class="material-icons align-middle mr-1">check_circle</i>
         <span th:text="${successMessage}"></span>
     </div>
-    <div th:if="${errorMessage}" class="alert alert-danger mb-3">
-        <i class="material-icons align-middle">error</i>
+    <div th:if="${errorMessage}" class="alert alert-danger mb-3" style="color: #721c24; background-color: #f8d7da; border-color: #f5c6cb; padding: 12px; border-radius: 8px;">
+        <i class="material-icons align-middle mr-1">error</i>
         <span th:text="${errorMessage}"></span>
     </div>
 
     <div class="mdc-layout-grid__inner">
-        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12"
-             th:each="conf : ${configs}">
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12" th:each="conf : ${configs}" style="grid-column: span 12;">
             <div class="mdc-card config-card p-4">
 
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
-                        <i class="material-icons text-primary mr-1" style="font-size: 30px;">account_balance</i>
-                        <h5 class="mb-0 font-weight-bold" th:text="${conf.gateway}">VNPAY</h5>
+                    <!-- Beautiful Custom Brand Logo/Badge -->
+                    <div class="d-flex align-items-center flex-wrap" style="gap: 12px;">
+                        <div style="background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%); width: 42px; height: 42px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);">
+                            <i class="material-icons text-white" style="font-size: 22px;">payment</i>
+                        </div>
+                        <div>
+                            <h5 class="mb-0 font-weight-bold text-dark" th:text="${conf.gateway}" style="font-size: 1.1rem; letter-spacing: 0.5px;">VNPAY</h5>
+                            <span class="text-muted small" style="font-size: 0.75rem; display: block; margin-top: 1px;">Integrated Payment Gateway</span>
+                        </div>
 
-                        <!-- Mode badge — luôn SANDBOX, không cho đổi vì code hardcode -->
-                        <span class="badge badge-warning px-3 py-1" style="font-size: 12px;"
-                              th:text="${conf.mode}">SANDBOX</span>
+                        <span class="badge badge-warning px-3 py-1 ml-2" style="font-size: 11px; font-weight: 600; border-radius: 6px; letter-spacing: 0.5px;" th:text="${conf.mode}">SANDBOX</span>
 
-                        <span class="badge badge-light border" style="font-size: 11px; color: #666;">
-                            <i class="material-icons align-middle" style="font-size: 12px;">arrow_circle_down</i>
-                            Chỉ dùng cho NẠP TIỀN
+                        <span class="badge" style="font-size: 11px; background: rgba(98, 0, 238, 0.08); color: #6200EE; border-radius: 6px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px;">
+                            <i class="material-icons" style="font-size: 13px;">arrow_downward</i> DEPOSITS ONLY
                         </span>
                     </div>
 
-                    <button class="mdc-button mdc-button--raised mdc-button--dense"
+                    <button class="btn-premium btn-premium-primary" style="height: 38px; display: inline-flex; align-items: center; justify-content: center;"
                             th:onclick="openEditModal([[${conf.id}]], [[${conf.gateway}]], [[${conf.merchantCode}]], [[${conf.secret}]], [[${conf.returnUrl}]], [[${conf.ipnUrl}]])">
-                        <i class="material-icons mdc-button__icon">edit</i> Sửa cấu hình
+                        <i class="material-icons" style="font-size: 16px; margin-right: 4px;">edit</i> Edit Settings
                     </button>
                 </div>
 
                 <div class="row text-muted small">
-                    <div class="col-md-6 mb-2">
-                        <strong>Merchant Code (vnp_TmnCode):</strong>
-                        <code class="text-dark ml-1" th:text="${conf.merchantCode}"></code>
+                    <div class="col-md-6 mb-3">
+                        <strong class="text-dark d-block mb-1">Merchant Code (vnp_TmnCode):</strong>
+                        <code class="text-primary font-weight-bold" th:text="${conf.merchantCode}"></code>
                     </div>
-                    <div class="col-md-6 mb-2">
-                        <strong>Hash Secret Key:</strong>
-                        <span class="text-dark secret-text ml-1" th:text="${conf.secret}"
-                              title="Rê chuột để xem — không chia sẻ key này"></span>
-                        <small class="text-muted">(hover để xem)</small>
+                    <div class="col-md-6 mb-3">
+                        <strong class="text-dark d-block mb-1">Hash Secret Key:</strong>
+                        <div class="secret-container">
+                            <span class="text-primary font-weight-bold secret-text" th:text="${conf.secret}" id="secretKeyText" onclick="toggleSecret()" title="Click to toggle reveal, hover to preview"></span>
+                            <button class="secret-toggle-btn" onclick="toggleSecret()" title="Show/Hide Secret Key">
+                                <i class="material-icons" style="font-size: 16px;" id="secretEyeIcon">visibility_off</i>
+                            </button>
+                        </div>
                     </div>
-                    <div class="col-md-12 mb-2">
-                        <strong>Return URL</strong>
-                        <small class="text-muted">(VNPAY redirect User về sau thanh toán):</small>
+                    <div class="col-md-12 mb-3">
+                        <strong class="text-dark d-block mb-1">Return URL (Redirects player back here after payment):</strong>
                         <code class="d-block text-dark mt-1" th:text="${conf.returnUrl}"></code>
                     </div>
-                    <div class="col-md-12 mb-2">
-                        <strong>IPN Webhook URL</strong>
-                        <small class="text-muted">(VNPAY server gọi vào để xác nhận — cần public nếu test local):</small>
+                    <div class="col-md-12 mb-3">
+                        <strong class="text-dark d-block mb-1">IPN Webhook URL (VNPAY server callbacks here to verify):</strong>
                         <code class="d-block text-dark mt-1" th:text="${conf.ipnUrl}"></code>
                     </div>
                     <div class="col-md-12 mt-1 text-secondary">
-                        <i class="material-icons align-middle" style="font-size: 14px;">schedule</i>
-                        Cập nhật lần cuối:
-                        <span th:text="${#temporals.format(conf.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
+                        <i class="material-icons align-middle" style="font-size: 14px;">schedule</i> Last updated:
+                        <span th:text="${#temporals.format(conf.createdAt, 'dd/MM/yyyy HH:mm:ss')}"></span>
                     </div>
                 </div>
 
             </div>
         </div>
 
-        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12"
-             th:if="${#lists.isEmpty(configs)}">
-            <div class="mdc-card p-5 text-center text-muted">
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12" th:if="${#lists.isEmpty(configs)}" style="grid-column: span 12;">
+            <div class="mdc-card p-5 text-center text-muted" style="border: 1px solid var(--glass-border); border-radius: 16px; background: var(--glass-bg);">
                 <i class="material-icons mb-3" style="font-size: 48px; color: #ccc;">settings_applications</i>
-                <h6>Chưa có dữ liệu cấu hình cổng thanh toán</h6>
-                <p>Vui lòng chạy script seed data để tạo bản ghi VNPAY SANDBOX ban đầu.</p>
+                <h6>No gateway configuration data found.</h6>
+                <p>Please run the seed data script to initialize the VNPAY SANDBOX configuration.</p>
             </div>
         </div>
     </div>
 
-    <!-- Ghi chú luồng rút -->
-    <div class="mdc-card mt-4 p-3" style="border-left: 5px solid #28a745; background: #f8fff9;">
-        <h6 class="text-success mb-2">
-            <i class="material-icons align-middle mr-1" style="font-size: 18px;">swap_horiz</i>
-            Nhắc nhở: Luồng Rút Tiền hoạt động hoàn toàn thủ công
-        </h6>
-        <ol class="mb-0 small text-muted" style="padding-left: 18px; line-height: 1.8;">
-            <li>User tạo lệnh rút chip → hệ thống <strong>Hold</strong> số chip.</li>
-            <li>Kế toán vào <a th:href="@{/admin/payments/withdraws}"><strong>Duyệt Lệnh Rút</strong></a> → xem thông tin ngân hàng trong cột "Kênh nhận".</li>
-            <li>Kế toán <strong>chuyển khoản thủ công</strong> ra ngoài ngân hàng.</li>
-            <li>Sau khi chuyển xong → bấm <strong>"Bank Done"</strong> để hệ thống ghi nhận PAID, chip Hold trừ vĩnh viễn.</li>
-        </ol>
-    </div>
-
-    <!-- Modal Sửa — KHÔNG có trường mode, truyền cứng SANDBOX -->
-    <div id="editConfigModal"
-         style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-                background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
-        <div class="mdc-card p-4" style="width: 540px; max-width: 92%; max-height: 92vh; overflow-y: auto;">
-
-            <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
-                <h5 class="mb-0">
-                    Cập nhật cấu hình:
-                    <span id="modalGatewayName" class="text-primary font-weight-bold"></span>
-                    <span class="badge badge-warning ml-2">SANDBOX</span>
-                </h5>
-                <button type="button" class="btn btn-sm btn-light" onclick="closeEditModal()">✕</button>
+    <!-- Stunning comparative dual-track reminders -->
+    <div class="mdc-card reminder-card p-4">
+        <h5 class="mb-3 font-weight-bold text-dark d-flex align-items-center" style="font-size: 1.02rem;">
+            <i class="material-icons text-primary mr-2" style="font-size: 22px;">info_outline</i>
+            Platform Core Financial Operations (Dual-Track Architecture)
+        </h5>
+        
+        <div class="row">
+            <!-- Left track: Automated Deposits -->
+            <div class="col-md-6 mb-3">
+                <div class="flow-column h-100" style="border-top: 4px solid #0284c7 !important;">
+                    <h6 class="font-weight-bold mb-3 d-flex align-items-center" style="color: #0369a1; font-size: 0.9rem;">
+                        <i class="material-icons mr-1" style="font-size: 18px; vertical-align: middle;">autorenew</i>
+                        Automated Deposit Track (VNPAY Sandbox)
+                    </h6>
+                    <div class="flow-step-item">
+                        <div class="flow-step-number" style="background: rgba(2, 132, 199, 0.15); color: #0284c7;">1</div>
+                        <div><strong>Checkout Initiation:</strong> Player chooses a Chip package and is securely redirected to VNPAY checkout page.</div>
+                    </div>
+                    <div class="flow-step-item">
+                        <div class="flow-step-number" style="background: rgba(2, 132, 199, 0.15); color: #0284c7;">2</div>
+                        <div><strong>Instant Webhook:</strong> VNPAY delivers a signed cryptographic webhook to our backend <code>IPN URL</code> in the background.</div>
+                    </div>
+                    <div class="flow-step-item">
+                        <div class="flow-step-number" style="background: rgba(2, 132, 199, 0.15); color: #0284c7;">3</div>
+                        <div><strong>Auto-Credit:</strong> System validates transaction signature, updates order to <code>SUCCESS</code>, and immediately issues Chips to user wallet.</div>
+                    </div>
+                    <div class="flow-step-item">
+                        <div class="flow-step-number" style="background: rgba(2, 132, 199, 0.15); color: #0284c7;">4</div>
+                        <div><strong>Manual Fallback:</strong> If webhook fails due to network delays, Admin can use <strong>Sync</strong> on the Deposits list to reconcile gateway status.</div>
+                    </div>
+                </div>
             </div>
 
-            <div class="alert alert-warning py-2 mb-3" style="font-size: 0.83rem;">
-                <i class="material-icons align-middle" style="font-size: 15px;">warning</i>
-                Mode <strong>SANDBOX</strong> không thể thay đổi tại đây —
-                toàn bộ luồng nạp tiền đang hardcode đọc SANDBOX config.
+            <!-- Right track: Withdrawal & Payout -->
+            <div class="col-md-6 mb-3">
+                <div class="flow-column h-100" style="border-top: 4px solid #4a148c !important;">
+                    <h6 class="font-weight-bold mb-3 d-flex align-items-center" style="color: #4a148c; font-size: 0.9rem;">
+                        <i class="material-icons mr-1" style="font-size: 18px; vertical-align: middle;">account_balance_wallet</i>
+                        Withdrawal & Payout Track (Manual / Auto API)
+                    </h6>
+                    <div class="flow-step-item">
+                        <div class="flow-step-number" style="background: rgba(74, 20, 140, 0.15); color: #4a148c;">1</div>
+                        <div><strong>Freeze Balance:</strong> Player submits withdrawal request &rarr; System instantly locks corresponding Chips in <code>Held Balance</code>.</div>
+                    </div>
+                    <div class="flow-step-item">
+                        <div class="flow-step-number" style="background: rgba(74, 20, 140, 0.15); color: #4a148c;">2</div>
+                        <div><strong>Audit & Risk:</strong> Accountant reviews player risk warnings (e.g. deposit vs withdrawal ratio) and approves/rejects in <strong>Withdrawals</strong>.</div>
+                    </div>
+                    <div class="flow-step-item">
+                        <div class="flow-step-number" style="background: rgba(74, 20, 140, 0.15); color: #4a148c;">3</div>
+                        <div><strong>Payout Job:</strong> Approval creates an active Payout Job to automate standard corporate bank transfer webhooks.</div>
+                    </div>
+                    <div class="flow-step-item">
+                        <div class="flow-step-number" style="background: rgba(74, 20, 140, 0.15); color: #4a148c;">4</div>
+                        <div><strong>Dual Option Execution:</strong> Under sandbox, Admin simulates instant bank transfer hooks. Under production, corporate payout APIs finalize transfers.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Config Modal -->
+    <div id="editConfigModal" class="modal-overlay">
+        <div class="mdc-card modal-card p-4">
+
+            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                <h5 class="mb-0 text-primary font-weight-bold">
+                    Update Configuration: <span id="modalGatewayName"></span>
+                    <span class="badge badge-warning ml-2">SANDBOX</span>
+                </h5>
+                <button type="button" class="btn btn-sm btn-light rounded-circle" style="width: 30px; height: 30px; border: none; display: inline-flex; align-items: center; justify-content: center;" onclick="closeEditModal()">✕</button>
+            </div>
+
+            <div class="alert alert-warning py-2 mb-3 small" style="color: #856404; background-color: #fff3cd; border-color: #ffeeba; border-radius: 6px;">
+                <i class="material-icons align-middle mr-1" style="font-size: 15px;">warning</i> Mode <strong>SANDBOX</strong> cannot be changed here — all deposit operations are currently hardcoded for sandbox testing.
             </div>
 
             <form id="editConfigForm" method="POST" action="">
-                <!-- Truyền cứng SANDBOX để đảm bảo không bao giờ đổi mode -->
                 <input type="hidden" name="mode" value="SANDBOX">
 
                 <div class="form-group mb-3">
-                    <label class="small font-weight-bold">
-                        Merchant Code
-                        <small class="text-muted font-weight-normal">(vnp_TmnCode)</small>
-                    </label>
-                    <input type="text" class="form-control" name="merchantCode" id="modalMerchant"
-                           required placeholder="Lấy từ VNPAY Merchant Portal" autocomplete="off">
+                    <label class="small font-weight-bold text-muted mb-1">Merchant Code (vnp_TmnCode) <span class="text-danger">*</span></label>
+                    <input type="text" class="modern-input" name="merchantCode" id="modalMerchant" required placeholder="Obtained from VNPAY Merchant Portal" style="height: 38px;">
                 </div>
 
                 <div class="form-group mb-3">
-                    <label class="small font-weight-bold">
-                        Secret Key
-                        <small class="text-muted font-weight-normal">(Hash/Checksum Key)</small>
-                    </label>
-                    <input type="text" class="form-control" name="secret" id="modalSecret"
-                           required placeholder="Key bí mật từ VNPAY" autocomplete="off"
-                           style="font-family: monospace;">
+                    <label class="small font-weight-bold text-muted mb-1">Secret Key (Hash/Checksum Key) <span class="text-danger">*</span></label>
+                    <input type="text" class="modern-input" name="secret" id="modalSecret" required placeholder="Secret Key from VNPAY" style="font-family: monospace; height: 38px;">
                 </div>
 
                 <div class="form-group mb-3">
-                    <label class="small font-weight-bold">Return URL</label>
-                    <small class="text-muted d-block mb-1">
-                        VNPAY redirect trình duyệt User về đây sau thanh toán.
-                        Để trống → hệ thống tự tạo từ domain hiện tại.
-                    </small>
-                    <input type="text" class="form-control" name="returnUrl" id="modalReturn"
-                           placeholder="https://yourdomain.com/payment/vnpay/return">
+                    <label class="small font-weight-bold text-muted mb-1">Return URL</label>
+                    <small class="text-muted d-block mb-1">VNPAY redirect url for player's browser after payment.</small>
+                    <input type="text" class="modern-input" name="returnUrl" id="modalReturn" placeholder="https://yourdomain.com/payment/vnpay/return" style="height: 38px;">
                 </div>
 
                 <div class="form-group mb-4">
-                    <label class="small font-weight-bold">IPN Webhook URL</label>
-                    <small class="text-muted d-block mb-1">
-                        VNPAY server gọi thẳng vào đây (server-to-server) — <strong>phải là URL public</strong>.
-                        Dùng ngrok khi test localhost. Để trống → tự tạo từ domain.
-                    </small>
-                    <input type="text" class="form-control" name="ipnUrl" id="modalIpn"
-                           placeholder="https://yourdomain.com/payment/vnpay/ipn">
+                    <label class="small font-weight-bold text-muted mb-1">IPN Webhook URL</label>
+                    <small class="text-muted d-block mb-1">VNPAY server endpoint callbacks - must be public (e.g. ngrok for local test).</small>
+                    <input type="text" class="modern-input" name="ipnUrl" id="modalIpn" placeholder="https://yourdomain.com/payment/vnpay/ipn" style="height: 38px;">
                 </div>
 
-                <div class="d-flex justify-content-end">
-                    <button type="button" class="mdc-button mdc-button--outlined mr-2"
-                            onclick="closeEditModal()">Hủy</button>
-                    <button type="submit" class="mdc-button mdc-button--raised">
-                        <i class="material-icons mdc-button__icon">save</i> Lưu thay đổi
+                <div class="d-flex justify-content-end" style="gap: 8px;">
+                    <button type="button" class="btn-premium btn-premium-outline" onclick="closeEditModal()" style="height: 38px; display: inline-flex; align-items: center; justify-content: center;">Cancel</button>
+                    <button type="submit" class="btn-premium btn-premium-primary" style="height: 38px; display: inline-flex; align-items: center; justify-content: center;">
+                        <i class="material-icons" style="font-size: 16px; margin-right: 4px;">save</i> Save Changes
                     </button>
                 </div>
             </form>
@@ -195,6 +365,18 @@
 
 <th:block layout:fragment="script">
     <script>
+        function toggleSecret() {
+            const secretText = document.getElementById('secretKeyText');
+            const eyeIcon = document.getElementById('secretEyeIcon');
+            if (secretText.classList.contains('revealed')) {
+                secretText.classList.remove('revealed');
+                eyeIcon.innerText = 'visibility_off';
+            } else {
+                secretText.classList.add('revealed');
+                eyeIcon.innerText = 'visibility';
+            }
+        }
+
         function openEditModal(id, gateway, merchantCode, secret, returnUrl, ipnUrl) {
             document.getElementById('modalGatewayName').innerText = gateway;
             document.getElementById('editConfigForm').action = '/admin/payments/configs/' + id + '/update';

@@ -14,6 +14,8 @@ import sopvn.demo.promo.dto.PromotionPreviewDto;
 import sopvn.demo.promo.dto.PromotionRuleDto;
 import sopvn.demo.promo.service.AdminPromotionService;
 
+import sopvn.demo.game.repository.GameAdminRepository;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +26,7 @@ import java.util.Map;
 public class AdminPromotionViewController {
 
     @Autowired private AdminPromotionService promoService;
+    @Autowired private GameAdminRepository gameAdminRepository;
 
     // ── 1. PROMOTIONS LIST ──────────────────────────────────────────────────
 
@@ -55,8 +58,8 @@ public class AdminPromotionViewController {
                                   RedirectAttributes ra) {
         try {
             promoService.createPromotion(code, name, description, thumbnailFile, bannerFile, startAt, endAt);
-            ra.addFlashAttribute("successMessage", "Tạo khuyến mãi '" + name + "' thành công!");
-        } catch (Exception e) { ra.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage()); }
+            ra.addFlashAttribute("successMessage", "Promotion '" + name + "' created successfully!");
+        } catch (Exception e) { ra.addFlashAttribute("errorMessage", "Error: " + e.getMessage()); }
         return "redirect:/admin/promotions";
     }
 
@@ -70,22 +73,22 @@ public class AdminPromotionViewController {
                                   RedirectAttributes ra) {
         try {
             promoService.updatePromotion(id, name, description, thumbnailFile, bannerFile, startAt, endAt);
-            ra.addFlashAttribute("successMessage", "Cập nhật khuyến mãi thành công!");
-        } catch (Exception e) { ra.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage()); }
+            ra.addFlashAttribute("successMessage", "Promotion updated successfully!");
+        } catch (Exception e) { ra.addFlashAttribute("errorMessage", "Error: " + e.getMessage()); }
         return "redirect:/admin/promotions";
     }
 
     @PostMapping("/{id}/toggle")
     public String togglePromotion(@PathVariable Long id, RedirectAttributes ra) {
-        try { promoService.togglePromotion(id); ra.addFlashAttribute("successMessage", "Đã thay đổi trạng thái."); }
-        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage()); }
+        try { promoService.togglePromotion(id); ra.addFlashAttribute("successMessage", "Promotion status updated successfully."); }
+        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Error: " + e.getMessage()); }
         return "redirect:/admin/promotions";
     }
 
     @PostMapping("/{id}/delete")
     public String deletePromotion(@PathVariable Long id, RedirectAttributes ra) {
-        try { promoService.deletePromotion(id); ra.addFlashAttribute("successMessage", "Đã xóa khuyến mãi thành công!"); }
-        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage()); }
+        try { promoService.deletePromotion(id); ra.addFlashAttribute("successMessage", "Promotion deleted successfully!"); }
+        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Error: " + e.getMessage()); }
         return "redirect:/admin/promotions";
     }
 
@@ -108,15 +111,15 @@ public class AdminPromotionViewController {
                           @RequestParam String paramsJson,
                           @RequestParam(defaultValue = "1") int maxClaimsPerUser,
                           RedirectAttributes ra) {
-        try { promoService.saveRule(promotionId, ruleType, paramsJson, maxClaimsPerUser); ra.addFlashAttribute("successMessage", "Thêm rule thành công!"); }
-        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage()); }
+        try { promoService.saveRule(promotionId, ruleType, paramsJson, maxClaimsPerUser); ra.addFlashAttribute("successMessage", "Wagering rule added successfully!"); }
+        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Error: " + e.getMessage()); }
         return "redirect:/admin/promotions";
     }
 
     @PostMapping("/rules/{ruleId}/delete")
     public String deleteRule(@PathVariable Long ruleId, RedirectAttributes ra) {
-        try { promoService.deleteRule(ruleId); ra.addFlashAttribute("successMessage", "Đã xóa rule."); }
-        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage()); }
+        try { promoService.deleteRule(ruleId); ra.addFlashAttribute("successMessage", "Wagering rule deleted successfully."); }
+        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Error: " + e.getMessage()); }
         return "redirect:/admin/promotions";
     }
 
@@ -156,8 +159,8 @@ public class AdminPromotionViewController {
     public String forceCompleteClaim(@PathVariable Long id, RedirectAttributes ra) {
         try {
             promoService.forceCompleteWagering(id);
-            ra.addFlashAttribute("successMessage", "Đã đặc cách hoàn thành cược cho đơn #" + id);
-        } catch (Exception e) { ra.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage()); }
+            ra.addFlashAttribute("successMessage", "Force completed wagering requirement for claim #" + id);
+        } catch (Exception e) { ra.addFlashAttribute("errorMessage", "Error: " + e.getMessage()); }
         return "redirect:/admin/promotions/claims";
     }
 
@@ -165,8 +168,8 @@ public class AdminPromotionViewController {
     public String cancelClaim(@PathVariable Long id, RedirectAttributes ra) {
         try {
             promoService.cancelClaim(id);
-            ra.addFlashAttribute("successMessage", "Đã hủy đơn thưởng #" + id);
-        } catch (Exception e) { ra.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage()); }
+            ra.addFlashAttribute("successMessage", "Cancelled promotion claim #" + id + " and refunded chips.");
+        } catch (Exception e) { ra.addFlashAttribute("errorMessage", "Error: " + e.getMessage()); }
         return "redirect:/admin/promotions/claims";
     }
 
@@ -197,8 +200,8 @@ public class AdminPromotionViewController {
     public String updateVipTier(@PathVariable Long id, @RequestParam String name,
                                 @RequestParam Long minPoints, @RequestParam String benefitsJson,
                                 RedirectAttributes ra) {
-        try { promoService.updateVipTier(id, name, minPoints, benefitsJson); ra.addFlashAttribute("successMessage", "Cập nhật VIP Tier thành công!"); }
-        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage()); }
+        try { promoService.updateVipTier(id, name, minPoints, benefitsJson); ra.addFlashAttribute("successMessage", "VIP Tier updated successfully!"); }
+        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Error: " + e.getMessage()); }
         return "redirect:/admin/promotions/vip";
     }
 
@@ -206,15 +209,15 @@ public class AdminPromotionViewController {
     public String createVipTier(@RequestParam String code, @RequestParam String name,
                                 @RequestParam Long minPoints, @RequestParam String benefitsJson,
                                 RedirectAttributes ra) {
-        try { promoService.createVipTier(code, name, minPoints, benefitsJson); ra.addFlashAttribute("successMessage", "Tạo VIP Tier thành công!"); }
-        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage()); }
+        try { promoService.createVipTier(code, name, minPoints, benefitsJson); ra.addFlashAttribute("successMessage", "VIP Tier created successfully!"); }
+        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Error: " + e.getMessage()); }
         return "redirect:/admin/promotions/vip";
     }
 
     @PostMapping("/vip/{id}/delete")
     public String deleteVipTier(@PathVariable Long id, RedirectAttributes ra) {
-        try { promoService.deleteVipTier(id); ra.addFlashAttribute("successMessage", "Đã xóa VIP Tier thành công!"); }
-        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage()); }
+        try { promoService.deleteVipTier(id); ra.addFlashAttribute("successMessage", "VIP Tier deleted successfully!"); }
+        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Error: " + e.getMessage()); }
         return "redirect:/admin/promotions/vip";
     }
 
@@ -231,6 +234,7 @@ public class AdminPromotionViewController {
                 PageRequest.of(page, size, Sort.by("id").descending())));
         model.addAttribute("missionStats", promoService.getMissionStats());
         model.addAttribute("globalProgressStats", promoService.getGlobalMissionProgressStats());
+        model.addAttribute("games", gameAdminRepository.findAll(Sort.by("name").ascending()));
         model.addAttribute("keyword", keyword);
         model.addAttribute("period", period);
         model.addAttribute("isActive", isActive);
@@ -246,8 +250,8 @@ public class AdminPromotionViewController {
                                 @RequestParam(required = false) MultipartFile thumbnailFile,
                                 @RequestParam(required = false) MultipartFile bannerFile,
                                 RedirectAttributes ra) {
-        try { promoService.createMission(code, name, period, targetJson, rewardChip, thumbnailFile, bannerFile); ra.addFlashAttribute("successMessage", "Tạo nhiệm vụ '" + name + "' thành công!"); }
-        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage()); }
+        try { promoService.createMission(code, name, period, targetJson, rewardChip, thumbnailFile, bannerFile); ra.addFlashAttribute("successMessage", "Mission '" + name + "' created successfully!"); }
+        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Error: " + e.getMessage()); }
         return "redirect:/admin/promotions/missions";
     }
 
@@ -258,22 +262,22 @@ public class AdminPromotionViewController {
                                 @RequestParam(required = false) MultipartFile thumbnailFile,
                                 @RequestParam(required = false) MultipartFile bannerFile,
                                 RedirectAttributes ra) {
-        try { promoService.updateMission(id, name, period, targetJson, rewardChip, thumbnailFile, bannerFile); ra.addFlashAttribute("successMessage", "Cập nhật nhiệm vụ thành công!"); }
-        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage()); }
+        try { promoService.updateMission(id, name, period, targetJson, rewardChip, thumbnailFile, bannerFile); ra.addFlashAttribute("successMessage", "Mission updated successfully!"); }
+        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Error: " + e.getMessage()); }
         return "redirect:/admin/promotions/missions";
     }
 
     @PostMapping("/missions/{id}/toggle")
     public String toggleMission(@PathVariable Long id, RedirectAttributes ra) {
-        try { promoService.toggleMission(id); ra.addFlashAttribute("successMessage", "Đã thay đổi trạng thái nhiệm vụ."); }
-        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage()); }
+        try { promoService.toggleMission(id); ra.addFlashAttribute("successMessage", "Mission status toggled successfully."); }
+        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Error: " + e.getMessage()); }
         return "redirect:/admin/promotions/missions";
     }
 
     @PostMapping("/missions/{id}/delete")
     public String deleteMission(@PathVariable Long id, RedirectAttributes ra) {
-        try { promoService.deleteMission(id); ra.addFlashAttribute("successMessage", "Đã xóa nhiệm vụ thành công!"); }
-        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage()); }
+        try { promoService.deleteMission(id); ra.addFlashAttribute("successMessage", "Mission deleted successfully!"); }
+        catch (Exception e) { ra.addFlashAttribute("errorMessage", "Error: " + e.getMessage()); }
         return "redirect:/admin/promotions/missions";
     }
 
@@ -287,10 +291,20 @@ public class AdminPromotionViewController {
     @ResponseBody
     public Map<String, Object> getMissionProgressData(
             @PathVariable Long id,
-            @RequestParam(required = false) String statusFilter) {
+            @RequestParam(required = false) String statusFilter,
+            @RequestParam(required = false) String keyword) {
         Map<String, Object> result = new java.util.LinkedHashMap<>();
-        result.put("progress", promoService.getMissionProgress(id, statusFilter));
+        result.put("progress", promoService.getMissionProgress(id, statusFilter, keyword));
         result.put("stats",    promoService.getMissionProgressStats(id));
+        return result;
+    }
+
+    @PostMapping("/missions/progress/{progressId}/force-complete")
+    @ResponseBody
+    public Map<String, Object> forceCompleteMissionProgress(@PathVariable Long progressId) {
+        promoService.forceCompleteMissionProgress(progressId);
+        Map<String, Object> result = new java.util.LinkedHashMap<>();
+        result.put("success", true);
         return result;
     }
 }

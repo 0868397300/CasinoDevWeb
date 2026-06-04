@@ -3,130 +3,293 @@
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{admin/layout/master}">
 <head>
-    <title>Đối soát Ví | Casino Admin</title>
+    <title>Wallet Reconciliation | Casino Admin</title>
+    <style>
+        .badge-outline-primary {
+            background: rgba(98, 0, 238, 0.06) !important;
+            color: var(--primary) !important;
+            border: 1px solid rgba(98, 0, 238, 0.2) !important;
+            font-size: 0.72rem !important;
+            padding: 3px 8px !important;
+        }
+        .discrepancy-row td { background-color: rgba(220, 53, 69, 0.03) !important; }
+        .discrepancy-row:hover td { background-color: rgba(220, 53, 69, 0.06) !important; }
+        .pulse-red {
+            animation: pulse-red-anim 1.6s infinite;
+        }
+        @keyframes pulse-red-anim {
+            0%   { box-shadow: 0 0 0 0 rgba(220,53,69,0.6); }
+            70%  { box-shadow: 0 0 0 7px rgba(220,53,69,0); }
+            100% { box-shadow: 0 0 0 0 rgba(220,53,69,0); }
+        }
+        .btn-premium-success {
+            background-color: #28a745 !important;
+            color: #fff !important;
+            box-shadow: 0 4px 12px rgba(40,167,69,0.2) !important;
+        }
+        .btn-premium-success:hover { background-color: #218838 !important; transform: translateY(-1px); }
+        .btn-premium-warning {
+            background-color: #ffc107 !important;
+            color: #1e293b !important;
+            box-shadow: 0 4px 12px rgba(255,193,7,0.2) !important;
+        }
+        .btn-premium-warning:hover { background-color: #e6ac00 !important; transform: translateY(-1px); }
+
+        /* Modals & Form Sections */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            backdrop-filter: blur(12px) !important;
+            background: rgba(15, 23, 42, 0.45) !important;
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-card {
+            width: 440px;
+            max-width: 95%;
+            border-radius: 24px !important;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2) !important;
+            border: 1px solid rgba(255, 255, 255, 0.8) !important;
+            background: rgba(255, 255, 255, 0.98) !important;
+            animation: modalFadeIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            overflow: hidden;
+        }
+        @keyframes modalFadeIn {
+            from { transform: scale(0.95); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+    </style>
 </head>
 <body>
 <div layout:fragment="content">
-    
-    <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
-        <div class="mdc-card p-0">
-            
-            <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
-                <h6 class="card-title card-padding pb-0 mb-0" style="font-size: 1.1rem;">
-                    <i class="material-icons align-middle mr-1 text-primary">history</i> 
-                    Lịch sử Đối soát
-                </h6>
-                
-                <div class="d-flex align-items-center">
-                    
-                    <form action="/admin/wallets/reconciliation" method="get" class="d-flex align-items-center mr-3">
-                        <div class="mdc-text-field mdc-text-field--outlined mdc-text-field--dense mr-2" style="height: 40px;">
-                            <input type="date" class="mdc-text-field__input" name="date" th:value="${param.date}" style="padding-top: 8px;">
-                            <div class="mdc-notched-outline">
-                                <div class="mdc-notched-outline__leading"></div>
-                                <div class="mdc-notched-outline__trailing"></div>
-                            </div>
+    <div class="mdc-layout-grid">
+        <div class="mdc-layout-grid__inner">
+            <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+                <div class="mdc-card">
+
+                    <!-- Header -->
+                    <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap" style="gap: 16px;">
+                        <div>
+                            <h4 class="card-title" style="font-size: 1rem; margin-bottom: 4px;">Reconciliation &amp; Ledger Audit</h4>
+                            <p class="text-muted mb-0 small">
+                                <i class="material-icons align-middle text-info" style="font-size: 15px;">verified_user</i>
+                                Automatically matches wallet balances against historical ledger entries to detect discrepancies.
+                            </p>
                         </div>
-                        <button type="submit" class="mdc-button mdc-button--outlined mdc-button--dense" title="Lọc dữ liệu">
-                            <i class="material-icons mdc-button__icon">filter_list</i>
-                        </button>
-                        <a th:href="@{/admin/wallets/reconciliation}" 
-                           class="mdc-button mdc-button--outlined mdc-button--dense ml-2"
-                           style="border-color: #ff3d00; color: #ff3d00;"
-                           title="Xóa bộ lọc / Xem tất cả">
-                            <i class="material-icons mdc-button__icon">refresh</i>
-                        </a>
-                    </form>
 
-                    <a th:href="@{/admin/wallets/reconciliation/export(date=${param.date})}" 
-                       class="mdc-button mdc-button--raised filled-button--success mdc-button--dense mr-2">
-                        <i class="material-icons mdc-button__icon">get_app</i> Excel
-                    </a>
+                        <!-- Action Buttons -->
+                        <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+                            <form action="/admin/wallets/reconciliation" method="get" class="d-flex align-items-center" style="gap: 6px;">
+                                <input type="date" class="form-control" name="date" th:value="${param.date}" style="width: 160px;">
+                                <button type="submit" class="btn-premium btn-premium-primary">
+                                    <i class="material-icons" style="font-size:17px;">filter_list</i>&nbsp;Filter
+                                </button>
+                                <a th:href="@{/admin/wallets/reconciliation}" class="btn-premium btn-premium-outline" title="Clear filter">
+                                    <i class="material-icons" style="font-size:17px;">refresh</i>
+                                </a>
+                            </form>
 
-                    <form action="/admin/wallets/reconciliation/trigger" method="post" 
-                          onsubmit="return confirm('Bạn có chắc muốn tạo Snapshot ngay bây giờ? Hành động này sẽ quét toàn bộ ví.')">
-                        <button type="submit" class="mdc-button mdc-button--raised filled-button--warning mdc-button--dense text-white">
-                            <i class="material-icons mdc-button__icon">camera_alt</i> Chụp ngay
-                        </button>
-                    </form>
+                            <a th:href="@{/admin/wallets/reconciliation/export(date=${param.date})}" class="btn-premium btn-premium-success">
+                                <i class="material-icons" style="font-size:17px;">cloud_download</i>&nbsp;Export Excel
+                            </a>
+
+                            <form id="triggerSnapshotForm" action="/admin/wallets/reconciliation/trigger" method="post">
+                                <button type="button" class="btn-premium btn-premium-warning" onclick="confirmTriggerSnapshot()">
+                                    <i class="material-icons" style="font-size:17px;">camera_alt</i>&nbsp;Take Snapshot
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Alerts -->
+                    <div th:if="${successMessage}" class="d-flex align-items-center mb-4"
+                         style="color:#155724;background:#d4edda;border:1px solid #c3e6cb;padding:10px 14px;border-radius:8px;gap:8px;">
+                        <i class="material-icons" style="font-size:18px;">check_circle</i>
+                        <span th:text="${successMessage}"></span>
+                    </div>
+                    <div th:if="${errorMessage}" class="d-flex align-items-center mb-4"
+                         style="color:#721c24;background:#f8d7da;border:1px solid #f5c6cb;padding:10px 14px;border-radius:8px;gap:8px;">
+                        <i class="material-icons" style="font-size:18px;">error</i>
+                        <span th:text="${errorMessage}"></span>
+                    </div>
+
+                    <!-- Table -->
+                    <div class="table-responsive premium-table-container">
+                        <table class="table premium-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:160px; text-align: center !important;">ID</th>
+                                    <th>Player</th>
+                                    <th class="text-right">Available</th>
+                                    <th class="text-right">On Hold</th>
+                                    <th class="text-right">Wallet Total</th>
+                                    <th class="text-right">Ledger Sum</th>
+                                    <th class="text-right">Difference</th>
+                                    <th class="text-center" style="width: 130px;">Result</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:if="${snapshotPage == null or snapshotPage.isEmpty()}">
+                                    <td colspan="8" class="text-center text-muted py-5">
+                                        <i class="material-icons" style="font-size: 40px; color: #cbd5e1; width: 40px !important; height: 40px !important; display: inline-block !important;">inbox</i>
+                                        <p class="mt-2 mb-0">No reconciliation records found.</p>
+                                    </td>
+                                </tr>
+                                <tr th:each="item : ${snapshotPage}" th:classappend="${item.hasDiscrepancy} ? 'discrepancy-row' : ''">
+                                    <td class="text-center">
+                                        <div class="text-muted font-weight-bold" th:text="'#' + ${item.id}">1</div>
+                                        <div class="small text-muted mt-1" style="font-size: 11px; font-weight: normal; line-height: 1.4; text-align: left; display: inline-block;">
+                                            <div>AS OF: <span class="font-weight-bold text-indigo" th:text="${item.asOfDate}">2026-05-30</span></div>
+                                            <div class="mt-1">RUN: <span th:text="${item.createdAt != null ? #temporals.format(item.createdAt, 'dd/MM/yyyy HH:mm') : '—'}"></span></div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <a th:href="@{/admin/wallets/{id}(id=${item.walletId})}" class="font-weight-bold text-dark" style="text-decoration:none;" th:text="${item.username}">User</a>
+                                    </td>
+                                    <td class="text-right text-success font-weight-bold" style="font-size:0.9rem;">
+                                        <span th:text="${#numbers.formatDecimal(item.availableBalance, 0, 'COMMA', 0, 'POINT')}"></span>
+                                        <small class="text-muted font-weight-normal" style="font-size:11px;"> CHIP</small>
+                                    </td>
+                                    <td class="text-right text-warning font-weight-bold" style="font-size:0.9rem;">
+                                        <span th:text="${#numbers.formatDecimal(item.heldBalance, 0, 'COMMA', 0, 'POINT')}"></span>
+                                        <small class="text-muted font-weight-normal" style="font-size:11px;"> CHIP</small>
+                                    </td>
+                                    <td class="text-right font-weight-bold text-dark" style="font-size:0.9rem;">
+                                        <span th:text="${#numbers.formatDecimal(item.availableBalance + item.heldBalance, 0, 'COMMA', 0, 'POINT')}"></span>
+                                        <small class="text-muted font-weight-normal" style="font-size:11px;"> CHIP</small>
+                                    </td>
+                                    <td class="text-right font-weight-bold text-primary" style="font-size:0.9rem;">
+                                        <span th:text="${#numbers.formatDecimal(item.ledgerSum != null ? item.ledgerSum : 0, 0, 'COMMA', 0, 'POINT')}"></span>
+                                        <small class="text-muted font-weight-normal" style="font-size:11px;"> CHIP</small>
+                                    </td>
+                                    <td class="text-right font-weight-bold" style="font-size:0.9rem;"
+                                        th:classappend="${(item.availableBalance + item.heldBalance) != item.ledgerSum} ? 'text-danger' : 'text-muted'">
+                                        <span th:with="diff=${(item.availableBalance + item.heldBalance) - item.ledgerSum}">
+                                            <span th:if="${diff > 0}" th:text="'+' + ${#numbers.formatDecimal(diff, 0, 'COMMA', 0, 'POINT')}"></span>
+                                            <span th:if="${diff < 0}" th:text="${#numbers.formatDecimal(diff, 0, 'COMMA', 0, 'POINT')}"></span>
+                                            <span th:if="${diff == 0}">0</span>
+                                        </span>
+                                        <small class="font-weight-normal" style="font-size:11px;"> CHIP</small>
+                                    </td>
+                                    <td class="text-center">
+                                        <span th:if="${!item.hasDiscrepancy}" class="badge badge-success">✓ BALANCED</span>
+                                        <span th:if="${item.hasDiscrepancy}" class="badge badge-danger pulse-red">⚠ MISMATCH</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="d-flex justify-content-between align-items-center mt-4 flex-wrap" style="gap: 12px;"
+                         th:if="${snapshotPage != null and snapshotPage.totalPages > 0}">
+                        <div class="text-muted small">
+                            Page <span th:text="${snapshotPage.number + 1}" class="font-weight-bold text-dark"></span>
+                            of <span th:text="${snapshotPage.totalPages}" class="font-weight-bold text-dark"></span>
+                            &nbsp;·&nbsp; <span th:text="${snapshotPage.totalElements}" class="font-weight-bold text-dark"></span> records
+                        </div>
+                        <div class="d-flex" style="gap: 8px;">
+                            <a class="btn-premium btn-premium-outline"
+                               th:classappend="${snapshotPage.first} ? 'disabled'"
+                               th:style="${snapshotPage.first} ? 'pointer-events: none; opacity: 0.5;' : ''"
+                               th:href="@{/admin/wallets/reconciliation(page=${snapshotPage.number - 1}, size=${size}, date=${param.date})}">
+                                <i class="material-icons" style="font-size:18px;">chevron_left</i>&nbsp;Prev
+                            </a>
+                            <a class="btn-premium btn-premium-primary"
+                               th:classappend="${snapshotPage.last} ? 'disabled'"
+                               th:style="${snapshotPage.last} ? 'pointer-events: none; opacity: 0.5;' : ''"
+                               th:href="@{/admin/wallets/reconciliation(page=${snapshotPage.number + 1}, size=${size}, date=${param.date})}">
+                                Next&nbsp;<i class="material-icons" style="font-size:18px;">chevron_right</i>
+                            </a>
+                        </div>
+                    </div>
+
                 </div>
             </div>
-
-            <div class="table-responsive">
-                <table class="table table-hoverable">
-                    <thead>
-                        <tr class="bg-light">
-                            <th class="font-weight-bold">ID</th>
-                            <th class="font-weight-bold">Người dùng</th>
-                            <th class="font-weight-bold">Ngày chốt</th>
-                            <th class="text-right font-weight-bold">Khả dụng</th>
-                            <th class="text-right font-weight-bold">Đang giữ</th>
-                            <th class="text-right font-weight-bold">Tổng thực tế</th>
-                            <th class="text-muted">Thời gian tạo</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr th:if="${snapshotPage == null or snapshotPage.isEmpty()}">
-                            <td colspan="7" class="text-center py-5">
-                                <i class="material-icons text-muted" style="font-size: 48px;">inbox</i>
-                                <p class="mt-2 text-muted">Chưa có dữ liệu đối soát nào.</p>
-                            </td>
-                        </tr>
-
-                        <tr th:each="item : ${snapshotPage}">
-                            <td th:text="'#' + ${item.id}">1</td>
-                            <td>
-                                <div class="d-flex align-items-center">
-                                    <div class="mdc-typography--body2 font-weight-bold" th:text="${item.wallet.user.username}">User</div>
-                                </div>
-                            </td>
-                            <td>
-                                <span class="badge badge-outline-primary" th:text="${item.asOfDate}">2023-10-25</span>
-                            </td>
-                            <td class="text-right text-success font-weight-bold" 
-                                th:text="${#numbers.formatDecimal(item.availableBalance, 0, 'COMMA', 0, 'POINT')} + ' CHIP'">
-                            </td>
-                            <td class="text-right text-warning font-weight-bold" 
-                                th:text="${#numbers.formatDecimal(item.heldBalance, 0, 'COMMA', 0, 'POINT')} + ' CHIP'">
-                            </td>
-                            <td class="text-right font-weight-bold text-dark" 
-                                th:text="${#numbers.formatDecimal(item.availableBalance + item.heldBalance, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"
-                                style="font-size: 1.05em;">
-                            </td>
-                            <td class="text-muted small" th:text="${#temporals.format(item.createdAt, 'HH:mm:ss dd/MM')}">
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="d-flex justify-content-between align-items-center p-3 border-top" 
-                 th:if="${snapshotPage != null and snapshotPage.totalPages > 0}">
-                
-                <div class="text-muted small">
-                    Trang <span th:text="${snapshotPage.number + 1}" class="font-weight-bold text-dark"></span> 
-                    / <span th:text="${snapshotPage.totalPages}"></span>
-                </div>
-
-                <div class="d-flex">
-                    <a class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
-                       th:classappend="${snapshotPage.first} ? 'disabled'"
-                       th:style="${snapshotPage.first} ? 'pointer-events: none; opacity: 0.5;' : ''"
-                       th:href="@{/admin/wallets/reconciliation(page=${snapshotPage.number - 1}, size=${size}, date=${param.date})}">
-                        <i class="material-icons mdc-button__icon">chevron_left</i> Trước
-                    </a> 
-                    
-                    <a class="mdc-button mdc-button--raised mdc-button--dense"
-                       th:classappend="${snapshotPage.last} ? 'disabled'"
-                       th:style="${snapshotPage.last} ? 'pointer-events: none; opacity: 0.5;' : ''"
-                       th:href="@{/admin/wallets/reconciliation(page=${snapshotPage.number + 1}, size=${size}, date=${param.date})}">
-                        Sau <i class="material-icons mdc-button__icon">chevron_right</i>
-                    </a>
-                </div>
-            </div>
-
         </div>
     </div>
+
+    <!-- Custom Glassmorphic Confirmation Dialog -->
+    <div id="customConfirmDialog" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="width: 440px; border: 1px solid rgba(255, 255, 255, 0.75); background: rgba(255, 255, 255, 0.98); box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);">
+            <div style="padding: 28px; text-align: center;">
+                <div class="confirm-icon-wrapper" style="width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+                    <i class="material-icons" style="font-size: 32px; display: inline-block; line-height: 32px;">warning</i>
+                </div>
+                <h5 class="font-weight-bold text-dark mb-2" id="confirmTitle" style="font-size: 18px;">Confirm Action</h5>
+                <p class="text-muted small mb-4" id="confirmMessage" style="font-size: 13px; line-height: 1.5;"></p>
+                <div class="d-flex justify-content-center" style="gap: 12px;">
+                    <button type="button" class="btn-premium btn-premium-outline px-4" id="confirmCancelBtn" style="height: 38px;">Cancel</button>
+                    <button type="button" class="btn-premium btn-premium-primary px-4" id="confirmOkBtn" style="height: 38px;">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </div>
+
+<th:block layout:fragment="script">
+<script>
+    let confirmCallback = null;
+
+    function showGlassConfirm(title, message, isDanger, onConfirm) {
+        const dialog = document.getElementById('customConfirmDialog');
+        const titleEl = document.getElementById('confirmTitle');
+        const msgEl = document.getElementById('confirmMessage');
+        const iconWrapper = dialog.querySelector('.confirm-icon-wrapper');
+        const icon = iconWrapper.querySelector('.material-icons');
+        const okBtn = document.getElementById('confirmOkBtn');
+
+        titleEl.textContent = title;
+        msgEl.innerHTML = message;
+
+        if (isDanger) {
+            icon.textContent = 'warning';
+            icon.className = 'material-icons text-danger';
+            iconWrapper.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
+            iconWrapper.style.borderColor = 'rgba(239, 68, 68, 0.2)';
+            okBtn.className = 'btn-premium btn-premium-primary bg-danger text-white px-4';
+            okBtn.style.backgroundColor = '#dc3545';
+        } else {
+            icon.textContent = 'info';
+            icon.className = 'material-icons text-primary';
+            iconWrapper.style.backgroundColor = 'rgba(98, 0, 238, 0.1)';
+            iconWrapper.style.borderColor = 'rgba(98, 0, 238, 0.2)';
+            okBtn.className = 'btn-premium btn-premium-primary px-4';
+            okBtn.style.backgroundColor = 'var(--primary)';
+        }
+
+        dialog.style.display = 'flex';
+        confirmCallback = onConfirm;
+    }
+
+    function confirmTriggerSnapshot() {
+        showGlassConfirm(
+            'Run Reconciliation Snapshot',
+            'Run a new reconciliation snapshot now? This will scan and compare all wallet accounts in the database.',
+            false,
+            function() {
+                document.getElementById('triggerSnapshotForm').submit();
+            }
+        );
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        document.getElementById('confirmCancelBtn').addEventListener('click', function() {
+            document.getElementById('customConfirmDialog').style.display = 'none';
+            confirmCallback = null;
+        });
+
+        document.getElementById('confirmOkBtn').addEventListener('click', function() {
+            document.getElementById('customConfirmDialog').style.display = 'none';
+            if (confirmCallback) {
+                confirmCallback();
+            }
+        });
+    });
+</script>
+</th:block>
 </body>
 </html>

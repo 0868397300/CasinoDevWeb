@@ -14,6 +14,7 @@ import org.springframework.retry.annotation.Retryable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.util.StringUtils;
 import sopvn.demo.admin.entity.AdminActionEntity;
 import sopvn.demo.admin.repository.AdminActionRepository;
@@ -23,6 +24,7 @@ import sopvn.demo.wallet.dto.BalanceAdjustmentRequest;
 import sopvn.demo.wallet.dto.WalletHoldDto;
 import sopvn.demo.wallet.dto.WalletLedgerDto;
 import sopvn.demo.wallet.dto.WalletSummaryDto;
+import sopvn.demo.wallet.dto.BalanceSnapshotDto;
 import sopvn.demo.wallet.entity.*;
 import sopvn.demo.wallet.repository.*;
 
@@ -68,56 +70,74 @@ public class AdminWalletService {
     // 2. Chi tiết ví
     // ─────────────────────────────────────────────
     public WalletSummaryDto getWalletDetail(Long walletId) {
-        // FIX: dùng findByIdWithUser (JOIN FETCH) thay vì findById (lazy)
-        // vì method này không @Transactional — session đóng trước khi mapToDto đọc user
         WalletEntity wallet = walletRepository.findByIdWithUser(walletId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy ví #" + walletId));
+                .orElseThrow(() -> new RuntimeException("Wallet not found #" + walletId));
         return mapToDto(wallet);
     }
 
     /**
-     * FIX: Lookup ví theo userId (dùng cho link từ trang Deposit).
-     * Deposit chỉ biết user.id, không biết wallet.id vì 2 bảng có sequence riêng.
+     * Lookup ví theo userId (dùng cho link từ trang Deposit).
      */
     public WalletSummaryDto getWalletByUserId(Long userId) {
-        // FIX: dùng findByUserIdWithUser (JOIN FETCH) thay vì findByUserId (lazy)
-        // vì method này không @Transactional — session đóng trước khi mapToDto đọc user
         WalletEntity wallet = walletRepository.findByUserIdWithUser(userId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy ví của user #" + userId));
+                .orElseThrow(() -> new RuntimeException("Wallet not found for user #" + userId));
         return mapToDto(wallet);
     }
 
     // ─────────────────────────────────────────────
     // 3. Điều chỉnh số dư (Admin)
     // ─────────────────────────────────────────────
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.REPEATABLE_READ, rollbackFor = Exception.class)
     @Retryable(retryFor = {ObjectOptimisticLockingFailureException.class},
-               maxAttempts = 3, backoff = @Backoff(delay = 100))
+               maxAttempts = 3, backoff = @Backoff(delay = 150))
     public void adjustBalance(Long walletId, BalanceAdjustmentRequest request, Long adminId) {
         String idempotencyKey = request.getTransactionId();
         if (!StringUtils.hasText(idempotencyKey)) {
             idempotencyKey = "ADMIN_ADJ_" + UUID.randomUUID().toString();
         }
 
+        // Anti-duplication transaction check (Idempotency Check)
+        if (ledgerRepository.existsByIdempotencyKey(idempotencyKey)) {
+            throw new RuntimeException("Transaction rejected due to duplication (Idempotency check failed: " + idempotencyKey + ").");
+        }
+
         WalletEntity wallet = walletRepository.findById(walletId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy ví #" + walletId));
+                .orElseThrow(() -> new RuntimeException("Wallet not found #" + walletId));
         UserEntity adminUser = userRepository.findById(adminId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy Admin #" + adminId));
+                .orElseThrow(() -> new RuntimeException("Admin not found #" + adminId));
 
         long amount    = request.getAmount();
         String direction = request.getType().toUpperCase();
+
+        if (amount <= 0) {
+            throw new IllegalArgumentException("Adjustment chip amount must be greater than 0!");
+        }
+
+        // ── Kiểm toán dòng tiền kép (Double-Entry Ledger Validation) ──
+        Long currentTotal = wallet.getAvailableBalance() + wallet.getHeldBalance();
+        Long ledgerSum = ledgerRepository.sumAmountByWalletId(walletId);
+        if (ledgerSum == null) ledgerSum = 0L;
+
+        String auditWarning = "";
+        if (!currentTotal.equals(ledgerSum)) {
+            long discrepancy = currentTotal - ledgerSum;
+            log.warn("Ledger audit detected balance mismatch for wallet #{}: Wallet balance = {}, Ledger total = {}, Discrepancy = {}",
+                    walletId, currentTotal, ledgerSum, discrepancy);
+            auditWarning = String.format("[DISCREPANCY WARNING! Wallet balance %d CHIP deviates from Ledger %d CHIP (Discrepancy: %d CHIP)] ",
+                    currentTotal, ledgerSum, discrepancy);
+        }
 
         if ("CREDIT".equals(direction)) {
             wallet.setAvailableBalance(wallet.getAvailableBalance() + amount);
             wallet.setLifetimeEarned(wallet.getLifetimeEarned() + amount);
         } else if ("DEBIT".equals(direction)) {
             if (wallet.getAvailableBalance() < amount) {
-                throw new RuntimeException("Số dư không đủ để trừ. Hiện có: "
-                        + wallet.getAvailableBalance() + " CHIP, cần trừ: " + amount + " CHIP.");
+                throw new RuntimeException("Insufficient balance to deduct. Available: "
+                        + wallet.getAvailableBalance() + " CHIP, required: " + amount + " CHIP.");
             }
             wallet.setAvailableBalance(wallet.getAvailableBalance() - amount);
         } else {
-            throw new RuntimeException("Loại điều chỉnh không hợp lệ: " + direction);
+            throw new RuntimeException("Invalid adjustment type: " + direction);
         }
 
         walletRepository.save(wallet);
@@ -134,7 +154,7 @@ public class AdminWalletService {
             ledger.setCreatedAt(LocalDateTime.now());
             ledgerRepository.save(ledger);
         } catch (DataIntegrityViolationException e) {
-            throw new RuntimeException("Giao dịch bị từ chối do trùng lặp (Idempotency check failed).");
+            throw new RuntimeException("Transaction rejected due to duplication (Data integrity error).");
         }
 
         AdminActionEntity actionLog = new AdminActionEntity();
@@ -142,7 +162,7 @@ public class AdminWalletService {
         actionLog.setActionType("ADJUST_BALANCE");
         actionLog.setTargetType("WALLET");
         actionLog.setTargetId(walletId);
-        actionLog.setReason(request.getReason() + " | TxId: " + idempotencyKey);
+        actionLog.setReason(auditWarning + request.getReason() + " | TxId: " + idempotencyKey);
         actionLog.setCreatedAt(LocalDateTime.now());
         adminActionRepository.save(actionLog);
     }
@@ -152,9 +172,9 @@ public class AdminWalletService {
     // ─────────────────────────────────────────────
     public Page<WalletLedgerDto> getWalletLedger(Long walletId, Pageable pageable) {
         if (!walletRepository.existsById(walletId)) {
-            throw new RuntimeException("Không tìm thấy ví #" + walletId);
+            throw new RuntimeException("Wallet not found #" + walletId);
         }
-        return ledgerRepository.findByWalletIdOrderByCreatedAtDesc(walletId, pageable)
+        return ledgerRepository.findByWalletId(walletId, pageable)
                 .map(this::mapToLedgerDto);
     }
 
@@ -163,14 +183,14 @@ public class AdminWalletService {
     // ─────────────────────────────────────────────
     public List<WalletHoldDto> getWalletHolds(Long walletId) {
         if (!walletRepository.existsById(walletId)) {
-            throw new RuntimeException("Không tìm thấy ví #" + walletId);
+            throw new RuntimeException("Wallet not found #" + walletId);
         }
         return walletHoldRepository.findByWalletIdOrderByCreatedAtDesc(walletId)
                 .stream().map(this::mapToHoldDto).collect(Collectors.toList());
     }
 
-    public Page<WalletHoldEntity> getAllHolds(String keyword, String status, Pageable pageable) {
-        return walletHoldRepository.searchHolds(keyword, status, pageable);
+    public Page<WalletHoldEntity> getAllHolds(String keyword, String status, String holdType, String refType, Pageable pageable) {
+        return walletHoldRepository.searchHolds(keyword, status, holdType, refType, pageable);
     }
 
     public Long getTotalHeldAmount() {
@@ -194,21 +214,42 @@ public class AdminWalletService {
     // ─────────────────────────────────────────────
     // 7. Release Hold thủ công
     // ─────────────────────────────────────────────
-    @Transactional
+    @Transactional(isolation = Isolation.REPEATABLE_READ, rollbackFor = Exception.class)
+    @Retryable(retryFor = {ObjectOptimisticLockingFailureException.class},
+               maxAttempts = 3, backoff = @Backoff(delay = 150))
     public void releaseHoldManually(Long holdId, Long adminId, String reason) {
+        // Strict Idempotency Check for hold release
+        String idempotencyKey = "RELEASE_HOLD_" + holdId;
+        if (ledgerRepository.existsByIdempotencyKey(idempotencyKey)) {
+            throw new RuntimeException("This release request has already been processed (Idempotency key: " + idempotencyKey + ").");
+        }
+
         WalletHoldEntity hold = walletHoldRepository.findById(holdId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy khoản Hold #" + holdId));
+                .orElseThrow(() -> new RuntimeException("Hold amount not found #" + holdId));
 
         if ("RELEASED".equals(hold.getStatus()) || "CONSUMED".equals(hold.getStatus())) {
-            throw new RuntimeException("Khoản hold này đã được xử lý rồi (status: " + hold.getStatus() + ")!");
+            throw new RuntimeException("This hold has already been processed (status: " + hold.getStatus() + ")!");
         }
 
         WalletEntity wallet = hold.getWallet();
         long amount = hold.getAmount();
 
         if (wallet.getHeldBalance() < amount) {
-            log.warn("Cảnh báo: HeldBalance ({}) nhỏ hơn khoản Hold #{} ({}). Sẽ reset về 0.",
+            log.warn("Warning: HeldBalance ({}) is less than Hold #{} ({}). Will reset to 0.",
                     wallet.getHeldBalance(), holdId, amount);
+        }
+
+        // Double-entry ledger audit prior to operation
+        Long currentTotal = wallet.getAvailableBalance() + wallet.getHeldBalance();
+        Long ledgerSum = ledgerRepository.sumAmountByWalletId(wallet.getId());
+        if (ledgerSum == null) ledgerSum = 0L;
+
+        String auditWarning = "";
+        if (!currentTotal.equals(ledgerSum)) {
+            long discrepancy = currentTotal - ledgerSum;
+            log.warn("Audit detected discrepancy before releasing hold for wallet #{}: Balance = {}, Ledger = {}, Deviation = {}",
+                    wallet.getId(), currentTotal, ledgerSum, discrepancy);
+            auditWarning = String.format("[DISCREPANCY WARNING! Wallet balance deviates from Ledger by %d CHIP] ", discrepancy);
         }
 
         wallet.setHeldBalance(Math.max(0L, wallet.getHeldBalance() - amount));
@@ -226,7 +267,7 @@ public class AdminWalletService {
         ledger.setAmount(amount);
         ledger.setRefType("WALLET_HOLD");
         ledger.setRefId(holdId);
-        ledger.setIdempotencyKey("RELEASE_" + holdId + "_" + UUID.randomUUID());
+        ledger.setIdempotencyKey(idempotencyKey);
         ledger.setCreatedAt(LocalDateTime.now());
         ledgerRepository.save(ledger);
 
@@ -236,25 +277,98 @@ public class AdminWalletService {
         action.setActionType("RELEASE_HOLD");
         action.setTargetType("WALLET_HOLD");
         action.setTargetId(holdId);
-        action.setReason(reason);
+        action.setReason(auditWarning + reason);
         action.setCreatedAt(LocalDateTime.now());
         adminActionRepository.save(action);
+    }
+
+    // ─────────────────────────────────────────────
+    // 7.5. Đóng băng (Hold) số dư thủ công
+    // ─────────────────────────────────────────────
+    @Transactional(isolation = Isolation.REPEATABLE_READ, rollbackFor = Exception.class)
+    @Retryable(retryFor = {ObjectOptimisticLockingFailureException.class},
+               maxAttempts = 3, backoff = @Backoff(delay = 150))
+    public void holdBalanceManually(Long userId, long amount, String reason, Long adminId) {
+        WalletEntity wallet = walletRepository.findByUserId(userId)
+                .orElseThrow(() -> new RuntimeException("Wallet not found for user #" + userId));
+
+        if (amount <= 0) {
+            throw new IllegalArgumentException("Frozen amount must be greater than 0 CHIP!");
+        }
+
+        if (wallet.getAvailableBalance() < amount) {
+            throw new RuntimeException("Insufficient available balance to freeze! Available: " 
+                    + wallet.getAvailableBalance() + " CHIP, required to freeze: " + amount + " CHIP.");
+        }
+
+        // ── Kiểm toán dòng tiền kép trước khi thao tác ──
+        Long currentTotal = wallet.getAvailableBalance() + wallet.getHeldBalance();
+        Long ledgerSum = ledgerRepository.sumAmountByWalletId(wallet.getId());
+        if (ledgerSum == null) ledgerSum = 0L;
+
+        String auditWarning = "";
+        if (!currentTotal.equals(ledgerSum)) {
+            long discrepancy = currentTotal - ledgerSum;
+            log.warn("Audit detected discrepancy before freezing wallet #{}: Balance = {}, Ledger = {}, Deviation = {}",
+                    wallet.getId(), currentTotal, ledgerSum, discrepancy);
+            auditWarning = String.format("[DISCREPANCY WARNING! Wallet balance deviates from Ledger by %d CHIP] ", discrepancy);
+        }
+
+        // 1. Cập nhật số dư ví
+        wallet.setAvailableBalance(wallet.getAvailableBalance() - amount);
+        wallet.setHeldBalance(wallet.getHeldBalance() + amount);
+        walletRepository.save(wallet);
+
+        // 2. Tạo Admin Action Log
+        UserEntity adminUser = userRepository.findById(adminId).orElse(null);
+        AdminActionEntity action = new AdminActionEntity();
+        action.setAdminUser(adminUser);
+        action.setActionType("MANUAL_HOLD");
+        action.setTargetType("WALLET");
+        action.setTargetId(wallet.getId());
+        action.setReason(auditWarning + reason);
+        action.setCreatedAt(LocalDateTime.now());
+        adminActionRepository.save(action);
+
+        // 3. Tạo Wallet Hold
+        WalletHoldEntity hold = new WalletHoldEntity();
+        hold.setWallet(wallet);
+        hold.setHoldType("MANUAL_HOLD");
+        hold.setAmount(amount);
+        hold.setStatus("HELD");
+        hold.setRefType("ADMIN_ACTION");
+        hold.setRefId(action.getId());
+        hold.setCreatedAt(LocalDateTime.now());
+        walletHoldRepository.save(hold);
+
+        // 4. Tạo Ledger Entry (Idempotent by hold ID)
+        String idempotencyKey = "HOLD_MANUAL_" + hold.getId();
+        WalletLedgerEntryEntity ledger = new WalletLedgerEntryEntity();
+        ledger.setWallet(wallet);
+        ledger.setType("HOLD_MANUAL");
+        ledger.setDirection("DEBIT");
+        ledger.setAmount(amount);
+        ledger.setRefType("WALLET_HOLD");
+        ledger.setRefId(hold.getId());
+        ledger.setIdempotencyKey(idempotencyKey);
+        ledger.setCreatedAt(LocalDateTime.now());
+        ledgerRepository.save(ledger);
     }
 
     // ─────────────────────────────────────────────
     // 8. Reconciliation (Balance Snapshots)
     // ─────────────────────────────────────────────
     @Scheduled(cron = "0 0 0 * * ?")
-    @Transactional
+    @Transactional(isolation = Isolation.REPEATABLE_READ, rollbackFor = Exception.class)
     public void createDailySnapshots() {
-        log.info("Job: Bắt đầu chốt sổ tự động cho ngày hôm qua...");
+        log.info("Job: Starting automatic closing of yesterday's ledger...");
         processSnapshotsForDate(LocalDate.now().minusDays(1));
-        log.info("Job: Hoàn tất chốt sổ.");
+        log.info("Job: Completed ledger closing.");
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.REPEATABLE_READ, rollbackFor = Exception.class)
     public void triggerManualSnapshot() {
-        log.info("Manual: Admin kích hoạt chốt sổ thủ công cho hôm nay...");
+        log.info("Manual: Admin triggered manual ledger closing for today...");
         processSnapshotsForDate(LocalDate.now());
     }
 
@@ -275,7 +389,6 @@ public class AdminWalletService {
                 snapshot.setAsOfDate(asOfDate);
                 snapshot.setAvailableBalance(wallet.getAvailableBalance());
                 snapshot.setHeldBalance(wallet.getHeldBalance());
-                // @CreatedDate tự xử lý khi INSERT; khi UPDATE giữ nguyên giá trị gốc.
 
                 snapshotRepository.save(snapshot);
             }
@@ -283,11 +396,32 @@ public class AdminWalletService {
         } while (walletPage.hasNext());
     }
 
-    public Page<BalanceSnapshotEntity> getAllSnapshots(LocalDate date, Pageable pageable) {
+    public Page<BalanceSnapshotDto> getAllSnapshots(LocalDate date, Pageable pageable) {
+        Page<BalanceSnapshotEntity> page;
         if (date != null) {
-            return snapshotRepository.findByAsOfDate(date, pageable);
+            page = snapshotRepository.findByAsOfDate(date, pageable);
+        } else {
+            page = snapshotRepository.findAllWithUser(pageable);
         }
-        return snapshotRepository.findAllWithUser(pageable);
+        return page.map(snap -> {
+            Long walletId = snap.getWallet().getId();
+            Long snapshotTotal = snap.getAvailableBalance() + snap.getHeldBalance();
+            Long ledgerSum = ledgerRepository.sumAmountByWalletId(walletId);
+            if (ledgerSum == null) ledgerSum = 0L;
+            boolean hasDiscrepancy = !snapshotTotal.equals(ledgerSum);
+            return new BalanceSnapshotDto(
+                snap.getId(),
+                walletId,
+                snap.getWallet().getUser().getUsername(),
+                snap.getWallet().getUser().getEmail(),
+                snap.getAsOfDate(),
+                snap.getAvailableBalance(),
+                snap.getHeldBalance(),
+                snap.getCreatedAt(),
+                ledgerSum,
+                hasDiscrepancy
+            );
+        });
     }
 
     // ─────────────────────────────────────────────
@@ -301,7 +435,7 @@ public class AdminWalletService {
         SXSSFWorkbook workbook = new SXSSFWorkbook(500);
         workbook.setCompressTempFiles(true);
         try {
-            Sheet sheet = workbook.createSheet("Doi_soat_Vi");
+            Sheet sheet = workbook.createSheet("Wallet_Reconciliation");
 
             CellStyle headerStyle = workbook.createCellStyle();
             Font font = workbook.createFont();
@@ -311,8 +445,8 @@ public class AdminWalletService {
             headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
 
             Row headerRow = sheet.createRow(0);
-            String[] columns = {"ID", "Username", "Email", "Ngày chốt",
-                    "Số dư Khả dụng (CHIP)", "Số dư Treo (CHIP)", "Tổng (CHIP)", "Thời gian tạo snapshot"};
+            String[] columns = {"ID", "Username", "Email", "Closing Date",
+                    "Available Balance (CHIP)", "Held Balance (CHIP)", "Total Snapshot (CHIP)", "Snapshot Created At", "Ledger Total (CHIP)", "Audit Status"};
             for (int i = 0; i < columns.length; i++) {
                 Cell cell = headerRow.createCell(i);
                 cell.setCellValue(columns[i]);
@@ -334,9 +468,15 @@ public class AdminWalletService {
                 for (BalanceSnapshotEntity snap : chunk.getContent()) {
                     if (rowNum > EXPORT_MAX_ROWS) {
                         sheet.createRow(rowNum).createCell(0)
-                                .setCellValue("⚠ Giới hạn " + EXPORT_MAX_ROWS + " dòng. Vui lòng lọc theo ngày cụ thể.");
+                                .setCellValue("⚠ Limit of " + EXPORT_MAX_ROWS + " rows exceeded. Please filter by a specific date.");
                         break;
                     }
+                    Long walletId = snap.getWallet().getId();
+                    Long snapshotTotal = snap.getAvailableBalance() + snap.getHeldBalance();
+                    Long ledgerSum = ledgerRepository.sumAmountByWalletId(walletId);
+                    if (ledgerSum == null) ledgerSum = 0L;
+                    boolean hasDiscrepancy = !snapshotTotal.equals(ledgerSum);
+
                     Row row = sheet.createRow(rowNum++);
                     row.createCell(0).setCellValue(snap.getId());
                     row.createCell(1).setCellValue(snap.getWallet().getUser().getUsername());
@@ -344,8 +484,10 @@ public class AdminWalletService {
                     row.createCell(3).setCellValue(snap.getAsOfDate().toString());
                     row.createCell(4).setCellValue(snap.getAvailableBalance());
                     row.createCell(5).setCellValue(snap.getHeldBalance());
-                    row.createCell(6).setCellValue(snap.getAvailableBalance() + snap.getHeldBalance());
+                    row.createCell(6).setCellValue(snapshotTotal);
                     row.createCell(7).setCellValue(snap.getCreatedAt() != null ? snap.getCreatedAt().toString() : "");
+                    row.createCell(8).setCellValue(ledgerSum);
+                    row.createCell(9).setCellValue(hasDiscrepancy ? "BALANCE MISMATCH!" : "OK");
                 }
 
                 if (rowNum > EXPORT_MAX_ROWS) break;
@@ -361,7 +503,7 @@ public class AdminWalletService {
 
     public void exportLedgerToExcel(HttpServletResponse response, Long walletId) throws IOException {
         if (!walletRepository.existsById(walletId)) {
-            throw new RuntimeException("Không tìm thấy ví #" + walletId);
+            throw new RuntimeException("Wallet not found #" + walletId);
         }
 
         WalletSummaryDto walletInfo = getWalletDetail(walletId);
@@ -373,7 +515,7 @@ public class AdminWalletService {
         SXSSFWorkbook workbook = new SXSSFWorkbook(500);
         workbook.setCompressTempFiles(true);
         try {
-            Sheet sheet = workbook.createSheet("Lich_su_Giao_dich");
+            Sheet sheet = workbook.createSheet("Transaction_History");
 
             CellStyle headerStyle = workbook.createCellStyle();
             Font boldFont = workbook.createFont();
@@ -383,7 +525,7 @@ public class AdminWalletService {
             headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
 
             Row headerRow = sheet.createRow(0);
-            String[] columns = {"Thời gian", "Loại GD", "Chiều", "Số CHIP",
+            String[] columns = {"Time", "Transaction Type", "Direction", "Amount (CHIP)",
                     "Ref Type", "Ref ID", "Idempotency Key"};
             for (int i = 0; i < columns.length; i++) {
                 Cell cell = headerRow.createCell(i);
@@ -396,12 +538,12 @@ public class AdminWalletService {
             Page<WalletLedgerEntryEntity> chunk;
 
             do {
-                chunk = ledgerRepository.findByWalletIdOrderByCreatedAtDesc(walletId, PageRequest.of(page, EXPORT_PAGE_SIZE));
+                chunk = ledgerRepository.findByWalletId(walletId, PageRequest.of(page, EXPORT_PAGE_SIZE, Sort.by("createdAt").descending()));
 
                 for (WalletLedgerEntryEntity item : chunk.getContent()) {
                     if (rowNum > EXPORT_MAX_ROWS) {
                         sheet.createRow(rowNum).createCell(0)
-                                .setCellValue("⚠ Giới hạn " + EXPORT_MAX_ROWS + " dòng.");
+                                .setCellValue("⚠ Limit of " + EXPORT_MAX_ROWS + " rows exceeded.");
                         break;
                     }
                     Row row = sheet.createRow(rowNum++);
@@ -412,6 +554,75 @@ public class AdminWalletService {
                     row.createCell(4).setCellValue(item.getRefType() != null ? item.getRefType() : "");
                     row.createCell(5).setCellValue(item.getRefId() != null ? item.getRefId().toString() : "");
                     row.createCell(6).setCellValue(item.getIdempotencyKey() != null ? item.getIdempotencyKey() : "");
+                }
+
+                if (rowNum > EXPORT_MAX_ROWS) break;
+                page++;
+            } while (chunk.hasNext());
+
+            workbook.write(response.getOutputStream());
+        } finally {
+            workbook.dispose();
+            workbook.close();
+        }
+    }
+
+    public void exportGeneralLedgerToExcel(HttpServletResponse response, String keyword, String type, String direction, LocalDateTime startDate, LocalDateTime endDate) throws IOException {
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        String fileName = "General_Ledger_" + LocalDate.now() + ".xlsx";
+        response.setHeader("Content-Disposition", "attachment; filename=" + fileName);
+
+        SXSSFWorkbook workbook = new SXSSFWorkbook(500);
+        workbook.setCompressTempFiles(true);
+        try {
+            Sheet sheet = workbook.createSheet("General_Ledger");
+
+            CellStyle headerStyle = workbook.createCellStyle();
+            Font boldFont = workbook.createFont();
+            boldFont.setBold(true);
+            headerStyle.setFont(boldFont);
+            headerStyle.setFillForegroundColor(IndexedColors.LIGHT_GREEN.getIndex());
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+
+            Row headerRow = sheet.createRow(0);
+            String[] columns = {"Time", "Player", "Email", "Transaction Type", "Direction", "Amount (CHIP)",
+                    "Ref Type", "Ref ID", "Idempotency Key"};
+            for (int i = 0; i < columns.length; i++) {
+                Cell cell = headerRow.createCell(i);
+                cell.setCellValue(columns[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            int rowNum = 1;
+            int page   = 0;
+            Page<WalletLedgerEntryEntity> chunk;
+
+            do {
+                chunk = ledgerRepository.searchLedger(
+                        keyword != null && !keyword.isBlank() ? keyword.trim() : null,
+                        type != null && !type.isBlank() ? type.trim() : null,
+                        direction != null && !direction.isBlank() ? direction.trim() : null,
+                        startDate,
+                        endDate,
+                        PageRequest.of(page, EXPORT_PAGE_SIZE, Sort.by("createdAt").descending())
+                );
+
+                for (WalletLedgerEntryEntity item : chunk.getContent()) {
+                    if (rowNum > EXPORT_MAX_ROWS) {
+                        sheet.createRow(rowNum).createCell(0)
+                                .setCellValue("⚠ Limit of " + EXPORT_MAX_ROWS + " rows exceeded.");
+                        break;
+                    }
+                    Row row = sheet.createRow(rowNum++);
+                    row.createCell(0).setCellValue(item.getCreatedAt() != null ? item.getCreatedAt().toString() : "");
+                    row.createCell(1).setCellValue(item.getWallet().getUser().getUsername());
+                    row.createCell(2).setCellValue(item.getWallet().getUser().getEmail());
+                    row.createCell(3).setCellValue(item.getType());
+                    row.createCell(4).setCellValue(item.getDirection());
+                    row.createCell(5).setCellValue(item.getAmount() != null ? item.getAmount() : 0L);
+                    row.createCell(6).setCellValue(item.getRefType() != null ? item.getRefType() : "");
+                    row.createCell(7).setCellValue(item.getRefId() != null ? item.getRefId().toString() : "");
+                    row.createCell(8).setCellValue(item.getIdempotencyKey() != null ? item.getIdempotencyKey() : "");
                 }
 
                 if (rowNum > EXPORT_MAX_ROWS) break;

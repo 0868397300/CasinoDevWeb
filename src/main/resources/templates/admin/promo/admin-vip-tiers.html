@@ -3,211 +3,532 @@
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{admin/layout/master}">
 <head>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/noUiSlider/15.7.1/nouislider.min.css" rel="stylesheet">
-    <title>Quản lý VIP | Casino Admin</title>
+    <title>VIP Tiers Management | Casino Admin</title>
     <style>
-        .flash-success,.flash-error{border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:10px;animation:slideDown .3s ease;margin-bottom:12px;}
-        .flash-success{border-left:5px solid #28a745;background:#d4edda;color:#155724;box-shadow:0 3px 10px rgba(40,167,69,.2);}
-        .flash-error{border-left:5px solid #dc3545;background:#f8d7da;color:#721c24;box-shadow:0 3px 10px rgba(220,53,69,.2);}
-        .flash-success .material-icons{color:#28a745;font-size:22px;}.flash-error .material-icons{color:#dc3545;font-size:22px;}
-        .flash-close{margin-left:auto;cursor:pointer;opacity:.6;font-size:18px;background:none;border:none;color:inherit;line-height:1;}
-        .flash-close:hover{opacity:1;}
-        @keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
-    /* ── CSS Bổ sung cho Tabs (Thay thế Bootstrap) ── */
-		.nav-tabs { 
-		    display: flex; border-bottom: 1px solid #dee2e6; list-style: none; padding: 0; margin-bottom: 1rem; 
-		}
-		.nav-tabs .nav-link { 
-		    border: 1px solid transparent; border-top-left-radius: .25rem; border-top-right-radius: .25rem; 
-		    padding: 0.5rem 1rem; cursor: pointer; background: transparent; outline: none;
-		}
-		.nav-tabs .nav-link.active { 
-		    color: #495057 !important; background-color: #fff; 
-		    border-color: #dee2e6 #dee2e6 #fff; margin-bottom: -1px; 
-		}
-		.tab-content > .tab-pane { display: none; }
-		.tab-content > .tab-pane.active { display: block; }
-        /* ── VIP tier grid - Tự động điều chỉnh số cột ── */
-		.vip-grid {
-		    display: grid;
-		    /* Tự động tính toán số cột dựa trên chiều rộng tối thiểu 280px */
-		    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); 
-		    gap: 12px;
-		}
-		
-		.vip-card {
-		    border-radius: 8px;
-		    border: 1px solid #e9ecef;
-		    border-left: 4px solid #ffc107;
-		    padding: 10px 12px; /* Giảm padding */
-		    background: #fff;
-		    transition: all .2s ease;
-		    display: flex;
-		    flex-direction: column;
-		    gap: 6px;
-		    min-height: 180px; /* Khống chế chiều cao tối thiểu */
-		}
-		
-		.vip-card:hover {
-		    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-		    transform: translateY(-2px);
-		}
-		
-		/* Tier colours - Giữ nguyên logic cũ nhưng làm màu đậm hơn chút cho rõ */
-		.vip-card.t-bronze   { border-left-color: #cd7f32; }
-		.vip-card.t-silver   { border-left-color: #9e9e9e; }
-		.vip-card.t-gold     { border-left-color: #ffd700; }
-		.vip-card.t-platinum { border-left-color: #78909c; }
-		.vip-card.t-diamond  { border-left-color: #00bcd4; }
-		.vip-card.t-vip0     { border-left-color: #6200ea; }
-		
-		/* Header: Làm gọn icon và text */
-		.vip-card-head { display: flex; align-items: center; gap: 8px; }
-		.vip-badge {
-		    width: 32px; height: 32px; border-radius: 50%;
-		    display: flex; align-items: center; justify-content: center;
-		    font-weight: 800; font-size: 11px; color: #fff;
-		    flex-shrink: 0;
-		}
-		.vip-card-name { 
-		    font-weight: 700; font-size: 13px; color: #212529;
-		    line-height: 1.2;
-		}
-		.vip-card-code { font-size: 10px; color: #adb5bd; font-family: monospace; }
-		
-		/* Points: Nhấn mạnh con số */
-		.vip-points {
-		    font-size: 12px; color: #444;
-		    display: flex; align-items: center; gap: 4px;
-		    background: #fff9e6;
-		    padding: 2px 6px;
-		    border-radius: 4px;
-		    width: fit-content;
-		}
-		.vip-points .material-icons { font-size: 14px; color: #ffa000; }
-		
-		/* Benefits: Giới hạn dòng để không bị tràn card */
-		.vip-benefits {
-		    font-size: 11px; color: #555;
-		    background: #f1f3f5; border-radius: 4px;
-		    padding: 6px; 
-		    line-height: 1.4;
-		    flex: 1;
-		    font-family: 'Courier New', Courier, monospace;
-		    word-break: break-all;
-		    overflow: hidden;
-		    display: -webkit-box;
-		    -webkit-line-clamp: 3; /* Hiển thị tối đa 3 dòng JSON */
-		    -webkit-box-orient: vertical;
-		}
-		
-		.vip-benefits-container {
-		    font-size: 11px;
-		    background: #f8f9fa;
-		    border-radius: 6px;
-		    padding: 8px;
-		    flex: 1;
-		    display: flex;
-		    flex-direction: column;
-		    gap: 4px;
-		    border: 1px dashed #dee2e6;
-		}
-		
-		.benefit-item {
-		    display: flex;
-		    justify-content: space-between;
-		    border-bottom: 1px inset #eee;
-		    padding-bottom: 2px;
-		}
-		
-		.benefit-key {
-		    color: #6c757d;
-		    font-weight: 500;
-		    text-transform: capitalize; /* Viết hoa chữ cái đầu cho đẹp */
-		}
-		
-		.benefit-value {
-		    color: #2e7d32; /* Màu xanh lá cho giá trị */
-		    font-weight: 700;
-		    font-family: monospace;
-		}
-		
-		/* Button: Nhỏ gọn hơn */
-		.vip-edit-btn {
-		    display: flex; align-items: center; justify-content: center; gap: 4px;
-		    padding: 4px 0; font-size: 11px; font-weight: 600;
-		    border: 1px solid #dee2e6; border-radius: 4px;
-		    background: #fff; color: #495057; cursor: pointer;
-		    margin-top: auto; /* Đẩy nút xuống dưới cùng */
-		}
-		.vip-edit-btn:hover { background: #6200ea; border-color: #6200ea; color: #fff; }
-		.vip-edit-btn .material-icons { font-size: 14px; }
+        /* Modern Glass Tabs styling */
+        .nav-tabs { 
+            display: flex; 
+            border-bottom: 2px solid rgba(255, 255, 255, 0.12); 
+            list-style: none; 
+            padding: 0; 
+            margin-bottom: 28px; 
+            gap: 10px;
+        }
+        .nav-tabs .nav-link { 
+            border: 2px solid transparent; 
+            border-radius: 12px 12px 0 0 !important;
+            padding: 12px 24px; 
+            cursor: pointer; 
+            background: transparent; 
+            outline: none;
+            font-weight: 700; 
+            color: #64748b; 
+            font-size: 0.9rem; 
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-bottom: -2px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .nav-tabs .nav-link:hover {
+            color: var(--primary);
+            background: rgba(98, 0, 238, 0.04);
+        }
+        .nav-tabs .nav-link.active { 
+            color: var(--primary) !important; 
+            background-color: rgba(255, 255, 255, 0.9) !important; 
+            border-color: rgba(255, 255, 255, 0.12) rgba(255, 255, 255, 0.12) transparent !important; 
+            border-bottom: 2px solid rgba(255, 255, 255, 0.9) !important;
+        }
+        .tab-content > .tab-pane { display: none; }
+        .tab-content > .tab-pane.active { display: block; }
 
-        /* Responsive */
-        @media (max-width: 992px) { .vip-grid { grid-template-columns: repeat(2, 1fr); } }
-        @media (max-width: 576px) { .vip-grid { grid-template-columns: 1fr; } }
+        /* VIP Grid */
+        .vip-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); 
+            gap: 24px;
+        }
+        
+        /* Premium Credit-Card VIP Aesthetic */
+        .vip-card {
+            border-radius: 20px;
+            border: 1px solid var(--glass-border);
+            padding: 24px;
+            background: var(--glass-bg);
+            box-shadow: var(--card-shadow);
+            transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-height: 280px;
+            position: relative;
+            overflow: hidden;
+        }
+        .vip-card:hover {
+            box-shadow: var(--card-shadow-hover);
+            transform: translateY(-4px);
+        }
 
-        /* noUiSlider custom */
-        .noUi-connect { background: #1e88e5; }
-        .noUi-handle { border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,0.2); border: 2px solid #fff; }
-        .noUi-target { border-radius: 4px; background: #e9ecef; border: 1px solid #ced4da; box-shadow: none; }
-        .noUi-horizontal { height: 8px; } .noUi-horizontal .noUi-handle { width: 20px; height: 20px; right: -10px; top: -7px; }
+        /* Metallic Glow Gradients & Styling */
+        .vip-card.t-bronze   { 
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 30%, rgba(205, 127, 50, 0.08) 100%) !important;
+            border-color: rgba(205, 127, 50, 0.35) !important;
+            border-left: 6px solid #cd7f32 !important;
+            box-shadow: 0 8px 32px 0 rgba(205, 127, 50, 0.04) !important;
+        }
+        .vip-card.t-bronze:hover   { 
+            border-color: rgba(205, 127, 50, 0.55) !important;
+            box-shadow: 0 12px 40px 0 rgba(205, 127, 50, 0.1) !important;
+        }
+
+        .vip-card.t-silver   { 
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 30%, rgba(158, 158, 158, 0.08) 100%) !important;
+            border-color: rgba(158, 158, 158, 0.35) !important;
+            border-left: 6px solid #9e9e9e !important;
+            box-shadow: 0 8px 32px 0 rgba(158, 158, 158, 0.04) !important;
+        }
+        .vip-card.t-silver:hover   { 
+            border-color: rgba(158, 158, 158, 0.55) !important;
+            box-shadow: 0 12px 40px 0 rgba(158, 158, 158, 0.1) !important;
+        }
+
+        .vip-card.t-gold     { 
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 30%, rgba(218, 165, 32, 0.08) 100%) !important;
+            border-color: rgba(218, 165, 32, 0.38) !important;
+            border-left: 6px solid #ffd700 !important;
+            box-shadow: 0 8px 32px 0 rgba(218, 165, 32, 0.06) !important;
+        }
+        .vip-card.t-gold:hover     { 
+            border-color: rgba(218, 165, 32, 0.58) !important;
+            box-shadow: 0 12px 40px 0 rgba(218, 165, 32, 0.12) !important;
+        }
+
+        .vip-card.t-platinum { 
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 30%, rgba(120, 144, 156, 0.08) 100%) !important;
+            border-color: rgba(120, 144, 156, 0.38) !important;
+            border-left: 6px solid #78909c !important;
+            box-shadow: 0 8px 32px 0 rgba(120, 144, 156, 0.06) !important;
+        }
+        .vip-card.t-platinum:hover { 
+            border-color: rgba(120, 144, 156, 0.58) !important;
+            box-shadow: 0 12px 40px 0 rgba(120, 144, 156, 0.12) !important;
+        }
+
+        .vip-card.t-diamond  { 
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 30%, rgba(0, 188, 212, 0.08) 100%) !important;
+            border-color: rgba(0, 188, 212, 0.38) !important;
+            border-left: 6px solid #00bcd4 !important;
+            box-shadow: 0 8px 32px 0 rgba(0, 188, 212, 0.08) !important;
+        }
+        .vip-card.t-diamond:hover  { 
+            border-color: rgba(0, 188, 212, 0.58) !important;
+            box-shadow: 0 12px 40px 0 rgba(0, 188, 212, 0.15) !important;
+        }
+
+        .vip-card.t-vip0     { 
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 30%, rgba(98, 0, 238, 0.08) 100%) !important;
+            border-color: rgba(98, 0, 238, 0.3) !important;
+            border-left: 6px solid #6200ea !important;
+            box-shadow: 0 8px 32px 0 rgba(98, 0, 238, 0.05) !important;
+        }
+        .vip-card.t-vip0:hover     { 
+            border-color: rgba(98, 0, 238, 0.5) !important;
+            box-shadow: 0 12px 40px 0 rgba(98, 0, 238, 0.1) !important;
+        }
+
+
+        .vip-card-head { display: flex; align-items: center; gap: 14px; }
+        
+        .vip-badge {
+            width: 44px; height: 44px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 14px; color: #fff;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            border: 2px solid rgba(255,255,255,0.4);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+        }
+        .vip-card-name { 
+            font-weight: 800; font-size: 16px; color: #0f172a;
+            line-height: 1.2;
+        }
+        .vip-card-code { 
+            font-size: 11px; color: #64748b; font-family: monospace; 
+            background: rgba(15, 23, 42, 0.05);
+            padding: 2px 6px;
+            border-radius: 4px;
+            display: inline-block;
+            margin-top: 3px;
+        }
+        
+        .vip-points {
+            font-size: 12px; color: #92400e; font-weight: 700;
+            display: inline-flex; align-items: center; gap: 6px;
+            background: #fffbeb;
+            padding: 5px 12px;
+            border-radius: 10px;
+            width: fit-content;
+            border: 1px solid #fef3c7;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        }
+        .vip-points .material-icons { font-size: 16px; color: #ffa000; }
+        
+        /* High-tech benefits container */
+        .vip-benefits-container {
+            font-size: 12px;
+            background: rgba(15, 23, 42, 0.03);
+            border-radius: 14px;
+            padding: 14px 16px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            border: 1px solid rgba(15, 23, 42, 0.05);
+        }
+        
+        .benefit-item {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px dashed rgba(15, 23, 42, 0.08);
+            padding-bottom: 6px;
+        }
+        .benefit-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+        
+        .benefit-key {
+            color: #475569;
+            font-weight: 600;
+        }
+        .benefit-value {
+            color: #0f172a;
+            font-weight: 800;
+            font-family: monospace;
+        }
+        
+        .vip-edit-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 8px 16px; font-size: 13px; font-weight: 700;
+            border: 1.5px solid #e2e8f0; border-radius: 10px;
+            background: #fff; color: #475569; cursor: pointer;
+            transition: all 0.2s ease;
+            height: 36px;
+            text-decoration: none !important;
+        }
+        .vip-edit-btn:hover { 
+            background: var(--primary); 
+            border-color: var(--primary); 
+            color: #fff; 
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+        
+        /* Stats Pill overrides for Dark Glass Panel */
+        .stats-pill {
+            min-width: 145px;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            border-radius: 14px !important;
+            padding: 10px 16px !important;
+            background: rgba(255, 255, 255, 0.06) !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.12) !important;
+            display: inline-flex !important;
+            align-items: center;
+        }
+        .stats-pill:hover {
+            background: rgba(255, 255, 255, 0.12) !important;
+            border-color: rgba(255, 255, 255, 0.25) !important;
+            transform: translateY(-1px);
+        }
+        .stats-pill.active {
+            background: rgba(98, 0, 238, 0.2) !important;
+            border-color: #ffd700 !important;
+            box-shadow: 0 0 12px rgba(255, 215, 0, 0.2) !important;
+        }
+        
+        .stats-pill .stat-icon {
+            color: rgba(255, 255, 255, 0.45);
+            transition: all 0.2s ease;
+        }
+        .stats-pill.active .stat-icon {
+            color: #ffd700 !important;
+            text-shadow: 0 0 6px rgba(255, 215, 0, 0.5);
+        }
+        
+        .stats-pill .stat-name {
+            font-size: 10px !important;
+            font-weight: 800 !important;
+            letter-spacing: 0.5px;
+            color: rgba(255, 255, 255, 0.5) !important;
+            margin-bottom: 2px;
+        }
+        .stats-pill.active .stat-name {
+            color: #ffd700 !important;
+        }
+        
+        .stats-pill .stat-count {
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            color: #ffffff !important;
+        }
+
+        /* Compact chip style for filter bar (light theme) */
+        .vip-chip {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 9px;
+            border-radius: 20px;
+            border: 1px solid rgba(98,0,234,0.18);
+            background: rgba(98,0,234,0.05);
+            color: rgba(50,20,90,0.75);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            user-select: none;
+            white-space: nowrap;
+        }
+        .vip-chip:hover {
+            background: rgba(98,0,234,0.1);
+            border-color: rgba(98,0,234,0.35);
+            color: #4a00b4;
+            transform: translateY(-1px);
+        }
+        .vip-chip.active {
+            background: linear-gradient(135deg, rgba(98,0,234,0.18), rgba(156,39,176,0.15));
+            border-color: #6200ea;
+            color: #5500cc;
+            box-shadow: 0 2px 8px rgba(98,0,234,0.15);
+        }
+        .vip-chip .chip-count {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 17px;
+            height: 15px;
+            padding: 0 4px;
+            border-radius: 10px;
+            background: rgba(98,0,234,0.1);
+            font-size: 10px;
+            font-weight: 800;
+            margin-left: 5px;
+            color: #6200ea;
+        }
+        .vip-chip.active .chip-count {
+            background: rgba(98,0,234,0.2);
+            color: #4a00b4;
+        }
+
+        /* Standard form-control overrides will be used for consistency with other admin pages */
+
+        /* Modals & Form Sections */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            backdrop-filter: blur(12px) !important;
+            background: rgba(15, 23, 42, 0.45) !important;
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-card {
+            width: 680px;
+            max-width: 95%;
+            border-radius: 24px !important;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2) !important;
+            border: 1px solid rgba(255, 255, 255, 0.8) !important;
+            background: rgba(255, 255, 255, 0.98) !important;
+            animation: modalFadeIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            overflow: hidden;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .premium-header-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            box-shadow: var(--card-shadow);
+        }
+
+        .table th, .table td {
+            vertical-align: middle !important;
+        }
+        .text-center-th th {
+            text-align: center !important;
+        }
+
+        /* Glassmorphic Flash message alerts */
+        .flash-success, .flash-error {
+            border-radius: 16px;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            animation: slideDownBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            margin-bottom: 24px;
+            border: 1px solid;
+            font-weight: 600;
+            width: 100%;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            position: relative;
+            z-index: 10;
+        }
+        .flash-success {
+            background: rgba(240, 253, 244, 0.75);
+            color: #15803d;
+            border-color: rgba(74, 222, 128, 0.35);
+            box-shadow: 0 10px 30px -10px rgba(34, 197, 94, 0.25), 
+                        inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        }
+        .flash-error {
+            background: rgba(254, 242, 242, 0.75);
+            color: #b91c1c;
+            border-color: rgba(248, 113, 113, 0.35);
+            box-shadow: 0 10px 30px -10px rgba(239, 68, 68, 0.25),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        }
+        
+        .flash-icon-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+        .flash-success .flash-icon-wrapper {
+            background: rgba(34, 197, 94, 0.15);
+            color: #16a34a;
+            border: 1px solid rgba(34, 197, 94, 0.25);
+        }
+        .flash-error .flash-icon-wrapper {
+            background: rgba(239, 68, 68, 0.15);
+            color: #dc2626;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+        }
+        .flash-icon-wrapper .material-icons {
+            font-size: 22px !important;
+        }
+
+        .flash-message-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex-grow: 1;
+            text-align: left;
+        }
+        
+        .flash-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+        
+        .flash-desc {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            font-weight: 500;
+        }
+
+        .flash-close {
+            margin-left: auto;
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.03);
+            border: none;
+            color: inherit;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            outline: none;
+            font-size: 14px;
+        }
+        .flash-close:hover { 
+            background: rgba(0, 0, 0, 0.08);
+            transform: rotate(90deg);
+        }
+        
+        @keyframes slideDownBounce { 
+            0% { 
+                opacity: 0; 
+                transform: translateY(-24px) scale(0.96); 
+            } 
+            60% {
+                transform: translateY(4px) scale(1.01);
+            }
+            100% { 
+                opacity: 1; 
+                transform: translateY(0) scale(1); 
+            } 
+        }
     </style>
 </head>
 <body>
 <div layout:fragment="content">
 
+    <!-- Premium Flash message alerts -->
     <div th:if="${successMessage}" class="flash-success">
-        <i class="material-icons">check_circle</i>
-        <span th:text="${successMessage}" class="font-weight-bold"></span>
-        <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
-    </div>
-    <div th:if="${errorMessage}" class="flash-error">
-        <i class="material-icons">error_outline</i>
-        <div><div class="font-weight-bold">Có lỗi xảy ra</div>
-             <small th:text="${errorMessage}"></small></div>
+        <div class="flash-icon-wrapper">
+            <i class="material-icons">check_circle</i>
+        </div>
+        <div class="flash-message-content">
+            <div class="flash-title">Success</div>
+            <div class="flash-desc" th:text="${successMessage}"></div>
+        </div>
         <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
     </div>
     
-    <ul class="nav nav-tabs mb-3" id="vipTabs" role="tablist">
-	    <li class="nav-item" role="presentation">
-	        <button class="nav-link active font-weight-bold" id="config-tab" data-toggle="tab" data-target="#config-panel" type="button" role="tab" style="color: #495057;">
-	            <i class="material-icons align-middle mr-1" style="font-size: 18px;">stars</i> Cấu hình VIP Tiers
+    <div th:if="${errorMessage}" class="flash-error">
+        <div class="flash-icon-wrapper">
+            <i class="material-icons">error_outline</i>
+        </div>
+        <div class="flash-message-content">
+            <div class="flash-title">Action Alert</div>
+            <div class="flash-desc" th:text="${errorMessage}"></div>
+        </div>
+        <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
+    </div>
+    
+    <ul class="nav nav-tabs mb-4" id="vipTabs" role="tablist">
+	    <li class="nav-item">
+	        <button class="nav-link active" id="config-tab" data-toggle="tab" data-target="#config-panel" type="button" role="tab">
+	            <i class="material-icons" style="font-size: 18px;">stars</i> VIP Tiers Configuration
 	        </button>
 	    </li>
-	    <li class="nav-item" role="presentation">
-	        <button class="nav-link font-weight-bold" id="users-tab" data-toggle="tab" data-target="#users-panel" type="button" role="tab" style="color: #495057;">
-	            <i class="material-icons align-middle mr-1" style="font-size: 18px;">people</i> Danh sách User VIP
+	    <li class="nav-item">
+	        <button class="nav-link" id="users-tab" data-toggle="tab" data-target="#users-panel" type="button" role="tab">
+	            <i class="material-icons" style="font-size: 18px;">people</i> VIP Player List
 	        </button>
 	    </li>
 	</ul>
 	
 	<div class="tab-content" id="vipTabsContent">
+	    <!-- Panel 1: VIP Tiers Config -->
 	    <div class="tab-pane fade show active" id="config-panel" role="tabpanel">
-	        <!-- VIP Tiers grid -->
 		    <div class="mdc-layout-grid__inner mb-4">
-		        <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
-		            <div class="mdc-card p-3">
-		                <div class="d-flex justify-content-between align-items-center mb-3">
-		                    <h6 class="card-title mb-0">
-		                        <i class="material-icons align-middle text-warning mr-1">stars</i>
-		                        Cấu hình VIP Tiers
-		                        <span class="badge badge-light border ml-1" th:if="${vipTiers != null}"
-		                              th:text="${#lists.size(vipTiers)} + ' tiers'"
-		                              style="font-size:11px;font-weight:500;"></span>
-		                    </h6>
-		                    <div class="d-flex align-items-center" style="gap:12px;">
-		                        <small class="text-muted">
-		                            <i class="material-icons align-middle" style="font-size:13px;">info</i>
-		                            Bấm "Sửa" để chỉnh điểm yêu cầu và quyền lợi
-		                        </small>
-		                        <button class="mdc-button mdc-button--raised filled-button--success mdc-button--dense" onclick="openCreateTierModal()">
-		                            <i class="material-icons mdc-button__icon">add</i> Tạo mới
-		                        </button>
+		        <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12" style="grid-column: span 12;">
+		            <div class="mdc-card premium-card p-4">
+		                <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap" style="gap: 12px;">
+		                    <div>
+		                        <h4 class="text-primary font-weight-bold mb-1" style="font-size: 18px;">VIP Tier Configurations</h4>
+		                        <p class="text-muted mb-0 small">Configure the required points and unique benefits for each membership level.</p>
 		                    </div>
+		                    <button class="btn-premium btn-premium-primary" onclick="openCreateTierModal()">
+		                        <i class="material-icons">add</i> Create New VIP Tier
+		                    </button>
 		                </div>
 		
-		                <!-- 3-column grid -->
 		                <div class="vip-grid" th:if="${vipTiers != null and !#lists.isEmpty(vipTiers)}">
 		                    <div th:each="tier : ${vipTiers}"
 		                         class="vip-card"
@@ -218,7 +539,6 @@
 		                            (${#strings.toLowerCase(tier.code).contains('platinum') or #strings.toLowerCase(tier.name).contains('platinum')} ? 't-platinum' :
 		                            (${#strings.toLowerCase(tier.code).contains('diamond')  or #strings.toLowerCase(tier.name).contains('diamond')}  ? 't-diamond' : 't-vip0'))))">
 		
-		                        <!-- Header: badge + name + code -->
 		                        <div class="vip-card-head">
 		                            <div class="vip-badge"
 		                                 th:style="'background:' +
@@ -235,196 +555,178 @@
 		                            </div>
 		                        </div>
 		
-		                        <!-- Points threshold -->
 		                        <div class="vip-points">
 		                            <i class="material-icons">grade</i>
-		                            Từ <strong style="margin:0 3px;" th:text="${#numbers.formatDecimal(tier.minPoints, 0, 'COMMA', 0, 'POINT')}"></strong> điểm
+		                            From <span th:text="${#numbers.formatDecimal(tier.minPoints, 0, 'COMMA', 0, 'POINT')}"></span> pts required
 		                        </div>
 		
-		                        <!-- Benefits preview -->
-		                        <div class="vip-benefits-container" 
-							     th:data-json="${tier.benefitsJson}" 
-							     style="min-height: 60px;">
-							    </div>
+		                        <div class="vip-benefits-container" th:data-json="${tier.benefitsJson}"></div>
 		
-		                        <!-- Action buttons -->
-                                <div class="d-flex" style="gap:6px; margin-top:auto;">
-                                    <button class="vip-edit-btn flex-grow-1" style="margin-top:0;"
-                                            th:data-tier-id="${tier.id}"
-                                            th:data-tier-name="${tier.name}"
-                                            th:data-tier-minpoints="${tier.minPoints}"
-                                            th:data-tier-benefits="${tier.benefitsJson}"
-                                            onclick="openEditTierModalFromData(this)">
-                                        <i class="material-icons">edit</i> Sửa
+                                <div class="d-flex" style="gap:8px; margin-top:auto;">
+                                    <button class="vip-edit-btn flex-grow-1"
+                                             th:data-tier-id="${tier.id}"
+                                             th:data-tier-name="${tier.name}"
+                                             th:data-tier-minpoints="${tier.minPoints}"
+                                             th:data-tier-benefits="${tier.benefitsJson}"
+                                             onclick="openEditTierModalFromData(this)">
+                                        <i class="material-icons" style="font-size: 16px;">edit</i> Edit Details
                                     </button>
-                                    <form th:action="@{/admin/promotions/vip/{id}/delete(id=${tier.id})}" method="post" style="margin:0;" onsubmit="return confirm('Bạn có chắc muốn xóa VIP Tier này không? Hệ thống sẽ chặn nếu có user đang ở bậc này.');">
-                                        <button type="submit" class="vip-edit-btn text-danger border-danger" style="margin-top:0; padding: 4px 8px;" title="Xóa">
-                                            <i class="material-icons">delete</i>
+                                    <form th:action="@{/admin/promotions/vip/{id}/delete(id=${tier.id})}" method="post" style="margin:0;" onsubmit="return confirmDeleteTier(event, this);">
+                                        <button type="submit" class="vip-edit-btn text-danger border-danger" style="padding: 8px 12px; border-color: rgba(220,53,69,0.2) !important; color: #dc3545;" title="Delete VIP Tier">
+                                            <i class="material-icons" style="font-size: 18px;">delete</i>
                                         </button>
                                     </form>
                                 </div>
 		                    </div>
 		                </div>
-		
-		                <p class="text-muted text-center py-3" th:if="${#lists.isEmpty(vipTiers)}">Chưa có VIP tier nào.</p>
 		            </div>
 		        </div>
 		    </div>
+		    
+		    <div th:if="${vipTiers == null or #lists.isEmpty(vipTiers)}" class="text-center py-5">
+		         <i class="material-icons text-muted" style="font-size: 48px;">stars</i>
+		         <p class="text-muted mt-2">No VIP Tiers are configured. Click "Create New VIP Tier" to get started.</p>
+		    </div>
 	    </div>
 	
+	    <!-- Panel 2: VIP Player List -->
 	    <div class="tab-pane fade" id="users-panel" role="tabpanel">
-	        <!-- User VIP list -->
 
-            <!-- Stats Cards -->
-            <div class="mdc-layout-grid__inner mb-4">
-                <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
-                    <div class="mdc-card p-3" style="border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h6 class="mb-0 text-dark font-weight-bold"><i class="material-icons align-middle text-warning mr-1" style="font-size: 18px;">donut_large</i> Phân bổ theo cấp bậc</h6>
-                            <span class="text-muted font-weight-bold">Tổng cộng: <span class="text-primary" th:text="${vipStats.totalVipUsers}">0</span> user</span>
-                        </div>
-                        <div class="d-flex flex-wrap align-items-center" style="gap: 12px; overflow-x: auto; padding-bottom: 4px;">
-                            <a th:each="ts : ${vipStats.tierStats}" href="javascript:void(0)"
-                               th:attr="data-tier-id=${ts.tierId}" onclick="toggleTier(this)"
-                               class="d-flex align-items-center px-3 py-2 text-decoration-none" style="min-width: 140px; transition: all .2s ease; cursor: pointer;" 
-                               th:styleappend="${#lists.contains(tierIds, ts.tierId)} ? 'background: #e3f2fd; border-radius: 8px; border: 1px solid #90caf9;' : 'background: #f8f9fa; border-radius: 8px; border: 1px solid #e9ecef;'">
-                                <div class="mr-3">
-                                    <i class="material-icons" th:classappend="${#lists.contains(tierIds, ts.tierId)} ? 'text-primary' : 'text-warning'" style="font-size: 28px;">stars</i>
-                                </div>
-                                <div>
-                                    <div class="font-weight-bold text-uppercase" th:classappend="${#lists.contains(tierIds, ts.tierId)} ? 'text-primary' : 'text-muted'" style="font-size: 11px;" th:text="${ts.tierName}">TIER</div>
-                                    <div class="font-weight-bold" th:classappend="${#lists.contains(tierIds, ts.tierId)} ? 'text-primary' : 'text-dark'" style="font-size: 16px;" th:text="${ts.count} + ' user'">0 user</div>
-                                </div>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-		    <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
-		        <div class="mdc-card p-0" style="border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); overflow: hidden;">
-		            <div class="d-flex justify-content-between align-items-center p-3 border-bottom bg-light flex-wrap" style="gap:6px;">
-		                <h6 class="card-title mb-0 font-weight-bold"><i class="material-icons align-middle text-primary mr-1" style="font-size: 20px;">view_list</i> Danh sách User VIP</h6>
+            <div class="mdc-layout-grid__inner">
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12" style="grid-column: span 12;">
+                    <div class="mdc-card premium-card p-4">
+		            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap" style="gap:12px;">
+		                <h4 class="text-primary font-weight-bold mb-0" style="font-size: 16px;">VIP Player List</h4>
+		                <button type="button" class="btn-premium btn-premium-outline" onclick="toggleFilter()">
+		                    <i class="material-icons" style="font-size:18px;">filter_list</i>&nbsp;Advanced Filter
+		                </button>
 		            </div>
 
-                    <div class="p-3 border-bottom">
-                        <form action="/admin/promotions/vip" method="get" class="d-flex flex-wrap align-items-end" style="gap: 16px; margin: 0;">
-                            <th:block th:if="${tierIds != null}" th:each="id : ${tierIds}">
-                                <input type="hidden" name="tierIds" th:value="${id}">
-                            </th:block>
-                            <!-- Text Field -->
-                            <div>
-                                <div class="mdc-text-field mdc-text-field--outlined mdc-text-field--dense mdc-text-field--with-leading-icon" style="height:36px; width:220px;">
-                                    <i class="material-icons mdc-text-field__icon">search</i>
-                                    <input class="mdc-text-field__input" type="text" name="keyword" th:value="${keyword}" placeholder="Tìm username, email...">
-                                    <div class="mdc-notched-outline">
-                                        <div class="mdc-notched-outline__leading"></div>
-                                        <div class="mdc-notched-outline__trailing"></div>
+                    <!-- Collapsible Filter Panel (Styled to match other pages) -->
+                    <form action="/admin/promotions/vip" method="get" id="filterForm" class="m-0">
+                        <div id="tierIdsContainer"></div>
+                        <div id="filterPanel" class="filter-panel" style="display: none; margin-bottom: 24px !important;">
+                            <!-- VIP Tier Selection Row -->
+                            <div class="mb-3">
+                                <label class="small font-weight-bold text-muted mb-2 d-block">Select VIP Tiers</label>
+                                <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
+                                    <a th:each="ts : ${vipStats.tierStats}" href="javascript:void(0)"
+                                       th:attr="data-tier-id=${ts.tierId}" onclick="toggleTier(this)"
+                                       class="vip-chip text-decoration-none"
+                                       th:classappend="${#lists.contains(tierIds, ts.tierId)} ? 'active' : ''">
+                                        <span th:text="${ts.tierName}"></span>
+                                        <span class="chip-count" th:text="${ts.count}">0</span>
+                                    </a>
+                                </div>
+                            </div>
+                            
+                            <!-- Search query & Points range -->
+                            <div class="mdc-layout-grid__inner">
+                                <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-6-desktop mdc-layout-grid__cell--span-12-tablet">
+                                    <label class="small font-weight-bold text-muted mb-1 d-block">Search Player</label>
+                                    <div style="position:relative;">
+                                        <i class="material-icons" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:18px; color:#94a3b8; pointer-events:none;">search</i>
+                                        <input type="text" name="keyword" th:value="${keyword}"
+                                               placeholder="Username or email..."
+                                               class="form-control"
+                                               style="padding-left:38px !important;">
+                                    </div>
+                                </div>
+                                <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-4-desktop mdc-layout-grid__cell--span-12-tablet">
+                                    <label class="small font-weight-bold text-muted mb-1 d-block">Points Range</label>
+                                    <div class="d-flex align-items-center" style="gap: 8px;">
+                                        <input type="number" name="minPts" th:value="${minPts}"
+                                               placeholder="Min pts" min="0"
+                                               class="form-control">
+                                        <span class="text-muted font-weight-bold">–</span>
+                                        <input type="number" name="maxPts" th:value="${maxPts}"
+                                               placeholder="Max pts" min="0"
+                                               class="form-control">
+                                    </div>
+                                </div>
+                                <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-2-desktop mdc-layout-grid__cell--span-12-tablet">
+                                    <label class="small font-weight-bold text-muted mb-1 d-block">&nbsp;</label>
+                                    <div class="d-flex" style="gap: 6px; height: 38px;">
+                                        <button type="submit" class="btn-premium btn-premium-primary flex-grow-1" style="height: 38px !important;" title="Search">
+                                            <i class="material-icons">search</i>
+                                        </button>
+                                        <a th:href="@{/admin/promotions/vip(page=0)}" class="btn-premium btn-premium-outline text-danger" style="border-color: rgba(220, 53, 69, 0.2) !important; height: 38px !important; display: inline-flex; align-items: center; justify-content: center; width: 42px; min-width: 42px;" title="Reset all filters">
+                                            <i class="material-icons">refresh</i>
+                                        </a>
                                     </div>
                                 </div>
                             </div>
-                            <!-- Min-Max Points -->
-                            <div>
-                                <label class="small font-weight-bold text-muted mb-1">Điểm VIP</label>
-                                <div class="d-flex align-items-center" style="gap: 8px;">
-                                    <input type="number" class="form-control form-control-sm" name="minPts" id="minPtsInput" th:value="${minPts}" placeholder="Min..." style="width: 90px; height: 36px; border-color: rgba(0,0,0,0.38); border-radius: 4px;">
-                                    <span class="text-muted font-weight-bold">-</span>
-                                    <input type="number" class="form-control form-control-sm" name="maxPts" id="maxPtsInput" th:value="${maxPts}" placeholder="Max..." style="width: 90px; height: 36px; border-color: rgba(0,0,0,0.38); border-radius: 4px;">
-                                </div>
-                            </div>
-                            <div>
-                                <div id="points-slider" style="width: 200px; margin-bottom: 14px;"></div>
-                            </div>
-                            <!-- Actions -->
-                            <div class="ml-auto d-flex" style="gap: 8px;">
-                                <button type="submit" class="mdc-button mdc-button--raised mdc-button--dense" style="height: 36px; background-color: #1e88e5;">
-                                    <i class="material-icons mdc-button__icon">filter_alt</i> TÌM KIẾM
-                                </button>
-                                <a th:href="@{/admin/promotions/vip(page=0)}" class="mdc-button mdc-button--outlined mdc-button--dense text-danger border-danger" style="height: 36px;" title="Xóa bộ lọc">
-                                    <i class="material-icons mdc-button__icon">clear</i> XÓA
-                                </a>
-                            </div>
-                        </form>
-                    </div>
+                        </div>
+                    </form>
+
 		
-		            <div class="table-responsive">
-		                <table class="table table-hoverable">
+		            <div class="premium-table-container">
+		                <table class="premium-table">
 		                    <thead>
-		                        <tr>
-		                            <th class="text-left">User</th>
-		                            <th class="text-center">VIP Tier</th>
-		                            <th class="text-right">VIP Points</th>
-		                            <th class="text-center">Cập nhật lần cuối</th>
-		                            <th class="text-center">Ví</th>
+			                    <tr class="text-center">
+		                            <th>VIP Player</th>
+		                            <th>VIP Tier</th>
+		                            <th style="text-align: right !important; padding-right: 24px;">Accumulated Points</th>
+		                            <th style="text-align: right !important; padding-right: 24px;">Total Deposits</th>
+		                            <th style="text-align: right !important; padding-right: 24px;">Total Bets</th>
+		                            <th>Updated At</th>
 		                        </tr>
 		                    </thead>
 		                    <tbody>
 		                        <tr th:if="${userVipPage == null or userVipPage.isEmpty()}">
-		                            <td colspan="5" class="text-center text-muted py-4">
-		                                <i class="material-icons" style="font-size:48px; color:#e0e0e0;">people_outline</i>
-		                                <p class="mt-2">Không có dữ liệu.</p>
-		                            </td>
+		                            <td colspan="6" class="text-center text-muted py-5" style="font-size: 13px;">No VIP players matched the active filters.</td>
 		                        </tr>
-		                        <tr th:each="v : ${userVipPage}">
-		                            <td class="text-left">
-		                                <div class="d-flex align-items-center">
-                                            <div class="mr-3 d-flex align-items-center justify-content-center text-white rounded-circle" 
-                                                 style="width: 36px; height: 36px; font-weight: bold; font-size: 16px; background: linear-gradient(135deg, #7e57c2, #512da8);">
-                                                <span th:text="${#strings.substring(v.user.username, 0, 1).toUpperCase()}">U</span>
-                                            </div>
-                                            <div class="text-left">
-                                                <div class="font-weight-bold text-dark" th:text="${v.user.username}" style="font-size: 14px;"></div>
-                                                <small class="text-muted" th:text="${v.user.email}"></small>
-                                            </div>
-                                        </div>
+		                        <tr th:each="v : ${userVipPage}" class="text-center">
+		                            <td>
+		                                <div>
+		                                    <a th:href="@{/admin/wallets/by-user/{id}(id=${v.userId})}" class="font-weight-bold" style="font-size: 14px; text-decoration: none; color: #6200ea;" target="_blank" th:text="${v.username}"></a>
+		                                </div>
+		                                <small class="text-muted" th:text="${v.email}"></small>
 		                            </td>
-		                            <td class="text-center">
-		                                <div class="d-inline-flex align-items-center justify-content-center px-2 py-1 rounded" style="background: #fff8e1; border: 1px solid #ffecb3;">
-                                            <i class="material-icons text-warning mr-1" style="font-size: 14px;">stars</i>
-                                            <span class="font-weight-bold text-dark" style="font-size:12px;" th:text="${v.vipTier.name}"></span>
-                                        </div>
-                                        <div class="mt-1">
-                                            <small class="text-muted font-weight-bold" th:text="${v.vipTier.code}" style="font-size:10px;"></small>
-                                        </div>
+		                            <td>
+		                                <span class="badge badge-warning px-2 py-1" style="border-radius: 6px;">
+                                             <i class="material-icons" style="font-size: 11px; margin-right: 4px; vertical-align: middle;">stars</i>
+                                             <span th:text="${v.vipTierName}"></span>
+                                         </span>
+                                         <div class="small text-muted font-weight-bold mt-1" style="font-size: 10px;" th:text="${v.vipTierCode}"></div>
 		                            </td>
-		                            <td class="text-right font-weight-bold">
+		                            <td style="text-align: right !important; padding-right: 24px;" class="font-weight-bold text-dark">
 		                                <span th:text="${#numbers.formatDecimal(v.vipPoints, 0, 'COMMA', 0, 'POINT')}"></span>
 		                                <small class="text-muted">pts</small>
 		                            </td>
-		                            <td class="small text-muted text-center"
-		                                th:text="${#temporals.format(v.updatedAt, 'dd/MM/yyyy HH:mm')}"></td>
-		                            <td class="text-center">
-		                                <a th:href="@{/admin/wallets/by-user/{id}(id=${v.user.id})}"
-		                                   class="mdc-button mdc-button--outlined mdc-button--dense border-primary text-primary"
-		                                   target="_blank">
-		                                    <i class="material-icons mdc-button__icon" style="font-size: 16px;">account_balance_wallet</i>
-		                                    Ví
-		                                </a>
+		                            <td style="text-align: right !important; padding-right: 24px;" class="font-weight-bold text-dark">
+		                                <span th:text="${v.totalDeposit != null ? #numbers.formatDecimal(v.totalDeposit, 0, 'COMMA', 0, 'POINT') : '0'}"></span>
+		                                <small class="text-muted">VND</small>
 		                            </td>
+		                            <td style="text-align: right !important; padding-right: 24px;" class="font-weight-bold text-dark">
+		                                <span th:text="${v.totalBet != null ? #numbers.formatDecimal(v.totalBet, 0, 'COMMA', 0, 'POINT') : '0'}"></span>
+		                                <small class="text-muted">CHIP</small>
+		                            </td>
+		                            <td class="small text-muted" th:text="${#temporals.format(v.updatedAt, 'dd/MM/yyyy HH:mm')}"></td>
 		                        </tr>
 		                    </tbody>
 		                </table>
 		            </div>
 		
 		            <!-- Pagination -->
-		            <div class="d-flex justify-content-between align-items-center p-3 border-top"
+		            <div class="d-flex justify-content-between align-items-center mt-4 flex-wrap" style="gap: 12px;"
 		                 th:if="${userVipPage != null and userVipPage.totalPages > 0}">
 		                <div class="text-muted small">
-		                    Trang <span th:text="${userVipPage.number + 1}"></span>/<span th:text="${userVipPage.totalPages}"></span>
-		                    &nbsp;·&nbsp; Tổng <span th:text="${userVipPage.totalElements}"></span> user
+		                    Page <span th:text="${userVipPage.number + 1}" class="font-weight-bold"></span> / <span th:text="${userVipPage.totalPages}" class="font-weight-bold"></span>
+		                    &nbsp;·&nbsp; Total <span th:text="${userVipPage.totalElements}" class="font-weight-bold text-dark"></span> VIP players
 		                </div>
 		                <div class="d-flex">
-		                    <a class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
+		                    <a class="btn-premium btn-premium-outline mr-2 text-primary" style="height: 32px !important; font-size: 0.8rem; display: inline-flex; align-items: center; justify-content: center;"
 		                       th:classappend="${userVipPage.first} ? 'disabled'"
 		                       th:style="${userVipPage.first} ? 'pointer-events:none;opacity:0.5;' : ''"
 		                       th:href="@{/admin/promotions/vip(page=${userVipPage.number - 1}, keyword=${keyword}, tierIds=${tierIds}, minPts=${minPts}, maxPts=${maxPts})}">
-		                        <i class="material-icons mdc-button__icon">chevron_left</i> Trước
+		                        <i class="material-icons mr-1" style="font-size: 16px;">chevron_left</i> Previous
 		                    </a>
-		                    <a class="mdc-button mdc-button--raised mdc-button--dense"
+		                    <a class="btn-premium btn-premium-primary" style="height: 32px !important; font-size: 0.8rem; display: inline-flex; align-items: center; justify-content: center;"
 		                       th:classappend="${userVipPage.last} ? 'disabled'"
 		                       th:style="${userVipPage.last} ? 'pointer-events:none;opacity:0.5;' : ''"
 		                       th:href="@{/admin/promotions/vip(page=${userVipPage.number + 1}, keyword=${keyword}, tierIds=${tierIds}, minPts=${minPts}, maxPts=${maxPts})}">
-		                        Sau <i class="material-icons mdc-button__icon">chevron_right</i>
+		                        Next <i class="material-icons ml-1" style="font-size: 16px;">chevron_right</i>
 		                    </a>
 		                </div>
 		            </div>
@@ -432,173 +734,251 @@
 		    </div>
 	    </div>
 	</div>
-
-    
-
-    
-
-    <!-- Modal sửa VIP Tier -->
-    <div id="editTierModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;
-         background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center;">
-        <div class="mdc-card p-4" style="width:520px; max-width:95%; max-height:88vh; overflow-y:auto;">
-            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
-                <h5 class="mb-0 text-warning">
-                    <i class="material-icons align-middle mr-1">stars</i>
-                    Sửa VIP Tier: <span id="tierName" class="font-italic"></span>
+ 
+    <!-- Edit VIP Tier Modal (Polished 2-Column Glass layout) -->
+    <div id="editTierModal" class="modal-overlay">
+        <div class="mdc-card modal-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
+                <h5 class="mb-0 text-primary font-weight-bold">
+                    <i class="material-icons align-middle mr-1">stars</i> Edit VIP Tier: <span id="tierName" class="font-italic text-dark"></span>
                 </h5>
-                <button type="button" class="btn btn-sm btn-light" onclick="closeTierModal()">✕</button>
+                <button type="button" class="btn btn-sm btn-light rounded-circle" style="width:32px; height:32px; padding:0; outline: none; border: none; cursor: pointer;" onclick="closeTierModal()">✕</button>
             </div>
-            <form id="editTierForm" method="POST" action="">
-                <div class="form-group row align-items-center mb-3">
-                    <label class="col-sm-4 col-form-label small font-weight-bold mb-0">Tên hiển thị</label>
-                    <div class="col-sm-8">
-                        <input type="text" class="form-control form-control-sm" name="name" id="tierNameInput" required>
+            <form id="editTierForm" method="POST" action="" data-original-points="0">
+                <div style="display: flex; gap: 24px; flex-wrap: wrap; text-align: left;">
+                    <!-- Left Column: Identity & Thresholds -->
+                    <div style="flex: 1 1 250px;">
+                        <div class="mb-3">
+                            <label class="small font-weight-bold text-muted mb-1 d-block">Display Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control w-100" name="name" id="tierNameInput" required placeholder="e.g. Gold Premier">
+                        </div>
+                        <div class="mb-3">
+                            <label class="small font-weight-bold text-muted mb-1 d-block">Min Points Required <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control w-100" name="minPoints" id="tierMinPoints" min="0" required placeholder="5000">
+                            <small class="text-muted d-block mt-1" style="font-size: 11px; line-height: 1.3;">The minimum accumulated points required to upgrade to this tier.</small>
+                        </div>
+                        
+                        <!-- High-end Warning Box -->
+                        <div class="alert alert-warning py-2 px-3 mb-3 small d-flex align-items-start" style="color: #856404; background-color: #fff3cd; border: 1px solid #ffeeba; border-radius: 12px; gap: 8px;">
+                            <i class="material-icons" style="font-size: 18px; color: #ffc107; margin-top: 2px;">warning</i>
+                            <div style="line-height: 1.4;">
+                                <strong>System Note:</strong> Modifying points threshold automatically triggers system-wide user Re-Rank calculations.
+                            </div>
+                        </div>
                     </div>
-                </div>
-                <div class="form-group row align-items-center mb-3">
-                    <label class="col-sm-4 col-form-label small font-weight-bold mb-0">Điểm tối thiểu</label>
-                    <div class="col-sm-8">
-                        <input type="number" class="form-control form-control-sm" name="minPoints" id="tierMinPoints" min="0" required>
-                        <small class="text-muted d-block mt-1">User cần đạt số điểm này để vào tier</small>
-                    </div>
-                </div>
-                <div class="form-group row mb-3">
-                    <label class="col-sm-4 col-form-label small font-weight-bold mb-0">Quyền lợi (Benefits)</label>
-                    <div class="col-sm-8">
-                        <div class="benefits-wrapper" style="border: 1px solid #e0e0e0; border-radius: 6px; background: #f8f9fa; padding: 12px;">
-                            <div class="form-group row align-items-center mb-2">
-                                <label class="col-sm-7 col-form-label small text-muted mb-0 font-weight-bold" title="withdrawDailyLimit">Rút tối đa/ngày</label>
-                                <div class="col-sm-5">
-                                    <input type="number" class="form-control form-control-sm" id="benefitWithdraw" value="0">
-                                </div>
+                    
+                    <!-- Right Column: Membership Privileges -->
+                    <div style="flex: 1 1 250px;">
+                        <label class="small font-weight-bold text-muted mb-2 d-block">Membership Privileges</label>
+                        <div style="border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 14px; background: rgba(15, 23, 42, 0.03); padding: 16px;">
+                            <div class="mb-3">
+                                <label class="small text-muted font-weight-bold mb-1 d-block">Max Daily Withdrawal</label>
+                                <input type="number" class="form-control w-100" id="benefitWithdraw" value="0" min="0">
                             </div>
-                            <div class="form-group row align-items-center mb-2">
-                                <label class="col-sm-7 col-form-label small text-muted mb-0 font-weight-bold" title="bonusRate">Tỉ lệ thưởng (%)</label>
-                                <div class="col-sm-5">
-                                    <input type="number" class="form-control form-control-sm" id="benefitBonus" value="0" step="0.01">
-                                </div>
+                            <div class="mb-3">
+                                <label class="small text-muted font-weight-bold mb-1 d-block">Bonus Rate (%)</label>
+                                <input type="number" class="form-control w-100" id="benefitBonus" value="0" step="0.01" min="0">
                             </div>
-                            <div class="form-group row align-items-center mb-2">
-                                <label class="col-sm-7 col-form-label small text-muted mb-0 font-weight-bold" title="minDeposit">Nạp tối thiểu</label>
-                                <div class="col-sm-5">
-                                    <input type="number" class="form-control form-control-sm" id="benefitMinDeposit" value="0">
-                                </div>
+                            <div class="mb-3">
+                                <label class="small text-muted font-weight-bold mb-1 d-block">Min Deposit</label>
+                                <input type="number" class="form-control w-100" id="benefitMinDeposit" value="0" min="0">
                             </div>
-                            <div class="form-group row align-items-center mb-0">
-                                <label class="col-sm-7 col-form-label small text-muted mb-0 font-weight-bold" title="minBet">Cược tối thiểu</label>
-                                <div class="col-sm-5">
-                                    <input type="number" class="form-control form-control-sm" id="benefitMinBet" value="0">
-                                </div>
+                            <div class="mb-0">
+                                <label class="small text-muted font-weight-bold mb-1 d-block">Min Bet</label>
+                                <input type="number" class="form-control w-100" id="benefitMinBet" value="0" min="0">
                             </div>
                         </div>
                         <input type="hidden" name="benefitsJson" id="tierBenefitsHidden">
                     </div>
                 </div>
-                <div class="alert alert-warning d-flex align-items-center mb-4" style="padding: 12px 16px; font-size: 13px; border-left: 4px solid #ff9800; background-color: #fff3e0; color: #e65100; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
-                    <i class="material-icons mr-3" style="font-size: 24px;">warning</i>
-                    <div>
-                        <strong class="d-block mb-1" style="font-size: 14px;">Lưu ý quan trọng:</strong> 
-                        Thay đổi <strong>Điểm tối thiểu</strong> sẽ kích hoạt hệ thống tự động quét và cập nhật lại (re-rank) cấp bậc của <strong>toàn bộ</strong> người chơi hiện có!
-                    </div>
-                </div>
-                <div class="d-flex justify-content-end">
-                    <button type="button" class="mdc-button mdc-button--outlined mr-2" onclick="closeTierModal()">Hủy</button>
-                    <button type="submit" class="mdc-button mdc-button--raised">
-                        <i class="material-icons mdc-button__icon">save</i> Lưu
+                
+                <div class="d-flex justify-content-end mt-4 border-top pt-3" style="gap: 8px;">
+                    <button type="button" class="btn-premium btn-premium-outline text-muted" onclick="closeTierModal()">Cancel</button>
+                    <button type="submit" class="btn-premium btn-premium-primary">
+                        <i class="material-icons">save</i> Save Changes
                     </button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Modal tạo VIP Tier -->
-    <div id="createTierModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;
-         background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center;">
-        <div class="mdc-card p-4" style="width:520px; max-width:95%; max-height:88vh; overflow-y:auto;">
-            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
-                <h5 class="mb-0 text-success">
-                    <i class="material-icons align-middle mr-1">add_circle</i>
-                    Tạo VIP Tier Mới
+    <!-- Create VIP Tier Modal (Polished 2-Column Glass layout) -->
+    <div id="createTierModal" class="modal-overlay">
+        <div class="mdc-card modal-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
+                <h5 class="mb-0 text-primary font-weight-bold">
+                    <i class="material-icons align-middle mr-1">add_circle</i> Create New VIP Tier
                 </h5>
-                <button type="button" class="btn btn-sm btn-light" onclick="closeCreateTierModal()">✕</button>
+                <button type="button" class="btn btn-sm btn-light rounded-circle" style="width:32px; height:32px; padding:0; outline: none; border: none; cursor: pointer;" onclick="closeCreateTierModal()">✕</button>
             </div>
             <form id="createTierForm" method="POST" action="/admin/promotions/vip/create">
-                <div class="form-group row align-items-center mb-3">
-                    <label class="col-sm-4 col-form-label small font-weight-bold mb-0">Mã VIP</label>
-                    <div class="col-sm-8">
-                        <input type="text" class="form-control form-control-sm" name="code" id="createTierCode" required placeholder="VD: VIP1, BRONZE...">
+                <div style="display: flex; gap: 24px; flex-wrap: wrap; text-align: left;">
+                    <!-- Left Column -->
+                    <div style="flex: 1 1 250px;">
+                        <div class="mb-3">
+                            <label class="small font-weight-bold text-muted mb-1 d-block">VIP Code <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control w-100" name="code" id="createTierCode" required placeholder="e.g., VIP16, GOLD_NEW" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9_]/g,'')" style="font-family: monospace; font-weight: bold; letter-spacing: 0.5px;">
+                            <small class="text-muted d-block mt-1" style="font-size: 11px;">Monospace code. Uppercase letters, numbers, and underscores only.</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="small font-weight-bold text-muted mb-1 d-block">Display Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control w-100" name="name" id="createTierName" required placeholder="e.g., Gold Premium">
+                        </div>
+                        <div class="mb-3">
+                            <label class="small font-weight-bold text-muted mb-1 d-block">Min Points Required <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control w-100" name="minPoints" id="createTierMinPoints" min="0" required placeholder="1000">
+                            <small class="text-muted d-block mt-1" style="font-size: 11px;">Points threshold for player upgrades.</small>
+                        </div>
                     </div>
-                </div>
-                <div class="form-group row align-items-center mb-3">
-                    <label class="col-sm-4 col-form-label small font-weight-bold mb-0">Tên hiển thị</label>
-                    <div class="col-sm-8">
-                        <input type="text" class="form-control form-control-sm" name="name" id="createTierName" required>
-                    </div>
-                </div>
-                <div class="form-group row align-items-center mb-3">
-                    <label class="col-sm-4 col-form-label small font-weight-bold mb-0">Điểm tối thiểu</label>
-                    <div class="col-sm-8">
-                        <input type="number" class="form-control form-control-sm" name="minPoints" id="createTierMinPoints" min="0" required>
-                        <small class="text-muted d-block mt-1">User cần đạt số điểm này để vào tier</small>
-                    </div>
-                </div>
-                <div class="form-group row mb-3">
-                    <label class="col-sm-4 col-form-label small font-weight-bold mb-0">Quyền lợi (Benefits)</label>
-                    <div class="col-sm-8">
-                        <div class="benefits-wrapper" style="border: 1px solid #e0e0e0; border-radius: 6px; background: #f8f9fa; padding: 12px;">
-                            <div class="form-group row align-items-center mb-2">
-                                <label class="col-sm-7 col-form-label small text-muted mb-0 font-weight-bold" title="withdrawDailyLimit">Rút tối đa/ngày</label>
-                                <div class="col-sm-5">
-                                    <input type="number" class="form-control form-control-sm" id="createBenefitWithdraw" value="0">
-                                </div>
+                    
+                    <!-- Right Column -->
+                    <div style="flex: 1 1 250px;">
+                        <label class="small font-weight-bold text-muted mb-2 d-block">Membership Privileges</label>
+                        <div style="border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 14px; background: rgba(15, 23, 42, 0.03); padding: 16px;">
+                            <div class="mb-3">
+                                <label class="small text-muted font-weight-bold mb-1 d-block">Max Daily Withdrawal</label>
+                                <input type="number" class="form-control w-100" id="createBenefitWithdraw" value="0" min="0">
                             </div>
-                            <div class="form-group row align-items-center mb-2">
-                                <label class="col-sm-7 col-form-label small text-muted mb-0 font-weight-bold" title="bonusRate">Tỉ lệ thưởng (%)</label>
-                                <div class="col-sm-5">
-                                    <input type="number" class="form-control form-control-sm" id="createBenefitBonus" value="0" step="0.01">
-                                </div>
+                            <div class="mb-3">
+                                <label class="small text-muted font-weight-bold mb-1 d-block">Bonus Rate (%)</label>
+                                <input type="number" class="form-control w-100" id="createBenefitBonus" value="0" step="0.01" min="0">
                             </div>
-                            <div class="form-group row align-items-center mb-2">
-                                <label class="col-sm-7 col-form-label small text-muted mb-0 font-weight-bold" title="minDeposit">Nạp tối thiểu</label>
-                                <div class="col-sm-5">
-                                    <input type="number" class="form-control form-control-sm" id="createBenefitMinDeposit" value="0">
-                                </div>
+                            <div class="mb-3">
+                                <label class="small text-muted font-weight-bold mb-1 d-block">Min Deposit</label>
+                                <input type="number" class="form-control w-100" id="createBenefitMinDeposit" value="0" min="0">
                             </div>
-                            <div class="form-group row align-items-center mb-0">
-                                <label class="col-sm-7 col-form-label small text-muted mb-0 font-weight-bold" title="minBet">Cược tối thiểu</label>
-                                <div class="col-sm-5">
-                                    <input type="number" class="form-control form-control-sm" id="createBenefitMinBet" value="0">
-                                </div>
+                            <div class="mb-0">
+                                <label class="small text-muted font-weight-bold mb-1 d-block">Min Bet</label>
+                                <input type="number" class="form-control w-100" id="createBenefitMinBet" value="0" min="0">
                             </div>
                         </div>
                         <input type="hidden" name="benefitsJson" id="createTierBenefitsHidden">
                     </div>
                 </div>
-                <div class="d-flex justify-content-end">
-                    <button type="button" class="mdc-button mdc-button--outlined mr-2" onclick="closeCreateTierModal()">Hủy</button>
-                    <button type="submit" class="mdc-button mdc-button--raised filled-button--success">
-                        <i class="material-icons mdc-button__icon">save</i> Tạo mới
+                
+                <div class="d-flex justify-content-end mt-4 border-top pt-3" style="gap: 8px;">
+                    <button type="button" class="btn-premium btn-premium-outline text-muted" onclick="closeCreateTierModal()">Cancel</button>
+                    <button type="submit" class="btn-premium btn-premium-primary">
+                        <i class="material-icons">save</i> Create
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Custom Glassmorphic Confirmation Dialog -->
+    <div id="customConfirmDialog" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="width: 440px; border: 1px solid rgba(255, 255, 255, 0.75); background: rgba(255, 255, 255, 0.98); box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);">
+            <div style="padding: 28px; text-align: center;">
+                <div class="confirm-icon-wrapper" style="width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+                    <i class="material-icons" style="font-size: 32px; display: inline-block; line-height: 32px;">warning</i>
+                </div>
+                <h5 class="font-weight-bold text-dark mb-2" id="confirmTitle" style="font-size: 18px;">Confirm Action</h5>
+                <p class="text-muted small mb-4" id="confirmMessage" style="font-size: 13px; line-height: 1.5;"></p>
+                <div class="d-flex justify-content-center" style="gap: 12px;">
+                    <button type="button" class="btn-premium btn-premium-outline px-4" id="confirmCancelBtn" style="height: 38px;">Cancel</button>
+                    <button type="button" class="btn-premium btn-premium-primary px-4" id="confirmOkBtn" style="height: 38px;">Confirm</button>
+                </div>
+            </div>
         </div>
     </div>
 
 </div>
 
 <th:block layout:fragment="script">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/noUiSlider/15.7.1/nouislider.min.js"></script>
 <script>
+    // Global Confirmation modal states
+    let confirmCallback = null;
+    let filterSubmitTimeout = null;
+
+    function showGlassConfirm(title, message, isDanger, onConfirm) {
+        const dialog = document.getElementById('customConfirmDialog');
+        const titleEl = document.getElementById('confirmTitle');
+        const msgEl = document.getElementById('confirmMessage');
+        const iconWrapper = dialog.querySelector('.confirm-icon-wrapper');
+        const icon = iconWrapper.querySelector('.material-icons');
+        const okBtn = document.getElementById('confirmOkBtn');
+
+        titleEl.textContent = title;
+        msgEl.innerHTML = message;
+
+        if (isDanger) {
+            icon.textContent = 'warning';
+            icon.className = 'material-icons text-danger';
+            iconWrapper.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
+            iconWrapper.style.borderColor = 'rgba(239, 68, 68, 0.2)';
+            okBtn.className = 'btn-premium btn-premium-primary bg-danger text-white px-4';
+            okBtn.style.backgroundColor = '#dc3545';
+        } else {
+            icon.textContent = 'info';
+            icon.className = 'material-icons text-primary';
+            iconWrapper.style.backgroundColor = 'rgba(98, 0, 238, 0.1)';
+            iconWrapper.style.borderColor = 'rgba(98, 0, 238, 0.2)';
+            okBtn.className = 'btn-premium btn-premium-primary px-4';
+            okBtn.style.backgroundColor = 'var(--primary)';
+        }
+
+        dialog.style.display = 'flex';
+        confirmCallback = onConfirm;
+    }
+
+    document.getElementById('confirmCancelBtn').addEventListener('click', function() {
+        document.getElementById('customConfirmDialog').style.display = 'none';
+        confirmCallback = null;
+    });
+
+    document.getElementById('confirmOkBtn').addEventListener('click', function() {
+        document.getElementById('customConfirmDialog').style.display = 'none';
+        if (confirmCallback) {
+            confirmCallback();
+        }
+    });
+
+    function confirmDeleteTier(event, form) {
+        event.preventDefault();
+        showGlassConfirm(
+            'Delete VIP Tier',
+            'Are you sure you want to delete this VIP level? This action is permanent and might leave players without an assigned VIP tier.',
+            true,
+            function() {
+                form.submit();
+            }
+        );
+        return false;
+    }
+
+    function toggleFilter() {
+        var panel = document.getElementById("filterPanel");
+        panel.style.display = (panel.style.display === "none") ? "block" : "none";
+    }
+
+    function toggleTier(element) {
+        // Toggle the visual active class only — no auto-submit
+        element.classList.toggle('active');
+
+        // Sync hidden inputs in the form so the next submit includes selected tiers
+        const container = document.getElementById('tierIdsContainer');
+        container.innerHTML = '';
+        document.querySelectorAll('.vip-chip.active').forEach(chip => {
+            const tierId = chip.dataset.tierId;
+            if (tierId) {
+                const hiddenInput = document.createElement('input');
+                hiddenInput.type = 'hidden';
+                hiddenInput.name = 'tierIds';
+                hiddenInput.value = tierId;
+                container.appendChild(hiddenInput);
+            }
+        });
+    }
+
     document.addEventListener("DOMContentLoaded", function() {
-        // ----------------------------------------------------
-        // 1. FORMAT QUYỀN LỢI JSON TRÊN CARD CHO ĐẸP
-        // ----------------------------------------------------
+        // Form benefits card parsing logic
         const containers = document.querySelectorAll('.vip-benefits-container');
         const fixedKeys = [
-            { key: 'withdrawDailyLimit', label: 'Rút tối đa/ngày' },
-            { key: 'bonusRate', label: 'Tỉ lệ thưởng thêm (%)' },
-            { key: 'minDeposit', label: 'Nạp tối thiểu' },
-            { key: 'minBet', label: 'Cược tối thiểu' }
+            { key: 'withdrawDailyLimit', label: 'Max Daily Withdrawal' },
+            { key: 'bonusRate', label: 'Bonus Rate (%)' },
+            { key: 'minDeposit', label: 'Min Deposit' },
+            { key: 'minBet', label: 'Min Bet' }
         ];
 
         containers.forEach(container => {
@@ -608,7 +988,7 @@
                 let htmlContent = '';
                 for (const item of fixedKeys) {
                     const value = data[item.key] !== undefined ? data[item.key] : 0;
-                    const formattedValue = typeof value === 'number' ? value.toLocaleString('vi-VN') : value;
+                    const formattedValue = typeof value === 'number' ? value.toLocaleString('en-US') : value;
                     htmlContent += `
                         <div class="benefit-item">
                             <span class="benefit-key">${item.label}</span>
@@ -616,78 +996,55 @@
                         </div>
                     `;
                 }
-                container.innerHTML = htmlContent || '<small class="text-muted">Không có quyền lợi</small>';
+                container.innerHTML = htmlContent || '<small class="text-muted">No benefits configured</small>';
             } catch (e) {
-                container.innerHTML = `<small class="text-danger">Lỗi định dạng JSON</small>`;
+                container.innerHTML = `<small class="text-danger">JSON format error</small>`;
             }
         });
 
-        // ----------------------------------------------------
-        // 2. LOGIC ĐIỀU HƯỚNG TABS
-        // ----------------------------------------------------
+        // Tabs panel state switching based on URL parameters
         const urlParams = new URLSearchParams(window.location.search);
-        // Nếu có param lọc, mở luôn tab danh sách User
         if (urlParams.has('keyword') || urlParams.has('page') || urlParams.has('tierIds') || urlParams.has('minPts') || urlParams.has('maxPts')) {
             document.getElementById('config-tab').classList.remove('active');
             document.getElementById('config-panel').classList.remove('show', 'active');
             
             document.getElementById('users-tab').classList.add('active');
             document.getElementById('users-panel').classList.add('show', 'active');
+            
+            // Auto open the filter panel if there are active search params
+            const filterPanel = document.getElementById('filterPanel');
+            if (filterPanel) {
+                filterPanel.style.display = 'block';
+            }
+        }
+
+        // Pre-populate tierIds hidden inputs from currently active pills (server-rendered active state)
+        const tierContainer = document.getElementById('tierIdsContainer');
+        if (tierContainer) {
+            tierContainer.innerHTML = '';
+            document.querySelectorAll('.vip-chip.active').forEach(chip => {
+                const tierId = chip.dataset.tierId;
+                if (tierId) {
+                    const inp = document.createElement('input');
+                    inp.type = 'hidden'; inp.name = 'tierIds'; inp.value = tierId;
+                    tierContainer.appendChild(inp);
+                }
+            });
         }
 
         const tabs = document.querySelectorAll('.nav-link');
         tabs.forEach(tab => {
             tab.addEventListener('click', function(e) {
-                e.preventDefault();
-                // Bỏ active tất cả
                 document.querySelectorAll('.nav-link').forEach(t => t.classList.remove('active'));
                 document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('show', 'active'));
                 
-                // Active tab hiện tại
                 this.classList.add('active');
                 const targetPanel = document.querySelector(this.getAttribute('data-target'));
                 targetPanel.classList.add('show', 'active');
             });
         });
-
-        // ----------------------------------------------------
-        // 3. LOGIC SLIDER ĐIỂM VIP
-        // ----------------------------------------------------
-        const sliderEl = document.getElementById('points-slider');
-        if (sliderEl) {
-            const minInput = document.getElementById('minPtsInput');
-            const maxInput = document.getElementById('maxPtsInput');
-
-            let maxPointsOnPage = 0;
-            document.querySelectorAll('td.text-right.font-weight-bold > span').forEach(el => {
-                const points = parseInt(String(el.textContent).replace(/\./g, ''));
-                if (!isNaN(points) && points > maxPointsOnPage) maxPointsOnPage = points;
-            });
-            const sliderMax = Math.max(500000, maxPointsOnPage);
-
-            noUiSlider.create(sliderEl, {
-                start: [minInput.value || 0, maxInput.value || sliderMax],
-                connect: true,
-                step: 100,
-                range: { 'min': 0, 'max': sliderMax },
-                format: { to: v => Math.round(v), from: v => Math.round(v) },
-                tooltips: [true, true]
-            });
-
-            sliderEl.noUiSlider.on('update', function (values, handle) {
-                const [minVal, maxVal] = values;
-                minInput.value = (minVal > 0) ? minVal : '';
-                maxInput.value = (maxVal < sliderMax) ? maxVal : '';
-            });
-
-            minInput.addEventListener('change', function () { sliderEl.noUiSlider.set([this.value, null]); });
-            maxInput.addEventListener('change', function () { sliderEl.noUiSlider.set([null, this.value]); });
-        }
     });
 
-    // ----------------------------------------------------
-    // 3. LOGIC FORM MODAL: ĐỔI JSON THÀNH CÁC Ô INPUT
-    // ----------------------------------------------------
     function openEditTierModalFromData(btn) {
         const id       = btn.dataset.tierId;
         const name     = btn.dataset.tierName;
@@ -695,6 +1052,7 @@
         const benefits = btn.dataset.tierBenefits;
         
         document.getElementById('editTierForm').action = '/admin/promotions/vip/' + id + '/update';
+        document.getElementById('editTierForm').dataset.originalPoints = minPts;
         document.getElementById('tierName').textContent = name;
         document.getElementById('tierNameInput').value = name;
         document.getElementById('tierMinPoints').value = minPts; 
@@ -712,23 +1070,42 @@
         document.getElementById('editTierModal').style.display = 'flex';
     }
 
-    // Gom dữ liệu từ các input thành 1 chuỗi JSON duy nhất trước khi Submit
     document.getElementById('editTierForm').addEventListener('submit', function(e) {
-        const resultObj = {
-            withdrawDailyLimit: Number(document.getElementById('benefitWithdraw').value),
-            bonusRate: Number(document.getElementById('benefitBonus').value),
-            minDeposit: Number(document.getElementById('benefitMinDeposit').value),
-            minBet: Number(document.getElementById('benefitMinBet').value)
+        e.preventDefault();
+        const form = this;
+        const origPoints = Number(this.dataset.originalPoints);
+        const newPoints = Number(document.getElementById('tierMinPoints').value);
+
+        const submitForm = function() {
+            const resultObj = {
+                withdrawDailyLimit: Number(document.getElementById('benefitWithdraw').value),
+                bonusRate: Number(document.getElementById('benefitBonus').value),
+                minDeposit: Number(document.getElementById('benefitMinDeposit').value),
+                minBet: Number(document.getElementById('benefitMinBet').value)
+            };
+            document.getElementById('tierBenefitsHidden').value = JSON.stringify(resultObj);
+            form.submit();
         };
-        document.getElementById('tierBenefitsHidden').value = JSON.stringify(resultObj);
+
+        if (origPoints !== newPoints) {
+            showGlassConfirm(
+                'Points Threshold Changed',
+                `Modifying the required points threshold from <strong>${origPoints.toLocaleString()}</strong> to <strong>${newPoints.toLocaleString()}</strong> will automatically trigger a system-wide user level recalculation (Re-Rank) for all players.<br><br>Do you want to continue?`,
+                true,
+                submitForm
+            );
+        } else {
+            submitForm();
+        }
     });
 
     function closeTierModal() {
         document.getElementById('editTierModal').style.display = 'none';
     }
 
-    // Form tạo mới
     document.getElementById('createTierForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const form = this;
         const resultObj = {
             withdrawDailyLimit: Number(document.getElementById('createBenefitWithdraw').value),
             bonusRate: Number(document.getElementById('createBenefitBonus').value),
@@ -736,6 +1113,7 @@
             minBet: Number(document.getElementById('createBenefitMinBet').value)
         };
         document.getElementById('createTierBenefitsHidden').value = JSON.stringify(resultObj);
+        form.submit();
     });
 
     function openCreateTierModal() {
@@ -745,28 +1123,6 @@
 
     function closeCreateTierModal() {
         document.getElementById('createTierModal').style.display = 'none';
-    }
-
-    // ----------------------------------------------------
-    // 4. LOGIC MULTI-SELECT TIER
-    // ----------------------------------------------------
-    function toggleTier(element) {
-        const tierId = parseInt(element.dataset.tierId);
-        if (isNaN(tierId)) return;
-
-        const url = new URL(window.location.href);
-        let tierIds = url.searchParams.getAll('tierIds').map(Number);
-
-        if (tierIds.includes(tierId)) {
-            tierIds = tierIds.filter(id => id !== tierId);
-        } else {
-            tierIds.push(tierId);
-        }
-
-        url.searchParams.delete('tierIds');
-        tierIds.forEach(id => url.searchParams.append('tierIds', id));
-        url.searchParams.set('page', '0'); // Reset về trang đầu khi đổi filter
-        window.location.href = url.toString();
     }
 </script>
 </th:block>

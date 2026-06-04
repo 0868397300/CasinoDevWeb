@@ -58,10 +58,10 @@ public class PromotionPreviewDto {
 
         // Badge & accent
         d.badge = switch (ruleType != null ? ruleType : "") {
-            case "FIRST_DEPOSIT"       -> "Nạp đầu";
-            case "DAILY_FIRST_DEPOSIT" -> "Mỗi ngày";
-            case "WEEKEND_DEPOSIT"     -> "Cuối tuần";
-            case "DEPOSIT_AMOUNT"      -> "Nạp lớn";
+            case "FIRST_DEPOSIT"       -> "First Deposit";
+            case "DAILY_FIRST_DEPOSIT" -> "Daily";
+            case "WEEKEND_DEPOSIT"     -> "Weekend";
+            case "DEPOSIT_AMOUNT"      -> "Large Deposit";
             default -> "HOT";
         };
         d.accentClass = switch (ruleType != null ? ruleType : "") {
@@ -74,19 +74,19 @@ public class PromotionPreviewDto {
 
         // Reward & condition
         if (bonusChip > 0) {
-            d.rewardText = String.format("Thưởng thêm %,d CHIP (= %,d đ)", bonusChip, bonusChip * CHIP_RATE)
+            d.rewardText = String.format("Bonus %,d CHIP (= %,d VND)", bonusChip, bonusChip * CHIP_RATE)
                     .replace(',', '.');
         } else {
-            d.rewardText = "Ưu đãi đang mở";
+            d.rewardText = "Active Offer";
         }
         String amountStr = minAmountVnd > 0
-                ? String.format("Nạp từ %,dđ (≈ %,d CHIP)", minAmountVnd, minAmountVnd / CHIP_RATE).replace(',', '.')
-                : "Có điều kiện riêng";
+                ? String.format("Deposit from %,d VND (≈ %,d CHIP)", minAmountVnd, minAmountVnd / CHIP_RATE).replace(',', '.')
+                : "Custom conditions apply";
         d.conditionText = switch (ruleType != null ? ruleType : "") {
-            case "FIRST_DEPOSIT"       -> amountStr + " • áp dụng lần nạp đầu tiên";
-            case "DAILY_FIRST_DEPOSIT" -> amountStr + " • áp dụng đơn nạp đầu tiên trong ngày";
-            case "WEEKEND_DEPOSIT"     -> amountStr + " • áp dụng vào Thứ 7 & Chủ nhật";
-            case "DEPOSIT_AMOUNT"      -> amountStr + " • áp dụng khi đạt mốc nạp yêu cầu";
+            case "FIRST_DEPOSIT"       -> amountStr + " • applies to first deposit";
+            case "DAILY_FIRST_DEPOSIT" -> amountStr + " • applies to daily first deposit";
+            case "WEEKEND_DEPOSIT"     -> amountStr + " • applies on Saturdays & Sundays";
+            case "DEPOSIT_AMOUNT"      -> amountStr + " • applies upon reaching required deposit milestone";
             default -> amountStr;
         };
         return d;

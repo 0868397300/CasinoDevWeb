@@ -11,6 +11,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.payment.service.AdminPaymentService;
+import sopvn.demo.payment.repository.DepositPackageRepository;
+import sopvn.demo.promo.repository.PromotionRepository;
 
 @Controller
 @RequestMapping("/admin/payments")
@@ -19,6 +21,12 @@ public class AdminPaymentViewController {
     @Autowired
     private AdminPaymentService paymentService;
 
+    @Autowired
+    private DepositPackageRepository depositPackageRepository;
+
+    @Autowired
+    private PromotionRepository promotionRepository;
+
     // ==========================================
     // 1. ĐƠN NẠP (DEPOSITS)
     // ==========================================
@@ -26,8 +34,33 @@ public class AdminPaymentViewController {
     public String viewDeposits(Model model,
                                @RequestParam(required = false) String keyword,
                                @RequestParam(defaultValue = "ALL") String status,
+                               @RequestParam(required = false) Long packageId,
+                               @RequestParam(required = false) Long promotionId,
                                @RequestParam(defaultValue = "0") int page,
                                @RequestParam(defaultValue = "20") int size) {
+
+        model.addAttribute("depositPage", paymentService.getDeposits(keyword, status, packageId, promotionId,
+                PageRequest.of(page, size, Sort.by("createdAt").descending())));
+        model.addAttribute("pendingDepositCount", paymentService.getPendingDepositCount());
+        model.addAttribute("totalDepositToday", paymentService.getTotalDepositToday());
+        model.addAttribute("keyword", keyword);
+        model.addAttribute("currentStatus", status);
+        model.addAttribute("selectedPackageId", packageId);
+        model.addAttribute("selectedPromotionId", promotionId);
+        model.addAttribute("packages", depositPackageRepository.findAll());
+        model.addAttribute("promotions", promotionRepository.findAll());
+        model.addAttribute("activeModule", "PAYMENT");
+        model.addAttribute("activeTab", "PAYMENT_DEPOSIT");
+
+        return "admin/payment/payment-deposit";
+    }
+
+    @GetMapping("/deposits/reconciliation")
+    public String viewDepositsReconciliation(Model model,
+                                             @RequestParam(required = false) String keyword,
+                                             @RequestParam(defaultValue = "ALL") String status,
+                                             @RequestParam(defaultValue = "0") int page,
+                                             @RequestParam(defaultValue = "20") int size) {
 
         model.addAttribute("depositPage", paymentService.getDeposits(keyword, status,
                 PageRequest.of(page, size, Sort.by("createdAt").descending())));
@@ -36,22 +69,27 @@ public class AdminPaymentViewController {
         model.addAttribute("keyword", keyword);
         model.addAttribute("currentStatus", status);
         model.addAttribute("activeModule", "PAYMENT");
-        model.addAttribute("activeTab", "PAYMENT_DEPOSIT");
+        model.addAttribute("activeTab", "PAYMENT_DEPOSIT_RECON");
 
-        return "admin/payment/payment-deposit";
+        return "admin/payment/admin-deposit-reconciliation";
     }
+
 
     @PostMapping("/deposits/{id}/sync")
     public String syncDeposit(@PathVariable Long id,
+                              @RequestHeader(value = "Referer", required = false) String referer,
                               HttpSession session,
                               RedirectAttributes ra) {
         try {
             // FIX: Lấy adminId từ session thật, không hardcode = 1L
             Long adminId = AuthSession.getUserId(session);
             paymentService.syncDepositManually(id, adminId);
-            ra.addFlashAttribute("successMessage", "Đồng bộ thành công! Khách đã nhận được Chip.");
+            ra.addFlashAttribute("successMessage", "Synchronization successful! Player has received Chip.");
         } catch (Exception e) {
-            ra.addFlashAttribute("errorMessage", "Lỗi đồng bộ: " + e.getMessage());
+            ra.addFlashAttribute("errorMessage", "Synchronization error: " + e.getMessage());
+        }
+        if (referer != null && referer.contains("/reconciliation")) {
+            return "redirect:/admin/payments/deposits/reconciliation";
         }
         return "redirect:/admin/payments/deposits";
     }
@@ -89,9 +127,9 @@ public class AdminPaymentViewController {
             Long adminId = AuthSession.getUserId(session);
             paymentService.approveWithdraw(id, adminId);
             ra.addFlashAttribute("successMessage",
-                    "Đã duyệt lệnh rút #" + id + ". Vui lòng chuyển khoản thủ công theo thông tin ngân hàng của khách, sau đó bấm 'Bank Done'.");
+                    "Approved withdrawal request #" + id + ". Please perform a manual bank transfer to the player's bank account, then click 'Bank Done'.");
         } catch (Exception e) {
-            ra.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage());
+            ra.addFlashAttribute("errorMessage", "Error: " + e.getMessage());
         }
         return "redirect:/admin/payments/withdraws";
     }
@@ -106,9 +144,9 @@ public class AdminPaymentViewController {
             Long adminId = AuthSession.getUserId(session);
             paymentService.rejectWithdraw(id, adminId, reason);
             ra.addFlashAttribute("successMessage",
-                    "Đã từ chối lệnh rút #" + id + " và hoàn lại chip vào ví khách.");
+                    "Rejected withdrawal request #" + id + " and refunded chips to the player's wallet.");
         } catch (Exception e) {
-            ra.addFlashAttribute("errorMessage", "Lỗi: " + e.getMessage());
+            ra.addFlashAttribute("errorMessage", "Error: " + e.getMessage());
         }
         return "redirect:/admin/payments/withdraws";
     }
@@ -118,10 +156,10 @@ public class AdminPaymentViewController {
         try {
             paymentService.simulateWebhookBankSuccess(id);
             ra.addFlashAttribute("successMessage",
-                    "Xác nhận hoàn tất! Lệnh rút #" + id + " đã chuyển sang PAID. Chip Hold đã trừ vĩnh viễn.");
+                    "Confirmed completed! Withdrawal request #" + id + " has been changed to PAID. Held chips have been deducted permanently.");
         } catch (Exception e) {
             e.printStackTrace();
-            ra.addFlashAttribute("errorMessage", "Lỗi Bank Done: " + e.getMessage());
+            ra.addFlashAttribute("errorMessage", "Error confirming bank transfer: " + e.getMessage());
         }
         return "redirect:/admin/payments/withdraws?status=ALL";
     }
@@ -147,9 +185,9 @@ public class AdminPaymentViewController {
                                RedirectAttributes ra) {
         try {
             paymentService.updateConfig(id, merchantCode, secret, returnUrl, ipnUrl, mode);
-            ra.addFlashAttribute("successMessage", "Cập nhật cấu hình cổng thanh toán thành công!");
+            ra.addFlashAttribute("successMessage", "Payment gateway configuration updated successfully!");
         } catch (Exception e) {
-            ra.addFlashAttribute("errorMessage", "Lỗi cập nhật: " + e.getMessage());
+            ra.addFlashAttribute("errorMessage", "Update error: " + e.getMessage());
         }
         return "redirect:/admin/payments/configs";
     }

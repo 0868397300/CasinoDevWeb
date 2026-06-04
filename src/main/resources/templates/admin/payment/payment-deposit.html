@@ -3,32 +3,342 @@
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{admin/layout/master}">
 <head>
-    <title>Quản lý Đơn Nạp (Deposit) | Casino Admin</title>
+    <title>Deposit Management | Casino Admin</title>
+    <!-- Select2 CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <style>
+        .premium-card {
+            border-radius: 16px !important;
+            border: 1px solid var(--glass-border);
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            box-shadow: var(--card-shadow);
+            transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+        .premium-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--card-shadow-hover);
+        }
+
+        .badge-pill-modern {
+            padding: 5px 12px !important;
+            font-size: 10px !important;
+            font-weight: 700 !important;
+            border-radius: 30px !important;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .badge-success-modern {
+            background-color: rgba(16, 185, 129, 0.08) !important;
+            color: #059669 !important;
+            border: 1px solid rgba(16, 185, 129, 0.15) !important;
+        }
+        .badge-warning-modern {
+            background-color: rgba(245, 158, 11, 0.08) !important;
+            color: #D97706 !important;
+            border: 1px solid rgba(245, 158, 11, 0.15) !important;
+        }
+        .badge-danger-modern {
+            background-color: rgba(255, 23, 68, 0.08) !important;
+            color: #FF1744 !important;
+            border: 1px solid rgba(255, 23, 68, 0.15) !important;
+        }
+
+        /* Flash notifications - Spectacular glassmorphic design */
+        .flash-success, .flash-error {
+            border-radius: 16px;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            animation: slideDownBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            margin-bottom: 24px;
+            border: 1px solid;
+            font-weight: 600;
+            width: 100%;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            position: relative;
+            z-index: 10;
+        }
+        .flash-success {
+            background: rgba(240, 253, 244, 0.75);
+            color: #15803d;
+            border-color: rgba(74, 222, 128, 0.35);
+            box-shadow: 0 10px 30px -10px rgba(34, 197, 94, 0.25), 
+                        inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        }
+        .flash-error {
+            background: rgba(254, 242, 242, 0.75);
+            color: #b91c1c;
+            border-color: rgba(248, 113, 113, 0.35);
+            box-shadow: 0 10px 30px -10px rgba(239, 68, 68, 0.25),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        }
+        
+        /* Icon wrapper for that high-end look */
+        .flash-icon-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+        .flash-success .flash-icon-wrapper {
+            background: rgba(34, 197, 94, 0.15);
+            color: #16a34a;
+            border: 1px solid rgba(34, 197, 94, 0.25);
+        }
+        .flash-error .flash-icon-wrapper {
+            background: rgba(239, 68, 68, 0.15);
+            color: #dc2626;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+        }
+        .flash-icon-wrapper .material-icons {
+            font-size: 22px !important;
+        }
+
+        .flash-message-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex-grow: 1;
+        }
+        
+        .flash-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+        
+        .flash-desc {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            font-weight: 500;
+        }
+
+        .flash-close {
+            margin-left: auto;
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.03);
+            border: none;
+            color: inherit;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            outline: none;
+            font-size: 14px;
+        }
+        .flash-close:hover { 
+            background: rgba(0, 0, 0, 0.08);
+            transform: rotate(90deg);
+        }
+        
+        @keyframes slideDownBounce { 
+            0% { 
+                opacity: 0; 
+                transform: translateY(-24px) scale(0.96); 
+            } 
+            60% {
+                transform: translateY(4px) scale(1.01);
+            }
+            100% { 
+                opacity: 1; 
+                transform: translateY(0) scale(1); 
+            } 
+        }
+
+        .modern-input {
+            height: 38px !important;
+            border-radius: 10px !important;
+            border: 1px solid rgba(0, 0, 0, 0.1) !important;
+            background: rgba(255, 255, 255, 0.9) !important;
+            padding: 0 14px !important;
+            font-size: 0.88rem !important;
+            color: #1e293b !important;
+            transition: all 0.2s ease !important;
+            width: 100%;
+        }
+        .modern-input:focus {
+            border-color: #6200EE !important;
+            box-shadow: 0 0 0 3px rgba(98, 0, 238, 0.15) !important;
+            outline: none !important;
+        }
+
+        /* Modals & Form Sections Custom Glassmorphism Overlay */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            backdrop-filter: blur(8px) !important;
+            background: rgba(15, 23, 42, 0.45) !important;
+            z-index: 9999;
+            align-items: flex-start;
+            justify-content: center;
+            overflow-y: auto;
+            padding: 40px 0;
+        }
+        .modal-card {
+            width: 550px;
+            max-width: 95%;
+            margin: auto;
+            border-radius: 20px !important;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.15) !important;
+            border: 1px solid rgba(255, 255, 255, 0.8) !important;
+            background: rgba(255, 255, 255, 0.98) !important;
+            animation: modalFadeIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            overflow: hidden;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Select2 Premium Theme Overrides */
+        .select2-container {
+            width: 100% !important;
+        }
+        .select2-container--default .select2-selection--single {
+            height: 38px !important;
+            border-radius: 10px !important;
+            border: 1.5px solid #e2e8f0 !important;
+            background-color: #f8fafc !important;
+            transition: all 0.2s ease !important;
+            display: flex !important;
+            align-items: center !important;
+            outline: none !important;
+        }
+        .select2-container--default .select2-selection--single:focus,
+        .select2-container--default.select2-container--open .select2-selection--single {
+            border-color: var(--primary) !important;
+            background-color: #fff !important;
+            box-shadow: 0 0 0 3px var(--primary-glow) !important;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            color: #1e293b !important;
+            font-size: 0.85rem !important;
+            padding-left: 12px !important;
+            padding-right: 30px !important;
+            line-height: 38px !important;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__placeholder {
+            color: #64748b !important;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 36px !important;
+            right: 10px !important;
+            display: flex !important;
+            align-items: center !important;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__arrow b {
+            border-color: #475569 transparent transparent transparent !important;
+            border-width: 5px 4px 0 4px !important;
+        }
+        .select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b {
+            border-color: transparent transparent #475569 transparent !important;
+            border-width: 0 4px 5px 4px !important;
+        }
+        .select2-dropdown {
+            border-radius: 12px !important;
+            border: 1px solid rgba(0, 0, 0, 0.08) !important;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1) !important;
+            background-color: #ffffff !important;
+            overflow: hidden !important;
+            z-index: 10000 !important;
+        }
+        .select2-search--dropdown {
+            padding: 8px 10px !important;
+        }
+        .select2-search--dropdown .select2-search__field {
+            border-radius: 8px !important;
+            border: 1.5px solid #e2e8f0 !important;
+            background-color: #f8fafc !important;
+            padding: 6px 10px !important;
+            font-size: 0.85rem !important;
+            color: #1e293b !important;
+            outline: none !important;
+        }
+        .select2-search--dropdown .select2-search__field:focus {
+            border-color: var(--primary) !important;
+            background-color: #fff !important;
+        }
+        .select2-results__options {
+            max-height: 200px !important;
+        }
+        .select2-results__option {
+            padding: 8px 12px !important;
+            font-size: 0.85rem !important;
+            color: #334155 !important;
+        }
+        .select2-container--default .select2-results__option[aria-selected=true] {
+            background-color: rgba(98, 0, 238, 0.05) !important;
+            color: var(--primary) !important;
+            font-weight: 600 !important;
+        }
+        .select2-container--default .select2-results__option--highlighted[aria-selected] {
+            background-color: var(--primary) !important;
+            color: #ffffff !important;
+        }
+    </style>
 </head>
 <body>
 <div layout:fragment="content">
+    <!-- Premium Flash Messages Alert -->
+    <div th:if="${successMessage}" class="flash-success">
+        <div class="flash-icon-wrapper">
+            <i class="material-icons">check_circle</i>
+        </div>
+        <div class="flash-message-content">
+            <div class="flash-title">Success</div>
+            <div class="flash-desc" th:text="${successMessage}"></div>
+        </div>
+        <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
+    </div>
+    <div th:if="${errorMessage}" class="flash-error">
+        <div class="flash-icon-wrapper">
+            <i class="material-icons">error_outline</i>
+        </div>
+        <div class="flash-message-content">
+            <div class="flash-title">Synchronization Error</div>
+            <div class="flash-desc" th:text="${errorMessage}"></div>
+        </div>
+        <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
+    </div>
     
-    <div class="mdc-layout-grid__inner mb-3">
-        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6">
-            <div class="mdc-card info-card info-card--success p-3">
+    <div class="mdc-layout-grid__inner mb-4" style="grid-gap: 24px !important;">
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6" style="grid-column: span 6;">
+            <div class="mdc-card premium-card p-3">
                 <div class="d-flex align-items-center">
                     <div>
-                        <h5 class="card-title">Nạp thành công (Hôm nay)</h5>
-                        <h3 class="font-weight-light mb-0">
+                        <h5 class="card-title text-muted small font-weight-bold mb-2">Successful Deposits (Today)</h5>
+                        <h3 class="font-weight-light mb-0 text-success font-weight-bold">
                             <span th:text="${#numbers.formatDecimal(totalDepositToday != null ? totalDepositToday : 0, 0, 'COMMA', 0, 'POINT')}">0</span>
-                            <small class="text-muted" style="font-size: 16px;">VND</small>
+                            <small class="text-muted" style="font-size: 14px; font-weight: normal;"> VND</small>
                         </h3>
                     </div>
                     <div class="ml-auto"><i class="material-icons text-success" style="font-size: 36px;">account_balance_wallet</i></div>
                 </div>
             </div>
         </div>
-        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6">
-            <div class="mdc-card info-card info-card--warning p-3">
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6" style="grid-column: span 6;">
+            <div class="mdc-card premium-card p-3">
                 <div class="d-flex align-items-center">
                     <div>
-                        <h5 class="card-title">Đơn đang chờ (Pending)</h5>
-                        <h3 class="font-weight-light mb-0" th:text="${pendingDepositCount != null ? pendingDepositCount : 0}">0</h3>
+                        <h5 class="card-title text-muted small font-weight-bold mb-2">Pending Orders</h5>
+                        <h3 class="font-weight-light mb-0 text-warning font-weight-bold" th:text="${pendingDepositCount != null ? pendingDepositCount : 0}">0</h3>
                     </div>
                     <div class="ml-auto"><i class="material-icons text-warning" style="font-size: 36px;">hourglass_empty</i></div>
                 </div>
@@ -36,133 +346,364 @@
         </div>
     </div>
 
-    <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
-        <div class="mdc-card p-0">
-            <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
-                <h6 class="card-title card-padding pb-0 mb-0">Danh sách Đơn Nạp (Deposit Orders)</h6>
+    <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12" style="grid-column: span 12;">
+        <div class="mdc-card premium-card p-4">
+
+
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap" style="gap: 12px;">
+                <div>
+                    <h4 class="text-primary font-weight-bold mb-1"><i class="material-icons text-primary" style="vertical-align: middle; margin-right: 6px; font-size: 24px;">list_alt</i> General Deposit Dashboard</h4>
+                    <p class="text-muted mb-0 small"><strong>General Overview:</strong> Monitor general player deposit orders, review active packages, and track today's performance. For strict financial auditing and VNPAY transaction reconciliation, please use the <strong><a href="/admin/payments/deposits/reconciliation" style="color: #6200EE; font-weight: 600;">Deposit Reconciliation Dashboard</a></strong>.</p>
+                </div>
                 
-                <div class="d-flex align-items-center">
-                    <form action="/admin/payments/deposits" method="get" class="d-flex align-items-center mr-3">
+                <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+                    <form action="/admin/payments/deposits" method="get" class="d-flex align-items-center flex-wrap" style="gap: 6px;">
                         <input type="hidden" name="status" th:if="${currentStatus}" th:value="${currentStatus}">
-                        <div class="mdc-text-field mdc-text-field--outlined mdc-text-field--dense mdc-text-field--with-leading-icon mr-2"
-                             style="height: 36px; width: 220px;">
-                            <i class="material-icons mdc-text-field__icon">search</i>
-                            <input class="mdc-text-field__input" type="text" name="keyword"
-                                   th:value="${keyword}" placeholder="Mã giao dịch / User...">
-                            <div class="mdc-notched-outline">
-                                <div class="mdc-notched-outline__leading"></div>
-                                <div class="mdc-notched-outline__trailing"></div>
-                            </div>
+                        
+                        <div style="width: 140px; margin-top: auto;">
+                            <input class="modern-input" type="text" name="keyword" th:value="${keyword}" placeholder="Code / Player..." style="height: 38px;">
                         </div>
-                        <button type="submit" class="mdc-button mdc-button--outlined mdc-button--dense" title="Tìm kiếm">
-                            <i class="material-icons mdc-button__icon">search</i>
+
+                        <!-- Package Dropdown (Select2 integrated search) -->
+                        <div style="width: 180px; margin-top: auto;">
+                            <select id="packageSelect" name="packageId">
+                                <option value="">— All Packages —</option>
+                                <option th:each="pkg : ${packages}" 
+                                        th:value="${pkg.id}" 
+                                        th:text="${pkg.name}" 
+                                        th:selected="${pkg.id == selectedPackageId}"></option>
+                            </select>
+                        </div>
+                        
+                        <!-- Promotion Dropdown (Select2 integrated search) -->
+                        <div style="width: 180px; margin-top: auto;">
+                            <select id="promotionSelect" name="promotionId">
+                                <option value="">— All Promos —</option>
+                                <option th:each="promo : ${promotions}" 
+                                        th:value="${promo.id}" 
+                                        th:text="${promo.name}" 
+                                        th:selected="${promo.id == selectedPromotionId}"></option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn-premium btn-premium-primary" title="Search" style="height: 34px; display: inline-flex; align-items: center; justify-content: center; width: 38px; padding: 0 !important; margin-top: auto; border-radius: 8px !important;">
+                            <i class="material-icons">search</i>
                         </button>
-                        <a th:href="@{/admin/payments/deposits}"
-                           class="mdc-button mdc-button--outlined mdc-button--dense ml-2"
-                           style="border-color: #ff3d00; color: #ff3d00;" title="Làm mới">
-                            <i class="material-icons mdc-button__icon">refresh</i>
+                        <a th:href="@{/admin/payments/deposits}" class="btn-premium btn-premium-outline text-danger" style="border-color: rgba(220, 53, 69, 0.2) !important; height: 34px; display: inline-flex; align-items: center; justify-content: center; width: 38px; padding: 0 !important; margin-top: auto; border-radius: 8px !important;" title="Reset">
+                            <i class="material-icons">refresh</i>
                         </a>
                     </form>
 
-                    <div class="btn-group" role="group">
-                        <a th:href="@{/admin/payments/deposits(status='ALL', keyword=${keyword})}"
-                           class="mdc-button mdc-button--dense"
-                           th:classappend="${currentStatus == 'ALL'} ? 'mdc-button--raised' : 'mdc-button--outlined'">Tất cả</a>
-                        <a th:href="@{/admin/payments/deposits(status='PENDING', keyword=${keyword})}"
-                           class="mdc-button mdc-button--dense ml-2 text-warning"
-                           th:classappend="${currentStatus == 'PENDING'} ? 'mdc-button--raised text-white' : 'mdc-button--outlined'"
-                           style="border-color: #ffc107;">Chờ xử lý</a>
-                        <a th:href="@{/admin/payments/deposits(status='SUCCESS', keyword=${keyword})}"
-                           class="mdc-button mdc-button--dense ml-2 text-success"
-                           th:classappend="${currentStatus == 'SUCCESS'} ? 'mdc-button--raised text-white' : 'mdc-button--outlined'"
-                           style="border-color: #28a745;">Thành công</a>
+                    <div class="d-flex" style="gap: 6px; margin-top: auto; height: 34px; align-items: center;">
+                        <a th:href="@{/admin/payments/deposits(status='ALL', keyword=${keyword}, packageId=${selectedPackageId}, promotionId=${selectedPromotionId})}"
+                           class="btn-premium" th:classappend="${currentStatus == 'ALL'} ? 'btn-premium-primary' : 'btn-premium-outline'" style="height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; border-radius: 8px !important;">All</a>
+                        <a th:href="@{/admin/payments/deposits(status='PENDING', keyword=${keyword}, packageId=${selectedPackageId}, promotionId=${selectedPromotionId})}"
+                           class="btn-premium" th:classappend="${currentStatus == 'PENDING'} ? 'btn-premium-primary' : 'btn-premium-outline'" style="height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; border-radius: 8px !important;">Pending</a>
+                        <a th:href="@{/admin/payments/deposits(status='SUCCESS', keyword=${keyword}, packageId=${selectedPackageId}, promotionId=${selectedPromotionId})}"
+                           class="btn-premium" th:classappend="${currentStatus == 'SUCCESS'} ? 'btn-premium-primary' : 'btn-premium-outline'" style="height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; border-radius: 8px !important;">Success</a>
+                        <a th:href="@{/admin/payments/deposits(status='FAILED', keyword=${keyword}, packageId=${selectedPackageId}, promotionId=${selectedPromotionId})}"
+                           class="btn-premium" th:classappend="${currentStatus == 'FAILED'} ? 'btn-premium-primary' : 'btn-premium-outline'" style="height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; border-radius: 8px !important;">Failed</a>
                     </div>
                 </div>
             </div>
 
-            <div class="table-responsive">
-                <table class="table table-hoverable">
-                    <thead class="bg-light">
+            <div class="premium-table-container">
+                <table class="premium-table">
+                    <thead>
                         <tr>
-                            <th>Mã Đơn (Order Code)</th>
-                            <th>User</th>
-                            <th class="text-right">Số tiền nạp</th>
-                            <th>Cổng thanh toán</th>
-                            <th>Trạng thái</th>
-                            <th>Thời gian tạo</th>
-                            <th>Hành động</th>
+                            <th class="text-center">Order Code</th>
+                            <th class="text-center">Player</th>
+                            <th class="text-center">Amount (VND)</th>
+                            <th class="text-center">Chips (Base + Bonus)</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-center" style="width: 110px;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr th:if="${depositPage == null or depositPage.isEmpty()}">
-                            <td colspan="7" class="text-center text-muted py-4">Không có dữ liệu đơn nạp.</td>
+                            <td colspan="6" class="text-center text-muted py-5">No deposit orders found.</td>
                         </tr>
                         <tr th:each="order : ${depositPage}">
-                            <td><strong class="text-primary" th:text="${order.orderCode}">DP123456</strong></td>
-                            <td>
-                                <!--
-                                  FIX: Trước đây dùng order.user.id làm wallet path → sai vì user.id ≠ wallet.id.
-                                  Dùng /admin/wallets/by-user/{userId} để lookup đúng wallet.id trước khi redirect.
-                                  authRoleCode được inject tự động bởi AuthModelAdvice — không cần add thủ công.
-                                -->
+                            <td class="text-center">
+                                <div><strong class="text-primary" th:text="${order.orderCode}">DP123456</strong></div>
+                                <div class="small text-muted mt-1" style="font-size: 11px;" th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm:ss')}">01/01/2026</div>
+                            </td>
+                            <td class="text-center">
                                 <a th:if="${authRoleCode != null and authRoleCode != 'PLAYER'}"
                                    th:href="@{/admin/wallets/by-user/{id}(id=${order.user.id})}"
                                    target="_blank"
-                                   class="font-weight-bold text-primary text-decoration-underline"
+                                   class="font-weight-bold text-primary"
                                    th:text="${order.user.username}">user_test</a>
                                 <span th:if="${authRoleCode == null or authRoleCode == 'PLAYER'}"
-                                      class="font-weight-bold"
+                                      class="font-weight-bold text-dark"
                                       th:text="${order.user.username}">user_test</span>
                             </td>
-                            <td class="text-right font-weight-bold text-success"
-                                th:text="${#numbers.formatDecimal(order.amount, 0, 'COMMA', 0, 'POINT')} + ' VND'">100,000 VND</td>
-                            <td><span class="badge badge-light border" th:text="${order.gateway}">VNPAY</span></td>
-                            <td>
-                                <span th:if="${order.status == 'SUCCESS'}" class="badge badge-success">THÀNH CÔNG</span>
-                                <span th:if="${order.status == 'PENDING'}" class="badge badge-warning">ĐANG CHỜ</span>
-                                <span th:if="${order.status == 'FAILED'}"  class="badge badge-danger">THẤT BẠI</span>
+                            <td class="text-center font-weight-bold text-success">
+                                <span th:text="${#numbers.formatDecimal(order.amount, 0, 'COMMA', 0, 'POINT')}"></span>
+                                <small class="text-muted"> đ</small>
                             </td>
-                            <td th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
-                            <td>
-                                <form th:if="${order.status == 'PENDING'}"
-                                      th:action="@{/admin/payments/deposits/{id}/sync(id=${order.id})}"
-                                      method="post">
-                                    <button type="submit"
-                                            class="mdc-button mdc-button--dense mdc-button--outlined"
-                                            style="border-color: #17a2b8; color: #17a2b8;">
-                                        <i class="material-icons mdc-button__icon">sync</i> Đồng bộ
+                            <!-- Chips (Base + Bonus) Column -->
+                            <td class="text-center">
+                                <span class="font-weight-bold text-indigo" th:with="baseChip=${order.depositPackage != null ? (order.depositPackage.chipAmount != null ? order.depositPackage.chipAmount : 0) : (order.amount != null ? order.amount / 1000 : 0)}">
+                                    <span th:text="${baseChip != null ? #numbers.formatDecimal(baseChip, 0, 'COMMA', 0, 'POINT') : '0'}">50</span>
+                                    <span th:if="${order.depositPackage != null and order.depositPackage.bonusChip != null and order.depositPackage.bonusChip > 0}" class="text-success small font-weight-bold" th:text="'+' + ${#numbers.formatDecimal(order.depositPackage.bonusChip, 0, 'COMMA', 0, 'POINT')} + ' bonus'">+5 bonus</span>
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <span th:if="${order.status == 'SUCCESS'}" class="badge-pill-modern badge-success-modern">SUCCESS</span>
+                                <span th:if="${order.status == 'PENDING'}" class="badge-pill-modern badge-warning-modern">PENDING</span>
+                                <span th:if="${order.status == 'FAILED'}"  class="badge-pill-modern badge-danger-modern">FAILED</span>
+                            </td>
+                            <td class="text-center">
+                                <div class="d-flex justify-content-center align-items-center" style="gap: 6px;">
+                                    <!-- Detail Button -->
+                                    <button type="button" class="btn-premium btn-premium-outline view-detail-btn"
+                                            th:data-order-code="${order.orderCode}"
+                                            th:data-player="${order.user.username}"
+                                            th:data-amount="${#numbers.formatDecimal(order.amount, 0, 'COMMA', 0, 'POINT')}"
+                                            th:data-package="${order.depositPackage != null ? order.depositPackage.name : '—'}"
+                                            th:data-package-code="${order.depositPackage != null ? order.depositPackage.code : '—'}"
+                                            th:data-base-chips="${order.depositPackage != null and order.depositPackage.chipAmount != null ? #numbers.formatDecimal(order.depositPackage.chipAmount, 0, 'COMMA', 0, 'POINT') : #numbers.formatDecimal(order.amount / 1000, 0, 'COMMA', 0, 'POINT')}"
+                                            th:data-bonus-chips="${order.depositPackage != null and order.depositPackage.bonusChip != null ? #numbers.formatDecimal(order.depositPackage.bonusChip, 0, 'COMMA', 0, 'POINT') : '0'}"
+                                            th:data-promotion="${order.selectedPromotion != null ? order.selectedPromotion.name : 'None'}"
+                                            th:data-promotion-code="${order.selectedPromotion != null ? order.selectedPromotion.code : '—'}"
+                                            th:data-gateway="${order.gateway}"
+                                            th:data-status="${order.status}"
+                                            th:data-created-at="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm:ss')}"
+                                            th:data-completed-at="${order.completedAt != null ? #temporals.format(order.completedAt, 'dd/MM/yyyy HH:mm:ss') : '—'}"
+                                            th:data-vnp-tx="${order.vnpTransactionNo != null ? order.vnpTransactionNo : '—'}"
+                                            th:data-bank="${order.bankCode != null ? order.bankCode : '—'}"
+                                            th:data-pay-date="${order.payDate != null ? #temporals.format(order.payDate, 'dd/MM/yyyy HH:mm:ss') : '—'}"
+                                            style="width: 32px; height: 32px; padding: 0 !important; color: #6200EE; border-color: rgba(98, 0, 238, 0.2) !important; display: inline-flex; align-items: center; justify-content: center;"
+                                            title="View Details">
+                                        <i class="material-icons" style="font-size: 16px; width: 16px !important; height: 16px !important; display: inline-block !important; line-height: 16px !important;">visibility</i>
                                     </button>
-                                </form>
-                                <span th:if="${order.status != 'PENDING'}" class="text-muted small">Không khả dụng</span>
+
+                                    <!-- Sync Button -->
+                                    <form th:if="${order.status == 'PENDING'}"
+                                          th:action="@{/admin/payments/deposits/{id}/sync(id=${order.id})}"
+                                          method="post" class="m-0">
+                                        <button type="submit" class="btn-premium btn-premium-outline" 
+                                                style="width: 32px; height: 32px; padding: 0 !important; color: #10B981; border-color: rgba(16, 185, 129, 0.2) !important; display: inline-flex; align-items: center; justify-content: center;"
+                                                title="Sync manual">
+                                            <i class="material-icons" style="font-size: 16px; width: 16px !important; height: 16px !important; display: inline-block !important; line-height: 16px !important;">sync</i>
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
-            <div class="d-flex justify-content-between align-items-center p-3 border-top"
+            <div class="d-flex justify-content-between align-items-center mt-4"
                  th:if="${depositPage != null and depositPage.totalPages > 0}">
                 <div class="text-muted small">
-                    Trang <span th:text="${depositPage.number + 1}"></span>/<span th:text="${depositPage.totalPages}"></span>
+                    Page <span th:text="${depositPage.number + 1}"></span> of <span th:text="${depositPage.totalPages}"></span>
+                    &nbsp;·&nbsp; Total <span th:text="${depositPage.totalElements}"></span> deposits
                 </div>
                 <div class="d-flex">
-                    <a class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
+                    <a class="btn-premium btn-premium-outline mr-2 py-1" style="height: 32px; display: inline-flex; align-items: center; justify-content: center;"
                        th:classappend="${depositPage.first} ? 'disabled'"
                        th:style="${depositPage.first} ? 'pointer-events: none; opacity: 0.5;' : ''"
-                       th:href="@{/admin/payments/deposits(page=${depositPage.number - 1}, status=${currentStatus}, keyword=${keyword})}">
-                        <i class="material-icons mdc-button__icon">chevron_left</i> Trước
+                       th:href="@{/admin/payments/deposits(page=${depositPage.number - 1}, status=${currentStatus}, keyword=${keyword}, packageId=${selectedPackageId}, promotionId=${selectedPromotionId})}">
+                        <i class="material-icons" style="font-size: 18px; margin-right: 4px;">chevron_left</i> Prev
                     </a>
-                    <a class="mdc-button mdc-button--raised mdc-button--dense"
+                    <a class="btn-premium btn-premium-primary py-1" style="height: 32px; display: inline-flex; align-items: center; justify-content: center;"
                        th:classappend="${depositPage.last} ? 'disabled'"
                        th:style="${depositPage.last} ? 'pointer-events: none; opacity: 0.5;' : ''"
-                       th:href="@{/admin/payments/deposits(page=${depositPage.number + 1}, status=${currentStatus}, keyword=${keyword})}">
-                        Sau <i class="material-icons mdc-button__icon">chevron_right</i>
+                       th:href="@{/admin/payments/deposits(page=${depositPage.number + 1}, status=${currentStatus}, keyword=${keyword}, packageId=${selectedPackageId}, promotionId=${selectedPromotionId})}">
+                        Next <i class="material-icons" style="font-size: 18px; margin-left: 4px;">chevron_right</i>
                     </a>
                 </div>
             </div>
 
         </div>
     </div>
+
+    <!-- Order Detail Modal (Custom Premium Glassmorphism overlay) -->
+    <div id="orderDetailModal" class="modal-overlay">
+        <div class="modal-card">
+            <!-- Header -->
+            <div style="background: linear-gradient(135deg, #6200EE 0%, #3700B3 100%); color: white; padding: 18px 24px; display: flex; align-items: center; justify-content: space-between;">
+                <h5 class="modal-title font-weight-bold d-flex align-items-center" id="orderDetailModalLabel" style="font-size: 1.1rem; margin: 0; color: white;">
+                    <i class="material-icons mr-2">receipt</i> Detail: <span id="modalOrderCode" class="ml-2 font-mono" style="letter-spacing: 0.5px; font-weight: bold; background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 4px;"></span>
+                </h5>
+                <button type="button" class="close-btn text-white" onclick="closeModal('orderDetailModal')" style="opacity: 0.8; outline: none; background: none; border: none; font-size: 1.5rem; line-height: 1; cursor: pointer;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            
+            <!-- Body -->
+            <div style="padding: 24px; background-color: #f8fafc; text-align: left;">
+                
+                <!-- Overview Card -->
+                <div class="p-3 mb-4" style="background: white; border-radius: 12px; border: 1px solid rgba(0,0,0,0.06); box-shadow: 0 4px 6px rgba(0,0,0,0.02);">
+                    <div class="row" style="margin-left: 0; margin-right: 0; display: flex; flex-wrap: wrap;">
+                        <div class="col-6 mb-2" style="padding-left: 0; width: 50%;">
+                            <span class="text-muted small d-block font-weight-bold text-uppercase" style="letter-spacing: 0.5px; font-size: 10px;">Player</span>
+                            <strong id="modalPlayer" class="text-dark" style="font-size: 1.05rem;"></strong>
+                        </div>
+                        <div class="col-6 mb-2 text-right" style="padding-right: 0; width: 50%; display: flex; flex-direction: column; align-items: flex-end;">
+                            <span class="text-muted small d-block font-weight-bold text-uppercase" style="letter-spacing: 0.5px; font-size: 10px; margin-bottom: 4px;">Status</span>
+                            <span id="modalStatus"></span>
+                        </div>
+                        <div class="col-6 mt-2" style="padding-left: 0; width: 50%;">
+                            <span class="text-muted small d-block font-weight-bold text-uppercase" style="letter-spacing: 0.5px; font-size: 10px;">Paid Amount</span>
+                            <strong id="modalAmount" class="text-success" style="font-size: 1.2rem;"></strong>
+                        </div>
+                        <div class="col-6 mt-2 text-right" style="padding-right: 0; width: 50%; display: flex; flex-direction: column; align-items: flex-end;">
+                            <span class="text-muted small d-block font-weight-bold text-uppercase" style="letter-spacing: 0.5px; font-size: 10px; margin-bottom: 4px;">Gateway</span>
+                            <span id="modalGateway" class="badge badge-secondary py-1 px-2 font-weight-bold" style="font-size: 11px;"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Details Section -->
+                <h6 class="text-primary font-weight-bold mb-3 d-flex align-items-center" style="font-size: 0.9rem;">
+                    <i class="material-icons mr-1" style="font-size: 18px;">card_giftcard</i> Package &amp; Promotion
+                </h6>
+                <div class="p-3 mb-4" style="background: white; border-radius: 12px; border: 1px solid rgba(0,0,0,0.06);">
+                    <div class="row" style="margin-left: 0; margin-right: 0; display: flex; flex-wrap: wrap;">
+                        <div class="col-6 mb-3" style="padding-left: 0; width: 50%;">
+                            <span class="text-muted small d-block">Deposit Package</span>
+                            <strong id="modalPackage" class="text-dark"></strong> <span id="modalPackageCode" class="text-muted small"></span>
+                        </div>
+                        <div class="col-6 mb-3 text-right" style="padding-right: 0; width: 50%;">
+                            <span class="text-muted small d-block">Base Chips</span>
+                            <strong id="modalBaseChips" class="text-indigo" style="color: #6200EE;"></strong> <span class="small text-muted">CHIP</span>
+                        </div>
+                        <div class="col-6" style="padding-left: 0; width: 50%;">
+                            <span class="text-muted small d-block">Promotion Applied</span>
+                            <strong id="modalPromotion" class="text-dark"></strong> <span id="modalPromotionCode" class="text-muted small"></span>
+                        </div>
+                        <div class="col-6 text-right" style="padding-right: 0; width: 50%;">
+                            <span class="text-muted small d-block">Package Bonus Chips</span>
+                            <strong id="modalBonusChips" class="text-success" style="color: #059669;"></strong> <span class="small text-muted">CHIP</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reconciliation / Provider Info -->
+                <h6 class="text-primary font-weight-bold mb-3 d-flex align-items-center" style="font-size: 0.9rem;">
+                    <i class="material-icons mr-1" style="font-size: 18px;">account_balance</i> Reconciliation &amp; Webhook Info
+                </h6>
+                <div class="p-3" style="background: white; border-radius: 12px; border: 1px solid rgba(0,0,0,0.06);">
+                    <div class="row" style="margin-left: 0; margin-right: 0; display: flex; flex-wrap: wrap;">
+                        <div class="col-6 mb-3" style="padding-left: 0; width: 50%;">
+                            <span class="text-muted small d-block">VNPAY Transaction No</span>
+                            <code id="modalVnpTx" class="font-weight-bold text-dark" style="font-size: 13px; font-family: monospace;"></code>
+                        </div>
+                        <div class="col-6 mb-3 text-right" style="padding-right: 0; width: 50%; display: flex; flex-direction: column; align-items: flex-end;">
+                            <span class="text-muted small d-block" style="margin-bottom: 4px;">Paying Bank</span>
+                            <span id="modalBank" class="badge badge-light border font-weight-bold" style="padding: 4px 8px; border-radius: 6px; font-size: 11px;"></span>
+                        </div>
+                        <div class="col-12 mb-3" style="padding-left: 0; padding-right: 0; width: 100%;">
+                            <span class="text-muted small d-block">Created At</span>
+                            <span id="modalCreatedAt" class="text-dark small font-weight-bold"></span>
+                        </div>
+                        <div class="col-6" style="padding-left: 0; width: 50%;">
+                            <span class="text-muted small d-block">Paid At (VNPAY)</span>
+                            <span id="modalPayDate" class="text-dark small font-weight-bold"></span>
+                        </div>
+                        <div class="col-6 text-right" style="padding-right: 0; width: 50%;">
+                            <span class="text-muted small d-block">Reconciled At</span>
+                            <span id="modalCompletedAt" class="text-dark small font-weight-bold"></span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            
+            <!-- Footer -->
+            <div style="background-color: #f1f5f9; border-top: 1px solid rgba(0,0,0,0.06); padding: 14px 24px; display: flex; justify-content: flex-end;">
+                <button type="button" class="btn btn-secondary py-2 px-4" onclick="closeModal('orderDetailModal')" style="height: 38px; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; border-radius: 8px; border: none; background: #cbd5e1; color: #475569; cursor: pointer;">Close</button>
+            </div>
+        </div>
+    </div>
 </div>
+
+<th:block layout:fragment="script">
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script>
+        function openModal(id) {
+            document.getElementById(id).style.display = 'flex';
+        }
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        $(document).ready(function() {
+            // Initialize Select2 with modern styling
+            $('#packageSelect').select2({
+                placeholder: '— All Packages —',
+                allowClear: true,
+                width: '100%',
+                dropdownParent: $('#packageSelect').parent()
+            });
+            $('#promotionSelect').select2({
+                placeholder: '— All Promos —',
+                allowClear: true,
+                width: '100%',
+                dropdownParent: $('#promotionSelect').parent()
+            });
+
+            // View details modal logic
+            $('.view-detail-btn').on('click', function() {
+                var orderCode = $(this).data('order-code');
+                var player = $(this).data('player');
+                var amount = $(this).data('amount');
+                var pkg = $(this).data('package');
+                var pkgCode = $(this).data('package-code');
+                var baseChips = $(this).data('base-chips');
+                var bonusChips = $(this).data('bonus-chips');
+                var promotion = $(this).data('promotion');
+                var promoCode = $(this).data('promotion-code');
+                var gateway = $(this).data('gateway');
+                var status = $(this).data('status');
+                var createdAt = $(this).data('created-at');
+                var completedAt = $(this).data('completed-at');
+                var vnpTx = $(this).data('vnp-tx');
+                var bank = $(this).data('bank');
+                var payDate = $(this).data('pay-date');
+
+                $('#modalOrderCode').text(orderCode);
+                $('#modalPlayer').text(player);
+                $('#modalAmount').text(amount + ' đ');
+                $('#modalPackage').text(pkg);
+                $('#modalPackageCode').text(pkgCode && pkgCode !== '—' ? '(' + pkgCode + ')' : '');
+                $('#modalBaseChips').text(baseChips);
+                $('#modalPromotion').text(promotion);
+                $('#modalPromotionCode').text(promoCode && promoCode !== '—' ? '(' + promoCode + ')' : '');
+                $('#modalGateway').text(gateway);
+                $('#modalCreatedAt').text(createdAt);
+                $('#modalCompletedAt').text(completedAt);
+                $('#modalVnpTx').text(vnpTx);
+                $('#modalBank').text(bank);
+                $('#modalPayDate').text(payDate);
+                
+                // Set chips bonus
+                if (bonusChips && bonusChips !== '0') {
+                    $('#modalBonusChips').text('+' + bonusChips).removeClass('text-muted').addClass('text-success');
+                } else {
+                    $('#modalBonusChips').text('0').removeClass('text-success').addClass('text-muted');
+                }
+
+                // Dynamic status badge styling
+                var badgeClass = 'badge-warning-modern';
+                if (status === 'SUCCESS') badgeClass = 'badge-success-modern';
+                if (status === 'FAILED') badgeClass = 'badge-danger-modern';
+                $('#modalStatus').removeClass().addClass('badge-pill-modern ' + badgeClass).text(status);
+
+                openModal('orderDetailModal');
+            });
+
+            // Close on backdrop click
+            document.getElementById('orderDetailModal').addEventListener('click', function(e) {
+                if (e.target === this) closeModal('orderDetailModal');
+            });
+        });
+    </script>
+</th:block>
 </body>
 </html>

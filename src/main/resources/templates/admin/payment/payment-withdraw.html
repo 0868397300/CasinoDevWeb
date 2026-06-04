@@ -3,56 +3,440 @@
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{admin/layout/master}">
 <head>
-    <title>Duyệt Lệnh Rút (Withdraw) | Casino Admin</title>
+    <title>Withdrawal Approval | Casino Admin</title>
+    <style>
+        .premium-card {
+            border-radius: 16px !important;
+            border: 1px solid var(--glass-border);
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            box-shadow: var(--card-shadow);
+            transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+        .premium-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--card-shadow-hover);
+        }
+
+        .badge-pill-modern {
+            padding: 5px 12px !important;
+            font-size: 10px !important;
+            font-weight: 700 !important;
+            border-radius: 30px !important;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .badge-success-modern {
+            background-color: rgba(16, 185, 129, 0.08) !important;
+            color: #059669 !important;
+            border: 1px solid rgba(16, 185, 129, 0.15) !important;
+        }
+        .badge-warning-modern {
+            background-color: rgba(245, 158, 11, 0.08) !important;
+            color: #D97706 !important;
+            border: 1px solid rgba(245, 158, 11, 0.15) !important;
+        }
+        .badge-danger-modern {
+            background-color: rgba(255, 23, 68, 0.08) !important;
+            color: #FF1744 !important;
+            border: 1px solid rgba(255, 23, 68, 0.15) !important;
+        }
+        .badge-secondary-modern {
+            background-color: rgba(100, 116, 139, 0.08) !important;
+            color: #475569 !important;
+            border: 1px solid rgba(100, 116, 139, 0.15) !important;
+        }
+        .badge-info-modern {
+            background-color: rgba(14, 165, 233, 0.08) !important;
+            color: #0EA5E9 !important;
+            border: 1px solid rgba(14, 165, 233, 0.15) !important;
+        }
+
+        /* Glowing Risk Warning Badge */
+        .risk-badge-glow {
+            animation: riskPulse 1.5s infinite alternate;
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+            border: 1px solid rgba(239, 68, 68, 0.3) !important;
+            background-color: rgba(239, 68, 68, 0.1) !important;
+            color: #ef4444 !important;
+            border-radius: 30px;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 4px 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        @keyframes riskPulse {
+            0% { box-shadow: 0 0 4px rgba(239, 68, 68, 0.2); }
+            100% { box-shadow: 0 0 12px rgba(239, 68, 68, 0.7); }
+        }
+
+        .modern-input {
+            height: 38px !important;
+            border-radius: 10px !important;
+            border: 1px solid rgba(0, 0, 0, 0.1) !important;
+            background: rgba(255, 255, 255, 0.9) !important;
+            padding: 0 14px !important;
+            font-size: 0.88rem !important;
+            color: #1e293b !important;
+            transition: all 0.2s ease !important;
+            width: 100%;
+        }
+        .modern-input:focus {
+            border-color: #6200EE !important;
+            box-shadow: 0 0 0 3px rgba(98, 0, 238, 0.15) !important;
+            outline: none !important;
+        }
+
+        .premium-header-card {
+            border-radius: 16px;
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        /* Flash notifications - Spectacular glassmorphic design */
+        .flash-success, .flash-error {
+            border-radius: 16px;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            animation: slideDownBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            margin-bottom: 24px;
+            border: 1px solid;
+            font-weight: 600;
+            width: 100%;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            position: relative;
+            z-index: 10;
+        }
+        .flash-success {
+            background: rgba(240, 253, 244, 0.75);
+            color: #15803d;
+            border-color: rgba(74, 222, 128, 0.35);
+            box-shadow: 0 10px 30px -10px rgba(34, 197, 94, 0.25), 
+                        inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        }
+        .flash-error {
+            background: rgba(254, 242, 242, 0.75);
+            color: #b91c1c;
+            border-color: rgba(248, 113, 113, 0.35);
+            box-shadow: 0 10px 30px -10px rgba(239, 68, 68, 0.25),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        }
+        
+        /* Icon wrapper for that high-end look */
+        .flash-icon-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+        .flash-success .flash-icon-wrapper {
+            background: rgba(34, 197, 94, 0.15);
+            color: #16a34a;
+            border: 1px solid rgba(34, 197, 94, 0.25);
+        }
+        .flash-error .flash-icon-wrapper {
+            background: rgba(239, 68, 68, 0.15);
+            color: #dc2626;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+        }
+        .flash-icon-wrapper .material-icons {
+            font-size: 22px !important;
+        }
+
+        .flash-message-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex-grow: 1;
+        }
+        
+        .flash-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+        
+        .flash-desc {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            font-weight: 500;
+        }
+
+        .flash-close {
+            margin-left: auto;
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.03);
+            border: none;
+            color: inherit;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            outline: none;
+            font-size: 14px;
+        }
+        .flash-close:hover { 
+            background: rgba(0, 0, 0, 0.08);
+            transform: rotate(90deg);
+        }
+        
+        @keyframes slideDownBounce { 
+            0% { 
+                opacity: 0; 
+                transform: translateY(-24px) scale(0.96); 
+            } 
+            60% {
+                transform: translateY(4px) scale(1.01);
+            }
+            100% { 
+                opacity: 1; 
+                transform: translateY(0) scale(1); 
+            } 
+        }
+
+        @keyframes alertPulse {
+            0% { box-shadow: 0 0 10px rgba(239, 68, 68, 0.15); transform: scale(1); }
+            100% { box-shadow: 0 0 25px rgba(239, 68, 68, 0.45); transform: scale(1.03); }
+        }
+        /* Premium distinct action buttons */
+        .btn-premium-success-custom {
+            background-color: rgba(16, 185, 129, 0.12) !important;
+            border: 1px solid rgba(16, 185, 129, 0.3) !important;
+            color: #10b981 !important;
+            transition: all 0.2s ease-in-out !important;
+        }
+        .btn-premium-success-custom:hover {
+            background-color: #10b981 !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3) !important;
+            transform: translateY(-1px);
+        }
+        
+        .btn-premium-danger-custom {
+            background-color: rgba(239, 68, 68, 0.12) !important;
+            border: 1px solid rgba(239, 68, 68, 0.3) !important;
+            color: #ef4444 !important;
+            transition: all 0.2s ease-in-out !important;
+        }
+        .btn-premium-danger-custom:hover {
+            background-color: #ef4444 !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3) !important;
+            transform: translateY(-1px);
+        }
+
+        .btn-premium-info-custom {
+            background-color: rgba(14, 165, 233, 0.12) !important;
+            border: 1px solid rgba(14, 165, 233, 0.3) !important;
+            color: #0ea5e9 !important;
+            transition: all 0.2s ease-in-out !important;
+        }
+        .btn-premium-info-custom:hover {
+            background-color: #0ea5e9 !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3) !important;
+            transform: translateY(-1px);
+        }
+
+        /* Premium Glassmorphic Rejection Modal Styles */
+        .reject-modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            animation: fadeInModal 0.25s ease-out;
+        }
+        .reject-modal-card {
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 20px;
+            width: 480px;
+            max-width: 90%;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+            overflow: hidden;
+            animation: slideUpModal 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .reject-modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+        .reject-modal-icon {
+            color: #ef4444;
+            margin-right: 12px;
+            font-size: 24px !important;
+        }
+        .reject-modal-title {
+            margin: 0;
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .reject-modal-close {
+            position: absolute;
+            top: 18px;
+            right: 20px;
+            background: none;
+            border: none;
+            font-size: 24px;
+            font-weight: 300;
+            color: #64748b;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+        .reject-modal-close:hover {
+            color: #0f172a;
+            transform: scale(1.1);
+        }
+        .reject-modal-body {
+            padding: 24px;
+        }
+        .reject-modal-desc {
+            font-size: 0.88rem;
+            line-height: 1.5;
+            color: #475569;
+            margin-bottom: 18px;
+        }
+        .reject-modal-label {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 6px;
+            display: block;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .reject-modal-textarea {
+            width: 100%;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            background: #ffffff;
+            padding: 12px;
+            font-size: 0.88rem;
+            color: #1e293b;
+            resize: none;
+            transition: all 0.2s ease;
+            outline: none;
+        }
+        .reject-modal-textarea:focus {
+            border-color: #ef4444;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+        }
+        .reject-modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid rgba(0, 0, 0, 0.06);
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            background: rgba(248, 250, 252, 0.5);
+        }
+        @keyframes fadeInModal {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUpModal {
+            from { transform: translateY(30px) scale(0.95); opacity: 0; }
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+    </style>
 </head>
 <body>
 <div layout:fragment="content">
 
-    <div th:if="${successMessage}" class="alert alert-success mb-3">
-        <i class="material-icons align-middle">check_circle</i>
-        <span th:text="${successMessage}"></span>
+    <!-- Premium Flash Messages Alert -->
+    <div th:if="${successMessage}" class="flash-success">
+        <div class="flash-icon-wrapper">
+            <i class="material-icons">check_circle</i>
+        </div>
+        <div class="flash-message-content">
+            <div class="flash-title">Success</div>
+            <div class="flash-desc" th:text="${successMessage}"></div>
+        </div>
+        <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
     </div>
-    <div th:if="${errorMessage}" class="alert alert-danger mb-3">
-        <i class="material-icons align-middle">error</i>
-        <span th:text="${errorMessage}"></span>
+    <div th:if="${errorMessage}" class="flash-error">
+        <div class="flash-icon-wrapper">
+            <i class="material-icons">error_outline</i>
+        </div>
+        <div class="flash-message-content">
+            <div class="flash-title">Error</div>
+            <div class="flash-desc" th:text="${errorMessage}"></div>
+        </div>
+        <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
     </div>
 
-    <!-- Pending count banner -->
+    <!-- Pending count banner - Redesigned to sleek cyberpunk dark glassmorphism -->
     <div class="mdc-layout-grid__inner mb-4">
-        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
-            <div class="mdc-card p-4"
-                 style="background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%); border: none;
-                        box-shadow: 0 5px 20px rgba(255,75,43,0.3); border-radius: 12px;
-                        position: relative; overflow: hidden;">
-                <i class="material-icons"
-                   style="position: absolute; right: -20px; top: -30px; font-size: 160px;
-                          color: rgba(255,255,255,0.1); transform: rotate(15deg);
-                          user-select: none; pointer-events: none;">monetization_on</i>
-
-                <div class="d-flex align-items-center" style="position: relative; z-index: 1;">
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12" style="grid-column: span 12;">
+            <div class="premium-header-card p-4"
+                 style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
+                        border: 1px solid rgba(239, 68, 68, 0.25) !important;
+                        box-shadow: 0 12px 35px -12px rgba(239, 68, 68, 0.25) !important;
+                        border-radius: 20px !important;
+                        position: relative; overflow: hidden; backdrop-filter: blur(10px);">
+                
+                <!-- Glowing background accents -->
+                <div style="position: absolute; top: -50px; right: -50px; width: 150px; height: 150px; background: rgba(239, 68, 68, 0.15); filter: blur(60px); border-radius: 50%;"></div>
+                
+                <div class="d-flex align-items-center flex-wrap" style="position: relative; z-index: 1; gap: 20px; width: 100%;">
                     <div>
-                        <p class="text-uppercase font-weight-bold mb-1"
-                           style="color: rgba(255,255,255,0.85); font-size: 0.85rem; letter-spacing: 1.5px;">
-                            Cần Kế toán duyệt gấp (Pending Review)
-                        </p>
-                        <h2 class="font-weight-bold mb-0 text-white d-flex align-items-baseline"
-                            style="font-size: 3rem; line-height: 1;">
-                            <span th:text="${pendingReviewCount != null ? pendingReviewCount : 0}">0</span>
-                            <span class="ml-2" style="font-size: 1.2rem; font-weight: normal; opacity: 0.9;">Lệnh chờ</span>
+                        <div class="d-flex align-items-center mb-1" style="gap: 8px;">
+                            <span class="badge-pill-modern" style="background-color: rgba(239, 68, 68, 0.15) !important; color: #ef4444 !important; border: 1px solid rgba(239, 68, 68, 0.25) !important; font-size: 9px !important; padding: 4px 8px !important; letter-spacing: 1px;">CRITICAL AUDIT</span>
+                            <span class="text-muted small font-weight-bold text-uppercase" style="letter-spacing: 1px; font-size: 11px; color: #94a3b8 !important;">Pending Accounting Review</span>
+                        </div>
+                        <h2 class="font-weight-bold mb-0 text-white d-flex align-items-baseline" style="font-size: 2.8rem; line-height: 1;">
+                            <span class="text-danger" style="color: #f87171 !important; text-shadow: 0 0 15px rgba(239,68,68,0.4);" th:text="${pendingReviewCount != null ? pendingReviewCount : 0}">0</span>
+                            <span class="ml-2 font-weight-bold text-light" style="font-size: 1.1rem; opacity: 0.95;">Requests Awaiting Action</span>
                         </h2>
-                        <p class="mb-0 mt-2" style="font-size: 0.82rem; color: rgba(255,255,255,0.8);">
-                            <i class="material-icons align-middle" style="font-size: 14px;">info</i>
-                            Quy trình: <strong>Duyệt (✓)</strong>
-                            → Xem thông tin ngân hàng trong cột "Ngân hàng nhận"
-                            → Chuyển khoản thủ công
-                            → Bấm <strong>Bank Done</strong>
-                        </p>
+                        
+                        <!-- Premium Interactive Workflow Stepper -->
+                        <div class="d-flex align-items-center flex-wrap mt-3" style="gap: 8px; color: #94a3b8; font-size: 0.8rem;">
+                            <i class="material-icons" style="font-size: 16px; display: inline-block !important; width: 16px !important; height: 16px !important; padding: 0 !important; background: none !important; border: none !important; box-shadow: none !important; color: #f87171 !important; margin: 0 4px 0 0 !important; vertical-align: middle;">settings_suggest</i>
+                            <span class="font-weight-bold" style="color: #cbd5e1;">AUDIT PIPELINE:</span>
+                            <span class="p-1 px-2 rounded" style="background: rgba(255,255,255,0.05); color: #fff; font-size: 11px; border: 1px solid rgba(255,255,255,0.05);">1. Approve Request (✓)</span>
+                            <span>&rarr;</span>
+                            <span class="p-1 px-2 rounded" style="background: rgba(14, 165, 233, 0.1); color: #38bdf8; font-size: 11px; border: 1px solid rgba(14, 165, 233, 0.15);">2. Queued Payout Job</span>
+                            <span>&rarr;</span>
+                            <span class="p-1 px-2 rounded" style="background: rgba(34, 197, 94, 0.1); color: #4ade80; font-size: 11px; border: 1px solid rgba(34, 197, 94, 0.15);">3. Payout Terminal Simulation</span>
+                        </div>
                     </div>
-                    <div class="ml-auto">
+                    <div class="ml-md-auto">
                         <div class="d-flex align-items-center justify-content-center rounded-circle"
-                             style="width: 80px; height: 80px; background-color: rgba(255,255,255,0.2);
-                                    backdrop-filter: blur(8px); border: 2px solid rgba(255,255,255,0.3);">
-                            <i class="material-icons text-white" style="font-size: 40px;">notification_important</i>
+                             style="width: 72px; height: 72px; background-color: rgba(239, 68, 68, 0.1);
+                                    backdrop-filter: blur(8px); border: 2px solid rgba(239, 68, 68, 0.2);
+                                    box-shadow: 0 0 20px rgba(239, 68, 68, 0.20); animation: alertPulse 2s infinite alternate;">
+                            <i class="material-icons text-danger" style="font-size: 32px; color: #f87171 !important; display: inline-block !important; width: auto !important; height: auto !important; padding: 0 !important; background: none !important; border: none !important; box-shadow: none !important; margin: 0 !important;">notifications_active</i>
                         </div>
                     </div>
                 </div>
@@ -61,176 +445,254 @@
     </div>
 
     <!-- Table -->
-    <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
-        <div class="mdc-card p-0">
-            <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
-                <h6 class="card-title card-padding pb-0 mb-0">Danh sách Lệnh Rút (Withdraw Requests)</h6>
+    <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12" style="grid-column: span 12;">
+        <div class="mdc-card premium-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap" style="gap: 12px;">
+                <div>
+                    <h4 class="text-primary font-weight-bold mb-1"><i class="material-icons" style="vertical-align: middle; margin-right: 6px; font-size: 24px; display: inline-block !important; width: 24px !important; height: 24px !important; padding: 0 !important; background: none !important; border: none !important; box-shadow: none !important; color: #6200EE !important;">receipt_long</i> Withdrawal Requests Hub</h4>
+                    <p class="text-muted mb-0 small">Audit withdrawal requests, verify player risk alarm states, and dispatch automated payouts to the payout sandbox queue.</p>
+                </div>
 
-                <div class="d-flex align-items-center">
-                    <form action="/admin/payments/withdraws" method="get" class="d-flex align-items-center mr-3">
+                <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+                    <form action="/admin/payments/withdraws" method="get" class="d-flex align-items-center flex-wrap" style="gap: 6px; margin: 0;">
                         <input type="hidden" name="status" th:if="${currentStatus}" th:value="${currentStatus}">
-                        <div class="mdc-text-field mdc-text-field--outlined mdc-text-field--dense mdc-text-field--with-leading-icon mr-2"
-                             style="height: 36px; width: 200px;">
-                            <i class="material-icons mdc-text-field__icon">search</i>
-                            <input class="mdc-text-field__input" type="text" name="keyword"
-                                   th:value="${keyword}" placeholder="Tìm User...">
-                            <div class="mdc-notched-outline">
-                                <div class="mdc-notched-outline__leading"></div>
-                                <div class="mdc-notched-outline__trailing"></div>
-                            </div>
+                        <div style="width: 180px;">
+                            <input class="modern-input" type="text" name="keyword" th:value="${keyword}" placeholder="Search User..." style="height: 36px; border-radius: 8px !important;">
                         </div>
-                        <button type="submit" class="mdc-button mdc-button--outlined mdc-button--dense">
-                            <i class="material-icons mdc-button__icon">search</i>
+                        <button type="submit" class="btn-premium btn-premium-primary" style="height: 34px; display: inline-flex; align-items: center; justify-content: center; width: 38px; padding: 0 !important; border-radius: 8px !important;" title="Search">
+                            <i class="material-icons">search</i>
                         </button>
+                        <a th:href="@{/admin/payments/withdraws}" class="btn-premium btn-premium-outline text-danger" style="border-color: rgba(220, 53, 69, 0.2) !important; height: 34px; display: inline-flex; align-items: center; justify-content: center; width: 38px; padding: 0 !important; border-radius: 8px !important;" title="Reset Filters">
+                            <i class="material-icons">refresh</i>
+                        </a>
                     </form>
 
-                    <div class="btn-group" role="group">
+                    <div class="d-flex" style="gap: 6px; align-items: center;">
                         <a th:href="@{/admin/payments/withdraws(status='ALL', keyword=${keyword})}"
-                           class="mdc-button mdc-button--dense"
-                           th:classappend="${currentStatus == 'ALL'} ? 'mdc-button--raised' : 'mdc-button--outlined'">
-                            Lịch sử (All)
-                        </a>
+                           class="btn-premium" th:classappend="${currentStatus == 'ALL'} ? 'btn-premium-primary' : 'btn-premium-outline'" style="height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; border-radius: 8px !important; padding: 0 14px !important;">All</a>
                         <a th:href="@{/admin/payments/withdraws(status='PENDING_REVIEW', keyword=${keyword})}"
-                           class="mdc-button mdc-button--dense ml-2"
-                           th:classappend="${currentStatus == 'PENDING_REVIEW'} ? 'mdc-button--raised text-white bg-danger' : 'mdc-button--outlined text-danger'"
-                           style="border-color: #dc3545;">
-                            Chờ Kế Toán Duyệt
-                        </a>
+                           class="btn-premium" th:classappend="${currentStatus == 'PENDING_REVIEW'} ? 'btn-premium-primary' : 'btn-premium-outline'" style="height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; border-radius: 8px !important; padding: 0 14px !important;">Awaiting Audit</a>
+                        <a th:href="@{/admin/payments/withdraws(status='APPROVED', keyword=${keyword})}"
+                           class="btn-premium" th:classappend="${currentStatus == 'APPROVED'} ? 'btn-premium-primary' : 'btn-premium-outline'" style="height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; border-radius: 8px !important; padding: 0 14px !important;">Queued</a>
+                        <a th:href="@{/admin/payments/withdraws(status='PAID', keyword=${keyword})}"
+                           class="btn-premium" th:classappend="${currentStatus == 'PAID'} ? 'btn-premium-primary' : 'btn-premium-outline'" style="height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; border-radius: 8px !important; padding: 0 14px !important;">Paid</a>
+                        <a th:href="@{/admin/payments/withdraws(status='REJECTED', keyword=${keyword})}"
+                           class="btn-premium" th:classappend="${currentStatus == 'REJECTED'} ? 'btn-premium-primary' : 'btn-premium-outline'" style="height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; border-radius: 8px !important; padding: 0 14px !important;">Rejected</a>
                     </div>
                 </div>
             </div>
 
-            <div class="table-responsive">
-                <table class="table table-hoverable">
-                    <thead class="bg-light">
-                        <tr>
-                            <th>Mã Lệnh</th>
-                            <th>User</th>
-                            <th class="text-right">Số Chip Rút</th>
-                            <!--
-                              Cột "Ngân hàng nhận": kế toán đọc để biết chuyển khoản vào đâu.
-                            -->
-                            <th style="width: 220px;">Ngân hàng nhận</th>
-                            <th>Trạng thái</th>
-                            <th>Thời gian tạo</th>
-                            <th class="text-center">Hành động</th>
-                        </tr>
+            <div class="premium-table-container">
+                <table class="premium-table">
+                    <thead>
+                         <tr>
+                             <th class="text-center" style="width: 180px;">Request ID</th>
+                             <th class="text-center">Player</th>
+                             <th class="text-center">Amount (CHIP)</th>
+                             <th class="text-center" style="width: 250px;">Recipient Bank</th>
+                             <th class="text-center">Status</th>
+                             <th class="text-center" style="width: 140px;">Action</th>
+                         </tr>
                     </thead>
                     <tbody>
                         <tr th:if="${withdrawPage == null or withdrawPage.isEmpty()}">
-                            <td colspan="7" class="text-center text-muted py-4">Không có lệnh rút nào.</td>
+                            <td colspan="6" class="text-center text-muted py-5">No withdrawal requests found.</td>
                         </tr>
                         <tr th:each="req : ${withdrawPage}">
-                            <td><strong class="text-dark" th:text="'#WD' + ${req.id}"></strong></td>
-                            <td>
+                            <td class="text-center">
+                                <strong class="text-dark" th:text="'#WD' + ${req.id}"></strong>
+                                <div class="text-muted small mt-1" style="font-size: 11px; font-weight: 500;" th:text="${#temporals.format(req.createdAt, 'dd/MM/yyyy HH:mm:ss')}"></div>
+                            </td>
+                            <td class="text-center">
                                 <a th:href="@{/admin/wallets/by-user/{id}(id=${req.user.id})}" target="_blank"
-                                   class="font-weight-bold text-primary text-decoration-underline"
+                                   class="font-weight-bold text-primary"
                                    th:text="${req.user.username}">user123</a>
                                 <div th:if="${riskWarnings != null and riskWarnings.get(req.id) != null}" class="mt-1">
-                                    <span class="badge badge-danger" title="Cảnh báo: Rút nhiều hơn nạp">
+                                    <span class="risk-badge-glow" title="Warning: Withdrawal exceeds deposit amount">
                                         <i class="material-icons align-middle" style="font-size: 11px;">warning</i>
                                         <span th:text="${riskWarnings.get(req.id)}"></span>
                                     </span>
                                 </div>
                             </td>
-                            <td class="text-right font-weight-bold text-danger"
-                                th:text="'-' + ${#numbers.formatDecimal(req.amountChip, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></td>
+                            <td class="text-center font-weight-bold text-danger">
+                                <span th:text="'-' + ${#numbers.formatDecimal(req.amountChip, 0, 'COMMA', 0, 'POINT')}"></span>
+                                <small class="text-muted">CHIP</small>
+                            </td>
 
-                            <td>
-                                <div th:if="${req.bankName != null and !#strings.isEmpty(req.bankName)}" class="p-2 rounded" style="background-color: #f8f9fa; border-left: 3px solid #17a2b8;">
+                            <td class="text-center">
+                                <div th:if="${req.bankName != null and !#strings.isEmpty(req.bankName)}" class="p-2 rounded text-center" style="background-color: rgba(255, 255, 255, 0.5); border: 1px solid var(--glass-border); display: inline-block; min-width: 200px;">
                                     <div class="font-weight-bold text-info mb-1" style="font-size: 11px;" th:text="${req.bankName}"></div>
                                     <div class="text-dark font-weight-bold" style="font-size: 13px; letter-spacing: 0.5px;" th:text="${req.bankAccountNo}"></div>
                                     <div class="text-muted text-uppercase mt-1" style="font-size: 10px;" th:text="${req.bankAccountName}"></div>
                                 </div>
-                                <div th:if="${req.bankName == null or #strings.isEmpty(req.bankName)}" class="small text-danger">
-                                    <i class="material-icons align-middle" style="font-size: 14px;">warning</i> Chưa cập nhật
+                                <div th:if="${req.bankName == null or #strings.isEmpty(req.bankName)}" class="small text-danger text-center">
+                                    <i class="material-icons align-middle" style="font-size: 14px;">warning</i> Bank account not linked
                                 </div>
-                                <div th:if="${req.note != null and !#strings.isEmpty(req.note)}" class="mt-2 text-danger" style="font-size: 11px; line-height: 1.3;">
-                                    <i class="material-icons align-middle" style="font-size: 11px;">speaker_notes</i> 
-                                    <span th:text="${req.note}"></span>
-                                </div>
+                                 <div th:if="${req.note != null and !#strings.isEmpty(req.note)}" class="mt-2 text-center" style="font-size: 11px; line-height: 1.3;"
+                                      th:classappend="${req.status == 'REJECTED'} ? 'text-danger' : (${req.status == 'PAID'} ? 'text-success' : 'text-muted')">
+                                     <i class="material-icons align-middle" style="font-size: 11px; margin-right: 2px;">speaker_notes</i> 
+                                     <span th:text="${req.note}"></span>
+                                 </div>
                             </td>
 
-                            <td>
-                                <span th:if="${req.status == 'PENDING_REVIEW'}" class="badge badge-danger">CHỜ DUYỆT</span>
-                                <span th:if="${req.status == 'APPROVED'}"       class="badge badge-warning">CHỜ BANK DONE</span>
-                                <span th:if="${req.status == 'PAID'}"           class="badge badge-success">HOÀN TẤT</span>
-                                <span th:if="${req.status == 'REJECTED'}"       class="badge badge-dark">TỪ CHỐI</span>
+                            <td class="text-center">
+                                <span th:if="${req.status == 'PENDING_REVIEW'}" class="badge-pill-modern badge-danger-modern">AWAITING AUDIT</span>
+                                <span th:if="${req.status == 'APPROVED'}"       class="badge-pill-modern badge-info-modern">QUEUED IN PAYOUT</span>
+                                <span th:if="${req.status == 'PAID'}"           class="badge-pill-modern badge-success-modern">COMPLETED</span>
+                                <span th:if="${req.status == 'REJECTED'}"       class="badge-pill-modern badge-secondary-modern">REJECTED</span>
                             </td>
-                            <td class="small" th:text="${#temporals.format(req.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
 
                             <td class="text-center">
 
-                                <!-- Bước 1: Duyệt -->
-                                <div th:if="${req.status == 'PENDING_REVIEW'}" class="d-flex justify-content-center">
-                                    <form th:action="@{/admin/payments/withdraws/{id}/approve(id=${req.id})}"
-                                          method="post" class="mr-1">
-                                        <!-- Truyền note vào JS để hiện trong confirm dialog -->
-                                        <input type="hidden" class="js-bank-display" th:value="${req.bankName + ' | ' + req.bankAccountNo + ' | ' + req.bankAccountName}">
-                                        <button type="submit"
-                                                class="mdc-button mdc-button--dense mdc-button--raised filled-button--success"
-                                                style="padding: 0 10px;"
-                                                title="Duyệt — sau đó chuyển khoản thủ công"
-                                                onclick="return confirmApprove(this)">
-                                            <i class="material-icons" style="font-size: 18px;">check</i>
-                                        </button>
-                                    </form>
-                                    <button type="button"
-                                            class="mdc-button mdc-button--dense mdc-button--raised filled-button--danger"
-                                            style="padding: 0 10px;" title="Từ chối"
-                                            th:onclick="'openRejectModal(' + ${req.id} + ')'">
-                                        <i class="material-icons" style="font-size: 18px;">close</i>
-                                    </button>
-                                </div>
+                                 <!-- Step 1: Approve -->
+                                 <div th:if="${req.status == 'PENDING_REVIEW'}" class="d-flex justify-content-center" style="gap: 6px;">
+                                     <form th:action="@{/admin/payments/withdraws/{id}/approve(id=${req.id})}" method="post" th:id="'approveForm_' + ${req.id}">
+                                         <input type="hidden" class="js-bank-display" th:value="${(req.bankName != null ? req.bankName : '') + '\nAccount: ' + (req.bankAccountNo != null ? req.bankAccountNo : '') + '\nBeneficiary: ' + (req.bankAccountName != null ? req.bankAccountName : '')}">
+                                         <button type="button" class="btn-premium btn-premium-success-custom py-1 px-2" style="width: 32px; height: 32px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px !important;"
+                                                 title="Approve request to dispatch automated payout job"
+                                                 th:onclick="'openApproveModal(' + ${req.id} + ', this)'">
+                                             <i class="material-icons" style="font-size: 16px; margin: 0 !important; background: none !important; padding: 0 !important; display: inline-block !important; width: 16px !important; height: 16px !important; color: inherit !important;">check</i>
+                                         </button>
+                                     </form>
+                                     <button type="button" class="btn-premium btn-premium-danger-custom py-1 px-2" style="width: 32px; height: 32px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px !important;"
+                                             title="Reject request and refund chips"
+                                             th:onclick="'openRejectModal(' + ${req.id} + ')'">
+                                         <i class="material-icons" style="font-size: 16px; margin: 0 !important; background: none !important; padding: 0 !important; display: inline-block !important; width: 16px !important; height: 16px !important; color: inherit !important;">close</i>
+                                     </button>
+                                 </div>
 
-                                <!-- Bước 2: Bank Done -->
-                                <div th:if="${req.status == 'APPROVED'}"
-                                     class="d-flex flex-column align-items-center" style="gap: 4px;">
-                                    <small class="text-warning font-weight-bold" style="font-size: 10px;">
-                                        <i class="material-icons align-middle" style="font-size: 12px;">pending</i>
-                                        Chờ chuyển khoản
-                                    </small>
+                                <!-- Step 2: Sandbox Payout Redirection + Force manual fallback override -->
+                                <div th:if="${req.status == 'APPROVED'}" class="d-flex justify-content-center align-items-center" style="gap: 6px;">
+                                    <!-- Redirect to payout jobs for simulation terminal -->
+                                    <a href="/admin/payments/payout-jobs" class="btn-premium btn-premium-info-custom" style="width: 32px; height: 32px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px !important;" title="View &amp; Process in Payout Terminal Queue">
+                                        <i class="material-icons" style="font-size: 16px; margin: 0 !important; background: none !important; padding: 0 !important; color: inherit !important; display: inline-block !important; width: 16px !important; height: 16px !important;">developer_board</i>
+                                    </a>
+                                    
+                                    <!-- Fallback force completed manual done -->
                                     <form th:action="@{/admin/payments/withdraws/{id}/simulate-bank(id=${req.id})}"
-                                          method="post"
-                                          onsubmit="return confirm('Xác nhận đã chuyển khoản thủ công thành công?\n\nSau khi bấm OK:\n- Lệnh rút chuyển sang PAID\n- Chip Hold của khách bị trừ vĩnh viễn.');">
-                                        <button type="submit"
-                                                class="mdc-button mdc-button--dense bg-info text-white"
-                                                style="height: 28px; padding: 0 10px;"
-                                                title="Xác nhận đã chuyển khoản xong">
-                                            <i class="material-icons" style="font-size: 16px;">account_balance</i>
-                                            Bank Done
+                                          method="post" class="m-0"
+                                          th:id="'manualDoneForm_' + ${req.id}">
+                                        <button type="button" class="btn-premium btn-premium-success-custom" style="width: 32px; height: 32px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px !important;" title="Force Manual Done (Bypass Payout Queue)"
+                                                th:onclick="'openManualDoneModal(' + ${req.id} + ')'">
+                                            <i class="material-icons" style="font-size: 16px; margin: 0 !important; background: none !important; padding: 0 !important; color: inherit !important; display: inline-block !important; width: 16px !important; height: 16px !important;">account_balance</i>
                                         </button>
                                     </form>
                                 </div>
 
-                                <span th:if="${req.status == 'PAID' or req.status == 'REJECTED'}"
-                                      class="text-muted small">Đã xử lý</span>
+                                <span th:if="${req.status == 'PAID' or req.status == 'REJECTED'}" class="text-muted small">Processed</span>
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
-            <div class="d-flex justify-content-between align-items-center p-3 border-top"
+            <div class="d-flex justify-content-between align-items-center mt-4"
                  th:if="${withdrawPage != null and withdrawPage.totalPages > 0}">
                 <div class="text-muted small">
-                    Trang <span th:text="${withdrawPage.number + 1}"></span>/<span th:text="${withdrawPage.totalPages}"></span>
-                    &nbsp;·&nbsp; Tổng <span th:text="${#numbers.formatDecimal(withdrawPage.totalElements, 0, 'COMMA', 0, 'POINT')}"></span> lệnh
+                    Page <span th:text="${withdrawPage.number + 1}"></span> of <span th:text="${withdrawPage.totalPages}"></span>
+                    &nbsp;·&nbsp; Total <span th:text="${withdrawPage.totalElements}"></span> requests
                 </div>
                 <div class="d-flex">
-                    <a class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
+                    <a class="btn-premium btn-premium-outline mr-2 py-1" style="height: 32px; display: inline-flex; align-items: center; justify-content: center;"
                        th:classappend="${withdrawPage.first} ? 'disabled'"
                        th:style="${withdrawPage.first} ? 'pointer-events: none; opacity: 0.5;' : ''"
                        th:href="@{/admin/payments/withdraws(page=${withdrawPage.number - 1}, status=${currentStatus}, keyword=${keyword})}">
-                        Trước
+                        <i class="material-icons" style="font-size: 18px; margin-right: 4px;">chevron_left</i> Prev
                     </a>
-                    <a class="mdc-button mdc-button--raised mdc-button--dense"
+                    <a class="btn-premium btn-premium-primary py-1" style="height: 32px; display: inline-flex; align-items: center; justify-content: center;"
                        th:classappend="${withdrawPage.last} ? 'disabled'"
                        th:style="${withdrawPage.last} ? 'pointer-events: none; opacity: 0.5;' : ''"
                        th:href="@{/admin/payments/withdraws(page=${withdrawPage.number + 1}, status=${currentStatus}, keyword=${keyword})}">
-                        Sau
+                        Next <i class="material-icons" style="font-size: 18px; margin-left: 4px;">chevron_right</i>
                     </a>
                 </div>
+            </div>
+        </div>
+    <!-- Beautiful Custom Glassmorphic Rejection Modal -->
+    <div id="rejectModal" class="reject-modal-backdrop" style="display: none;">
+        <div class="reject-modal-card">
+            <div class="reject-modal-header">
+                <i class="material-icons reject-modal-icon">gavel</i>
+                <h5 class="reject-modal-title">Reject Withdrawal Request</h5>
+                <button type="button" class="reject-modal-close" onclick="closeRejectModal()">&times;</button>
+            </div>
+            <div class="reject-modal-body">
+                <p class="reject-modal-desc">
+                    You are rejecting request <strong id="rejectModalReqId" class="text-danger">#WD5004</strong>. 
+                    Held chips will be refunded to the player's wallet balance instantly.
+                </p>
+                <div class="form-group mb-0">
+                    <label for="rejectReasonInput" class="reject-modal-label">Reason for Rejection <span class="text-danger">*</span></label>
+                    <textarea id="rejectReasonInput" class="reject-modal-textarea" rows="3" placeholder="Enter detailed reason (e.g., Incorrect bank details, potential multi-account exploit...)"></textarea>
+                    <div id="rejectModalError" class="text-danger small mt-1" style="display: none; font-weight: 600;">
+                        <i class="material-icons align-middle" style="font-size: 14px;">error</i> Rejection reason is required!
+                    </div>
+                </div>
+            </div>
+            <div class="reject-modal-footer">
+                <button type="button" class="btn-premium btn-premium-outline" style="height: 38px; border-radius: 8px;" onclick="closeRejectModal()">Cancel</button>
+                <button type="button" class="btn-premium btn-premium-danger-custom" style="height: 38px; border-radius: 8px; font-weight: 700;" onclick="submitRejectForm()">Confirm Reject &amp; Refund</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Beautiful Custom Glassmorphic Approve Modal -->
+    <div id="approveModal" class="reject-modal-backdrop" style="display: none;">
+        <div class="reject-modal-card">
+            <div class="reject-modal-header">
+                <i class="material-icons text-success mr-2" style="font-size: 24px; vertical-align: middle;">check_circle</i>
+                <h5 class="reject-modal-title">Approve Withdrawal Request</h5>
+                <button type="button" class="reject-modal-close" onclick="closeApproveModal()">&times;</button>
+            </div>
+            <div class="reject-modal-body">
+                <p class="reject-modal-desc">
+                    You are approving request <strong id="approveModalReqId" class="text-success">#WD5001</strong>.
+                </p>
+                
+                <div class="p-3 rounded mb-3" style="background-color: rgba(14, 165, 233, 0.06); border: 1px solid rgba(14, 165, 233, 0.15); text-align: left;">
+                    <div class="reject-modal-label" style="color: #0ea5e9; font-weight: 700; font-size: 0.8rem; margin-bottom: 6px;">Beneficiary Account Details</div>
+                    <div id="approveModalBankDetails" class="font-weight-bold text-dark" style="font-size: 0.88rem; line-height: 1.5; white-space: pre-wrap;"></div>
+                </div>
+
+                <div class="small text-muted" style="line-height: 1.4; text-align: left;">
+                    <strong class="text-dark">After approving:</strong>
+                    <ul class="pl-3 mt-1 mb-0">
+                        <li>The system will freeze funds and dispatch a simulated Payout Job into the Payout queue.</li>
+                        <li>You can then process the transaction inside the Payout Terminal.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="reject-modal-footer">
+                <button type="button" class="btn-premium btn-premium-outline" style="height: 38px; border-radius: 8px;" onclick="closeApproveModal()">Cancel</button>
+                <button type="button" class="btn-premium btn-premium-success-custom" style="height: 38px; border-radius: 8px; font-weight: 700;" onclick="submitApproveForm()">Confirm Approve</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Beautiful Custom Glassmorphic Manual Done Modal -->
+    <div id="manualDoneModal" class="reject-modal-backdrop" style="display: none;">
+        <div class="reject-modal-card">
+            <div class="reject-modal-header">
+                <i class="material-icons text-success mr-2" style="font-size: 24px; vertical-align: middle;">account_balance</i>
+                <h5 class="reject-modal-title">Manual Transfer Confirmation</h5>
+                <button type="button" class="reject-modal-close" onclick="closeManualDoneModal()">&times;</button>
+            </div>
+            <div class="reject-modal-body">
+                <p class="reject-modal-desc">
+                    Confirm that your manual bank transfer for request <strong id="manualDoneModalReqId" class="text-success">#WD5001</strong> was successful.
+                </p>
+                
+                <div class="small text-muted" style="line-height: 1.4; text-align: left;">
+                    <strong class="text-dark">After clicking Confirm:</strong>
+                    <ul class="pl-3 mt-1 mb-0">
+                        <li>The withdrawal request status will change to <span class="badge-pill-modern badge-success-modern" style="padding: 1px 6px !important; font-size: 9px !important; display: inline-flex;">PAID</span>.</li>
+                        <li>The player's held balance will be permanently deducted.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="reject-modal-footer">
+                <button type="button" class="btn-premium btn-premium-outline" style="height: 38px; border-radius: 8px;" onclick="closeManualDoneModal()">Cancel</button>
+                <button type="button" class="btn-premium btn-premium-success-custom" style="height: 38px; border-radius: 8px; font-weight: 700;" onclick="submitManualDoneForm()">Confirm Complete</button>
             </div>
         </div>
     </div>
@@ -238,41 +700,91 @@
 
 <th:block layout:fragment="script">
     <script>
-        /**
-         * Hiện thông tin ngân hàng trong confirm dialog khi duyệt.
-         * Kế toán thấy ngay tài khoản cần chuyển trước khi nhấn OK.
-         */
-        function confirmApprove(btn) {
+        var activeApproveId = null;
+
+        function openApproveModal(id, btn) {
+            activeApproveId = id;
             var form = btn.closest('form');
             var bankDisplayInput = form.querySelector('.js-bank-display');
             var bankDisplay = bankDisplayInput ? bankDisplayInput.value.trim() : '';
+            
+            if (!bankDisplay) {
+                bankDisplay = '⚠ No bank information linked! Contact player before approving.';
+            }
 
-            var bankLine = bankDisplay
-                ? '\n\nThông tin ngân hàng nhận:\n' + bankDisplay
-                : '\n\n⚠ Chưa có thông tin ngân hàng! Liên hệ khách trước khi duyệt.';
-
-            return confirm(
-                'Duyệt lệnh rút này?' + bankLine +
-                '\n\nSau khi duyệt:\n① Chuyển khoản thủ công\n② Quay lại bấm "Bank Done"'
-            );
+            document.getElementById('approveModalReqId').innerText = '#WD' + id;
+            document.getElementById('approveModalBankDetails').innerText = bankDisplay;
+            document.getElementById('approveModal').style.display = 'flex';
         }
 
-        function openRejectModal(id) {
-            var reason = prompt('Nhập lý do từ chối (bắt buộc).\nChip Hold sẽ được hoàn lại cho khách:');
-            if (reason != null && reason.trim() !== '') {
-                var form = document.createElement('form');
-                form.method = 'POST';
-                form.action = '/admin/payments/withdraws/' + id + '/reject';
-                var input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = 'reason';
-                input.value = reason;
-                form.appendChild(input);
-                document.body.appendChild(form);
-                form.submit();
-            } else if (reason !== null) {
-                alert('Bạn phải nhập lý do từ chối!');
+        function closeApproveModal() {
+            document.getElementById('approveModal').style.display = 'none';
+            activeApproveId = null;
+        }
+
+        function submitApproveForm() {
+            if (activeApproveId) {
+                var form = document.getElementById('approveForm_' + activeApproveId);
+                if (form) {
+                    form.submit();
+                }
             }
+        }
+
+        var activeManualDoneId = null;
+
+        function openManualDoneModal(id) {
+            activeManualDoneId = id;
+            document.getElementById('manualDoneModalReqId').innerText = '#WD' + id;
+            document.getElementById('manualDoneModal').style.display = 'flex';
+        }
+
+        function closeManualDoneModal() {
+            document.getElementById('manualDoneModal').style.display = 'none';
+            activeManualDoneId = null;
+        }
+
+        function submitManualDoneForm() {
+            if (activeManualDoneId) {
+                var form = document.getElementById('manualDoneForm_' + activeManualDoneId);
+                if (form) {
+                    form.submit();
+                }
+            }
+        }
+
+        var activeRejectId = null;
+
+        function openRejectModal(id) {
+            activeRejectId = id;
+            document.getElementById('rejectModalReqId').innerText = '#WD' + id;
+            document.getElementById('rejectReasonInput').value = '';
+            document.getElementById('rejectModalError').style.display = 'none';
+            document.getElementById('rejectModal').style.display = 'flex';
+        }
+
+        function closeRejectModal() {
+            document.getElementById('rejectModal').style.display = 'none';
+            activeRejectId = null;
+        }
+
+        function submitRejectForm() {
+            var reason = document.getElementById('rejectReasonInput').value.trim();
+            if (!reason) {
+                document.getElementById('rejectModalError').style.display = 'block';
+                return;
+            }
+            
+            var form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/admin/payments/withdraws/' + activeRejectId + '/reject';
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'reason';
+            input.value = reason;
+            form.appendChild(input);
+            document.body.appendChild(form);
+            form.submit();
         }
     </script>
 </th:block>

@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{admin/layout/master}">
+<head>
+    <title>Payout Jobs Approval | Casino Admin</title>
+    <style>
+        .premium-card {
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            box-shadow: var(--card-shadow);
+            transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+        .premium-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--card-shadow-hover);
+        }
+
+        .premium-header-card {
+            border-radius: 16px;
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .modern-input, .modern-select {
+            height: 38px !important;
+            border-radius: 10px !important;
+            border: 1px solid rgba(0, 0, 0, 0.1) !important;
+            background: rgba(255, 255, 255, 0.9) !important;
+            padding: 0 14px !important;
+            font-size: 0.88rem !important;
+            color: #1e293b !important;
+            transition: all 0.2s ease !important;
+            width: 100%;
+        }
+        .modern-input:focus, .modern-select:focus {
+            border-color: #38bdf8 !important;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15) !important;
+            outline: none !important;
+        }
+
+        /* Modals & Form Sections */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            backdrop-filter: blur(8px) !important;
+            background: rgba(15, 23, 42, 0.45) !important;
+            z-index: 9999;
+            align-items: flex-start;
+            justify-content: center;
+            overflow-y: auto;
+            padding: 40px 0;
+        }
+        .modal-card {
+            width: 620px;
+            max-width: 95%;
+            margin: auto;
+            border-radius: 20px !important;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.15) !important;
+            border: 1px solid rgba(255, 255, 255, 0.8) !important;
+            background: rgba(255, 255, 255, 0.98) !important;
+            animation: modalFadeIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* High-Tech Dark Terminal Simulator */
+        .terminal-container {
+            background-color: #0c101b !important;
+            border-radius: 12px !important;
+            padding: 16px 20px !important;
+            font-family: 'Fira Code', 'Courier New', Courier, monospace !important;
+            font-size: 0.82rem !important;
+            line-height: 1.6 !important;
+            color: #38bdf8 !important; /* cyan glow */
+            border: 1px solid #1e293b !important;
+            box-shadow: inset 0 2px 12px rgba(0,0,0,0.85), 0 0 15px rgba(56, 189, 248, 0.1) !important;
+            max-height: 380px;
+            overflow-y: auto;
+        }
+        .terminal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #1e293b;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+            color: #94a3b8;
+        }
+        .terminal-dots {
+            display: flex;
+            gap: 6px;
+        }
+        .terminal-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+        .dot-red { background-color: #ef4444; }
+        .dot-yellow { background-color: #eab308; }
+        .dot-green { background-color: #22c55e; }
+
+        .terminal-log-entry {
+            margin-bottom: 12px;
+            border-bottom: 1px dashed rgba(255,255,255,0.05);
+            padding-bottom: 8px;
+        }
+        .terminal-log-time { color: #64748b; }
+        .terminal-log-type { font-weight: bold; }
+        .type-success { color: #4ade80 !important; }
+        .type-failed { color: #f87171 !important; }
+        .terminal-payload {
+            color: #cbd5e1;
+            white-space: pre-wrap;
+            word-break: break-all;
+            background: #020617;
+            padding: 6px 10px;
+            border-radius: 6px;
+            margin-top: 4px;
+            display: block;
+        }
+
+        .badge-pill-modern {
+            padding: 5px 12px !important;
+            font-size: 10px !important;
+            font-weight: 700 !important;
+            border-radius: 30px !important;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .badge-success-modern {
+            background-color: rgba(16, 185, 129, 0.08) !important;
+            color: #059669 !important;
+            border: 1px solid rgba(16, 185, 129, 0.15) !important;
+        }
+        .badge-warning-modern {
+            background-color: rgba(245, 158, 11, 0.08) !important;
+            color: #D97706 !important;
+            border: 1px solid rgba(245, 158, 11, 0.15) !important;
+        }
+        .badge-danger-modern {
+            background-color: rgba(255, 23, 68, 0.08) !important;
+            color: #FF1744 !important;
+            border: 1px solid rgba(255, 23, 68, 0.15) !important;
+        }
+        .badge-info-modern {
+            background-color: rgba(14, 165, 233, 0.08) !important;
+            color: #0EA5E9 !important;
+            border: 1px solid rgba(14, 165, 233, 0.15) !important;
+        }
+
+        /* Action Column Premium Buttons */
+        .btn-action-icon {
+            width: 32px !important;
+            height: 32px !important;
+            padding: 0 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            border-radius: 8px !important;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+            border: 1px solid transparent !important;
+            cursor: pointer;
+        }
+        .btn-action-icon .material-icons {
+            font-size: 16px !important;
+            width: 16px !important;
+            height: 16px !important;
+            display: inline-block !important;
+            line-height: 16px !important;
+        }
+        
+        /* Blue/Cyan for Logs */
+        .btn-action-icon-info {
+            background-color: rgba(14, 165, 233, 0.08) !important;
+            color: #0ea5e9 !important;
+            border-color: rgba(14, 165, 233, 0.2) !important;
+        }
+        .btn-action-icon-info:hover {
+            background-color: #0ea5e9 !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 10px rgba(14, 165, 233, 0.25) !important;
+            transform: translateY(-1px);
+        }
+
+        /* Green for Success */
+        .btn-action-icon-success {
+            background-color: rgba(16, 185, 129, 0.08) !important;
+            color: #10b981 !important;
+            border-color: rgba(16, 185, 129, 0.2) !important;
+        }
+        .btn-action-icon-success:hover {
+            background-color: #10b981 !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 10px rgba(16, 185, 129, 0.25) !important;
+            transform: translateY(-1px);
+        }
+
+        /* Red/Rose for Failure */
+        .btn-action-icon-danger {
+            background-color: rgba(244, 63, 94, 0.08) !important;
+            color: #f43f5e !important;
+            border-color: rgba(244, 63, 94, 0.2) !important;
+        }
+        .btn-action-icon-danger:hover {
+            background-color: #f43f5e !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 10px rgba(244, 63, 94, 0.25) !important;
+            transform: translateY(-1px);
+        }
+
+        /* Premium custom buttons for dialog confirmations */
+        .btn-premium-success-custom {
+            background-color: rgba(16, 185, 129, 0.12) !important;
+            border: 1px solid rgba(16, 185, 129, 0.3) !important;
+            color: #10b981 !important;
+            transition: all 0.2s ease-in-out !important;
+            font-weight: 700 !important;
+            height: 38px;
+            border-radius: 8px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 6px !important;
+            padding: 0 16px !important;
+        }
+        .btn-premium-success-custom:hover {
+            background-color: #10b981 !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3) !important;
+            transform: translateY(-1px);
+        }
+        
+        .btn-premium-danger-custom {
+            background-color: rgba(239, 68, 68, 0.12) !important;
+            border: 1px solid rgba(239, 68, 68, 0.3) !important;
+            color: #ef4444 !important;
+            transition: all 0.2s ease-in-out !important;
+            font-weight: 700 !important;
+            height: 38px;
+            border-radius: 8px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 6px !important;
+            padding: 0 16px !important;
+        }
+        .btn-premium-danger-custom:hover {
+            background-color: #ef4444 !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3) !important;
+            transform: translateY(-1px);
+        }
+
+        /* Flash notifications */
+        .flash-success, .flash-error {
+            border-radius: 12px;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideDown .3s cubic-bezier(0.16, 1, 0.3, 1);
+            margin-bottom: 16px;
+            border: 1px solid transparent;
+            font-weight: 500;
+        }
+        .flash-success {
+            background: #f0fdf4;
+            color: #166534;
+            border-color: #bbf7d0;
+            box-shadow: 0 4px 12px rgba(34, 197, 94, 0.08);
+        }
+        .flash-error {
+            background: #fef2f2;
+            color: #991b1b;
+            border-color: #fecaca;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.08);
+        }
+        .flash-success .material-icons { color: #22c55e; font-size: 22px; }
+        .flash-error .material-icons { color: #ef4444; font-size: 22px; }
+        .flash-close {
+            margin-left: auto;
+            cursor: pointer;
+            opacity: .5;
+            font-size: 18px;
+            background: none;
+            border: none;
+            color: inherit;
+            transition: opacity 0.2s ease;
+        }
+        .flash-close:hover { opacity: 1; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
+
+        .form-section {
+            background: rgba(248, 250, 252, 0.6) !important;
+            border-radius: 14px !important;
+            padding: 16px 20px !important;
+            margin-bottom: 16px !important;
+            border: 1px solid #f1f5f9 !important;
+        }
+        .form-section label {
+            font-weight: 700 !important;
+            color: #475569 !important;
+            font-size: 0.75rem !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.02em !important;
+            margin-bottom: 5px !important;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div th:if="${successMessage}" class="flash-success">
+        <i class="material-icons">check_circle</i>
+        <span th:text="${successMessage}" class="font-weight-bold"></span>
+        <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
+    </div>
+    <div th:if="${errorMessage}" class="flash-error">
+        <i class="material-icons">error_outline</i>
+        <div>
+            <div class="font-weight-bold">An error occurred</div>
+            <small th:text="${errorMessage}"></small>
+        </div>
+        <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
+    </div>
+
+    <!-- Header Block -->
+    <div class="mdc-layout-grid__inner mb-4">
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+            <div class="premium-header-card p-4" style="background: linear-gradient(135deg, #4A148C 0%, #311B92 100%) !important; border: none !important; box-shadow: 0 8px 32px rgba(74, 20, 140, 0.25) !important;">
+                <div class="d-flex align-items-center">
+                    <div>
+                        <h4 class="text-white font-weight-bold mb-1 d-flex align-items-center" style="gap: 8px;">
+                            <i class="material-icons text-warning" style="font-size: 24px;">settings_ethernet</i> Payout Jobs Approval (Simulator)
+                        </h4>
+                        <p class="mb-0" style="color: rgba(255,255,255,0.7); font-size: 0.88rem; font-weight: 500; line-height: 1.5;">
+                            Simulate automatic payout workflow from Sandbox Bank, review webhook events, and trigger gateway response callbacks.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search & Filters -->
+    <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12 mb-3">
+        <div class="mdc-card premium-card p-3">
+            <form method="GET" action="/admin/payments/payout-jobs" class="d-flex align-items-center flex-wrap" style="gap: 12px; margin: 0; width: 100%;">
+                <div style="flex: 2; min-width: 250px;">
+                    <input type="text" class="modern-input" name="keyword" th:value="${keyword}" placeholder="Search username, email, bank account number..." style="height: 38px !important;">
+                </div>
+                <div style="flex: 1; min-width: 180px;">
+                    <select class="modern-select" name="status" style="height: 38px !important;">
+                        <option value="">-- All Statuses --</option>
+                        <option value="CREATED" th:selected="${status == 'CREATED'}">CREATED (Awaiting Dispatch)</option>
+                        <option value="SENT" th:selected="${status == 'SENT'}">SENT (Sent to Gateway)</option>
+                        <option value="PAID" th:selected="${status == 'PAID'}">PAID (Successful)</option>
+                        <option value="FAILED" th:selected="${status == 'FAILED'}">FAILED (Failed)</option>
+                    </select>
+                </div>
+                <div class="d-flex" style="gap: 8px; min-width: 80px;">
+                    <button type="submit" class="btn-premium btn-premium-primary" style="width: 38px; height: 38px !important; padding: 0 !important; display: inline-flex; justify-content: center; align-items: center;" title="Filter">
+                        <i class="material-icons" style="font-size: 18px;">search</i>
+                    </button>
+                    <a href="/admin/payments/payout-jobs" class="btn-premium btn-premium-outline" style="width: 38px; height: 38px !important; padding: 0 !important; display: inline-flex; justify-content: center; align-items: center;" title="Clear filters">
+                        <i class="material-icons">refresh</i>
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Table Card -->
+    <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+        <div class="mdc-card premium-card p-0">
+            <div class="premium-table-container">
+                <table class="premium-table">
+                    <thead>
+                        <tr>
+                            <th class="text-center">Job ID</th>
+                            <th class="text-center">Player</th>
+                            <th class="text-center">Bank Credentials</th>
+                            <th class="text-center">Amount (CHIP)</th>
+                            <th class="text-center">Gateway</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-center" style="width: 220px;">Actions & Simulation</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${jobPage == null or jobPage.isEmpty()}">
+                            <td colspan="7" class="text-center text-muted py-5">
+                                <i class="material-icons" style="font-size: 48px; color: #cbd5e1; width: 48px !important; height: 48px !important; display: inline-block !important;">cloud_off</i>
+                                <p class="mt-2 font-weight-bold">No payout jobs found.</p>
+                            </td>
+                        </tr>
+                        <tr th:each="job : ${jobPage}">
+                            <td class="text-center">
+                                <div><code class="font-weight-bold text-dark" th:text="'#JOB-' + ${job.id}"></code></div>
+                                <div class="small text-muted mt-1" style="font-size: 11px;" th:text="${job.requestedAt != null ? #temporals.format(job.requestedAt, 'HH:mm:ss dd/MM') : '—'}"></div>
+                            </td>
+                            <td class="text-center">
+                                <div class="text-center">
+                                    <a th:href="@{/admin/wallets/by-user/{id}(id=${job.withdrawRequest.user.id})}" target="_blank"
+                                       class="font-weight-bold text-primary" style="text-decoration: none;"
+                                       th:text="${job.withdrawRequest.user.username}">username</a>
+                                    <div class="small text-muted" th:text="${job.withdrawRequest.user.email}"></div>
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                <div class="text-center">
+                                    <strong class="text-primary" th:text="${job.withdrawRequest.bankName}"></strong>
+                                    <div class="small font-weight-bold" th:text="'No: ' + ${job.withdrawRequest.bankAccountNo}"></div>
+                                    <div class="small text-muted" th:text="${job.withdrawRequest.bankAccountName}"></div>
+                                </div>
+                            </td>
+                            <td class="text-center font-weight-bold text-danger font-mono" th:text="${#numbers.formatDecimal(job.withdrawRequest.amountChip, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></td>
+                            <td class="text-center"><span class="badge-pill-modern badge-info-modern" th:text="${job.provider}">MOCK</span></td>
+                            <td class="text-center">
+                                <span th:if="${job.status == 'CREATED'}" class="badge-pill-modern badge-warning-modern">CREATED</span>
+                                <span th:if="${job.status == 'SENT'}" class="badge-pill-modern badge-info-modern">SENT</span>
+                                <span th:if="${job.status == 'PAID'}" class="badge-pill-modern badge-success-modern">PAID</span>
+                                <span th:if="${job.status == 'FAILED'}" class="badge-pill-modern badge-danger-modern">FAILED</span>
+                            </td>
+                            <td class="text-center">
+                                <div class="d-flex justify-content-center flex-wrap" style="gap: 6px;">
+                                    <!-- View webhook log -->
+                                    <button class="btn-action-icon btn-action-icon-info"
+                                            th:data-id="${job.id}"
+                                            onclick="openTerminalLog(this)"
+                                            title="View Console Logs">
+                                        <i class="material-icons">developer_board</i>
+                                    </button>
+
+                                    <!-- Trigger simulation (only for CREATED or SENT) -->
+                                    <th:block th:if="${job.status == 'CREATED' or job.status == 'SENT'}">
+                                        <button type="button" class="btn-action-icon btn-action-icon-success"
+                                                th:data-req-id="${job.withdrawRequest.id}"
+                                                onclick="openSuccessConfirmModal(this)"
+                                                title="Simulate payout success">
+                                            <i class="material-icons">check</i>
+                                        </button>
+
+                                        <button type="button" class="btn-action-icon btn-action-icon-danger"
+                                                th:data-id="${job.withdrawRequest.id}"
+                                                onclick="openFailureModal(this)"
+                                                title="Simulate payout failure and refund player balance">
+                                            <i class="material-icons">close</i>
+                                        </button>
+                                    </th:block>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="d-flex justify-content-between align-items-center p-4 border-top" th:if="${jobPage != null and jobPage.totalPages > 0}">
+                <div class="text-muted small" style="font-weight: 500;">
+                    Page <span th:text="${jobPage.number + 1}" class="font-weight-bold text-dark"></span> / <span th:text="${jobPage.totalPages}"></span>
+                </div>
+                <div class="d-flex" style="gap: 8px;">
+                    <a class="btn-premium btn-premium-outline py-1 px-2" style="height: 32px; display: inline-flex; align-items: center; justify-content: center;"
+                       th:classappend="${jobPage.first} ? 'disabled'"
+                       th:style="${jobPage.first} ? 'pointer-events: none; opacity: 0.5;' : ''"
+                       th:href="@{/admin/payments/payout-jobs(page=${jobPage.number - 1}, size=${size}, keyword=${keyword}, status=${status})}">
+                        Prev
+                    </a>
+                    <a class="btn-premium btn-premium-primary py-1 px-2" style="height: 32px; display: inline-flex; align-items: center; justify-content: center;"
+                       th:classappend="${jobPage.last} ? 'disabled'"
+                       th:style="${jobPage.last} ? 'pointer-events: none; opacity: 0.5;' : ''"
+                       th:href="@{/admin/payments/payout-jobs(page=${jobPage.number + 1}, size=${size}, keyword=${keyword}, status=${status})}">
+                        Next
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Webhook Dark Terminal Modal -->
+    <div id="terminalModal" class="modal-overlay">
+        <div class="mdc-card modal-card p-4" style="width: 720px; background-color: #0b0f19 !important; border: 1px solid #1e293b !important;">
+            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2" style="border-color: #1e293b !important;">
+                <h5 class="mb-0 font-weight-bold" style="color: #38bdf8 !important;">
+                    <i class="material-icons align-middle mr-1" style="font-size: 20px;">terminal</i> Payout Webhook Console Log
+                </h5>
+                <button type="button" class="btn btn-sm text-muted" onclick="closeModal('terminalModal')" style="background: none; border: none; color: #64748b !important; font-size: 1.2rem;">✕</button>
+            </div>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-dots">
+                        <div class="terminal-dot dot-red"></div>
+                        <div class="terminal-dot dot-yellow"></div>
+                        <div class="terminal-dot dot-green"></div>
+                    </div>
+                    <span>payout_simulation_node_v1.0</span>
+                </div>
+                
+                <div id="terminalBody">
+                    <!-- Dynamic logs will be loaded here -->
+                </div>
+            </div>
+            
+            <div class="d-flex justify-content-end mt-3">
+                <button type="button" class="btn-premium btn-premium-outline" onclick="closeModal('terminalModal')" style="border-color: #1e293b !important; color: #94a3b8 !important;">Close Terminal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Failure Simulation Reason Modal -->
+    <div id="failureModal" class="modal-overlay">
+        <div class="mdc-card modal-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                <h5 class="mb-0 text-danger font-weight-bold"><i class="material-icons align-middle mr-1">warning</i> Payout Transaction Failure</h5>
+                <button type="button" class="btn btn-sm btn-light" onclick="closeModal('failureModal')">✕</button>
+            </div>
+            <form id="failureForm" method="POST" action="">
+                <div class="form-section">
+                    <label>Enter payout failure reason <span class="text-danger">*</span></label>
+                    <select class="modern-select mb-3" name="reason" id="failureReasonSelect" onchange="toggleCustomReason(this)" style="height: 38px !important;">
+                        <option value="Account name mismatch (Incorrect beneficiary)">Account name mismatch (Incorrect beneficiary)</option>
+                        <option value="Bank account number does not exist">Bank account number does not exist</option>
+                        <option value="Beneficiary bank under maintenance (CITAD/NAPAS)">Beneficiary bank under maintenance (CITAD/NAPAS)</option>
+                        <option value="Suspicious transaction (Security Block)">Suspicious transaction (Security Block)</option>
+                        <option value="custom">-- Enter custom reason... --</option>
+                    </select>
+                    <textarea class="modern-input" id="customReasonText" name="customReason" placeholder="Provide failure reason details..." style="display:none; height: 90px !important; padding: 10px 14px !important; resize: none;"></textarea>
+                </div>
+                <div class="d-flex justify-content-end" style="gap: 8px;">
+                    <button type="button" class="btn-premium btn-premium-outline" onclick="closeModal('failureModal')">Cancel</button>
+                    <button type="submit" class="btn-premium btn-premium-danger-custom"><i class="material-icons">save</i> Confirm Failure & Refund</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Success Simulation Confirmation Modal -->
+    <div id="successConfirmModal" class="modal-overlay">
+        <div class="mdc-card modal-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                <h5 class="mb-0 text-success font-weight-bold"><i class="material-icons align-middle mr-1">check_circle</i> Payout Transaction Success</h5>
+                <button type="button" class="btn btn-sm btn-light" onclick="closeModal('successConfirmModal')">✕</button>
+            </div>
+            <form id="successConfirmForm" method="POST" action="">
+                <div class="form-section">
+                    <p class="mb-0 text-dark" style="font-size: 0.92rem; font-weight: 500; line-height: 1.6;">
+                        Are you sure you want to simulate a <strong>Payout Success</strong> for this request?
+                    </p>
+                    <div class="alert alert-info mt-3 mb-0" style="border-radius: 10px; font-size: 0.8rem; background: rgba(14, 165, 233, 0.05); border: 1px solid rgba(14, 165, 233, 0.1); color: #0369a1; padding: 12px 16px;">
+                        <i class="material-icons align-middle" style="font-size: 16px; margin-right: 4px;">info</i>
+                        This action will mark the withdrawal request as <strong>PAID</strong> and permanently deduct the player's held balance. This simulator action cannot be undone.
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end" style="gap: 8px;">
+                    <button type="button" class="btn-premium btn-premium-outline" onclick="closeModal('successConfirmModal')">Cancel</button>
+                    <button type="submit" class="btn-premium btn-premium-success-custom"><i class="material-icons">done</i> Confirm Success</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<th:block layout:fragment="script">
+<script>
+    function openModal(id) {
+        document.getElementById(id).style.display = 'flex';
+    }
+    function closeModal(id) {
+        document.getElementById(id).style.display = 'none';
+    }
+
+    // Close on backdrop click
+    ['terminalModal', 'failureModal', 'successConfirmModal'].forEach(id => {
+        document.getElementById(id).addEventListener('click', function(e) {
+            if (e.target === this) closeModal(id);
+        });
+    });
+
+    function openSuccessConfirmModal(btn) {
+        const reqId = btn.dataset.reqId;
+        const form = document.getElementById('successConfirmForm');
+        form.action = '/admin/payments/payout-jobs/' + reqId + '/simulate-success';
+        openModal('successConfirmModal');
+    }
+
+    function openFailureModal(btn) {
+        const reqId = btn.dataset.id;
+        const form = document.getElementById('failureForm');
+        form.action = '/admin/payments/payout-jobs/' + reqId + '/simulate-failure';
+        document.getElementById('failureReasonSelect').value = 'Account name mismatch (Incorrect beneficiary)';
+        document.getElementById('customReasonText').style.display = 'none';
+        document.getElementById('customReasonText').value = '';
+        openModal('failureModal');
+    }
+
+    function toggleCustomReason(select) {
+        const customText = document.getElementById('customReasonText');
+        if (select.value === 'custom') {
+            customText.style.display = 'block';
+            customText.required = true;
+            customText.name = 'reason'; // override name attribute
+            select.name = 'ignored_reason';
+        } else {
+            customText.style.display = 'none';
+            customText.required = false;
+            customText.name = 'customReason';
+            select.name = 'reason';
+        }
+    }
+
+    function openTerminalLog(btn) {
+        const jobId = btn.dataset.id;
+        const tBody = document.getElementById('terminalBody');
+        tBody.innerHTML = '<span style="color:#64748b;">$ curl -X GET /api/v1/payout-jobs/' + jobId + '/events<br>... Loading gateway callback events ...</span>';
+        openModal('terminalModal');
+
+        fetch('/admin/payments/payout-jobs/' + jobId + '/events')
+            .then(res => {
+                if (!res.ok) {
+                    return res.text().then(text => {
+                        let errMsg = `HTTP Error ${res.status}`;
+                        try {
+                            const errObj = JSON.parse(text);
+                            if (errObj.message) errMsg = errObj.message;
+                        } catch(e) {}
+                        throw new Error(errMsg);
+                    });
+                }
+                return res.json();
+            })
+            .then(data => {
+                tBody.innerHTML = '';
+                if (!Array.isArray(data)) {
+                    throw new Error('Invalid response format: expected a JSON array.');
+                }
+                if (data.length === 0) {
+                    tBody.innerHTML = '<span style="color:#64748b;">$ logger --read<br></span><span style="color:#eab308;">[NO_EVENTS] No webhook/callback payloads recorded for Job #' + jobId + '</span>';
+                    return;
+                }
+                
+                let output = '<span style="color:#64748b;">$ cat /var/log/payout_job_' + jobId + '.log</span><br><br>';
+                data.forEach(event => {
+                    const time = new Date(event.createdAt).toLocaleTimeString() + ' ' + new Date(event.createdAt).toLocaleDateString();
+                    const isSuccess = event.eventType === 'PAYOUT_SUCCESS';
+                    const typeClass = isSuccess ? 'type-success' : 'type-failed';
+                    
+                    let prettyPayload = event.rawPayload;
+                    try {
+                        prettyPayload = JSON.stringify(JSON.parse(event.rawPayload), null, 4);
+                    } catch(e) {}
+                    
+                    output += `
+                        <div class="terminal-log-entry">
+                            <span class="terminal-log-time">[${time}]</span>
+                            <span class="terminal-log-type ${typeClass}">[${event.eventType}]</span>
+                            <pre class="terminal-payload">${prettyPayload}</pre>
+                        </div>
+                    `;
+                });
+                tBody.innerHTML = output;
+            })
+            .catch(err => {
+                tBody.innerHTML = '<span style="color:#ef4444;">[ERROR] Failed to load payout events: ' + err.message + '</span>';
+            });
+    }
+</script>
+</th:block>
+</body>
+</html>

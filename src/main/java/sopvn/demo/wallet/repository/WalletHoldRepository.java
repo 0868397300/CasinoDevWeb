@@ -28,14 +28,20 @@ public interface WalletHoldRepository extends JpaRepository<WalletHoldEntity, Lo
                    "(:keyword IS NULL OR :keyword = '' OR " +
                    "LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
                    "LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
-                   "AND (:status IS NULL OR :status = '' OR h.status = :status)",
+                   "AND (:status IS NULL OR :status = '' OR h.status = :status) " +
+                   "AND (:holdType IS NULL OR :holdType = '' OR h.holdType = :holdType OR (LOWER(:holdType) LIKE 'withdraw%' AND LOWER(h.holdType) LIKE 'withdraw%')) " +
+                   "AND (:refType IS NULL OR :refType = '' OR h.refType = :refType)",
            countQuery = "SELECT COUNT(h) FROM WalletHoldEntity h JOIN h.wallet w JOIN w.user u WHERE " +
                         "(:keyword IS NULL OR :keyword = '' OR " +
                         "LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
                         "LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
-                        "AND (:status IS NULL OR :status = '' OR h.status = :status)")
+                        "AND (:status IS NULL OR :status = '' OR h.status = :status) " +
+                        "AND (:holdType IS NULL OR :holdType = '' OR h.holdType = :holdType OR (LOWER(:holdType) LIKE 'withdraw%' AND LOWER(h.holdType) LIKE 'withdraw%')) " +
+                        "AND (:refType IS NULL OR :refType = '' OR h.refType = :refType)")
     Page<WalletHoldEntity> searchHolds(@Param("keyword") String keyword,
                                        @Param("status") String status,
+                                       @Param("holdType") String holdType,
+                                       @Param("refType") String refType,
                                        Pageable pageable);
 
     @Query("SELECT SUM(h.amount) FROM WalletHoldEntity h WHERE h.status = 'HELD'")

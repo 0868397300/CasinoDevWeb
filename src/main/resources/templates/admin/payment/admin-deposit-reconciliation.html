@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{admin/layout/master}">
+<head>
+    <title>Deposit Reconciliation | Casino Admin</title>
+    <style>
+        .premium-card {
+            border-radius: 16px !important;
+            border: 1px solid var(--glass-border);
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            box-shadow: var(--card-shadow);
+            transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+        .premium-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--card-shadow-hover);
+        }
+
+        .badge-pill-modern {
+            padding: 5px 12px !important;
+            font-size: 10px !important;
+            font-weight: 700 !important;
+            border-radius: 30px !important;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .badge-success-modern {
+            background-color: rgba(16, 185, 129, 0.08) !important;
+            color: #059669 !important;
+            border: 1px solid rgba(16, 185, 129, 0.15) !important;
+        }
+
+        .badge-warning-modern {
+            background-color: rgba(245, 158, 11, 0.08) !important;
+            color: #D97706 !important;
+            border: 1px solid rgba(245, 158, 11, 0.15) !important;
+        }
+
+        .badge-danger-modern {
+            background-color: rgba(255, 23, 68, 0.08) !important;
+            color: #FF1744 !important;
+            border: 1px solid rgba(255, 23, 68, 0.15) !important;
+        }
+
+        .modern-input {
+            height: 38px !important;
+            border-radius: 10px !important;
+            border: 1px solid rgba(0, 0, 0, 0.1) !important;
+            background: rgba(255, 255, 255, 0.9) !important;
+            padding: 0 14px !important;
+            font-size: 0.88rem !important;
+            color: #1e293b !important;
+            transition: all 0.2s ease !important;
+            width: 100%;
+        }
+        .modern-input:focus {
+            border-color: #0EA5E9 !important;
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15) !important;
+            outline: none !important;
+        }
+
+        .premium-header-card {
+            border-radius: 16px;
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+    
+    <div class="mdc-layout-grid__inner mb-4">
+        <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+            <div class="premium-header-card p-4" style="background: linear-gradient(135deg, #0EA5E9 0%, #0369A1 100%) !important; border: none !important; box-shadow: 0 8px 32px rgba(14, 165, 233, 0.25) !important;">
+                <div class="d-flex align-items-center">
+                    <div>
+                        <h4 class="text-white font-weight-bold mb-1 d-flex align-items-center" style="gap: 8px;">
+                            <i class="material-icons text-warning">account_balance</i> Deposit Reconciliation Dashboard
+                        </h4>
+                        <p class="mb-0" style="color: rgba(255,255,255,0.9); font-size: 0.88rem; font-weight: 500; line-height: 1.5;">
+                            <strong>Financial Auditing &amp; Reconciliation:</strong> This specialised dashboard matches internal system records against payment provider (VNPAY) bank statements. Use this view to audit VNPAY Transaction Numbers, trace payment gateways, and view exact IPN callback payload histories. For general order metrics and packages, use the <a href="/admin/payments/deposits" style="color: #FFEB3B; font-weight: 600; text-decoration: underline;">General Deposit Dashboard</a>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+        <!-- Flash Messages Alert -->
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show mb-4 w-100" role="alert" style="border-radius: 10px; background-color: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); color: #059669; padding: 12px 20px;">
+            <span class="d-flex align-items-center"><i class="material-icons mr-2" style="font-size: 20px; vertical-align: middle;">check_circle</i> <span th:text="${successMessage}"></span></span>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close" style="color: #059669; opacity: 0.8; top: 0; padding: 12px 20px;">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show mb-4 w-100" role="alert" style="border-radius: 10px; background-color: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); color: #dc3545; padding: 12px 20px;">
+            <span class="d-flex align-items-center"><i class="material-icons mr-2" style="font-size: 20px; vertical-align: middle;">error</i> <span th:text="${errorMessage}"></span></span>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close" style="color: #dc3545; opacity: 0.8; top: 0; padding: 12px 20px;">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+
+        <div class="mdc-card premium-card p-0">
+            <div class="d-flex justify-content-between align-items-center p-4 border-bottom flex-wrap" style="gap: 12px;">
+                <h6 class="card-title mb-0 font-weight-bold text-dark" style="font-size: 1.05rem;">Detailed Deposit Reconciliation</h6>
+                
+                <div class="d-flex align-items-center flex-wrap" style="gap: 10px;">
+                    <form action="/admin/payments/deposits/reconciliation" method="get" class="d-flex align-items-center" style="gap: 8px;">
+                        <input type="hidden" name="status" th:if="${currentStatus}" th:value="${currentStatus}">
+                        <input class="modern-input" type="text" name="keyword" th:value="${keyword}" placeholder="Order Code / Player..." style="width: 180px; height: 38px;">
+                        
+                        <button type="submit" class="btn-premium btn-premium-outline" title="Search" style="width: 38px; height: 38px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center;">
+                            <i class="material-icons">search</i>
+                        </button>
+                        <a th:href="@{/admin/payments/deposits/reconciliation}"
+                           class="btn-premium btn-premium-outline"
+                           style="color: #ff1744; border-color: rgba(255, 23, 68, 0.2) !important; width: 38px; height: 38px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center;" title="Reset">
+                            <i class="material-icons">refresh</i>
+                        </a>
+                    </form>
+
+                    <div class="d-flex" style="gap: 6px; background: rgba(255, 255, 255, 0.5); padding: 4px; border-radius: 10px; height: 38px; align-items: center; border: 1px solid var(--glass-border);">
+                        <a th:href="@{/admin/payments/deposits/reconciliation(status='ALL', keyword=${keyword})}"
+                           class="btn-premium"
+                           th:classappend="${currentStatus == 'ALL'} ? 'btn-premium-primary text-white' : 'btn-premium-outline'"
+                           style="height: 30px; font-size: 12px; padding: 0 12px !important; border: none !important; box-shadow: none !important; display: inline-flex; align-items: center; justify-content: center;">
+                            All
+                        </a>
+                        <a th:href="@{/admin/payments/deposits/reconciliation(status='PENDING', keyword=${keyword})}"
+                           class="btn-premium"
+                           th:classappend="${currentStatus == 'PENDING'} ? 'btn-premium-primary text-white' : 'btn-premium-outline'"
+                           style="height: 30px; font-size: 12px; padding: 0 12px !important; border: none !important; box-shadow: none !important; display: inline-flex; align-items: center; justify-content: center;">
+                            Pending
+                        </a>
+                        <a th:href="@{/admin/payments/deposits/reconciliation(status='SUCCESS', keyword=${keyword})}"
+                           class="btn-premium"
+                           th:classappend="${currentStatus == 'SUCCESS'} ? 'btn-premium-primary text-white' : 'btn-premium-outline'"
+                           style="height: 30px; font-size: 12px; padding: 0 12px !important; border: none !important; box-shadow: none !important; display: inline-flex; align-items: center; justify-content: center;">
+                            Success
+                        </a>
+                        <a th:href="@{/admin/payments/deposits/reconciliation(status='FAILED', keyword=${keyword})}"
+                           class="btn-premium"
+                           th:classappend="${currentStatus == 'FAILED'} ? 'btn-premium-primary text-white' : 'btn-premium-outline'"
+                           style="height: 30px; font-size: 12px; padding: 0 12px !important; border: none !important; box-shadow: none !important; display: inline-flex; align-items: center; justify-content: center;">
+                            Failed
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="premium-table-container border-0 m-0">
+                <table class="premium-table">
+                    <thead>
+                        <tr>
+                            <th class="text-center">Order Code</th>
+                            <th class="text-center">Player</th>
+                            <th class="text-center">Deposit Amount</th>
+                            <th class="text-center">VNPAY TxNo</th>
+                            <th class="text-center">Bank</th>
+                            <th class="text-center">Audit Timestamps</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${depositPage == null or depositPage.isEmpty()}">
+                            <td colspan="7" class="text-center text-muted py-5">
+                                <i class="material-icons d-block text-muted mb-2" style="font-size: 40px; width: 40px !important; height: 40px !important; display: inline-block !important;">layers_clear</i>
+                                No deposit reconciliation records found.
+                            </td>
+                        </tr>
+                        <tr th:each="order : ${depositPage}">
+                            <td class="text-center">
+                                <div><strong class="text-primary" th:text="${order.orderCode}">DP123456</strong></div>
+                                <div class="small text-muted mt-1" style="font-size: 11px;" th:text="${order.createdAt != null ? #temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm') : '—'}">01/01/2026</div>
+                            </td>
+                            <td class="text-center">
+                                <a th:href="@{/admin/wallets/by-user/{id}(id=${order.user.id})}"
+                                   target="_blank"
+                                   class="font-weight-bold text-primary" style="text-decoration: none;"
+                                   th:text="${order.user.username}">user_test</a>
+                            </td>
+                            <td class="text-center font-weight-bold text-success" style="font-size: 14px;"
+                                th:text="${#numbers.formatDecimal(order.amount, 0, 'COMMA', 0, 'POINT')} + ' VND'">100,000 VND</td>
+                            <td class="text-center">
+                                <code th:if="${order.vnpTransactionNo != null}" class="text-dark font-weight-bold" th:text="${order.vnpTransactionNo}" style="font-family: monospace; font-size: 13px;">12345678</code>
+                                <span th:if="${order.vnpTransactionNo == null}" class="text-muted small">— (None)</span>
+                            </td>
+                            <td class="text-center">
+                                <span th:if="${order.bankCode != null}" class="badge badge-light border font-weight-bold" th:text="${order.bankCode}" style="padding: 4px 8px; border-radius: 6px;">NCB</span>
+                                <span th:if="${order.bankCode == null}" class="text-muted small">—</span>
+                            </td>
+                            <td class="text-center small text-muted">
+                                <div style="font-size: 11px;">PAID: <span th:text="${order.payDate != null ? #temporals.format(order.payDate, 'dd/MM/yyyy HH:mm') : '—'}">01/01/2026</span></div>
+                                <div style="font-size: 11px;" class="mt-1">SYNCED: <span th:text="${order.completedAt != null ? #temporals.format(order.completedAt, 'dd/MM/yyyy HH:mm') : '—'}">01/01/2026</span></div>
+                            </td>
+                            <td class="text-center">
+                                <span th:if="${order.status == 'SUCCESS'}" class="badge-pill-modern badge-success-modern">SUCCESS</span>
+                                <span th:if="${order.status == 'PENDING'}" class="badge-pill-modern badge-warning-modern">PENDING</span>
+                                <span th:if="${order.status == 'FAILED'}"  class="badge-pill-modern badge-danger-modern">FAILED</span>
+                            </td>
+                            <td class="text-center">
+                                <div class="d-flex justify-content-center align-items-center" style="gap: 6px;">
+                                    <a th:href="@{/admin/payments/events(keyword=${order.orderCode})}"
+                                       class="btn-premium btn-premium-outline"
+                                       title="View related IPN/Callback logs"
+                                       style="width: 32px; height: 32px; padding: 0 !important; color: #0EA5E9; border-color: rgba(14, 165, 233, 0.2) !important; display: inline-flex; align-items: center; justify-content: center;">
+                                        <i class="material-icons" style="font-size: 16px; width: 16px !important; height: 16px !important; display: inline-block !important; line-height: 16px !important;">security</i>
+                                    </a>
+
+                                    <form th:if="${order.status == 'PENDING'}"
+                                          th:action="@{/admin/payments/deposits/{id}/sync(id=${order.id})}"
+                                          method="post" class="m-0"
+                                          onsubmit="return confirm('Are you sure you want to force-sync this deposit? The respective chips will be credited directly to the player\'s wallet.');">
+                                        <button type="submit"
+                                                class="btn-premium btn-premium-outline"
+                                                style="width: 32px; height: 32px; padding: 0 !important; color: #10B981; border-color: rgba(16, 185, 129, 0.2) !important; display: inline-flex; align-items: center; justify-content: center;"
+                                                title="Manual Sync">
+                                            <i class="material-icons" style="font-size: 16px; width: 16px !important; height: 16px !important; display: inline-block !important; line-height: 16px !important;">sync</i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="d-flex justify-content-between align-items-center p-4 border-top"
+                 th:if="${depositPage != null and depositPage.totalPages > 0}">
+                <div class="text-muted small" style="font-weight: 500;">
+                    Page <span class="text-dark font-weight-bold" th:text="${depositPage.number + 1}"></span> of <span th:text="${depositPage.totalPages}"></span>
+                </div>
+                <div class="d-flex" style="gap: 8px;">
+                    <a class="btn-premium btn-premium-outline py-1 px-2" style="height: 32px; display: inline-flex; align-items: center; justify-content: center;"
+                       th:classappend="${depositPage.first} ? 'disabled'"
+                       th:style="${depositPage.first} ? 'pointer-events: none; opacity: 0.5;' : ''"
+                       th:href="@{/admin/payments/deposits/reconciliation(page=${depositPage.number - 1}, status=${currentStatus}, keyword=${keyword})}">
+                        Prev
+                    </a>
+                    <a class="btn-premium btn-premium-primary py-1 px-2" style="height: 32px; display: inline-flex; align-items: center; justify-content: center;"
+                       th:classappend="${depositPage.last} ? 'disabled'"
+                       th:style="${depositPage.last} ? 'pointer-events: none; opacity: 0.5;' : ''"
+                       th:href="@{/admin/payments/deposits/reconciliation(page=${depositPage.number + 1}, status=${currentStatus}, keyword=${keyword})}">
+                        Next
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+</body>
+</html>

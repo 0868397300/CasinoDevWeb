@@ -45,6 +45,7 @@ public class AdminPromotionService {
     @Autowired private UserVipRepository        userVipRepository;
     @Autowired private WalletRepository         walletRepository;
     @Autowired private WalletLedgerEntryRepository walletLedgerEntryRepository;
+    @Autowired private sopvn.demo.client.service.VipTierRepository vipTierClientRepository;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -59,7 +60,7 @@ public class AdminPromotionService {
 
     public PromotionEntity getPromotionById(Long id) {
         return promotionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy khuyến mãi #" + id));
+                .orElseThrow(() -> new RuntimeException("Promotion not found: #" + id));
     }
 
     public Map<String, Long> getPromotionStats() {
@@ -78,9 +79,9 @@ public class AdminPromotionService {
                                 MultipartFile thumbnailFile, MultipartFile bannerFile,
                                 LocalDateTime startAt, LocalDateTime endAt) throws IOException {
         if (promotionRepository.existsByCodeIgnoreCase(code.trim()))
-            throw new RuntimeException("Mã khuyến mãi '" + code.toUpperCase() + "' đã tồn tại.");
+            throw new RuntimeException("Promotion code '" + code.toUpperCase() + "' already exists.");
         if (promotionRepository.existsByNameIgnoreCase(name.trim()))
-            throw new RuntimeException("Tên khuyến mãi '" + name + "' đã được dùng. Vui lòng chọn tên khác.");
+            throw new RuntimeException("Promotion name '" + name + "' is already in use. Please choose another name.");
         validateDates(startAt, endAt);
 
         PromotionEntity p = new PromotionEntity();
@@ -101,7 +102,7 @@ public class AdminPromotionService {
                                 LocalDateTime startAt, LocalDateTime endAt) throws IOException {
         PromotionEntity p = getPromotionById(id);
         if (promotionRepository.existsByNameIgnoreCaseAndIdNot(name.trim(), id))
-            throw new RuntimeException("Tên '" + name + "' đã được dùng bởi chương trình khác.");
+            throw new RuntimeException("Name '" + name + "' is already in use by another promotion.");
         validateDates(startAt, endAt);
 
         p.setName(name.trim()); p.setDescription(description);
@@ -119,7 +120,7 @@ public class AdminPromotionService {
     public void togglePromotion(Long id) {
         PromotionEntity p = getPromotionById(id);
         if (!Boolean.TRUE.equals(p.getIsActive()) && p.getEndAt().isBefore(LocalDateTime.now()))
-            throw new RuntimeException("Không thể bật lại KM đã hết hạn. Hãy cập nhật ngày kết thúc trước.");
+            throw new RuntimeException("Cannot activate an expired promotion. Please update the end date first.");
         p.setIsActive(!Boolean.TRUE.equals(p.getIsActive()));
         promotionRepository.save(p);
     }
@@ -147,13 +148,13 @@ public class AdminPromotionService {
     public void deletePromotion(Long id) {
         PromotionEntity p = getPromotionById(id);
         if ("CASHBACK_WEEKLY".equalsIgnoreCase(p.getCode())) {
-            throw new RuntimeException("Không thể xóa chương trình Hoàn trả tự động của hệ thống. Bạn chỉ có thể Tắt nó đi.");
+            throw new RuntimeException("Cannot delete the system default Cashback program. You can only deactivate it.");
         }
         
         long lockedClaims = claimRepository.countLockedClaimsByPromotionId(id);
         if (lockedClaims > 0)
-            throw new RuntimeException("Không thể xóa: có " + lockedClaims +
-                " người dùng đang trong giai đoạn hoàn cược (LOCKED). Tắt chương trình thay vì xóa.");
+            throw new RuntimeException("Cannot delete: " + lockedClaims +
+                " players are in active wagering (LOCKED). Please deactivate the promotion instead.");
         promotionRuleRepository.deleteByPromotionId(id);
         claimRepository.deleteByPromotionId(id);
         deleteImageFile(p.getThumbnailUrl());
@@ -184,7 +185,7 @@ public class AdminPromotionService {
     @Transactional
     public void deleteRule(Long ruleId) {
         if (!promotionRuleRepository.existsById(ruleId))
-            throw new RuntimeException("Không tìm thấy rule #" + ruleId);
+            throw new RuntimeException("Wagering rule not found: #" + ruleId);
         promotionRuleRepository.deleteById(ruleId);
     }
 
@@ -211,10 +212,10 @@ public class AdminPromotionService {
     @Transactional
     public void forceCompleteWagering(Long claimId) {
         PromotionClaimEntity claim = claimRepository.findById(claimId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn #" + claimId));
+                .orElseThrow(() -> new RuntimeException("Claim record not found: #" + claimId));
         
         if ("COMPLETED".equals(claim.getWageringStatus())) {
-            throw new RuntimeException("Đơn này đã hoàn thành cược rồi.");
+            throw new RuntimeException("This claim wagering requirement is already completed.");
         }
         
         // Ép trạng thái về COMPLETED và cho điểm cược hiện tại = điểm yêu cầu
@@ -226,10 +227,10 @@ public class AdminPromotionService {
     @Transactional
     public void cancelClaim(Long claimId) {
         PromotionClaimEntity claim = claimRepository.findById(claimId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn #" + claimId));
+                .orElseThrow(() -> new RuntimeException("Claim record not found: #" + claimId));
         
         if ("COMPLETED".equals(claim.getWageringStatus())) {
-            throw new RuntimeException("Không thể hủy đơn đã hoàn thành.");
+            throw new RuntimeException("Cannot cancel a completed claim.");
         }
         
         // Do DB constraint chỉ cho phép LOCKED, COMPLETED, EXPIRED -> Ta dùng EXPIRED để coi như Hủy
@@ -239,7 +240,7 @@ public class AdminPromotionService {
         // Thu hồi lại số chip đã phát khi Hủy
         if (claim.getGrantedChip() != null && claim.getGrantedChip() > 0) {
             WalletEntity wallet = walletRepository.findByUserId(claim.getUser().getId())
-                    .orElseThrow(() -> new RuntimeException("Không tìm thấy ví của User để thu hồi chip"));
+                    .orElseThrow(() -> new RuntimeException("User wallet not found for chip revocation"));
 
             long amountToDeduct = claim.getGrantedChip();
             if (wallet.getAvailableBalance() >= amountToDeduct) {
@@ -293,8 +294,8 @@ public class AdminPromotionService {
     @Transactional
     public void updateVipTier(Long id, String name, Long minPoints, String benefitsJson) {
         VipTierEntity tier = vipTierRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy VIP tier #" + id));
-        if (minPoints == null || minPoints < 0) throw new RuntimeException("Điểm tối thiểu không được âm.");
+                .orElseThrow(() -> new RuntimeException("VIP Tier not found: #" + id));
+        if (minPoints == null || minPoints < 0) throw new RuntimeException("Minimum points cannot be negative.");
         tier.setName(name.trim());
         tier.setMinPoints(minPoints);
         tier.setBenefitsJson(benefitsJson == null || benefitsJson.isBlank() ? "{}" : benefitsJson.trim());
@@ -309,7 +310,7 @@ public class AdminPromotionService {
                 .setParameter("code", code.trim().toUpperCase())
                 .getSingleResult();
         if (count.longValue() > 0) {
-            throw new RuntimeException("Mã VIP '" + code.trim().toUpperCase() + "' đã tồn tại.");
+            throw new RuntimeException("VIP code '" + code.trim().toUpperCase() + "' already exists.");
         }
         VipTierEntity tier = new VipTierEntity();
         tier.setCode(code.trim().toUpperCase());
@@ -324,14 +325,33 @@ public class AdminPromotionService {
     @Transactional
     public void deleteVipTier(Long id) {
         VipTierEntity tier = vipTierRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy VIP tier #" + id));
+                .orElseThrow(() -> new RuntimeException("VIP Tier not found: #" + id));
         Number count = (Number) entityManager.createQuery("SELECT COUNT(v) FROM UserVipEntity v WHERE v.vipTier.id = :id")
                 .setParameter("id", id)
                 .getSingleResult();
         if (count.longValue() > 0) {
-            throw new RuntimeException("Không thể xóa: Có " + count.longValue() + " người dùng đang ở mức VIP này.");
+            throw new RuntimeException("Cannot delete: " + count.longValue() + " players are currently in this VIP tier.");
         }
         vipTierRepository.delete(tier);
+    }
+
+    private long parseLongFromJson(String json, String key) {
+        if (json == null || json.isEmpty()) return 0L;
+        try {
+            JsonNode node = objectMapper.readTree(json);
+            if (node.has(key)) {
+                return node.get(key).asLong();
+            }
+        } catch (Exception e) {
+            java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("\"" + java.util.regex.Pattern.quote(key) + "\"\\s*:\\s*([0-9]+)", java.util.regex.Pattern.CASE_INSENSITIVE);
+            java.util.regex.Matcher matcher = pattern.matcher(json);
+            if (matcher.find()) {
+                try {
+                    return Long.parseLong(matcher.group(1));
+                } catch (Exception ignored) {}
+            }
+        }
+        return 0L;
     }
 
     private void recalculateAllUserVipTiers() {
@@ -343,12 +363,27 @@ public class AdminPromotionService {
 
         for (UserVipEntity uv : userVips) {
             long pts = uv.getVipPoints() != null ? uv.getVipPoints() : 0L;
+            long userId = uv.getUserId();
+            long totalDeposit = vipTierClientRepository.sumSuccessfulDeposits(userId);
+            long totalBet = vipTierClientRepository.sumTotalBets(userId);
+
             VipTierEntity targetTier = tiersAsc.get(0); // Mặc định rớt về tier thấp nhất nếu không đủ điểm
 
-            // Tìm tier cao nhất mà user đủ điều kiện điểm
+            // Tìm tier cao nhất mà user đủ điều kiện điểm, nạp và cược
             for (int i = tiersAsc.size() - 1; i >= 0; i--) {
-                if (pts >= tiersAsc.get(i).getMinPoints()) {
-                    targetTier = tiersAsc.get(i);
+                VipTierEntity tier = tiersAsc.get(i);
+                long minPts = tier.getMinPoints() != null ? tier.getMinPoints() : 0L;
+                long minDeposit = parseLongFromJson(tier.getBenefitsJson(), "minDeposit");
+                long minBet = parseLongFromJson(tier.getBenefitsJson(), "minBet");
+
+                // Fallback an toàn như Client-side: nếu DB chưa có thì tính tương đối từ minPoints
+                if (minPts > 0) {
+                    if (minDeposit <= 0) minDeposit = minPts * 1000L;
+                    if (minBet <= 0) minBet = minPts * 200L;
+                }
+
+                if (pts >= minPts && totalDeposit >= minDeposit && totalBet >= minBet) {
+                    targetTier = tier;
                     break;
                 }
             }
@@ -367,7 +402,7 @@ public class AdminPromotionService {
 
     // ─── 5. User VIP ─────────────────────────────────────────────────────────
 
-    public Page<UserVipEntity> getUserVipList(String keyword, List<Long> tierIds, Long minPts, Long maxPts, Pageable pageable) {
+    public Page<sopvn.demo.promo.dto.UserVipDto> getUserVipList(String keyword, List<Long> tierIds, Long minPts, Long maxPts, Pageable pageable) {
         StringBuilder countSql = new StringBuilder("SELECT COUNT(v) FROM UserVipEntity v WHERE 1=1");
         StringBuilder querySql = new StringBuilder("SELECT v FROM UserVipEntity v JOIN FETCH v.user JOIN FETCH v.vipTier WHERE 1=1");
         
@@ -415,8 +450,27 @@ public class AdminPromotionService {
         dataQuery.setMaxResults(pageable.getPageSize());
         
         List<UserVipEntity> content = dataQuery.getResultList();
+        List<sopvn.demo.promo.dto.UserVipDto> dtos = new ArrayList<>();
+        for (UserVipEntity uv : content) {
+            long userId = uv.getUserId();
+            long dep = vipTierClientRepository.sumSuccessfulDeposits(userId);
+            long bet = vipTierClientRepository.sumTotalBets(userId);
+            
+            sopvn.demo.promo.dto.UserVipDto dto = new sopvn.demo.promo.dto.UserVipDto(
+                uv.getUserId(),
+                uv.getUser().getUsername(),
+                uv.getUser().getEmail(),
+                uv.getVipPoints(),
+                uv.getVipTier().getName(),
+                uv.getVipTier().getCode(),
+                uv.getUpdatedAt(),
+                dep,
+                bet
+            );
+            dtos.add(dto);
+        }
         
-        return new org.springframework.data.domain.PageImpl<>(content, pageable, total);
+        return new org.springframework.data.domain.PageImpl<>(dtos, pageable, total);
     }
 
     public Map<String, Object> getUserVipStats() {
@@ -460,9 +514,9 @@ public class AdminPromotionService {
                                Long rewardChip, MultipartFile thumbnailFile, MultipartFile bannerFile)
             throws IOException {
         if (missionRepository.existsByCodeIgnoreCase(code.trim()))
-            throw new RuntimeException("Mã nhiệm vụ '" + code + "' đã tồn tại.");
+            throw new RuntimeException("Mission code '" + code + "' already exists.");
         if (rewardChip == null || rewardChip <= 0)
-            throw new RuntimeException("Phần thưởng chip phải lớn hơn 0.");
+            throw new RuntimeException("Chip reward must be greater than 0.");
         MissionEntity m = new MissionEntity();
         m.setCode(code.trim().toUpperCase()); m.setName(name.trim()); m.setPeriod(period);
         m.setTargetJson(targetJson == null || targetJson.isBlank() ? "{}" : targetJson.trim());
@@ -478,7 +532,7 @@ public class AdminPromotionService {
                                Long rewardChip, MultipartFile thumbnailFile, MultipartFile bannerFile)
             throws IOException {
         MissionEntity m = missionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy mission #" + id));
+                .orElseThrow(() -> new RuntimeException("Mission not found: #" + id));
         m.setName(name.trim()); m.setPeriod(period);
         m.setTargetJson(targetJson == null || targetJson.isBlank() ? "{}" : targetJson.trim());
         if (rewardChip != null && rewardChip > 0) m.setRewardChip(rewardChip);
@@ -493,7 +547,7 @@ public class AdminPromotionService {
     @Transactional
     public void toggleMission(Long id) {
         MissionEntity m = missionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy mission #" + id));
+                .orElseThrow(() -> new RuntimeException("Mission not found: #" + id));
         m.setIsActive(!Boolean.TRUE.equals(m.getIsActive()));
         missionRepository.save(m);
     }
@@ -501,13 +555,13 @@ public class AdminPromotionService {
     @Transactional
     public void deleteMission(Long id) {
         MissionEntity m = missionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy mission #" + id));
+                .orElseThrow(() -> new RuntimeException("Mission not found: #" + id));
         Number inProgress = (Number) entityManager.createNativeQuery(
                 "SELECT COUNT(1) FROM promo.mission_progress WHERE mission_id = ? AND status = N'IN_PROGRESS'")
                 .setParameter(1, id).getSingleResult();
         if (inProgress != null && inProgress.longValue() > 0)
-            throw new RuntimeException("Không thể xóa: có " + inProgress.longValue() +
-                " người dùng đang IN_PROGRESS. Tắt nhiệm vụ thay vì xóa.");
+            throw new RuntimeException("Cannot delete: " + inProgress.longValue() +
+                " players are active (IN_PROGRESS). Please deactivate the mission instead.");
         entityManager.createNativeQuery("DELETE FROM promo.mission_progress WHERE mission_id = ?")
                 .setParameter(1, id).executeUpdate();
         deleteImageFile(m.getThumbnailUrl());
@@ -517,8 +571,9 @@ public class AdminPromotionService {
 
     @Transactional(readOnly = true)
     @SuppressWarnings("unchecked")
-    public List<MissionProgressDto> getMissionProgress(Long missionId, String statusFilter) {
+    public List<MissionProgressDto> getMissionProgress(Long missionId, String statusFilter, String keyword) {
         boolean filtered = statusFilter != null && !statusFilter.isBlank();
+        boolean searched = keyword != null && !keyword.isBlank();
  
         // Build SQL động — tránh truyền NULL vào SQL Server native query
         String sql =
@@ -528,11 +583,13 @@ public class AdminPromotionService {
             "JOIN core.users u ON u.id = mp.user_id " +
             "WHERE mp.mission_id = :missionId " +
             (filtered ? "AND mp.status = :status " : "") +
+            (searched ? "AND (u.username LIKE :keyword OR u.email LIKE :keyword) " : "") +
             "ORDER BY mp.updated_at DESC";
  
         var q = entityManager.createNativeQuery(sql)
                 .setParameter("missionId", missionId);
         if (filtered) q.setParameter("status", statusFilter);
+        if (searched) q.setParameter("keyword", "%" + keyword.trim() + "%");
  
         List<Object[]> rows = q.getResultList();
  
@@ -632,7 +689,7 @@ public class AdminPromotionService {
         Map<String, Object> result = new LinkedHashMap<>();
         if (code == null || code.isBlank()) {
             result.put("found", false);
-            result.put("message", "Mã trống.");
+            result.put("message", "Code cannot be empty.");
             return result;
         }
 
@@ -653,7 +710,7 @@ public class AdminPromotionService {
 
         if (rows.isEmpty()) {
             result.put("found", false);
-            result.put("message", "Không tìm thấy mã khuyến mãi '" + code + "'.");
+            result.put("message", "Promotion code '" + code + "' not found.");
             return result;
         }
 
@@ -669,6 +726,37 @@ public class AdminPromotionService {
         result.put("endAt",           row[7]);
         result.put("totalClaims",     ((Number) row[8]).longValue());
         return result;
+    }
+
+    @Transactional
+    public void forceCompleteMissionProgress(Long progressId) {
+        String progressJson = "{}";
+        try {
+            progressJson = (String) entityManager.createNativeQuery(
+                "SELECT progress_json FROM promo.mission_progress WHERE id = :id")
+                .setParameter("id", progressId)
+                .getSingleResult();
+        } catch (Exception ignored) {}
+        
+        try {
+            Map<String, Object> map = objectMapper.readValue(progressJson, Map.class);
+            if (map.containsKey("current") && map.containsKey("target")) {
+                map.put("current", map.get("target"));
+            }
+            if (map.containsKey("betAmount") && map.containsKey("targetAmount")) {
+                map.put("betAmount", map.get("targetAmount"));
+            }
+            progressJson = objectMapper.writeValueAsString(map);
+        } catch (Exception ignored) {}
+
+        entityManager.createNativeQuery(
+            "UPDATE promo.mission_progress " +
+            "SET status = N'COMPLETED', progress_json = :progressJson, updated_at = :now " +
+            "WHERE id = :id")
+            .setParameter("progressJson", progressJson)
+            .setParameter("now", LocalDateTime.now())
+            .setParameter("id", progressId)
+            .executeUpdate();
     }
 
     // ─── Private helpers ──────────────────────────────────────────────────────
@@ -713,7 +801,7 @@ public class AdminPromotionService {
         String ext = originalName.contains(".")
                 ? originalName.substring(originalName.lastIndexOf(".")).toLowerCase() : ".jpg";
         if (!ALLOWED_EXTS.contains(ext))
-            throw new RuntimeException("Chỉ chấp nhận ảnh (" + String.join(" ", ALLOWED_EXTS) + ").");
+            throw new RuntimeException("Only images are accepted (" + String.join(" ", ALLOWED_EXTS) + ").");
         String filename = UUID.randomUUID().toString().replace("-", "") + ext;
         Path dir = Paths.get(System.getProperty("user.dir"), uploadDir);
         Files.createDirectories(dir);
@@ -731,6 +819,6 @@ public class AdminPromotionService {
 
     private void validateDates(LocalDateTime startAt, LocalDateTime endAt) {
         if (endAt.isBefore(startAt) || endAt.isEqual(startAt))
-            throw new RuntimeException("Ngày kết thúc phải sau ngày bắt đầu.");
+            throw new RuntimeException("End date must be after start date.");
     }
 }
