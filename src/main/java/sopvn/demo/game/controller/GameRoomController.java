@@ -24,7 +24,7 @@ public class GameRoomController {
 
 	@GetMapping("/listGameRoom")
 	public String listGameRoom(int gameId, @RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "1") int size, Model model) {
+			@RequestParam(defaultValue = "10") int size, Model model) {
 		try {
 			GameEntity game = gameService.getGameById(gameId);
 			Page<GameRoomEntity> pageData = gameRoomService.getPaging(gameId, page, size);

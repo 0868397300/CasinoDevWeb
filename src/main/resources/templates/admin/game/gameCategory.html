@@ -71,6 +71,10 @@
 											style="color: black; border-color: black;"><i
 												class="material-icons mdc-button__icon">inventory</i> Game
 												Provider </a> <a
+											th:href="@{/admin/listGameByCategoryId(cateId=${item.id})}"
+											class="mdc-button mdc-button--outlined mdc-button--dense"
+											style="color: green; border-color: green;"><i
+												class="material-icons mdc-button__icon">category</i> List Game By CategoryId </a><a
 											th:href="@{/admin/deleteGameCategory(id=${item.id})}"
 											class="mdc-button mdc-button--outlined mdc-button--dense"
 											style="color: red; border-color: red;"

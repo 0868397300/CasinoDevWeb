@@ -67,7 +67,9 @@
 												class="btn-detail"> Detail </a> <a
 												th:href="@{/admin/listGameRoom(gameId=${item.id})}"
 												class="btn-listGameRoom"> List Game Room</a> <a
-												onclick="return confirm('Delete?')" class="btn-delete">
+												th:href="@{/admin/deleteGameAdmin(id=${item.id})}"
+												onclick="return confirm('Delete?')" 
+												class="btn-delete">
 												Delete </a>
 										</div>
 
