@@ -23,8 +23,7 @@ public class GameService {
 		try {
 			if (page < 0) {
 				page = 0;
-			}
-			if (size <= 0) {
+			} else if (size <= 0) {
 				size = 10;
 			}
 			return gameARepo.findAllPaging(PageRequest.of(page, size));
@@ -33,16 +32,31 @@ public class GameService {
 			return Page.empty();
 		}
 	}
+
 	// Get game by provider id
 	public Page<GameEntity> getPagingByProviderId(long providerId, int page, int size) {
 		try {
 			if (page < 0) {
 				page = 0;
-			}
-			if (size <= 0) {
+			} else if (size <= 0) {
 				size = 10;
 			}
-			return gameARepo.findByCategoryIdPaging(providerId, PageRequest.of(page, size));
+			return gameARepo.findByProviderIdPaging(providerId, PageRequest.of(page, size));
+		} catch (Exception e) {
+			e.printStackTrace();
+			return Page.empty();
+		}
+	}
+
+	// Get game by category id
+	public Page<GameEntity> getPagingByCategoryId(long cateId, int page, int size) {
+		try {
+			if (page < 0) {
+				page = 0;
+			} else if (size <= 0) {
+				size = 10;
+			}
+			return gameARepo.findByCategoryIdPaging(cateId, PageRequest.of(page, size));
 		} catch (Exception e) {
 			e.printStackTrace();
 			return Page.empty();
@@ -69,8 +83,7 @@ public class GameService {
 			item.setUpdatedAt(LocalDateTime.now());
 			if (gameARepo.existsCodeIgnoreSpace(code)) {
 				return 3;
-			}
-			if (gameARepo.existsNameIgnoreSpace(name)) {
+			} else if (gameARepo.existsNameIgnoreSpace(name)) {
 				return 4;
 			}
 			gameARepo.save(item);
@@ -91,11 +104,9 @@ public class GameService {
 			item.setUpdatedAt(LocalDateTime.now());
 			if (!gameARepo.existsById(item.getId())) {
 				return 0;
-			}
-			if (gameARepo.existsCodeIgnoreSpaceAndIdNot(code, item.getId())) {
+			} else if (gameARepo.existsCodeIgnoreSpaceAndIdNot(code, item.getId())) {
 				return 3;
-			}
-			if (gameARepo.existsNameIgnoreSpaceAndIdNot(name, item.getId())) {
+			} else if (gameARepo.existsNameIgnoreSpaceAndIdNot(name, item.getId())) {
 				return 4;
 			}
 			gameARepo.save(item);
