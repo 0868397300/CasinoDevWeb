@@ -7,7 +7,10 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+
+import sopvn.demo.game.entity.GameEntity;
 import sopvn.demo.game.entity.JackpotPoolEntity;
+import sopvn.demo.game.service.GameService;
 import sopvn.demo.game.service.JackpotPoolService;
 
 @Controller
@@ -15,14 +18,18 @@ import sopvn.demo.game.service.JackpotPoolService;
 public class JackpotPoolController {
 	@Autowired
 	private JackpotPoolService jackpotPoolService;
+	@Autowired
+	private GameService gameService;
 	@GetMapping("/listJackpot")
-	public String listJackpot(@RequestParam(defaultValue = "0")int page, @RequestParam(defaultValue = "10")int size,
-			Model model) {
+	public String listJackpot(long gameId, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "10") int size, Model model) {
 		try {
-			Page<JackpotPoolEntity> pageData = jackpotPoolService.getPaging(page, size);
+			Page<JackpotPoolEntity> pageData = jackpotPoolService.getPaging(gameId, page, size);
+			GameEntity game = gameService.getGameById(gameId);
 			model.addAttribute("list", pageData.getContent());
 			model.addAttribute("currentPage", page);
 			model.addAttribute("pageSize", size);
+			model.addAttribute("game", game);
 			model.addAttribute("totalPage", pageData.getTotalPages());
 			return "admin/game/jackpotPool";
 		} catch (Exception e) {

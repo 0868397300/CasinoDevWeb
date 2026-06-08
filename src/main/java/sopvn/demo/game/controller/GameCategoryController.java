@@ -75,15 +75,6 @@ public class GameCategoryController {
 					rdra.addFlashAttribute("type", "error");
 					return "redirect:/admin/addGameCategory";
 				}
-
-				String bannerType = banner.getContentType();
-
-				if (!bannerType.equals("image/png") && !bannerType.equals("image/jpeg")) {
-					rdra.addFlashAttribute("message", "Banner must be PNG or JPG!");
-					rdra.addFlashAttribute("type", "error");
-					return "redirect:/admin/addGameCategory";
-				}
-
 				item.setBannerUrl(FileUtility.uploadFileImage(banner, "uploads/banners", limitSize));
 			}
 
@@ -97,15 +88,6 @@ public class GameCategoryController {
 					rdra.addFlashAttribute("type", "error");
 					return "redirect:/admin/addGameCategory";
 				}
-
-				String iconType = icon.getContentType();
-
-				if (!iconType.equals("image/png") && !iconType.equals("image/jpeg")) {
-					rdra.addFlashAttribute("message", "Icon must be PNG or JPG!");
-					rdra.addFlashAttribute("type", "error");
-					return "redirect:/admin/addGameCategory";
-				}
-
 				item.setIconUrl(FileUtility.uploadFileImage(icon, "uploads/icons", limitSize));
 			}
 
@@ -184,15 +166,6 @@ public class GameCategoryController {
 					rdra.addFlashAttribute("type", "error");
 					return "redirect:/admin/gameCategory/" + item.getId();
 				}
-
-				String bannerType = banner.getContentType();
-
-				if (!bannerType.equals("image/png") && !bannerType.equals("image/jpeg")) {
-					rdra.addFlashAttribute("message", "Banner must be PNG or JPG!");
-					rdra.addFlashAttribute("type", "error");
-					return "redirect:/admin/gameCategory/" + item.getId();
-				}
-
 				if (!oldItem.getBannerUrl().equals("noimage.png")) {
 					FileUtility.deleteFile("uploads/banners", oldItem.getBannerUrl());
 				}
@@ -209,15 +182,6 @@ public class GameCategoryController {
 					rdra.addFlashAttribute("type", "error");
 					return "redirect:/admin/gameCategory/" + item.getId();
 				}
-
-				String iconType = icon.getContentType();
-
-				if (!iconType.equals("image/png") && !iconType.equals("image/jpeg")) {
-					rdra.addFlashAttribute("message", "Icon must be PNG or JPG!");
-					rdra.addFlashAttribute("type", "error");
-					return "redirect:/admin/gameCategory/" + item.getId();
-				}
-
 				if (!oldItem.getIconUrl().equals("noimage.png")) {
 					FileUtility.deleteFile("uploads/icons", oldItem.getIconUrl());
 				}

@@ -66,6 +66,15 @@
 											class="mdc-button mdc-button--outlined outlined-button--primary mdc-button--dense">
 												<i class="material-icons mdc-button__icon">visibility</i>
 												Detail
+										</a><a th:href="@{/admin/listGameAsset(gameId=${item.id})}"
+											class="mdc-button mdc-button--outlined mdc-button--dense"
+											style="color: blue; border-color: orange;"> <i
+												class="material-icons mdc-button__icon">perm_media</i> Game Asset
+										</a> <a th:if="${item.category.name == 'Slots'}"
+											th:href="@{/admin/listJackpot(gameId=${item.id})}"
+											class="mdc-button mdc-button--outlined mdc-button--dense"
+											style="color: blue; border-color: orange;"> <i
+												class="material-icons mdc-button__icon">emoji_events</i> Jackpot
 										</a> <!-- View Leaderboard --> <a
 											th:href="@{/admin/leaderBoard(gameId=${item.id})}"
 											class="mdc-button mdc-button--outlined mdc-button--dense"
