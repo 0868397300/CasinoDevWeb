@@ -18,4 +18,9 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
     
     // Tìm user theo Public ID (UUID)
     Optional<UserEntity> findByPublicId(UUID publicId);
+    
+    
+    
+    
+    
 }
