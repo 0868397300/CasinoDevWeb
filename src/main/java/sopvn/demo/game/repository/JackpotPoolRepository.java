@@ -10,6 +10,6 @@ import sopvn.demo.game.entity.GameProviderEntity;
 import sopvn.demo.game.entity.JackpotPoolEntity;
 
 public interface JackpotPoolRepository extends JpaRepository<JackpotPoolEntity, Long>{
-	@Query("SELECT g FROM JackpotPoolEntity g ORDER BY g.id DESC ")
-	Page<JackpotPoolEntity> findAllPaging(Pageable pageable);
+	@Query("SELECT g FROM JackpotPoolEntity g WHERE g.game.id = :gameId ORDER BY g.id DESC ")
+	Page<JackpotPoolEntity> findAllPaging(@Param("gameId") long gameId,Pageable pageable);
 }

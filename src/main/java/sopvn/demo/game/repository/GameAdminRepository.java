@@ -17,7 +17,7 @@ public interface GameAdminRepository extends JpaRepository<GameEntity, Long> {
 			    AND g.id <> :id
 			""")
 	boolean existsCodeIgnoreSpaceAndIdNot(@Param("code") String code, @Param("id") Long id);
-
+	
 	// CHECK NAME IGNORE SPACE + IGNORE CURRENT ID
 	@Query("""
 			    SELECT COUNT(g) > 0
