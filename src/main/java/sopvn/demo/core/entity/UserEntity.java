@@ -79,7 +79,14 @@ public class UserEntity {
         inverseJoinColumns = @JoinColumn(name = "role_id")
     )
     private Set<RoleEntity> roles = new HashSet<>();
-
+    
+    @ManyToMany(mappedBy = "user")
+    private Set<UserDeviceEntity> devices = new HashSet<>() ; 
+    
+    @ManyToMany(mappedBy = "user")
+    private Set<SecurityEventEntity> events = new HashSet<>() ; 
+    
+    
     public Long getId() {
         return id;
     }
@@ -207,4 +214,25 @@ public class UserEntity {
     public void setRoles(Set<RoleEntity> roles) {
         this.roles = roles;
     }
+    
+    
+    public Set<SecurityEventEntity> getEvents(){
+    	return events ; 
+    }
+    
+    public void setEvents(Set<SecurityEventEntity>events) {
+    	this.events = events ; 
+    }
+    
+    
+    public Set<UserDeviceEntity> getDevices() {
+    	return devices ;
+    }
+    
+    public void setDevices(Set<UserDeviceEntity>devices) {
+    	this.devices = devices ;
+    }
+    
+    
+    
 }

@@ -81,6 +81,8 @@ public class SecurityEventEntity {
     @Column(name = "id")
     private Long id;
 
+
+	
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private UserEntity user;
@@ -97,4 +99,10 @@ public class SecurityEventEntity {
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+    
+    
+    
+    
+    
+    
 }

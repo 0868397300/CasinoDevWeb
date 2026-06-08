@@ -4,7 +4,7 @@
 	layout:decorate="~{admin/layout/master}">
 <head>
 <meta charset="UTF-8">
-<title>Insert title here</title>
+<title>User Information</title>
 </head>
 <body>
 	<div layout:fragment="content">
@@ -14,55 +14,55 @@
 			<!-- 🔥 LEFT: THÔNG TIN USER -->
 			<div class="mdc-card"
 				style="width: 30%; border: 1px solid #ccc; padding: 20px; border-radius: 10px;">
-				<h3 class="mdc-typography--headline3">Thông tin người dùng</h3>
+				<h3 class="mdc-typography--headline3">User's Information</h3>
 
 				<p>
-					<b>Username:</b> <span th:text="${userData?.username}">tên người dùng hiển thị ở đây</span>
+					<b>Username:</b> <span th:text="${userData?.username}">The username is displayed here.</span>
 				</p>
 				<p>
 					<b>Email:</b> <span th:text="${userData?.email}">email</span>
 				</p>
 				<p>
-					<b>SĐT:</b> <span th:text="${userData?.phone ?: 'Chưa có'}">sđt</span>
+					<b>Phone Number:</b> <span th:text="${userData?.phone ?: 'Chưa có'}">phone</span>
 				</p>
 				<p>
-					<b>Trạng thái:</b> <span th:text="${userData?.status}"> status</span>
+					<b>Status:</b> <span th:text="${userData?.status}"> status</span>
 				</p>
 				<p>
-					<b>Vai trò:</b> <span> role</span>
-				</p>
-
-				<hr>
-
-				<h4 class="mdc-typography--headline4">Thông tin ngân hàng</h4>
-				<p>
-					<b>Tên TK:</b> <span th:text="${userData?.bankAccountName ?: 'Chưa có'}" >0000</span>
-				</p>
-				<p>
-					<b>Số TK:</b> <span th:text="${userData?.bankAccountNo ?: 'Chưa có'}">0000</span>
-				</p>
-				<p>
-					<b>Ngân hàng:</b> <span th:text="${userData?.bankName ?: 'Chưa có'}">00</span>
+					<b>Role:</b> <span th:each="role: ${userData?.roles}" th:text="${role.name}"> role</span>
 				</p>
 
 				<hr>
 
-				<h4 class="mdc-typography--headline4">Đăng nhập</h4>
+				<h4 class="mdc-typography--headline4">Bank Infomation</h4>
 				<p>
-					<b>Lần cuối:</b> <span th:text="${userData?.lastLoginAt}">21/3</span>
+					<b>Account Name:</b> <span th:text="${userData?.bankAccountName ?: 'No information available'}" ></span>
 				</p>
 				<p>
-					<b>Ngày tạo:</b> <span th:text="${userData?.createdAt}">22/3</span>
+					<b>Account number:</b> <span th:text="${userData?.bankAccountNo ?: 'No information available'}"></span>
+				</p>
+				<p>
+					<b>Bank:</b> <span th:text="${userData?.bankName ?: 'No information available'}"></span>
+				</p>
+
+				<hr>
+
+				<h4 class="mdc-typography--headline4">Sign in</h4>
+				<p>
+					<b>Last logged:</b> <span th:text="${userData?.lastLoginAt}"></span>
+				</p>
+				<p>
+					<b>Created:</b> <span th:text="${userData?.createdAt}"></span>
 				</p>
 
 
 				<div>
 					<button
 						class="mdc-button mdc-button--raised filled-button--secondary"
-						style="margin-top: 10px;">Khóa tài khoản</button>
+						style="margin-top: 10px;">Account Logout</button>
 					<button
 						class="mdc-button mdc-button--raised filled-button--success"
-						style="margin-top: 10px;">Cấp lại mật khẩu</button>
+						style="margin-top: 10px;">Reset Password</button>
 
 				</div>
 
@@ -78,11 +78,11 @@
 						class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-4-tablet">
 						<div class="mdc-card info-card info-card--success">
 							<div class="card-inner">
-								<h5 class="card-title">Tổng nạp</h5>
+								<h5 class="card-title">Total Deposit </h5>
 								<h5 class="font-weight-light pb-2 mb-1 border-bottom">$62,0076.00</h5>
 								<p class="tx-12 text-muted"></p>
 								<div class="card-icon-wrapper">
-									<i class="material-icons">dvr</i>
+									<i class="material-icons">move_to_inbox</i>
 								</div>
 							</div>
 						</div>
@@ -91,8 +91,21 @@
 						class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-4-tablet">
 						<div class="mdc-card info-card info-card--danger">
 							<div class="card-inner">
-								<h5 class="card-title">Tổng rút</h5>
+								<h5 class="card-title">Total Withdrawal</h5>
 								<h5 class="font-weight-light pb-2 mb-1 border-bottom">$1,958,104.00</h5>
+								<p class="tx-12 text-muted"></p>
+								<div class="card-icon-wrapper">
+									<i class="material-icons">unarchive</i>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div
+						class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-4-tablet">
+						<div class="mdc-card info-card info-card--primary">
+							<div class="card-inner">
+								<h5 class="card-title">Balance</h5>
+								<h5 class="font-weight-light pb-2 mb-1 border-bottom">$234,769.00</h5>
 								<p class="tx-12 text-muted"></p>
 								<div class="card-icon-wrapper">
 									<i class="material-icons">attach_money</i>
@@ -102,27 +115,23 @@
 					</div>
 					<div
 						class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-4-tablet">
-						<div class="mdc-card info-card info-card--primary">
-							<div class="card-inner">
-								<h5 class="card-title">Số dư</h5>
-								<h5 class="font-weight-light pb-2 mb-1 border-bottom">$234,769.00</h5>
-								<p class="tx-12 text-muted"></p>
-								<div class="card-icon-wrapper">
-									<i class="material-icons">trending_up</i>
-								</div>
-							</div>
-						</div>
-					</div>
-					<div
-						class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-4-tablet">
 						<div class="mdc-card info-card info-card--info">
 							<div class="card-inner">
-								<h5 class="card-title">Lãi mỗi ngày</h5>
-								<h5 class="font-weight-light pb-2 mb-1 border-bottom">$1,200.00</h5>
+								<h5 class="card-title">Wallet</h5>
+								<h5 class="font-weight-light pb-2 mb-1 border-bottom">go to wallet</h5>
 								<p class="tx-12 text-muted"></p>
-								<div class="card-icon-wrapper">
-									<i class="material-icons">credit_card</i>
+								<div class="card-icon-wrapper" th:if="${w != null}">
+								<a th:href="@{/admin/wallets/{id}(id=${w.id})}">
+									<i class="material-icons">account_balance_wallet
+									    
+									</i>
+								</a>
 								</div>
+								
+								
+								
+								
+								
 							</div>
 						</div>
 					</div>
@@ -130,60 +139,32 @@
 						class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
 						<div class="mdc-card">
 
-							<div
-								style="border: 1px solid #ccc; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
-
-								<div
-									style="display: flex; justify-content: space-between; align-items: center;">
-
-									<h1 class="mdc-typography--headline4" style="margin: 0;">
-										Tổng Ví</h1>
-
-									<button
-										class="mdc-button mdc-button--raised filled-button--dark">
-										Đi đến ví</button>
-
-								</div>
-
-							</div>
-
-
-
-
 
 							<!-- 🔥 BẢNG GIAO DỊCH -->
 							<div
 								style="border: 1px solid #ccc; padding: 20px; border-radius: 10px;">
-								<h3 class="mdc-typography--headline3">Lịch sử đăng nhập</h3>
+								<h3 class="mdc-typography--headline3">Login History</h3>
 
 								<table border="1" width="100%"
 									style="border-collapse: collapse;">
 									<thead>
 										<tr>
-											<th>ID</th>
-											<th>IP</th>
-											<th>Thiết bị</th>
-											<th>Trạng thái</th>
-											<th>Thời gian</th>
+											<th>No.</th>
+											<th>IP Address</th>
+											<th>Device</th>
+											<th>Events Type</th>
+											<th>Time</th>
 										</tr>
 									</thead>
-									<tbody>
-										<tr>
-											<td class="text-center">1</td>
-											<td class="text-center">192.168.1.1</td>
-											<td class="text-center">Chrome - Windows</td>
-											<td class="text-center" style="color: green;">Thành công</td>
-											<td class="text-center">2026-03-30 10:22</td>
-										</tr>
-
-										<tr>
-											<td class="text-center">2</td>
-											<td class="text-center">10.0.0.5</td>
-											<td class="text-center">Safari - iPhone</td>
-											<td class="text-center" style="color: red;">Thất bại</td>
-											<td class="text-center">2026-03-29 09:15</td>
-										</tr>
-									</tbody>
+										<tbody>
+											<tr th:each="event: ${e}" >
+												<td class="text-center" th:text="${event.id}"></td>
+												<td class="text-center" th:text="${event.ip}"> </td>
+												<td class="text-center" th:text="${event.userAgent}"> 	</td>
+												<td class="text-center" th:text="${event.type}"></td>
+												<td class="text-center" th:text="${event.createdAt}"></td>
+											</tr>
+										</tbody>
 								</table>
 							</div>
 
