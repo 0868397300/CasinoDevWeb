@@ -55,9 +55,8 @@ public class GameAdminController {
 	}
 
 	@GetMapping("/listGameByProviderId")
-	public String listGameByProviderId(@RequestParam("providerId") long providerId,   
-			@RequestParam("cateId") long cateId, @RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "10") int size, Model model) {
+	public String listGameByProviderId(@RequestParam("providerId") long providerId, @RequestParam("cateId") long cateId,
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size, Model model) {
 		try {
 			Page<GameEntity> pageData = gameService.getPagingByProviderId(providerId, page, size);
 			model.addAttribute("list", pageData.getContent());
@@ -72,9 +71,10 @@ public class GameAdminController {
 			return "admin/error";
 		}
 	}
+
 	@GetMapping("/listGameByCategoryId")
-	public String listGameByCategoryId(@RequestParam("cateId") long cateId, 
-			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size, Model model) {
+	public String listGameByCategoryId(@RequestParam("cateId") long cateId, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "10") int size, Model model) {
 		try {
 			Page<GameEntity> pageData = gameService.getPagingByCategoryId(cateId, page, size);
 			model.addAttribute("list", pageData.getContent());
@@ -211,12 +211,21 @@ public class GameAdminController {
 	}
 
 	@GetMapping("/deleteGameAdmin")
-	public String deleteGameAdmin(@RequestParam("id") Long id, RedirectAttributes rdra) {
+	public String deleteGameAdmin(@RequestParam("id") Long id, @RequestParam String source, RedirectAttributes rdra) {
 		try {
+			GameEntity game = gameService.getGameById(id);
+			Long providerId = game.getProvider().getId();
+			Long categoryId = game.getCategory().getId();
 			int result = gameService.delete(id);
 			if (result == 1) {
 				rdra.addFlashAttribute("message", "Delete game Success !");
 				rdra.addFlashAttribute("type", "success");
+				if ("provider".equals(source)) {
+					return "redirect:/admin/listGameByProviderId?providerId=" + providerId + "&cateId=" + categoryId;
+				}
+				else if("category".equals(source)) {
+					return "redirect:/admin/listGameByCategoryId?cateId="+ categoryId;
+				}
 				return "redirect:/admin/gameAdmin";
 			} else if (result == 2) {
 				rdra.addFlashAttribute("message", "Game already used, cannot delete");
@@ -234,7 +243,7 @@ public class GameAdminController {
 	}
 
 	@GetMapping("/gameAdmin/{id}")
-	public String detailGameAdmin(@PathVariable Long id, Model model) {
+	public String detailGameAdmin(@PathVariable Long id, @RequestParam String source, Model model) {
 		try {
 			List<GameCategoryEntity> listCate = gameCategoryService.getActiveCate(true);
 			List<GameProviderEntity> listProvider = gameProviderService.getActiveProvider(true);
@@ -243,6 +252,7 @@ public class GameAdminController {
 			model.addAttribute("providers", listProvider);
 			model.addAttribute("types", listGameType);
 			model.addAttribute("gameAdmin", gameService.getGameById(id));
+			model.addAttribute("source", source);
 			return "admin/game/gameAdminDetail";
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -255,7 +265,8 @@ public class GameAdminController {
 			@RequestParam(required = false) MultipartFile banner,
 			@RequestParam(required = false) MultipartFile thumbnail, @RequestParam(required = false) Long categoryId,
 			@RequestParam(required = false) Long gameProviderId, @RequestParam(required = false) Long gameTypeId,
-			@RequestParam(required = false) Integer active, @RequestParam(required = false) Boolean hasDemo) {
+			@RequestParam(required = false) Integer active, @RequestParam(required = false) Boolean hasDemo,
+			@RequestParam String source) {
 
 		try {
 			item.setStatus(active != null && active == 1 ? "ACTIVE" : "COMINGSOON");
@@ -334,16 +345,22 @@ public class GameAdminController {
 			if (result == 1) {
 				rdra.addFlashAttribute("message", "Update game success !");
 				rdra.addFlashAttribute("type", "success");
+				if ("provider".equals(source)) {
+					return "redirect:/admin/listGameByProviderId?providerId=" + item.getProvider().getId() + "&cateId="
+							+ item.getCategory().getId();
+				}else if("category".equals(source)) {
+					return "redirect:/admin/listGameByCategoryId?cateId="+ item.getCategory().getId();
+				}
 				return "redirect:/admin/gameAdmin";
 			}
 
-			if (result == 3) {
+			else if (result == 3) {
 				rdra.addFlashAttribute("message", "Code already exist !");
 				rdra.addFlashAttribute("type", "error");
 				return "redirect:/admin/gameAdmin/" + item.getId();
 			}
 
-			if (result == 4) {
+			else if (result == 4) {
 				rdra.addFlashAttribute("message", "Name already exist !");
 				rdra.addFlashAttribute("type", "error");
 				return "redirect:/admin/gameAdmin/" + item.getId();

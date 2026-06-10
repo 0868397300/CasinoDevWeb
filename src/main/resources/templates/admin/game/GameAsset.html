@@ -14,22 +14,24 @@
 
 				<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
 					<div class="mdc-card">
-						<h4 class="card-title mb-0">
-							Manage Game Asset <small class="text-muted"> (<span
-								th:text="${game.name}"></span> - <span th:text="${game.code}"></span>)
-							</small>
-						</h4>
 						<div
 							class="d-flex justify-content-between align-items-center mb-4">
-							<a href="/admin/gameAdmin"
-								class="mdc-button mdc-button--outlined mr-2"> <i
-								class="material-icons mdc-button__icon">arrow_back</i> Back to
-								Game
-							</a> <a href="/admin/addGameTag"
-								class="mdc-button mdc-button--raised filled-button--primary">
-								<i class="material-icons mdc-button__icon">add</i> Add game
-								asset
-							</a>
+							<h4 class="card-title mb-0">
+								Manage Game Asset <small class="text-muted"> (<span
+									th:text="${game.name}"></span> - <span th:text="${game.code}"></span>)
+								</small>
+							</h4>
+							<div>
+								<a href="/admin/gameAdmin"
+									class="mdc-button mdc-button--outlined mr-2"> <i
+									class="material-icons mdc-button__icon">arrow_back</i> Back to
+									Game
+								</a> <a href="/admin/addGameTag"
+									class="mdc-button mdc-button--raised filled-button--primary">
+									<i class="material-icons mdc-button__icon">add</i> Add game
+									asset
+								</a>
+							</div>
 						</div>
 						<div th:if="${message}">
 							<p th:text="${message}"
@@ -59,7 +61,8 @@
 											class="mdc-button mdc-button--outlined outlined-button--primary mdc-button--dense">
 												<i class="material-icons mdc-button__icon">visibility</i>
 												Detail
-										</a> <a th:href="@{/admin/deleteGameAsset(id=${item.id}, gameId=${item.game.id})}"
+										</a> <a
+											th:href="@{/admin/deleteGameAsset(id=${item.id}, gameId=${item.game.id})}"
 											class="mdc-button mdc-button--outlined mdc-button--dense"
 											style="color: red; border-color: red;"
 											onclick="return confirm('Are you sure to delete this item ?');">
