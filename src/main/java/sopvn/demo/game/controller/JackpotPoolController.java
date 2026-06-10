@@ -1,5 +1,7 @@
 package sopvn.demo.game.controller;
 
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Controller;
@@ -21,16 +23,12 @@ public class JackpotPoolController {
 	@Autowired
 	private GameService gameService;
 	@GetMapping("/listJackpot")
-	public String listJackpot(long gameId, @RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "10") int size, Model model) {
+	public String listJackpot(long gameId, Model model) {
 		try {
-			Page<JackpotPoolEntity> pageData = jackpotPoolService.getPaging(gameId, page, size);
+			List<JackpotPoolEntity> list = jackpotPoolService.getAllByGameId(gameId);
 			GameEntity game = gameService.getGameById(gameId);
-			model.addAttribute("list", pageData.getContent());
-			model.addAttribute("currentPage", page);
-			model.addAttribute("pageSize", size);
+			model.addAttribute("list", list);
 			model.addAttribute("game", game);
-			model.addAttribute("totalPage", pageData.getTotalPages());
 			return "admin/game/jackpotPool";
 		} catch (Exception e) {
 			e.printStackTrace();

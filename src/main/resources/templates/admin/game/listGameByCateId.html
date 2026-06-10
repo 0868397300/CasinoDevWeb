@@ -63,11 +63,11 @@
 										</div>
 
 										<div class="shopee-action">
-											<a th:href="@{/admin/gameAdmin/{id}(id=${item.id})}"
+											<a th:href="@{/admin/gameAdmin/{id}(id=${item.id}, source='category')}"
 												class="btn-detail"> Detail </a> <a
 												th:href="@{/admin/listGameRoom(gameId=${item.id})}"
 												class="btn-listGameRoom"> List Game Room</a> <a
-												th:href="@{/admin/deleteGameAdmin(id=${item.id})}"
+												th:href="@{/admin/deleteGameAdmin(id=${item.id},source='category')}"
 												onclick="return confirm('Are you sure to delete this item ?')" 
 												class="btn-delete">
 												Delete </a>

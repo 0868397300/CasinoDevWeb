@@ -27,6 +27,7 @@
 						</div>
 						<form th:action="@{/admin/updateGameAdmin}" method="post"
 							enctype="multipart/form-data" th:object="${gameAdmin}">
+							<input type="hidden" name="source" th:value="${source}">
 							<input type="hidden" th:field="*{id}">
 							<!-- Code -->
 							<div class="form-group mb-3">
@@ -117,9 +118,9 @@
 									accept="image/*">
 							</div>
 							<div class="mb-3">
-								<img th:with="t=*{thumbnailUrl},src=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : '/client/img/games/default.jpg'}"
-									th:src="${src}"
-									alt="thumbnail"
+								<img
+									th:with="t=*{thumbnailUrl},src=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : '/client/img/games/default.jpg'}"
+									th:src="${src}" alt="thumbnail"
 									style="width: 80px; height: 80px; object-fit: cover; border-radius: 6px;">
 							</div>
 							<div class="form-group mb-3">
@@ -127,7 +128,8 @@
 									type="file" class="form-control" name="banner" accept="image/*">
 							</div>
 							<div class="mb-3">
-								<img th:with="b=*{bannerUrl},src=${(b != null and b != 'noimage.png') ? ((#strings.startsWith(b,'http') or #strings.startsWith(b,'/')) ? b : (#strings.contains(b,'/') ? '/client/img/' + b : '/uploads/banners/' + b)) : '/client/img/banner/casino-hero-gold.svg'}"
+								<img
+									th:with="b=*{bannerUrl},src=${(b != null and b != 'noimage.png') ? ((#strings.startsWith(b,'http') or #strings.startsWith(b,'/')) ? b : (#strings.contains(b,'/') ? '/client/img/' + b : '/uploads/banners/' + b)) : '/client/img/banner/casino-hero-gold.svg'}"
 									th:src="${src}" alt="banner"
 									style="width: 80px; height: 80px; object-fit: cover; border-radius: 6px;">
 							</div>
@@ -223,7 +225,13 @@
 							<button type="submit" class="mdc-button mdc-button--outlined">
 								Save</button>
 
-							<a href="/admin/gameAdmin"
+							<a th:if="${source == 'provider'}"
+								th:href="@{/admin/listGameByProviderId(providerId=${gameAdmin.provider.id},cateId=${gameAdmin.category.id})}"
+								class="mdc-button mdc-button--outlined">Back </a> <a
+								th:if="${source == 'category'}"
+								th:href="@{/admin/listGameByCategoryId(cateId=${gameAdmin.category.id})}"
+								class="mdc-button mdc-button--outlined">Back </a> <a
+								th:if="${source != 'provider' and source !='category'}" href="/admin/gameAdmin"
 								class="mdc-button mdc-button--outlined"> Back </a>
 						</form>
 					</div>
