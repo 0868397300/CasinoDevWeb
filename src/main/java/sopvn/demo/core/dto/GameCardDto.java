@@ -12,6 +12,7 @@ public class GameCardDto {
     private Long maxBet;
     private String thumbnailUrl;
     private String status;
+    private String launchUrl;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -45,4 +46,7 @@ public class GameCardDto {
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    public String getLaunchUrl() { return launchUrl; }
+    public void setLaunchUrl(String launchUrl) { this.launchUrl = launchUrl; }
 }

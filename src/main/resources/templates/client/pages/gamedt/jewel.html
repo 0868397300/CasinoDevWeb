@@ -22,6 +22,8 @@
   .jewel-stat{border-radius:18px;padding:13px}
   .jewel-stat .lb{font-size:12px;font-weight:1000;color:#bdf9ff}
   .jewel-stat .val{font-size:25px;font-weight:1000;color:#ffe65c;margin-top:6px}
+  .live-config{margin-top:14px;padding:14px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.16)}.live-config__head{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px;font-weight:1000;color:#ffe928}.live-config__head small{color:#cdfcff;text-align:right}.live-config__grid{display:grid;grid-template-columns:1fr;gap:8px}.live-config__item{background:rgba(0,0,0,.18);border-radius:12px;padding:9px}.live-config__item span{display:block;font-size:11px;color:#cdefff;font-weight:900}.live-config__item b{display:block;margin-top:3px;color:#fff;font-size:14px}
+
 
   .jewel-stage{
     position:relative;
@@ -419,6 +421,7 @@
           <button id="btnStart" class="jewel-btn btn-start">START</button>
           <button id="btnCash" class="jewel-btn btn-cash" disabled>CASH OUT</button>
           <div class="msg" id="msg">Sẵn sàng.</div>
+
         </div>
 
         <div>
@@ -447,7 +450,7 @@
               <div class="menu-panel" id="menuPanel">
                 <button class="menu-item" id="guideBtn" type="button">
                   <span>?</span>
-                  <small>Cách chơi</small>
+                  <small>Thể lệ</small>
                 </button>
                 <button class="menu-item" id="historyBtn" type="button">
                   <span>▤</span>
@@ -501,7 +504,7 @@
 <div class="modal" id="guideModal">
   <div class="modal-card">
     <div class="modal-head">
-      <div class="modal-title">Cách chơi Đào đá</div>
+      <div class="modal-title">Thể lệ Đào đá</div>
       <button class="modal-close" data-close="guideModal" type="button">×</button>
     </div>
     <div class="guide">
@@ -510,6 +513,11 @@
       <p>3. Càng đào lâu, hệ số càng cao nhưng rủi ro bể đá càng lớn.</p>
       <p>4. Nếu đá bể trước khi CASH OUT: thua và mất cược.</p>
       <p>5. CASH OUT trước khi bể để nhận tiền thắng hiện tại.</p>
+
+      <div class="live-config" id="jewelRulePanel">
+        <div class="live-config__head"><strong>Luật chơi & rủi ro đang áp dụng</strong><small>Đang tải từ DB...</small></div>
+        <div class="live-config__grid"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -550,6 +558,8 @@
   const rockWrap = document.getElementById('rockWrap');
   const hitFlash = document.getElementById('hitFlash');
   const msg = document.getElementById('msg');
+  const rulePanel = document.getElementById('jewelRulePanel');
+
   const multi = document.getElementById('multi');
   const clicks = document.getElementById('clicks');
   const currentWin = document.getElementById('currentWin');
@@ -652,6 +662,21 @@
     }
   }
 
+  function cfgName(cfg){ return cfg?.oddsProfile?.name || cfg?.oddsProfile?.code || cfg?.ruleset?.config?.name || ('Ruleset v' + (cfg?.ruleset?.version || '?')); }
+  function cfgRule(cfg){ return cfg?.ruleset?.config || {}; }
+  function cfgOdds(cfg){ return cfg?.oddsProfile?.params || cfg?.odds || {}; }
+  function renderRuleConfig(state){
+    if(!rulePanel) return;
+    const cfg = state?.ruleConfig || {};
+    const rule = cfgRule(cfg), odds = cfgOdds(cfg);
+    rulePanel.querySelector('small').textContent = cfgName(cfg);
+    rulePanel.querySelector('.live-config__grid').innerHTML = `
+      <div class="live-config__item"><span>Engine</span><b>${rule.engine || 'JEWEL_DT'}</b></div>
+      <div class="live-config__item"><span>Max multiplier</span><b>${odds.maxMultiplier || rule.maxMultiplier || 'x1000'}</b></div>
+      <div class="live-config__item"><span>Stage step</span><b>Stage1 +${odds.stage1Step ?? '0.01'} • Stage2 +${odds.stage2Step ?? '0.10'} • Stage3 +${odds.stage3Step ?? '1.00'}</b></div>
+      <div class="live-config__item"><span>Rủi ro hiện tại</span><b>${Math.round(Number(state?.breakChance || 0) * 100)}% bể đá</b></div>`;
+  }
+
   function renderHistory(rows){
     latestHistory = rows || [];
 
@@ -705,6 +730,7 @@
     rockBtn.classList.toggle('broken', state.ended && state.lost);
 
     renderHistory(state.recentRounds || []);
+    renderRuleConfig(state);
   }
 
   btnStart.addEventListener('click', async () => {

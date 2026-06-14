@@ -3,6 +3,7 @@ package sopvn.demo.core.service;
 import org.springframework.stereotype.Service;
 import sopvn.demo.core.dto.CategorySectionDto;
 import sopvn.demo.core.dto.NavCategoryDto;
+import sopvn.demo.core.dto.ProviderLobbyDto;
 import sopvn.demo.core.dto.GameCardDto;
 import sopvn.demo.core.dto.HomePageVm;
 import sopvn.demo.core.repository.HomeRepository;
@@ -45,7 +46,9 @@ public class HomeService {
                 NavCategoryDto n = new NavCategoryDto();
                 n.setCategory(c);
                 try {
-                    n.setLobbies(repo.findLobbiesByCategoryId(c.getId(), 8));
+                    var lobbies = repo.findLobbiesByCategoryId(c.getId(), 8);
+                    attachLobbyGamesJson(lobbies, c.getId());
+                    n.setLobbies(lobbies);
                 } catch (Exception ex) {
                     // If DB chưa có cột/logo_url, vẫn cho hệ thống chạy với menu rỗng.
                     n.setLobbies(Collections.emptyList());
@@ -64,7 +67,9 @@ public class HomeService {
 
                 // lobbies (providers)
                 try {
-                    s.setLobbies(repo.findLobbiesByCategoryId(c.getId(), 10));
+                    var lobbies = repo.findLobbiesByCategoryId(c.getId(), 10);
+                    attachLobbyGamesJson(lobbies, c.getId());
+                    s.setLobbies(lobbies);
                 } catch (Exception ex) {
                     s.setLobbies(Collections.emptyList());
                 }
@@ -113,4 +118,64 @@ public class HomeService {
 
         return vm;
     }
+
+    private void attachLobbyGamesJson(List<ProviderLobbyDto> lobbies, Long categoryId) {
+        if (lobbies == null || lobbies.isEmpty()) return;
+        for (ProviderLobbyDto lobby : lobbies) {
+            if (lobby == null || lobby.getId() == null) continue;
+            try {
+                List<GameCardDto> games = repo.findGamesByCategoryAndProvider(categoryId, lobby.getId(), 120);
+                if (games == null || games.isEmpty()) {
+                    games = repo.findGamesByCategoryId(categoryId, 120);
+                }
+                lobby.setGamesJson(toGamesJson(games));
+            } catch (Exception ex) {
+                lobby.setGamesJson("[]");
+            }
+        }
+    }
+
+    private String toGamesJson(List<GameCardDto> games) {
+        if (games == null || games.isEmpty()) return "[]";
+        StringBuilder sb = new StringBuilder("[");
+        boolean first = true;
+        for (GameCardDto g : games) {
+            if (g == null) continue;
+            if (!first) sb.append(',');
+            first = false;
+            sb.append('{')
+              .append("\"id\":").append(g.getId() == null ? 0 : g.getId()).append(',')
+              .append("\"code\":\"").append(jsonEscape(g.getCode())).append("\",")
+              .append("\"name\":\"").append(jsonEscape(g.getName())).append("\",")
+              .append("\"categoryCode\":\"").append(jsonEscape(g.getCategoryCode())).append("\",")
+              .append("\"categoryName\":\"").append(jsonEscape(g.getCategoryName())).append("\",")
+              .append("\"providerCode\":\"").append(jsonEscape(g.getProviderCode())).append("\",")
+              .append("\"providerName\":\"").append(jsonEscape(g.getProviderName())).append("\",")
+              .append("\"minBet\":").append(g.getMinBet() == null ? 0 : g.getMinBet()).append(',')
+              .append("\"maxBet\":").append(g.getMaxBet() == null ? 0 : g.getMaxBet()).append(',')
+              .append("\"thumbnailUrl\":\"").append(jsonEscape(g.getThumbnailUrl())).append("\",")
+              .append("\"status\":\"").append(jsonEscape(g.getStatus())).append("\"")
+              .append('}');
+        }
+        sb.append(']');
+        return sb.toString();
+    }
+
+    private String jsonEscape(String v) {
+        if (v == null) return "";
+        StringBuilder out = new StringBuilder(v.length() + 16);
+        for (int i = 0; i < v.length(); i++) {
+            char c = v.charAt(i);
+            switch (c) {
+                case '\\' -> out.append("\\\\");
+                case '"' -> out.append("\\\"");
+                case '\n' -> out.append("\\n");
+                case '\r' -> out.append("\\r");
+                case '\t' -> out.append("\\t");
+                default -> out.append(c);
+            }
+        }
+        return out.toString();
+    }
+
 }

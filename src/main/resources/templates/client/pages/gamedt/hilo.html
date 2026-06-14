@@ -101,6 +101,8 @@
     .modal-body{padding:18px;color:#fff}
     .guide-list{margin:0;padding-left:18px}
     .guide-list li{margin-bottom:12px;font-weight:700;line-height:1.55}
+    .live-config{margin-top:14px;padding:14px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.16)}.live-config__head{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px;font-weight:1000;color:#ffe928}.live-config__head small{color:#cdfcff;text-align:right}.live-config__grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.live-config__item{background:rgba(0,0,0,.18);border-radius:12px;padding:9px}.live-config__item span{display:block;font-size:11px;color:#cdefff;font-weight:900}.live-config__item b{display:block;margin-top:3px;color:#fff;font-size:14px}.live-config__wide{grid-column:1/-1}
+
     .hist-table{width:100%;border-collapse:collapse}
     .hist-table th,.hist-table td{padding:10px 8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left;font-weight:700}
     .hist-win{color:#62ffae}
@@ -124,7 +126,7 @@
           <div class="fab-items">
             <div>
               <button class="fab-icon" id="btnGuide">?</button>
-              <div class="fab-label">Cách chơi</div>
+              <div class="fab-label">Thể lệ</div>
             </div>
             <div>
               <button class="fab-icon" id="btnBetHistory">▤</button>
@@ -219,7 +221,8 @@
                     </button>
                   </div>
 
-                  <div class="history-box">
+                  
+<div class="history-box">
                     <div class="history-title">History</div>
                     <div class="history-list" id="historyList"></div>
                   </div>
@@ -236,7 +239,7 @@
   <div class="overlay" id="guideModal">
     <div class="modal-box">
       <div class="modal-head">
-        <div class="modal-title">Cách chơi HiLo</div>
+        <div class="modal-title">Thể lệ HiLo</div>
         <button class="modal-close" data-close="#guideModal">×</button>
       </div>
       <div class="modal-body">
@@ -249,6 +252,12 @@
           <li>Phải đoán ít nhất 1 lần mới được cashout.</li>
           <li>Vào ván sẽ trừ chip ngay. Nếu thua thì mất stake. Nếu cashout thành công sẽ cộng payout vào ví.</li>
         </ul>
+
+          <div class="live-config" id="hiloRulePanel">
+            <div class="live-config__head"><strong>Luật chơi & tỉ lệ đang áp dụng</strong><small>Đang tải từ DB...</small></div>
+            <div class="live-config__grid"></div>
+          </div>
+
       </div>
     </div>
   </div>
@@ -321,6 +330,8 @@
       const betHistoryBody = document.getElementById('betHistoryBody');
 
       let currentState = null;
+      const rulePanel = document.getElementById('hiloRulePanel');
+
       let toastTimer = null;
 
       function suitSymbol(suit) {
@@ -398,6 +409,23 @@
       }
 
       function renderState(state) {
+      function cfgName(cfg){ return cfg?.oddsProfile?.name || cfg?.oddsProfile?.code || cfg?.ruleset?.config?.name || ('Ruleset v' + (cfg?.ruleset?.version || '?')); }
+      function cfgRule(cfg){ return cfg?.ruleset?.config || {}; }
+      function cfgOdds(cfg){ return cfg?.oddsProfile?.params || cfg?.odds || {}; }
+      function renderRuleConfig(state){
+        if(!rulePanel) return;
+        const cfg = state?.ruleConfig || {};
+        const rule = cfgRule(cfg), odds = cfgOdds(cfg);
+        rulePanel.querySelector('small').textContent = cfgName(cfg);
+        rulePanel.querySelector('.live-config__grid').innerHTML = `
+          <div class="live-config__item"><span>Engine</span><b>${rule.engine || 'HILO_DT'}</b></div>
+          <div class="live-config__item"><span>Skip limit</span><b>${rule.skipLimit ?? state?.skipRemaining ?? 0}</b></div>
+          <div class="live-config__item"><span>House factor</span><b>${odds.houseFactor ?? '0.97'}</b></div>
+          <div class="live-config__item"><span>Tie rule</span><b>${rule.allowSame === false ? 'Không cho Same' : 'Có Same'}</b></div>
+          <div class="live-config__item live-config__wide"><span>Odds hiện tại</span><b>Cao ${Number(state?.highOdds || 0).toFixed(2)}x • Hòa ${Number(state?.sameOdds || 0).toFixed(2)}x • Thấp ${Number(state?.lowOdds || 0).toFixed(2)}x</b></div>`;
+      }
+
+
         currentState = state;
         if (!state) return;
 
@@ -417,6 +445,7 @@
         renderCard(state.currentCard);
         renderHistory(state.history);
         renderBetHistory(state.recentRounds);
+        renderRuleConfig(state);
 
         stakeInput.disabled = playing;
 

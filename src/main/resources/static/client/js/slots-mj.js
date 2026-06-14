@@ -34,6 +34,7 @@
   const modalFsSummary = document.getElementById('sjFsSummary');
   const fsTotalEl = document.getElementById('sjFsTotalWin');
   const rootEl = document.querySelector('.slotsmj');
+  const slotLiveConfig = document.getElementById('slotLiveConfig');
 
   const betMinus = document.getElementById('sjBetMinus');
   const betPlus = document.getElementById('sjBetPlus');
@@ -230,6 +231,32 @@ document.addEventListener('visibilitychange', () => {
     if (audioEnabled) safePlay(SND.bgm);
   }
 });
+
+
+  function cfgName(cfg){ return cfg?.oddsProfile?.name || cfg?.oddsProfile?.code || cfg?.ruleset?.config?.name || ('Ruleset v' + (cfg?.ruleset?.version || '?')); }
+  function cfgRule(cfg){ return cfg?.ruleset?.config || {}; }
+  function cfgOdds(cfg){ return cfg?.oddsProfile?.params || cfg?.odds || {}; }
+  function renderRuleConfig(cfg){
+    if(!slotLiveConfig) return;
+    cfg = cfg || {};
+    const rule = cfgRule(cfg), odds = cfgOdds(cfg);
+    const paytable = odds.paytable || odds.payTable || {};
+    const symbols = Object.keys(paytable).slice(0,6).join(', ') || 'Theo bảng trả thưởng DB';
+    slotLiveConfig.querySelector('small').textContent = cfgName(cfg);
+    slotLiveConfig.querySelector('.slot-live-config__grid').innerHTML = `
+      <div class="slot-live-config__item"><span>Engine</span><b>${rule.engine || 'SLOTS_MJ'}</b></div>
+      <div class="slot-live-config__item"><span>Rows/Reels</span><b>${rule.rows || 5}x${rule.reels || 5}</b></div>
+      <div class="slot-live-config__item"><span>Buy feature</span><b>x${rule.buyFeatureCostX || 75}</b></div>
+      <div class="slot-live-config__item"><span>Max win</span><b>x${rule.maxWinX || odds.maxWinX || '?'}</b></div>
+      <div class="slot-live-config__item slot-live-config__wide"><span>Paytable đang dùng</span><b>${symbols}</b></div>`;
+  }
+  async function loadRuleConfig(){
+    try{
+      const r = await fetch(apiState, {credentials:'same-origin'});
+      const j = await r.json();
+      if(r.ok) renderRuleConfig(j.ruleConfig || j?.state?.ruleConfig || {});
+    }catch(e){ if(slotLiveConfig) slotLiveConfig.querySelector('small').textContent = 'Không tải được config'; }
+  }
 
 function fmt(n){
     try{ return new Intl.NumberFormat('en-US').format(n); }catch(e){ return String(n); }
@@ -1063,6 +1090,7 @@ function resetResult(){
   
   // IMPORTANT: restore Scatter/FreeSpins status if the user refreshes mid-session.
   restoreServerState();
+  loadRuleConfig();
   // Sound toggle (must be user-gesture initiated)
   try{
     const saved = localStorage.getItem('SLOTS_MJ_SOUND');
