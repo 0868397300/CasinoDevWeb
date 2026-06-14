@@ -1,5 +1,6 @@
 package sopvn.demo.core.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public class JackpotDto {
@@ -9,6 +10,9 @@ public class JackpotDto {
     private Long poolBalance;
     private LocalDateTime updatedAt;
     private String thumbnailUrl;
+    private String launchUrl;
+    private BigDecimal contributionRate;
+    private LocalDateTime lastWonAt;
 
     public Long getGameId() { return gameId; }
     public void setGameId(Long gameId) { this.gameId = gameId; }
@@ -27,4 +31,13 @@ public class JackpotDto {
 
     public String getThumbnailUrl() { return thumbnailUrl; }
     public void setThumbnailUrl(String thumbnailUrl) { this.thumbnailUrl = thumbnailUrl; }
+
+    public String getLaunchUrl() { return launchUrl; }
+    public void setLaunchUrl(String launchUrl) { this.launchUrl = launchUrl; }
+
+    public BigDecimal getContributionRate() { return contributionRate; }
+    public void setContributionRate(BigDecimal contributionRate) { this.contributionRate = contributionRate; }
+
+    public LocalDateTime getLastWonAt() { return lastWonAt; }
+    public void setLastWonAt(LocalDateTime lastWonAt) { this.lastWonAt = lastWonAt; }
 }
