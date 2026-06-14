@@ -18,7 +18,9 @@
     lastVoiceToken: '',
     speechTimer: null,
     currentUtterance: null,
-    speechVoice: null
+    speechVoice: null,
+    countdownSync: null,
+    countdownTicker: null
   };
 
   const els = {
@@ -105,6 +107,39 @@
       els.timer.classList.add('is-dealing');
     }
   }
+
+  function syncCountdownClock(data) {
+    if (!data || !els.timer) return;
+    state.countdownSync = {
+      phase: data.phase,
+      baseSeconds: Number(data.countdownSeconds || 0),
+      startedAt: Date.now(),
+      announcement: data.announcement || ''
+    };
+    renderLocalCountdown();
+    if (!state.countdownTicker) {
+      state.countdownTicker = setInterval(renderLocalCountdown, 200);
+    }
+  }
+
+  function localCountdownSeconds() {
+    if (!state.countdownSync) return 0;
+    const elapsed = Math.max(0, (Date.now() - state.countdownSync.startedAt) / 1000);
+    return Math.max(0, state.countdownSync.baseSeconds - elapsed);
+  }
+
+  function renderLocalCountdown() {
+    if (!state.countdownSync || !els.timer) return;
+    const seconds = Math.max(0, Math.ceil(localCountdownSeconds()));
+    els.timer.textContent = String(seconds);
+    updateTimerStyles(seconds, state.countdownSync.phase);
+    if (state.countdownSync.phase === 'BETTING') {
+      const msg = `Đặt cược trong ${seconds}s • ${els.topPlayers?.textContent || '0 người'} • ${els.topTotalBet?.textContent || '0 chip'}`;
+      if (els.announcement) els.announcement.textContent = msg;
+      if (els.announcementMirror) els.announcementMirror.textContent = msg;
+    }
+  }
+
 
   function renderTables(tables) {
     state.tables = tables || [];
@@ -347,7 +382,7 @@
     els.roundNo.textContent = `Round #${data.roundNo}`;
     els.phase.textContent = phaseText(data.phase);
     els.phaseRibbon.textContent = phaseText(data.phase);
-    els.timer.textContent = data.countdownSeconds;
+    syncCountdownClock(data);
     els.minBet.textContent = fmt(data.minBet);
     els.maxBet.textContent = fmt(data.maxBet);
     els.shoeRemaining.textContent = fmt(data.shoeRemaining);
@@ -377,7 +412,7 @@
     updateWinningBoxes(data.winningSelections);
     applyDealerMood(data.dealerMood);
     applyDealerAnim(data.dealerAnimState, data.dealerMood);
-    updateTimerStyles(data.countdownSeconds, data.phase);
+    renderLocalCountdown();
     const voiceToken = `${data.roundId || 0}:${data.phase || ''}:${data.dealerVoiceKey || ''}`;
     speakDealer(data.dealerVoiceText || data.announcement, voiceToken, data.dealerVoiceDurationMs);
 

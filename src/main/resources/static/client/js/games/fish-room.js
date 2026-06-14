@@ -52,7 +52,8 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     helpPrev: document.getElementById('fishHelpPrev'),
     helpNext: document.getElementById('fishHelpNext'),
     soundBtn: document.getElementById('fishSoundBtn'),
-    eventBtn: document.getElementById('fishEventBtn')
+    eventBtn: document.getElementById('fishEventBtn'),
+    liveConfig: document.getElementById('fishLiveConfig')
   };
 
   const { resolveSpritePath: spritePathFor, typeStyle, enhanceFishSprite } = buildFishAssetHelpers(assetBase);
@@ -645,12 +646,94 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     els.feed.innerHTML = feed.slice(0, 8).map((row) => `<div class="fish-feed-item"><span>${FEED_LABELS[row.type] || row.type || 'LOG'}</span><b>${row.text || ''}</b></div>`).join('');
   }
 
-  function renderHelp() {
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function flattenHelpRows() {
     const pages = state?.helpPages || {};
-    const keys = Object.keys(pages);
-    const list = pages[helpTab === 'rates' ? keys[helpPageIndex] : keys[helpPageIndex]] || [];
-    helpPages.innerHTML = list.map((row) => `<div class="fish-help-entry"><strong>${row.name}</strong><span>${row.rewardLabel || ''}</span><small>${row.description || ''}</small></div>`).join('');
-    helpPageNo.textContent = `${keys.length ? helpPageIndex + 1 : 0}/${Math.max(1, keys.length)}`;
+    return Object.entries(pages).flatMap(([group, rows]) => (rows || []).map(row => ({ ...row, group })));
+  }
+
+  function renderHelp() {
+    if (!helpPages) return;
+    const rows = flattenHelpRows();
+    const cfg = state?.ruleConfig || {};
+    const rule = cfgRule(cfg);
+    const odds = cfgOdds(cfg);
+    const fishPayout = odds.fishPayout || odds.payoutTable || {};
+
+    if (helpTab === 'details') {
+      helpPages.innerHTML = `
+        <div class="fish-help-rulebook">
+          <h3>Luật chơi Bắn Cá</h3>
+          <ol>
+            <li>Chọn mức đạn phù hợp với số dư, sau đó chạm/click vào cá để bắn.</li>
+            <li>Cá càng lớn thì máu càng cao và thưởng càng lớn. Boss có thưởng cao hơn cá thường.</li>
+            <li>Có thể dùng Khóa mục tiêu, Tự động bắn, Ngư lôi, Đóng băng và Điện kích nếu phòng cho phép.</li>
+            <li>Jackpot mở theo điều kiện phòng và mức cược. Khi hạ đúng mục tiêu may mắn có thể nhận thêm jackpot.</li>
+            <li>Tiền thắng = chi phí đạn × hệ số thưởng của cá theo cấu hình đang áp dụng.</li>
+          </ol>
+          <div class="fish-help-rulebook__note">
+            <b>Cấu hình phòng:</b> ${escapeHtml(cfgName(cfg))}<br>
+            <b>Engine:</b> ${escapeHtml(rule.engine || 'FISH_ARCADE')} ·
+            <b>Scene:</b> ${escapeHtml(rule.sceneCode || state?.sceneCode || state?.roomCode || 'FISH')}
+          </div>
+        </div>`;
+      helpPageNo.textContent = 'Luật chơi';
+      els.helpPrev && (els.helpPrev.disabled = true);
+      els.helpNext && (els.helpNext.disabled = true);
+      return;
+    }
+
+    const payoutRows = Object.entries(fishPayout).map(([k, v]) => ({
+      name: String(k),
+      rewardLabel: `x${v}`,
+      description: 'Tỉ lệ thưởng lấy từ odds profile đang áp dụng.'
+    }));
+    const displayRows = [...rows, ...payoutRows];
+    helpPages.innerHTML = `
+      <div class="fish-help-all-rates">
+        <div class="fish-help-all-rates__head">
+          <h3>Danh sách thưởng cá</h3>
+          <span>${escapeHtml(cfgName(cfg))}</span>
+        </div>
+        <div class="fish-help-all-rates__grid">
+          ${displayRows.length ? displayRows.map((row) => `
+            <div class="fish-help-entry fish-help-entry--card">
+              <strong>${escapeHtml(row.name || row.code || 'Mục tiêu')}</strong>
+              <span>${escapeHtml(row.rewardLabel || row.reward || '')}</span>
+              <small>${escapeHtml(row.description || row.group || '')}</small>
+            </div>`).join('') : '<div class="fish-help-empty">Chưa có dữ liệu danh sách cá từ server.</div>'}
+        </div>
+      </div>`;
+    helpPageNo.textContent = `${displayRows.length} mục`;
+    els.helpPrev && (els.helpPrev.disabled = true);
+    els.helpNext && (els.helpNext.disabled = true);
+  }
+
+
+  function cfgName(cfg){ return cfg?.oddsProfile?.name || cfg?.oddsProfile?.code || cfg?.ruleset?.config?.name || ('Ruleset v' + (cfg?.ruleset?.version || '?')); }
+  function cfgRule(cfg){ return cfg?.ruleset?.config || {}; }
+  function cfgOdds(cfg){ return cfg?.oddsProfile?.params || cfg?.odds || {}; }
+  function renderLiveConfig(){
+    if(!els.liveConfig) return;
+    const cfg = state?.ruleConfig || {};
+    const rule = cfgRule(cfg), odds = cfgOdds(cfg), ps = player();
+    els.liveConfig.querySelector('small').textContent = cfgName(cfg);
+    const fishPayout = odds.fishPayout || odds.payoutTable || {};
+    const payoutPreview = Object.entries(fishPayout).slice(0,4).map(([k,v]) => `${k}: x${v}`).join(' • ') || 'Theo loại cá trong DB';
+    els.liveConfig.querySelector('.fish-live-config__grid').innerHTML = `
+      <div class="fish-live-config__item"><span>Engine</span><b>${rule.engine || 'FISH_ARCADE'}</b></div>
+      <div class="fish-live-config__item"><span>Scene</span><b>${rule.sceneCode || state?.sceneCode || state?.roomCode || 'FISH'}</b></div>
+      <div class="fish-live-config__item"><span>Đạn hiện tại</span><b>${fmtShort(ps.bulletCost || 0)} chip</b></div>
+      <div class="fish-live-config__item"><span>LV pháo</span><b>${ps.cannonLevel || 1}</b></div>
+      <div class="fish-live-config__item fish-live-config__wide"><span>Payout cá</span><b>${payoutPreview}</b></div>`;
   }
 
   function renderUi() {
@@ -688,6 +771,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     renderJackpots();
     renderFeed();
     renderHelp();
+    renderLiveConfig();
     updateSkillLabels();
     applyCannonSkin();
   }
@@ -1221,11 +1305,11 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
 	  }
       setStatus(audioEnabled ? 'Đã bật âm.' : 'Đã tắt âm.');
     });
-    els.helpBtn?.addEventListener('click', () => helpPanel.style.display = 'block');
-    els.helpClose?.addEventListener('click', () => helpPanel.style.display = 'none');
+    els.helpBtn?.addEventListener('click', () => { helpPanel.classList.add('is-open'); helpPanel.style.display = ''; renderHelp(); renderLiveConfig(); });
+    els.helpClose?.addEventListener('click', () => helpPanel.classList.remove('is-open'));
     els.helpPrev?.addEventListener('click', () => { helpPageIndex = Math.max(0, helpPageIndex - 1); renderHelp(); });
     els.helpNext?.addEventListener('click', () => {
-      const len = Object.keys(state?.helpPages || {}).length;
+      const len = Math.max(1, flattenHelpRows().length);
       helpPageIndex = Math.min(Math.max(0, len - 1), helpPageIndex + 1);
       renderHelp();
     });
@@ -1233,6 +1317,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       document.querySelectorAll('.fish-help-side__btn').forEach((b) => b.classList.remove('is-active'));
       btn.classList.add('is-active');
       helpTab = btn.dataset.tab || 'rates';
+      helpPageIndex = 0;
       renderHelp();
     }));
     els.eventBtn?.addEventListener('click', () => showBanner('hit', 'Sự kiện đang được nối tiếp ở giai đoạn sau.'));

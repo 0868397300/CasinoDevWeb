@@ -54,6 +54,8 @@
   .modal-title{font-size:24px;font-weight:1000;color:#ffe928;}
   .modal-close{width:38px;height:38px;border:none;border-radius:50%;background:#20c8bd;color:#062b2f;font-size:24px;font-weight:1000;cursor:pointer;}
   .guide-list{line-height:1.7;font-weight:850;color:#eaffff;}
+  .live-config{margin-top:14px;padding:14px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.16)}.live-config__head{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px;font-weight:1000;color:#ffe928}.live-config__head small{color:#cdfcff;text-align:right}.live-config__grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.live-config__item{background:rgba(0,0,0,.18);border-radius:12px;padding:9px}.live-config__item span{display:block;font-size:11px;color:#cdefff;font-weight:900}.live-config__item b{display:block;margin-top:3px;color:#fff;font-size:14px}.live-config__wide{grid-column:1/-1}
+
 
   .plinko-result-toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.86);min-width:300px;padding:26px 42px;border-radius:26px;text-align:center;font-size:38px;font-weight:1000;z-index:99999;opacity:0;pointer-events:none;transition:.25s ease;box-shadow:0 30px 80px rgba(0,0,0,.48);border:1px solid rgba(255,255,255,.25);}
   .plinko-result-toast.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
@@ -104,7 +106,7 @@
               <button class="plinko-menu-btn" id="plinkoMenuBtn" type="button">☰</button>
               <div class="plinko-menu-panel" id="plinkoMenuPanel">
                 <button class="plinko-menu-item" id="openPlinkoGuide" type="button">
-                  <span>?</span><small>Cách chơi</small>
+                  <span>?</span><small>Thể lệ</small>
                 </button>
                 <button class="plinko-menu-item" id="openPlinkoHistory" type="button">
                   <span>▤</span><small>Lịch sử</small>
@@ -146,7 +148,7 @@
 <div class="modal" id="plinkoGuideModal">
   <div class="modal-card">
     <div class="modal-head">
-      <div class="modal-title">Cách chơi Plinko</div>
+      <div class="modal-title">Thể lệ Plinko</div>
       <button class="modal-close" data-close="plinkoGuideModal" type="button">×</button>
     </div>
     <div class="guide-list">
@@ -155,6 +157,11 @@
       <p>3. Bóng rơi vào ô nào thì nhận thưởng theo hệ số ô đó.</p>
       <p>4. Payout = tiền cược × hệ số.</p>
       <p>5. Net là lời/lỗ sau khi kết thúc ván.</p>
+
+      <div class="live-config" id="plinkoRulePanel">
+        <div class="live-config__head"><strong>Luật chơi & tỉ lệ đang áp dụng</strong><small>Đang tải từ DB...</small></div>
+        <div class="live-config__grid"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -218,6 +225,8 @@
 
   let currentState = null;
   let currentLayout = null;
+  const rulePanel = document.getElementById('plinkoRulePanel');
+
 
   function fmt(v) {
     return Number(v || 0).toLocaleString('en-US');
@@ -406,6 +415,24 @@
   }
 
   function renderState(state) {
+  function cfgName(cfg){ return cfg?.oddsProfile?.name || cfg?.oddsProfile?.code || cfg?.ruleset?.config?.name || ('Ruleset v' + (cfg?.ruleset?.version || '?')); }
+  function cfgRule(cfg){ return cfg?.ruleset?.config || {}; }
+  function cfgOdds(cfg){ return cfg?.oddsProfile?.params || cfg?.odds || {}; }
+  function renderRuleConfig(state){
+    if(!rulePanel) return;
+    const cfg = state?.ruleConfig || {};
+    const rule = cfgRule(cfg), odds = cfgOdds(cfg);
+    const multipliers = state?.bucketMultipliers || cfgOdds(cfg).defaultAnchors?.MEDIUM || [];
+    rulePanel.querySelector('small').textContent = cfgName(cfg);
+    rulePanel.querySelector('.live-config__grid').innerHTML = `
+      <div class="live-config__item"><span>Engine</span><b>${rule.engine || 'PLINKO_DT'}</b></div>
+      <div class="live-config__item"><span>Risk / rows</span><b>${state?.selectedRisk || 'MEDIUM'} • ${state?.selectedRows || 14} hàng</b></div>
+      <div class="live-config__item"><span>Min/Max rows</span><b>${rule.minRows || 8} - ${rule.maxRows || 16}</b></div>
+      <div class="live-config__item"><span>Bucket count</span><b>${multipliers.length || 0}</b></div>
+      <div class="live-config__item live-config__wide"><span>Multiplier đang dùng</span><b>${(multipliers || []).map(x => Number(x).toFixed(2)+'x').join(' • ')}</b></div>`;
+  }
+
+
     currentState = state;
     if (!state) return;
 
@@ -418,6 +445,7 @@
 
     buildBoard(FIXED_ROWS, state.bucketMultipliers || [], state.landedBucket ?? -1);
     renderHistory(state.recentRounds || []);
+    renderRuleConfig(state);
   }
 
   async function callApi(url, method = 'GET', body = null) {

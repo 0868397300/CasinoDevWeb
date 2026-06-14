@@ -97,6 +97,7 @@ public class ApiExceptionHandler {
         if (request == null) return false;
         String accept = request.getHeader("Accept");
         String contentType = request.getContentType();
+        String uri = request.getRequestURI();
         return contains(accept, MediaType.TEXT_EVENT_STREAM_VALUE)
                 || contains(contentType, MediaType.TEXT_EVENT_STREAM_VALUE)
                 || containsPrefix(accept, "audio/")
@@ -104,7 +105,26 @@ public class ApiExceptionHandler {
                 || containsPrefix(accept, "video/")
                 || containsPrefix(contentType, "video/")
                 || containsPrefix(accept, "image/")
-                || containsPrefix(contentType, "image/");
+                || containsPrefix(contentType, "image/")
+                || hasMediaExtension(uri);
+    }
+
+    private boolean hasMediaExtension(String uri) {
+        if (uri == null) return false;
+        String v = uri.toLowerCase();
+        return v.endsWith(".wav")
+                || v.endsWith(".mp3")
+                || v.endsWith(".ogg")
+                || v.endsWith(".m4a")
+                || v.endsWith(".aac")
+                || v.endsWith(".mp4")
+                || v.endsWith(".webm")
+                || v.endsWith(".png")
+                || v.endsWith(".jpg")
+                || v.endsWith(".jpeg")
+                || v.endsWith(".gif")
+                || v.endsWith(".webp")
+                || v.endsWith(".svg");
     }
 
     private boolean contains(String value, String part) {

@@ -18,6 +18,8 @@
   let popupAutoTimer = null;
   let audioCtx = null;
   let bgFadeTimer = null;
+  let countdownSync = null;
+  let countdownTicker = null;
 
   const $ = s => document.querySelector(s);
   const $$ = s => Array.from(document.querySelectorAll(s));
@@ -361,6 +363,39 @@
     setTimeout(() => coin.remove(), 780);
   }
 
+
+  function syncCountdownClock(state) {
+    if (!state || !els.timer) return;
+    countdownSync = {
+      phase: state.phase,
+      baseSeconds: Number(state.countdownSeconds || 0),
+      startedAt: Date.now(),
+      announcement: state.announcement || ''
+    };
+    renderLocalCountdown();
+    if (!countdownTicker) {
+      countdownTicker = setInterval(renderLocalCountdown, 200);
+    }
+  }
+
+  function localCountdownSeconds() {
+    if (!countdownSync) return Number(currentState?.countdownSeconds || 0);
+    const elapsed = Math.max(0, (Date.now() - countdownSync.startedAt) / 1000);
+    return Math.max(0, countdownSync.baseSeconds - elapsed);
+  }
+
+  function renderLocalCountdown() {
+    if (!countdownSync || !els.timer) return;
+    const displaySeconds = Math.max(0, Math.ceil(localCountdownSeconds()));
+    els.timer.textContent = String(displaySeconds);
+    els.timer.classList.toggle('is-warning', countdownSync.phase === 'BETTING' && displaySeconds <= 3);
+    if (els.announcement && countdownSync.phase === 'BETTING') {
+      els.announcement.textContent = `Đặt cược trong ${displaySeconds} giây • ${currentState?.totalPlayers || 0} người • ${fmt(currentState?.totalBetAmount || 0)} chip`;
+    } else if (els.announcement) {
+      els.announcement.textContent = countdownSync.announcement || currentState?.announcement || '';
+    }
+  }
+
   function maybeCountdownBeep(state) {
     if (!state) return;
     els.timer.classList.toggle('is-warning', state.phase === 'BETTING' && Number(state.countdownSeconds || 0) <= 3);
@@ -462,10 +497,9 @@
     if (typeof balanceValue === 'number') {
       els.balance.textContent = fmt(balanceValue);
     }
-    els.timer.textContent = String(state.countdownSeconds ?? 0);
+    syncCountdownClock(state);
     els.phase.textContent = phaseText(state.phase);
     if (els.phaseSub) els.phaseSub.textContent = phaseSubText(state.phase);
-    els.announcement.textContent = state.announcement || '';
     els.roomSub.textContent = `${state.roomCode || ''} • ${state.tier || state.roomName || ''}`;
     els.roomName.textContent = `${state.tier || state.roomName || '--'} (${state.roomCode || ''})`;
     els.roundNo.textContent = `#${state.roundNo || 0}`;

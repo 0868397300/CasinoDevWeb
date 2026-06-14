@@ -1,5 +1,6 @@
 <div xmlns:th="http://www.thymeleaf.org" th:fragment="content">
-  <link rel="stylesheet" th:href="@{/client/css/fish-room.css(v=20260402h)}" />
+  <link rel="stylesheet" th:href="@{/client/css/fish-room.css(v=20260610rules2)}" />
+  <style>.fish-live-config{position:relative;left:auto;top:auto;z-index:1;min-width:0;max-width:none;padding:12px;border-radius:18px;background:linear-gradient(180deg,rgba(6,24,45,.82),rgba(3,13,28,.72));border:1px solid rgba(91,235,255,.28);box-shadow:0 18px 40px rgba(0,0,0,.28);color:#fff}.fish-live-config__head{display:flex;justify-content:space-between;gap:10px;font-weight:1000;color:#ffe65c;margin-bottom:8px}.fish-live-config__head small{color:#9ff8ff;text-align:right}.fish-live-config__grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.fish-live-config__item{background:rgba(255,255,255,.08);border-radius:12px;padding:8px}.fish-live-config__item span{display:block;font-size:11px;font-weight:900;color:#bdf8ff}.fish-live-config__item b{display:block;margin-top:3px;font-size:13px}.fish-live-config__wide{grid-column:1/-1}@media(max-width:900px){.fish-live-config{position:relative;left:auto;top:auto;margin:10px 12px;max-width:none}}</style>
 
   <section class="fish-room fish-room--arcade"
            th:attr="data-room=${roomCode != null ? roomCode : 'FISH_R01'},data-balance=${chipBalance != null ? chipBalance : 0},data-user=${userId != null ? userId : 0},data-asset-base=@{/client/img/fish/}">
@@ -20,7 +21,7 @@
 
         <div class="fish-top-status">
                     <div class="fish-mini-pill">Điểm event <strong id="fishPoints">0</strong></div>
-          <div class="fish-mini-pill fish-mini-pill--cyan">Tỷ lệ thưởng</div>
+          <button type="button" class="fish-mini-pill fish-mini-pill--cyan" id="fishHelpToggle">Thể lệ</button>
         </div>
 
         <div class="fish-room-stats" hidden>
@@ -106,11 +107,12 @@
         </div>
         <div class="fish-help-body">
           <div class="fish-help-side">
-            <button type="button" class="fish-help-side__btn is-active" data-tab="rates">Tỷ lệ cược</button>
+            <button type="button" class="fish-help-side__btn is-active" data-tab="rates">Thể lệ & tỉ lệ</button>
             <button type="button" class="fish-help-side__btn" data-tab="details">Chi tiết</button>
           </div>
           <div class="fish-help-content">
             <div class="fish-help-content__pages" id="fishHelpPages"></div>
+            <div class="fish-live-config" id="fishLiveConfig"><div class="fish-live-config__head"><strong>Luật chơi & tỉ lệ đang áp dụng</strong><small>Đang tải từ DB...</small></div><div class="fish-live-config__grid"></div></div>
             <div class="fish-help-footer">
               <button type="button" class="fish-help-nav" id="fishHelpPrev">◀</button>
               <div class="fish-help-page-no" id="fishHelpPageNo">1/1</div>
@@ -124,5 +126,5 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/8.9.1/pixi.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script type="module" th:src="@{/client/js/games/fish-room.js(v=20260601rulesodds1)}"></script>
+  <script type="module" th:src="@{/client/js/games/fish-room.js(v=20260610rules2)}"></script>
 </div>

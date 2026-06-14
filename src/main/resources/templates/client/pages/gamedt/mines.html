@@ -51,6 +51,9 @@
     .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
     .toast.win{background:linear-gradient(135deg,#24e982,#05814b)}
     .toast.lose{background:linear-gradient(135deg,#ff4b4b,#990020)}
+    .live-config{margin:12px 16px;padding:14px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}
+    .live-config__head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px;font-weight:1000;color:#ffe928}.live-config__head small{color:#cdfcff;font-size:12px;text-align:right}.live-config__grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.live-config__item{background:rgba(0,0,0,.18);border-radius:12px;padding:9px}.live-config__item span{display:block;font-size:11px;color:#cdefff;font-weight:900}.live-config__item b{display:block;margin-top:3px;color:#fff;font-size:14px}.live-config__wide{grid-column:1/-1}.live-config__muted{color:#cbd5e1!important;font-size:12px!important}
+
     @media(max-width:700px){.tile{height:64px}.control{grid-template-columns:1fr 1fr}.mines-menu{right:10px;top:96px}.menu-main{width:54px;height:54px}}
   </style>
 
@@ -65,7 +68,7 @@
         <div class="mines-menu">
           <button class="menu-main" id="menuBtn" type="button">☰</button>
           <div class="menu-panel" id="menuPanel">
-            <button class="menu-item" id="guideBtn" type="button"><span>?</span><small>Cách chơi</small></button>
+            <button class="menu-item" id="guideBtn" type="button"><span>?</span><small>Thể lệ</small></button>
             <button class="menu-item" id="historyBtn" type="button"><span>▤</span><small>Lịch sử</small></button>
           </div>
         </div>
@@ -93,13 +96,18 @@
 
   <div class="modal" id="guideModal">
     <div class="modal-card">
-      <div class="modal-head"><div class="modal-title">Cách chơi Mines</div><button class="modal-close" data-close="guideModal">×</button></div>
+      <div class="modal-head"><div class="modal-title">Thể lệ Mines</div><button class="modal-close" data-close="guideModal">×</button></div>
       <div class="guide-list">
         <p>1. Chọn tiền cược và số bom.</p>
         <p>2. Bấm START để bắt đầu, hệ thống trừ cược trước.</p>
         <p>3. Mở trúng ô tiền thì hệ số nhân tăng.</p>
         <p>4. Có thể bấm CASH OUT để dừng và nhận tiền bất cứ lúc nào sau khi mở được ít nhất 1 ô tiền.</p>
         <p>5. Mở trúng bom thì thua ván và mất tiền cược.</p>
+
+        <div class="live-config" id="minesRulePanel">
+          <div class="live-config__head"><strong>Luật chơi & tỉ lệ đang áp dụng</strong><small>Đang tải từ DB...</small></div>
+          <div class="live-config__grid"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -133,6 +141,8 @@
       const menuPanel = document.getElementById('menuPanel');
       const historyBody = document.getElementById('historyBody');
       const LS_KEY = 'mines_history_v1';
+      const rulePanel = document.getElementById('minesRulePanel');
+
 
       let lastSavedKey = '';
 
@@ -185,6 +195,24 @@
       }
 
       function renderHistory(){
+      function cfgName(cfg){ return cfg?.oddsProfile?.name || cfg?.oddsProfile?.code || cfg?.ruleset?.config?.name || ('Ruleset v' + (cfg?.ruleset?.version || '?')); }
+      function cfgRule(cfg){ return cfg?.ruleset?.config || {}; }
+      function cfgOdds(cfg){ return cfg?.oddsProfile?.params || cfg?.odds || {}; }
+      function renderRuleConfig(state){
+        if(!rulePanel) return;
+        const cfg = state?.ruleConfig || {};
+        const rule = cfgRule(cfg), odds = cfgOdds(cfg);
+        const house = odds.houseFactor ?? odds.rtpFactor ?? rule.houseFactor ?? '0.97';
+        rulePanel.querySelector('small').textContent = cfgName(cfg);
+        rulePanel.querySelector('.live-config__grid').innerHTML = `
+          <div class="live-config__item"><span>Engine</span><b>${rule.engine || 'MINES_DT'}</b></div>
+          <div class="live-config__item"><span>Lưới</span><b>${rule.gridSize || 25} ô</b></div>
+          <div class="live-config__item"><span>Số bom</span><b>${rule.minMines || 1} - ${rule.maxMines || 24}</b></div>
+          <div class="live-config__item"><span>House factor</span><b>${house}</b></div>
+          <div class="live-config__item live-config__wide"><span>Cách tính payout</span><b>Hệ số tăng theo số ô an toàn đã mở và số bom đã chọn. Backend đang tính theo config DB.</b></div>`;
+      }
+
+
         const list = loadHistory();
         if(!list.length){
           historyBody.innerHTML = '<tr><td colspan="5">Chưa có lịch sử</td></tr>';
@@ -210,6 +238,7 @@
         currentWin.textContent = fmt(state.currentWin);
         multi.textContent = Number(state.multiplier || 0).toFixed(2);
         msg.textContent = state.message || '';
+        renderRuleConfig(state);
 
         betInput.value = state.bet || betInput.value || 100;
         minesInput.value = state.mines || minesInput.value || 5;

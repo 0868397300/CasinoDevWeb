@@ -251,15 +251,17 @@
     grid-template-columns:minmax(520px,.92fr) minmax(560px,1.08fr);
     grid-template-areas:
       "phase phase"
+      "ann ann"
+      "sub sub"
       "meta meta"
       "bowl bets"
       "bowl bottom";
-    gap:8px 16px;
+    gap:4px 16px;
     align-items:stretch;
   }
-  .tx-room__phase{grid-area:phase;font-size:1.35rem;margin:0;line-height:1.05}
-  .tx-room__announcement{grid-area:phase;align-self:end;margin:21px 0 0;font-size:.82rem;line-height:1}
-  .tx-room__phase-sub{grid-area:phase;align-self:end;margin:37px 0 0;font-size:.72rem;line-height:1;color:#d4c6b7}
+  .tx-room__phase{grid-area:phase;font-size:1.28rem;margin:0;line-height:1.08;min-height:1.28rem}
+  .tx-room__announcement{grid-area:ann;margin:0;text-align:center;font-size:.8rem;line-height:1.15;min-height:1rem;white-space:normal;overflow:hidden;text-overflow:ellipsis}
+  .tx-room__phase-sub{grid-area:sub;margin:0;text-align:center;font-size:.7rem;line-height:1.15;color:#d4c6b7;min-height:.85rem;white-space:normal;overflow:hidden;text-overflow:ellipsis}
   .tx-room__meta-row{grid-area:meta;width:100%;max-width:none;gap:8px;margin:0}
   .tx-room__meta-card{padding:8px 10px;border-radius:14px}
   .tx-room__meta-card span{font-size:.68rem;margin-bottom:2px}
@@ -318,7 +320,7 @@
   .tx-room{padding-top:7px;padding-bottom:8px}
   .tx-room__topbar{margin-bottom:6px}
   .tx-room__statsbar{margin-bottom:6px}
-  .tx-room__stage-wrap{height:calc(100vh - 112px);padding-top:10px;padding-bottom:10px;gap:6px 14px}
+  .tx-room__stage-wrap{height:calc(100vh - 112px);padding-top:9px;padding-bottom:9px;gap:3px 14px}
   .tx-room__logo{font-size:1.82rem}
   .tx-room__timer{width:44px;height:44px;font-size:1.12rem}
   .tx-rate,.tx-streak{min-height:38px;padding:7px 9px}
@@ -329,4 +331,13 @@
   .tx-bet-zone{min-height:104px}
   .tx-bet-zone__title{font-size:2.25rem}
   .tx-history-grid{max-height:128px}
+}
+
+
+/* Avoid text overlap in the compact header when browser zoom or font rendering differs. */
+@media (min-width: 1181px) {
+  .tx-room__phase, .tx-room__announcement, .tx-room__phase-sub{
+    position:relative;
+    z-index:2;
+  }
 }
