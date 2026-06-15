@@ -1,13 +1,16 @@
 package sopvn.demo.game.repository;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.NoResultException;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 @Repository
@@ -15,6 +18,9 @@ public class FishArcadeRepository {
 
     @PersistenceContext
     private EntityManager em;
+
+    @PersistenceContext(unitName = "history")
+    private EntityManager historyEm;
 
     private static final AtomicLong SYNTHETIC_FISH_BATCH_ID = new AtomicLong(-1L);
 
@@ -193,16 +199,75 @@ public class FishArcadeRepository {
         return null;
     }
 
+    @Transactional(transactionManager = "historyTransactionManager")
     public Long findLatestActiveSessionId(long userId, long gameId) {
-        return null;
+        try {
+            Object v = historyEm.createNativeQuery(
+                            "SELECT TOP 1 id FROM game.game_sessions WHERE user_id=? AND game_id=? AND status=N'ACTIVE' ORDER BY started_at DESC, id DESC")
+                    .setParameter(1, userId)
+                    .setParameter(2, gameId)
+                    .getSingleResult();
+            return v == null ? null : ((Number) v).longValue();
+        } catch (NoResultException ex) {
+            try {
+                Object id = historyEm.createNativeQuery(
+                                "INSERT INTO game.game_sessions(user_id, game_id, mode, status, started_at) OUTPUT INSERTED.id VALUES(?,?,N'CHIP',N'ACTIVE',SYSUTCDATETIME())")
+                        .setParameter(1, userId)
+                        .setParameter(2, gameId)
+                        .getSingleResult();
+                return ((Number) id).longValue();
+            } catch (Exception ignored) {
+                return null;
+            }
+        } catch (Exception ex) {
+            return null;
+        }
     }
 
+    @Transactional(transactionManager = "historyTransactionManager")
     public long findOrCreateOpenRound(long gameId, long roomId) {
-        return 0L;
+        try {
+            Object v = historyEm.createNativeQuery(
+                            "SELECT TOP 1 id FROM game.game_rounds WHERE game_id=? AND room_id=? AND status IN (N'OPEN',N'BETTING') ORDER BY id DESC")
+                    .setParameter(1, gameId)
+                    .setParameter(2, roomId)
+                    .getSingleResult();
+            return v == null ? 0L : ((Number) v).longValue();
+        } catch (NoResultException ignored) {
+            Object nextObj = historyEm.createNativeQuery(
+                            "SELECT ISNULL(MAX(round_no),0)+1 FROM game.game_rounds WITH (UPDLOCK, HOLDLOCK) WHERE game_id=? AND room_id=?")
+                    .setParameter(1, gameId)
+                    .setParameter(2, roomId)
+                    .getSingleResult();
+            long nextNo = nextObj == null ? 1L : ((Number) nextObj).longValue();
+            Object idObj = historyEm.createNativeQuery(
+                            """
+                            INSERT INTO game.game_rounds
+                            (game_id, room_id, round_no, status, opened_at, outcome_json)
+                            OUTPUT INSERTED.id
+                            VALUES (?, ?, ?, N'OPEN', SYSUTCDATETIME(), N'{"game":"FISH"}')
+                            """)
+                    .setParameter(1, gameId)
+                    .setParameter(2, roomId)
+                    .setParameter(3, nextNo)
+                    .getSingleResult();
+            return ((Number) idObj).longValue();
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            return 0L;
+        }
     }
 
+    @Transactional(transactionManager = "historyTransactionManager", readOnly = true)
     public long findRoundNo(long roundId) {
-        return 0L;
+        try {
+            Object v = historyEm.createNativeQuery("SELECT round_no FROM game.game_rounds WHERE id=?")
+                    .setParameter(1, roundId)
+                    .getSingleResult();
+            return v == null ? 0L : ((Number) v).longValue();
+        } catch (Exception ex) {
+            return 0L;
+        }
     }
 
     public void ensureSessionStats(long sessionId,
@@ -219,6 +284,7 @@ public class FishArcadeRepository {
                                           LocalDateTime startedAt) {
     }
 
+    @Transactional(transactionManager = "historyTransactionManager")
     public long createFireBatch(long sessionId,
                                 long gameId,
                                 long roomId,
@@ -228,7 +294,21 @@ public class FishArcadeRepository {
                                 int bulletCount,
                                 long totalStake,
                                 String resultJson) {
-        return SYNTHETIC_FISH_BATCH_ID.getAndDecrement();
+        try {
+            long roundId = findOrCreateOpenRound(gameId, roomId);
+            if (roundId <= 0L) return SYNTHETIC_FISH_BATCH_ID.getAndDecrement();
+            Object idObj = historyEm.createNativeQuery(
+                            "INSERT INTO game.bets(round_id, user_id, total_stake, status, placed_at, client_request_id) OUTPUT INSERTED.id VALUES (?,?,?,N'PLACED',SYSUTCDATETIME(),?)")
+                    .setParameter(1, roundId)
+                    .setParameter(2, userId)
+                    .setParameter(3, totalStake)
+                    .setParameter(4, "FISH_FIRE_" + userId + "_" + UUID.randomUUID())
+                    .getSingleResult();
+            return ((Number) idObj).longValue();
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            return SYNTHETIC_FISH_BATCH_ID.getAndDecrement();
+        }
     }
 
     public long createFireBatch(long sessionId,
@@ -255,10 +335,31 @@ public class FishArcadeRepository {
         );
     }
 
+    @Transactional(transactionManager = "historyTransactionManager")
     public void settleFireBatch(long fireBatchId,
                                 int hitCount,
                                 long totalPayout,
                                 String resultJson) {
+        if (fireBatchId <= 0L) return;
+        try {
+            Object stakeObj = historyEm.createNativeQuery("SELECT total_stake FROM game.bets WHERE id=?")
+                    .setParameter(1, fireBatchId)
+                    .getSingleResult();
+            long stake = stakeObj == null ? 0L : ((Number) stakeObj).longValue();
+            historyEm.createNativeQuery(
+                            "INSERT INTO game.bet_items(bet_id, bet_type_code, selection_code, stake, odds, payout, result_status) VALUES(?,N'FISH_FIRE',?, ?, 1.000000, ?, ?)")
+                    .setParameter(1, fireBatchId)
+                    .setParameter(2, hitCount > 0 ? "HIT" : "MISS")
+                    .setParameter(3, stake)
+                    .setParameter(4, totalPayout)
+                    .setParameter(5, totalPayout > 0 ? "WIN" : "LOSE")
+                    .executeUpdate();
+            historyEm.createNativeQuery("UPDATE game.bets SET status=N'SETTLED', settled_at=SYSUTCDATETIME() WHERE id=?")
+                    .setParameter(1, fireBatchId)
+                    .executeUpdate();
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        }
     }
 
     public void settleFireBatch(long fireBatchId,
@@ -267,6 +368,7 @@ public class FishArcadeRepository {
                                 LocalDateTime endedAt,
                                 LocalDateTime settledAt,
                                 String resultJson) {
+        settleFireBatch(fireBatchId, hitCount, totalPayout, resultJson);
     }
 
     public void insertKillLog(long fireBatchId,
@@ -306,6 +408,7 @@ public class FishArcadeRepository {
                         String resultJson) {
     }
 
+    @Transactional(transactionManager = "historyTransactionManager")
     public void insertSkillUseLog(long sessionId,
                                   long gameId,
                                   long roomId,
@@ -317,6 +420,28 @@ public class FishArcadeRepository {
                                   long effectPayout,
                                   int eventPointsEarned,
                                   String resultJson) {
+        try {
+            long roundId = findOrCreateOpenRound(gameId, roomId);
+            if (roundId <= 0L) return;
+            Object betIdObj = historyEm.createNativeQuery(
+                            "INSERT INTO game.bets(round_id, user_id, total_stake, status, placed_at, settled_at, client_request_id) OUTPUT INSERTED.id VALUES (?,?,?,N'SETTLED',SYSUTCDATETIME(),SYSUTCDATETIME(),?)")
+                    .setParameter(1, roundId)
+                    .setParameter(2, userId)
+                    .setParameter(3, chipCost)
+                    .setParameter(4, "FISH_SKILL_" + userId + "_" + UUID.randomUUID())
+                    .getSingleResult();
+            long betId = ((Number) betIdObj).longValue();
+            historyEm.createNativeQuery(
+                            "INSERT INTO game.bet_items(bet_id, bet_type_code, selection_code, stake, odds, payout, result_status) VALUES(?,N'FISH_SKILL',?, ?, 1.000000, ?, ?)")
+                    .setParameter(1, betId)
+                    .setParameter(2, skillCode == null ? "SKILL" : skillCode)
+                    .setParameter(3, chipCost)
+                    .setParameter(4, effectPayout)
+                    .setParameter(5, effectPayout > 0 ? "WIN" : "LOSE")
+                    .executeUpdate();
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        }
     }
 
     public void logSkillUse(long sessionId,
@@ -331,6 +456,7 @@ public class FishArcadeRepository {
                             int eventPointsEarned,
                             LocalDateTime usedAt,
                             String resultJson) {
+        insertSkillUseLog(sessionId, gameId, roomId, userId, skillCode, skillName, chipCost, energyCost, effectPayout, eventPointsEarned, resultJson);
     }
 
     public List<Map<String, Object>> findRecentKillFeed(long roomId, int limit) {

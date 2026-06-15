@@ -1347,7 +1347,52 @@
         <!-- Section: REWARDS -->
         <div th:if="${mcSection=='rewards'}" class="me-card me-card--promo-lobby">
           <div class="me-plain__title">Nhận thưởng</div>
-          <div class="me-plain__sub">Các chương trình đang mở. Với khuyến mãi nạp tự động, hệ thống sẽ cộng thưởng ngay sau khi đơn nạp thành công.</div>
+          <div class="me-plain__sub">Các phần thưởng đủ điều kiện sẽ hiện tại đây để người chơi bấm nhận CHIP vào ví.</div>
+
+          <div th:if="${rewardMessage != null}" class="reward-alert reward-alert--success" th:text="${rewardMessage}">Đã nhận thưởng.</div>
+          <div th:if="${rewardError != null}" class="reward-alert reward-alert--danger" th:text="${rewardError}">Không nhận được thưởng.</div>
+
+          <div class="reward-block mt-3">
+            <div class="reward-block__head">
+              <div>
+                <div class="reward-block__kicker">BXH</div>
+                <h3>Thưởng bảng xếp hạng</h3>
+              </div>
+              <a class="reward-block__link" th:href="@{/leaderboard}">Xem BXH</a>
+            </div>
+
+            <div class="leaderboard-reward-empty" th:if="${leaderboardRewards == null || #lists.isEmpty(leaderboardRewards)}">
+              Chưa có thưởng BXH chờ nhận.
+            </div>
+
+            <div class="leaderboard-reward-list" th:if="${leaderboardRewards != null && !#lists.isEmpty(leaderboardRewards)}">
+              <div class="leaderboard-reward-card" th:each="r : ${leaderboardRewards}" th:classappend="${r.claimed} ? ' is-claimed' : ''">
+                <div class="leaderboard-reward-card__icon">🏆</div>
+                <div class="leaderboard-reward-card__main">
+                  <div class="leaderboard-reward-card__top">
+                    <b th:text="${r.mission_name}">Top BXH ngày</b>
+                    <span th:classappend="${r.claimable} ? ' is-ready' : (${r.claimed} ? ' is-done' : '')" th:text="${r.statusText}">Chờ nhận</span>
+                  </div>
+                  <div class="leaderboard-reward-card__meta">
+                    <span th:text="${r.scopeText}">BXH ngày</span>
+                    <span th:text="'Hạng #' + ${r.rank_no}">Hạng #1</span>
+                    <span th:text="${r.periodText}">Kỳ</span>
+                    <span th:if="${r.game_name != null && r.game_name != ''}" th:text="${r.game_name}">Game</span>
+                  </div>
+                  <div class="leaderboard-reward-card__score" th:text="'Điểm thắng: ' + ${r.scoreText}">Điểm thắng: 0 điểm</div>
+                </div>
+                <div class="leaderboard-reward-card__side">
+                  <strong th:text="${r.rewardText}">0 CHIP</strong>
+                  <form th:if="${r.claimable}" th:action="@{/me/rewards/leaderboard/claim}" method="post">
+                    <input type="hidden" name="progressId" th:value="${r.progress_id}">
+                    <button type="submit">Nhận</button>
+                  </form>
+                  <button type="button" th:if="${r.claimed}" disabled>Đã nhận</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="promo-center-grid promo-center-grid--compact mt-3">
             <a class="promo-center-card"
                th:each="p : ${promoCards}"
