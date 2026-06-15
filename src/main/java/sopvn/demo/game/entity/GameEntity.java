@@ -187,11 +187,11 @@ public class GameEntity {
     private String name;
 
     // Mapping các khóa ngoại (Foreign Keys)
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "category_id", nullable = false)
     private GameCategoryEntity category;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "provider_id", nullable = false) 
     private GameProviderEntity provider; 
 

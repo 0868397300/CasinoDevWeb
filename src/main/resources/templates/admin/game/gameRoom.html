@@ -27,12 +27,25 @@
 							</h4>
 							<div>
 								<!-- Nút Back -->
-								<a
+								<a  th:if="${source == 'provider'}"
 									th:href="@{/admin/listGameByProviderId(cateId=${game.category.id},providerId=${game.provider.id})}"
 									class="mdc-button mdc-button--outlined mr-2"> <i
 									class="material-icons mdc-button__icon">arrow_back</i> Back to
 									list game
-								</a><a th:href="@{/admin/addGameRoom(gameId=${game.id})}"
+								</a>
+								<a  th:if="${source == 'category'}"
+									th:href="@{/admin/listGameByCategoryId(cateId=${game.category.id})}"
+									class="mdc-button mdc-button--outlined mr-2"> <i
+									class="material-icons mdc-button__icon">arrow_back</i> Back to
+									list game
+								</a>
+								<a  th:if="${source != 'provider' and source != 'category'}"
+									href="/admin/gameAdmin"
+									class="mdc-button mdc-button--outlined mr-2"> <i
+									class="material-icons mdc-button__icon">arrow_back</i> Back to
+									list game
+								</a>
+								<a th:href="@{/admin/addGameRoom(gameId=${game.id})}"
 									class="mdc-button mdc-button--raised filled-button--primary">
 									<i class="material-icons mdc-button__icon">add</i> Add Game
 									Room
