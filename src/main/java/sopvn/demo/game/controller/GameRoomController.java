@@ -24,7 +24,7 @@ public class GameRoomController {
 
 	@GetMapping("/listGameRoom")
 	public String listGameRoom(int gameId, @RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "10") int size, Model model) {
+			@RequestParam(defaultValue = "10") int size, @RequestParam String source , Model model) {
 		try {
 			GameEntity game = gameService.getGameById(gameId);
 			Page<GameRoomEntity> pageData = gameRoomService.getPaging(gameId, page, size);
@@ -34,6 +34,7 @@ public class GameRoomController {
 			model.addAttribute("totalPage", pageData.getTotalPages());
 			model.addAttribute("game", game);
 			model.addAttribute("gameId", gameId);
+			model.addAttribute("source", source);
 			return "admin/game/gameRoom";
 		} catch (Exception e) {
 			e.printStackTrace();

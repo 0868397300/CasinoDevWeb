@@ -17,7 +17,7 @@ public interface GameAdminRepository extends JpaRepository<GameEntity, Long> {
 			    AND g.id <> :id
 			""")
 	boolean existsCodeIgnoreSpaceAndIdNot(@Param("code") String code, @Param("id") Long id);
-	
+
 	// CHECK NAME IGNORE SPACE + IGNORE CURRENT ID
 	@Query("""
 			    SELECT COUNT(g) > 0
@@ -43,8 +43,18 @@ public interface GameAdminRepository extends JpaRepository<GameEntity, Long> {
 			    ORDER BY g.id DESC
 			""")
 	Page<GameEntity> findAllPaging(Pageable pageable);
+
 	@Query("SELECT g FROM GameEntity g WHERE g.provider.id = :providerId")
 	Page<GameEntity> findByProviderIdPaging(@Param("providerId") Long providerId, Pageable pageable);
+
 	@Query("SELECT g FROM GameEntity g WHERE g.category.id = :cateId")
+	// Check exist game in game rule
 	Page<GameEntity> findByCategoryIdPaging(@Param("cateId") long cateId, Pageable pageable);
+
+	@Query("""
+			select count(gr) > 0
+			from GameRuleSetEntity gr
+			where gr.game.id = :gameId
+			""")
+	boolean existsRuleSetByGameId(@Param("gameId") Long gameId);
 }

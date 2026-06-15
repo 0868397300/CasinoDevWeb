@@ -27,7 +27,7 @@
 						</div>
 						<form th:action="@{/admin/newGame}" method="post"
 							enctype="multipart/form-data">
-
+							<input type="hidden" name="source" th:value="${source}">
 							<!-- Code -->
 							<div class="form-group mb-3">
 								<label class="form-label fw-bold">Code</label>
@@ -65,14 +65,14 @@
 								<div class="mdc-text-field mdc-text-field--outlined"
 									style="width: 500px;">
 
-									<input type="text" class="mdc-text-field__input"
-										id="gameProviderName" name="name" required>
+									<input type="text" class="mdc-text-field__input" name="name"
+										required>
 
 									<div class="mdc-notched-outline">
 										<div class="mdc-notched-outline__leading"></div>
 
 										<div class="mdc-notched-outline__notch">
-											<label for="gameProviderName" class="mdc-floating-label">Name</label>
+											<label for="gameName" class="mdc-floating-label">Name</label>
 										</div>
 
 										<div class="mdc-notched-outline__trailing"></div>
@@ -81,19 +81,63 @@
 								</div>
 
 							</div>
-							<!-- Category -->
 							<div class="form-group mb-3">
-								<label class="form-label fw-bold">Game Category</label> <select
-									name="categoryId" class="form-control" required>
+								<label class="form-label fw-bold">Game Category</label>
+							</div>
+							<div th:if="${source == 'category' || source == 'provider'}"
+								class="form-group mb-3">
+								<div class="mdc-text-field mdc-text-field--outlined"
+									style="width: 500px;">
+
+									<input type="text" class="mdc-text-field__input"
+										name="cateName" th:value="${category.name}" readonly>
+									<input type="hidden" class="mdc-text-field__input"
+										name="categoryId" th:value="${cateId}">
+									<div class="mdc-notched-outline">
+										<div class="mdc-notched-outline__leading"></div>
+										<div class="mdc-notched-outline__notch">
+											<label for="gameCategory" class="mdc-floating-label">Game
+												Category</label>
+										</div>
+										<div class="mdc-notched-outline__trailing"></div>
+									</div>
+								</div>
+							</div>
+							<!-- Category -->
+							<div th:if="${source != 'category' and source != 'provider'}"
+								class="form-group mb-3">
+								<select name="categoryId" id="categoryId" class="form-control"
+									required>
 									<option value="">-- Select Category --</option>
 									<option th:each="c : ${categories}" th:value="${c.id}"
 										th:text="${c.name}"></option>
 								</select>
 							</div>
-							<!-- Provider -->
 							<div class="form-group mb-3">
-								<label class="form-label fw-bold">Game Provider</label> <select
-									name="gameProviderId" class="form-control" required>
+								<label class="form-label fw-bold">Game Provider</label>
+							</div>
+							<div th:if="${source == 'provider'}" class="form-group mb-3">
+								<div class="mdc-text-field mdc-text-field--outlined"
+									style="width: 500px;">
+
+									<input type="text" class="mdc-text-field__input"
+										name="providerName" th:value="${provider.name}" readonly>
+									<input type="hidden" class="mdc-text-field__input"
+										name="gameProviderId" th:value="${providerId}">
+									<div class="mdc-notched-outline">
+										<div class="mdc-notched-outline__leading"></div>
+										<div class="mdc-notched-outline__notch">
+											<label for="gameProvider" class="mdc-floating-label">Game
+												Provider</label>
+										</div>
+										<div class="mdc-notched-outline__trailing"></div>
+									</div>
+								</div>
+							</div>
+							<!-- Provider -->
+							<div th:if="${source != 'provider'}" class="form-group mb-3">
+								<select name="gameProviderId" id="providerId"
+									class="form-control" required>
 									<option value="">-- Select Provider --</option>
 									<option th:each="c : ${providers}" th:value="${c.id}"
 										th:text="${c.name}"></option>
@@ -175,42 +219,21 @@
 								</div>
 							</div>
 							<!-- Status -->
-							<div class="form-group mb-3">
-								<label class="form-label fw-bold">Status</label>
-								<div class="mdc-switch mdc-switch--success"
-									data-mdc-auto-init="MDCSwitch">
 
-									<div class="mdc-switch__track"></div>
-
-									<div class="mdc-switch__thumb-underlay">
-										<div class="mdc-switch__thumb">
-											<input type="checkbox" class="mdc-switch__native-control"
-												name="active" value="1">
-										</div>
-									</div>
-								</div>
-							</div>
-							<!-- Demo -->
-							<div class="form-group mb-3">
-								<label class="form-label fw-bold">Demo</label>
-								<div class="mdc-switch mdc-switch--success"
-									data-mdc-auto-init="MDCSwitch">
-
-									<div class="mdc-switch__track"></div>
-
-									<div class="mdc-switch__thumb-underlay">
-										<div class="mdc-switch__thumb">
-											<input type="checkbox" class="mdc-switch__native-control"
-												name="hasDemo" value="1">
-										</div>
-									</div>
-								</div>
-							</div>
+							<input type="hidden" name="active" value="0"> 
+							<input type="hidden" name="hasDemo" value="0">
 							<button type="submit" class="mdc-button mdc-button--outlined">
 								Save</button>
 
-							<a href="/admin/gameAdmin"
-								class="mdc-button mdc-button--outlined"> Back </a>
+							<a th:if="${source == 'provider'}"
+								th:href="@{/admin/listGameByProviderId(providerId=${providerId},cateId=${cateId})}"
+								class="mdc-button mdc-button--outlined">Back </a> <a
+								th:if="${source == 'category'}"
+								th:href="@{/admin/listGameByCategoryId(cateId=${cateId})}"
+								class="mdc-button mdc-button--outlined">Back </a> <a
+								th:if="${source != 'provider' and source !='category'}"
+								href="/admin/gameAdmin" class="mdc-button mdc-button--outlined">
+								Back </a>
 						</form>
 					</div>
 				</div>
@@ -219,19 +242,39 @@
 		</div>
 		<script>
 			document.addEventListener("DOMContentLoaded", function() {
-				const active = document.querySelector('input[name="active"]');
-				const demo = document.querySelector('input[name="hasDemo"]');
+    			const categorySelect = document.getElementById("categoryId");
+    			const providerSelect = document.getElementById("providerId");
 
-				active.addEventListener("change", function() {
-					if (active.checked) {
-						demo.checked = false;
-						demo.disabled = true;
-					} else {
-						demo.disabled = false;
-					}
-				});
-			});
-		</script>
+    		categorySelect.addEventListener("change", function() {
+        		const cateId = this.value;
+        			providerSelect.innerHTML =
+            			'<option value="">-- Select Provider --</option>';
+
+        		if (!cateId) {
+            		return;
+        		}
+       	 		fetch('/admin/getProviderByCateId?cateId=' + cateId)
+            	.then(response => response.json())
+            	.then(data => {
+            		console.log(data);
+                	data.forEach(provider => {
+
+                    let option =
+                        document.createElement("option");
+
+                    option.value = provider.id;
+                    option.text = provider.name;
+
+                    providerSelect.appendChild(option);
+                });
+
+            })
+            .catch(error => {
+                console.error(error);
+            });
+    	});
+	});
+</script>
 	</div>
 </body>
 </html>

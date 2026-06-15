@@ -21,7 +21,7 @@
 							class="d-flex justify-content-between align-items-center mb-4">
 							<h4 class="card-title mb-0">Quản lý Game</h4>
 
-							<a href="/admin/addGameAdmin"
+							<a th:href="@{/admin/addGameAdmin(source='admin')}"
 								class="mdc-button mdc-button--raised filled-button--primary">
 								<i class="material-icons mdc-button__icon">add</i> Thêm mới
 							</a>
@@ -58,7 +58,7 @@
 										<td th:text="${item.gameType.name}"></td>
 										<!-- ACTIVE STATUS -->
 										<td><span
-											th:text="${item.status == 'ACTIVE' ? 'Active' : 'Inactive'}"
+											th:text="${item.status == 'ACTIVE' ? 'Active' : 'Comming soon'}"
 											th:classappend="${item.status == 'ACTIVE'} ? 'text-success fw-bold' : 'text-danger fw-bold'">
 										</span></td>
 										<td class="text-center"><a
