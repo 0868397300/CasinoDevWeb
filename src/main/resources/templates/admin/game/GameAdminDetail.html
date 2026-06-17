@@ -27,6 +27,7 @@
 						</div>
 						<form th:action="@{/admin/updateGameAdmin}" method="post"
 							enctype="multipart/form-data" th:object="${gameAdmin}">
+							<input type="hidden" name="source" th:value="${source}">
 							<input type="hidden" th:field="*{id}">
 							<!-- Code -->
 							<div class="form-group mb-3">
@@ -81,25 +82,100 @@
 								</div>
 
 							</div>
-							<!-- Category -->
+							<!-- CATEGORY -->
 							<div class="form-group mb-3">
-								<label class="form-label fw-bold">Game Category</label> <select
-									name="categoryId" class="form-control" required>
+								<label class="form-label fw-bold">Game Category</label>
+							</div>
+
+							<!-- Source Category hoặc Provider -->
+							<div th:if="${source == 'category' || source == 'provider'}"
+								class="form-group mb-3">
+
+								<div class="mdc-text-field mdc-text-field--outlined"
+									style="width: 500px;">
+
+									<input type="text" class="mdc-text-field__input"
+										th:value="${gameAdmin.category.name}" readonly> <input
+										type="hidden" name="categoryId"
+										th:value="${gameAdmin.category.id}">
+
+									<div class="mdc-notched-outline">
+										<div class="mdc-notched-outline__leading"></div>
+
+										<div class="mdc-notched-outline__notch">
+											<label class="mdc-floating-label"> Game Category </label>
+										</div>
+
+										<div class="mdc-notched-outline__trailing"></div>
+									</div>
+
+								</div>
+
+							</div>
+
+							<!-- Source Admin -->
+							<div th:if="${source != 'category' and source != 'provider'}"
+								class="form-group mb-3">
+
+								<select id="categoryId" name="categoryId" class="form-control"
+									required>
+
 									<option value="">-- Select Category --</option>
+
 									<option th:each="c : ${categories}" th:value="${c.id}"
 										th:text="${c.name}"
 										th:selected="${c.id == gameAdmin.category.id}"></option>
+
 								</select>
+
 							</div>
-							<!-- Provider -->
+
+
+
+							<!-- PROVIDER -->
 							<div class="form-group mb-3">
-								<label class="form-label fw-bold">Game Provider</label> <select
-									name="gameProviderId" class="form-control" required>
+								<label class="form-label fw-bold">Game Provider</label>
+							</div>
+
+							<!-- Source Provider -->
+							<div th:if="${source == 'provider'}" class="form-group mb-3">
+
+								<div class="mdc-text-field mdc-text-field--outlined"
+									style="width: 500px;">
+
+									<input type="text" class="mdc-text-field__input"
+										th:value="${gameAdmin.provider.name}" readonly> <input
+										type="hidden" name="gameProviderId"
+										th:value="${gameAdmin.provider.id}">
+
+									<div class="mdc-notched-outline">
+										<div class="mdc-notched-outline__leading"></div>
+
+										<div class="mdc-notched-outline__notch">
+											<label class="mdc-floating-label"> Game Provider </label>
+										</div>
+
+										<div class="mdc-notched-outline__trailing"></div>
+									</div>
+
+								</div>
+
+							</div>
+
+							<!-- Source Admin + Category -->
+							<div th:if="${source != 'provider'}" class="form-group mb-3">
+
+								<select id="providerId" name="gameProviderId"
+									class="form-control" required>
+
 									<option value="">-- Select Provider --</option>
-									<option th:each="c : ${providers}" th:value="${c.id}"
-										th:text="${c.name}"
-										th:selected="${c.id == gameAdmin.provider.id}"></option>
+
+									<option th:each="p : ${providers}" th:value="${p.id}"
+										th:text="${p.name}"
+										th:selected="${p.id == gameAdmin.provider.id}"></option>
+
 								</select>
+
 							</div>
 							<!-- Type -->
 							<div class="form-group mb-3">
@@ -117,9 +193,9 @@
 									accept="image/*">
 							</div>
 							<div class="mb-3">
-								<img th:with="t=*{thumbnailUrl},src=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : '/client/img/games/default.jpg'}"
-									th:src="${src}"
-									alt="thumbnail"
+								<img
+									th:with="t=*{thumbnailUrl},src=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : '/client/img/games/default.jpg'}"
+									th:src="${src}" alt="thumbnail"
 									style="width: 80px; height: 80px; object-fit: cover; border-radius: 6px;">
 							</div>
 							<div class="form-group mb-3">
@@ -127,7 +203,8 @@
 									type="file" class="form-control" name="banner" accept="image/*">
 							</div>
 							<div class="mb-3">
-								<img th:with="b=*{bannerUrl},src=${(b != null and b != 'noimage.png') ? ((#strings.startsWith(b,'http') or #strings.startsWith(b,'/')) ? b : (#strings.contains(b,'/') ? '/client/img/' + b : '/uploads/banners/' + b)) : '/client/img/banner/casino-hero-gold.svg'}"
+								<img
+									th:with="b=*{bannerUrl},src=${(b != null and b != 'noimage.png') ? ((#strings.startsWith(b,'http') or #strings.startsWith(b,'/')) ? b : (#strings.contains(b,'/') ? '/client/img/' + b : '/uploads/banners/' + b)) : '/client/img/banner/casino-hero-gold.svg'}"
 									th:src="${src}" alt="banner"
 									style="width: 80px; height: 80px; object-fit: cover; border-radius: 6px;">
 							</div>
@@ -205,26 +282,19 @@
 								</div>
 							</div>
 							<!-- Demo -->
-							<div class="form-group mb-3">
-								<label class="form-label fw-bold">Demo</label>
-								<div class="mdc-switch mdc-switch--success"
-									data-mdc-auto-init="MDCSwitch">
-
-									<div class="mdc-switch__track"></div>
-
-									<div class="mdc-switch__thumb-underlay">
-										<div class="mdc-switch__thumb">
-											<input type="checkbox" class="mdc-switch__native-control"
-												th:field="*{hasDemo}">
-										</div>
-									</div>
-								</div>
-							</div>
+							<input type="hidden" th:field="*{hasDemo}">
 							<button type="submit" class="mdc-button mdc-button--outlined">
 								Save</button>
 
-							<a href="/admin/gameAdmin"
-								class="mdc-button mdc-button--outlined"> Back </a>
+							<a th:if="${source == 'provider'}"
+								th:href="@{/admin/listGameByProviderId(providerId=${gameAdmin.provider.id},cateId=${gameAdmin.category.id})}"
+								class="mdc-button mdc-button--outlined">Back </a> <a
+								th:if="${source == 'category'}"
+								th:href="@{/admin/listGameByCategoryId(cateId=${gameAdmin.category.id})}"
+								class="mdc-button mdc-button--outlined">Back </a> <a
+								th:if="${source != 'provider' and source !='category'}"
+								href="/admin/gameAdmin" class="mdc-button mdc-button--outlined">
+								Back </a>
 						</form>
 					</div>
 				</div>
@@ -232,19 +302,39 @@
 			</div>
 		</div>
 		<script>
-			document.addEventListener("DOMContentLoaded", function() {
-				const active = document.querySelector('input[name="active"]');
-				const demo = document.querySelector('input[name="hasDemo"]');
+		document.addEventListener("DOMContentLoaded", function() {
+			const categorySelect = document.getElementById("categoryId");
+			const providerSelect = document.getElementById("providerId");
 
-				active.addEventListener("change", function() {
-					if (active.checked) {
-						demo.checked = false;
-						demo.disabled = true;
-					} else {
-						demo.disabled = false;
-					}
-				});
-			});
+		categorySelect.addEventListener("change", function() {
+    		const cateId = this.value;
+    			providerSelect.innerHTML =
+        			'<option value="">-- Select Provider --</option>';
+
+    		if (!cateId) {
+        		return;
+    		}
+   	 		fetch('/admin/getProviderByCateId?cateId=' + cateId)
+        	.then(response => response.json())
+        	.then(data => {
+        		console.log(data);
+            	data.forEach(provider => {
+
+                let option =
+                    document.createElement("option");
+
+                option.value = provider.id;
+                option.text = provider.name;
+
+                providerSelect.appendChild(option);
+            });
+
+        })
+        .catch(error => {
+            console.error(error);
+        });
+	});
+});
 			document.querySelector("form").addEventListener(
 					"submit",
 					function() {

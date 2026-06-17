@@ -21,6 +21,7 @@ import sopvn.demo.core.service.OtpService;
 import sopvn.demo.payment.service.WithdrawClientService;
 import sopvn.demo.promo.service.PromotionPageService;
 import sopvn.demo.client.service.UserFavoriteGameService;
+import sopvn.demo.client.service.LeaderboardRewardService;
 
 import java.util.List;
 import java.util.UUID;
@@ -40,6 +41,7 @@ public class MyCenterController {
     private final OtpService otpService;
     private final AccountSecurityService accountSecurityService;
     private final UserFavoriteGameService userFavoriteGameService;
+    private final LeaderboardRewardService leaderboardRewardService;
 
     public MyCenterController(MyCenterService myCenterService,
                               BetHistoryService betHistoryService,
@@ -52,7 +54,8 @@ public class MyCenterController {
                               ActiveSessionRegistry activeSessionRegistry,
                               OtpService otpService,
                               AccountSecurityService accountSecurityService,
-                              UserFavoriteGameService userFavoriteGameService) {
+                              UserFavoriteGameService userFavoriteGameService,
+                              LeaderboardRewardService leaderboardRewardService) {
         this.myCenterService = myCenterService;
         this.betHistoryService = betHistoryService;
         this.vipCenterService = vipCenterService;
@@ -65,6 +68,7 @@ public class MyCenterController {
         this.otpService = otpService;
         this.accountSecurityService = accountSecurityService;
         this.userFavoriteGameService = userFavoriteGameService;
+        this.leaderboardRewardService = leaderboardRewardService;
     }
 
     @GetMapping("/me/center")
@@ -462,6 +466,23 @@ public class MyCenterController {
         return render(session, model, "rewards");
     }
 
+    @PostMapping("/me/rewards/leaderboard/claim")
+    public String claimLeaderboardReward(HttpSession session,
+                                         @RequestParam("progressId") Long progressId,
+                                         RedirectAttributes redirectAttributes) {
+        Long uid = AuthSession.getUserId(session);
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+        try {
+            String message = leaderboardRewardService.claimLeaderboardReward(uid, progressId == null ? 0L : progressId);
+            redirectAttributes.addFlashAttribute("rewardMessage", message);
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute("rewardError", ex.getMessage() == null ? "Không nhận được thưởng BXH." : ex.getMessage());
+        }
+        return "redirect:/me/rewards";
+    }
+
     @GetMapping("/me/referral")
     public String referral(HttpSession session, Model model) {
         return render(session, model, "referral");
@@ -504,6 +525,10 @@ public class MyCenterController {
                 || "cashback".equals(section)
                 || "referral".equals(section)) {
             model.addAttribute("promoCards", promotionPageService.getActivePromotionCards());
+        }
+
+        if ("rewards".equals(section)) {
+            model.addAttribute("leaderboardRewards", leaderboardRewardService.findUserLeaderboardRewards(uid));
         }
 
         if ("deposit".equals(section)) {

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="content">
+  <section class="jackpot-history-page" data-jackpot-wins-page>
+    <div class="container-xxl">
+      <div class="jackpot-history-hero">
+        <div class="jackpot-history-hero__copy">
+          <div class="jackpot-history-kicker">
+            <span class="qq-jackpot-live-pulse"></span>
+            Lịch sử jackpot
+          </div>
+          <h1>Người chơi vừa trúng jackpot</h1>
+          <div class="jackpot-history-actions">
+            <a class="jackpot-history-btn jackpot-history-btn--primary" th:href="@{/}">Về trang chủ</a>
+            <a class="jackpot-history-btn" href="#jackpotWinsTable">Xem lịch sử</a>
+          </div>
+        </div>
+
+        <div class="jackpot-history-hero__panel">
+          <div class="jackpot-history-total-label">Tổng chip đã trả jackpot</div>
+          <div class="jackpot-history-total-value" id="jackpotHistoryTotalAmount">0</div>
+          <div class="jackpot-history-total-meta">
+            <span><b id="jackpotHistoryTotalWins">0</b> lượt nổ hũ</span>
+            <span>Hũ lớn nhất: <b id="jackpotHistoryBiggest">0</b></span>
+          </div>
+          <div class="jackpot-history-latest">Gần nhất: <span id="jackpotHistoryLatest">Đang tải</span></div>
+        </div>
+      </div>
+
+      <div class="jackpot-history-toolbar">
+        <div class="jackpot-history-search">
+          <span>🔎</span>
+          <input id="jackpotWinSearch" type="search" placeholder="Tìm theo username, tên game hoặc mã game..." autocomplete="off">
+        </div>
+        <select id="jackpotWinSize" aria-label="Số dòng mỗi trang">
+          <option value="12">12 dòng</option>
+          <option value="18">18 dòng</option>
+          <option value="24">24 dòng</option>
+          <option value="36">36 dòng</option>
+        </select>
+        <button type="button" id="jackpotWinRefresh" class="jackpot-history-refresh">Cập nhật</button>
+      </div>
+
+      <div class="jackpot-history-card" id="jackpotWinsTable">
+        <div class="jackpot-history-card__head">
+          <div>
+            <div class="jackpot-history-card__eyebrow">game.jackpot_wins</div>
+            <h2>Lịch sử người trúng</h2>
+          </div>
+          <small id="jackpotWinStatus">Đang tải dữ liệu...</small>
+        </div>
+
+        <div class="jackpot-history-list" id="jackpotWinList">
+          <div class="jackpot-history-loading">Đang tải lịch sử jackpot...</div>
+        </div>
+
+        <div class="jackpot-history-pager">
+          <button type="button" id="jackpotWinPrev">← Trang trước</button>
+          <span id="jackpotWinPageText">Trang 1 / 1</span>
+          <button type="button" id="jackpotWinNext">Trang sau →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</th:block>
+</body>
+</html>

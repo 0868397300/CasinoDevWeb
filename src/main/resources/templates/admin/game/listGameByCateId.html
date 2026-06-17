@@ -31,7 +31,7 @@
 									class="mdc-button mdc-button--outlined mr-2"> <i
 									class="material-icons mdc-button__icon">arrow_back</i> Back to
 									category
-								</a><a href="#"
+								</a><a th:href="@{/admin/addGameAdmin(cateId=${cateId}, source='category')}"
 									class="mdc-button mdc-button--raised filled-button--primary">
 									<i class="material-icons mdc-button__icon">add</i> Add Game
 								</a>
@@ -63,11 +63,11 @@
 										</div>
 
 										<div class="shopee-action">
-											<a th:href="@{/admin/gameAdmin/{id}(id=${item.id})}"
+											<a th:href="@{/admin/gameAdmin/{id}(id=${item.id}, source='category')}"
 												class="btn-detail"> Detail </a> <a
-												th:href="@{/admin/listGameRoom(gameId=${item.id})}"
+												th:href="@{/admin/listGameRoom(gameId=${item.id}, source='category')}"
 												class="btn-listGameRoom"> List Game Room</a> <a
-												th:href="@{/admin/deleteGameAdmin(id=${item.id})}"
+												th:href="@{/admin/deleteGameAdmin(id=${item.id},source='category')}"
 												onclick="return confirm('Are you sure to delete this item ?')" 
 												class="btn-delete">
 												Delete </a>

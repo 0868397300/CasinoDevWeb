@@ -3,7 +3,7 @@
 	layout:decorate="~{admin/layout/master}">
 
 <head>
-<title>List Game</title>
+<title>List Game By Provider</title>
 <link rel="stylesheet" th:href="@{/admin/css/game/style.css}">
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons"
 	rel="stylesheet">
@@ -22,7 +22,7 @@
 							<h4 class="card-title mb-0 d-flex align-items-center">
 
 								<span class="title-icon"> <i class="material-icons">sports_esports</i>
-								</span> <span class="ml-2">List Game</span>
+								</span> <span class="ml-2">List Game By Provider</span>
 
 							</h4>
 							<div>
@@ -31,7 +31,7 @@
 									class="mdc-button mdc-button--outlined mr-2"> <i
 									class="material-icons mdc-button__icon">arrow_back</i> Back to
 									provider
-								</a><a href="#"
+								</a><a th:href="@{/admin/addGameAdmin(providerId=${providerId},cateId=${cateId}, source='provider')}"
 									class="mdc-button mdc-button--raised filled-button--primary">
 									<i class="material-icons mdc-button__icon">add</i> Add Game
 								</a>
@@ -63,11 +63,11 @@
 										</div>
 
 										<div class="shopee-action">
-											<a th:href="@{/admin/gameAdmin/{id}(id=${item.id})}"
+											<a th:href="@{/admin/gameAdmin/{id}(id=${item.id}, source='provider')}"
 												class="btn-detail"> Detail </a> <a
-												th:href="@{/admin/listGameRoom(gameId=${item.id})}"
+												th:href="@{/admin/listGameRoom(gameId=${item.id}, source='provider')}"
 												class="btn-listGameRoom"> List Game Room</a> <a
-												th:href="@{/admin/deleteGameAdmin(id=${item.id})}"
+												th:href="@{/admin/deleteGameAdmin(id=${item.id}, source='provider')}"
 												onclick="return confirm('Delete?')" 
 												class="btn-delete">
 												Delete </a>

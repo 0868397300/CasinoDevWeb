@@ -21,7 +21,7 @@
 							class="d-flex justify-content-between align-items-center mb-4">
 							<h4 class="card-title mb-0">Quản lý Game</h4>
 
-							<a href="/admin/addGameAdmin"
+							<a th:href="@{/admin/addGameAdmin(source='admin')}"
 								class="mdc-button mdc-button--raised filled-button--primary">
 								<i class="material-icons mdc-button__icon">add</i> Thêm mới
 							</a>
@@ -58,11 +58,11 @@
 										<td th:text="${item.gameType.name}"></td>
 										<!-- ACTIVE STATUS -->
 										<td><span
-											th:text="${item.status == 'ACTIVE' ? 'Active' : 'Inactive'}"
+											th:text="${item.status == 'ACTIVE' ? 'Active' : 'Comming soon'}"
 											th:classappend="${item.status == 'ACTIVE'} ? 'text-success fw-bold' : 'text-danger fw-bold'">
 										</span></td>
 										<td class="text-center"><a
-											th:href="@{/admin/gameAdmin/{id}(id=${item.id})}"
+											th:href="@{/admin/gameAdmin/{id}(id=${item.id},source='admin')}"
 											class="mdc-button mdc-button--outlined outlined-button--primary mdc-button--dense">
 												<i class="material-icons mdc-button__icon">visibility</i>
 												Detail
@@ -75,7 +75,8 @@
 											class="mdc-button mdc-button--outlined mdc-button--dense"
 											style="color: blue; border-color: orange;"> <i
 												class="material-icons mdc-button__icon">emoji_events</i> Jackpot
-										</a> <!-- View Leaderboard --> <a
+										</a> 
+										<!-- View Leaderboard --> <a
 											th:href="@{/admin/leaderBoard(gameId=${item.id})}"
 											class="mdc-button mdc-button--outlined mdc-button--dense"
 											style="color: blue; border-color: blue;"> <i
@@ -86,7 +87,7 @@
 											style="color: green; border-color: green;"> <i
 												class="material-icons mdc-button__icon">local_offer</i>
 												GameTagMap
-										</a> <a th:href="@{/admin/deleteGameAdmin(id=${item.id})}"
+										</a> <a th:href="@{/admin/deleteGameAdmin(id=${item.id},source='admin')}"
 											class="mdc-button mdc-button--outlined mdc-button--dense"
 											style="color: red; border-color: red;"
 											onclick="return confirm('Are you sure to delete this item ?');">

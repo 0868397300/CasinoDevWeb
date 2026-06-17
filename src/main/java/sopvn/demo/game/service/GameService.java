@@ -132,4 +132,12 @@ public class GameService {
 			return 0;
 		}
 	}
+	public boolean checkGameExistInGameRule(long id) {
+		try {
+			return gameARepo.existsRuleSetByGameId(id);
+		} catch (Exception e) {
+			e.printStackTrace();
+			return false;
+		}
+	}
 }

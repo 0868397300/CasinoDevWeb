@@ -68,6 +68,33 @@ document.addEventListener("DOMContentLoaded", () => {
   const qcConfirmPrice = $("#qcConfirmPrice");
   const qcConfirmCancel = $("#qcConfirmCancel");
   const qcConfirmOk = $("#qcConfirmOk");
+  const qcLiveConfig = $("#qcLiveConfig");
+
+
+  function cfgName(cfg){ return cfg?.oddsProfile?.name || cfg?.oddsProfile?.code || cfg?.ruleset?.config?.name || ('Ruleset v' + (cfg?.ruleset?.version || '?')); }
+  function cfgRule(cfg){ return cfg?.ruleset?.config || {}; }
+  function cfgOdds(cfg){ return cfg?.oddsProfile?.params || cfg?.odds || {}; }
+  function renderRuleConfig(cfg){
+    if(!qcLiveConfig) return;
+    cfg = cfg || {};
+    const rule = cfgRule(cfg), odds = cfgOdds(cfg);
+    const pay = odds.payTable || odds.paytable || {};
+    const payPreview = Object.keys(pay).slice(0,6).join(', ') || 'Theo paytable DB';
+    qcLiveConfig.querySelector('small').textContent = cfgName(cfg);
+    qcLiveConfig.querySelector('.qcLiveConfig__grid').innerHTML = `
+      <div class="qcLiveConfig__item"><span>Engine</span><b>${rule.engine || 'QC_3600'}</b></div>
+      <div class="qcLiveConfig__item"><span>Ways</span><b>${rule.ways || 3600}</b></div>
+      <div class="qcLiveConfig__item"><span>Buy feature</span><b>x${rule.buyFeatureCostX || 50}</b></div>
+      <div class="qcLiveConfig__item"><span>Max win</span><b>x${rule.maxWinX || odds.maxWinX || '?'}</b></div>
+      <div class="qcLiveConfig__item qcLiveConfig__wide"><span>Paytable đang dùng</span><b>${payPreview}</b></div>`;
+  }
+  async function loadRuleConfig(){
+    try{
+      const r = await fetch('/api/games/QC_01/state', {headers:{Accept:'application/json'}});
+      const j = await r.json();
+      if(r.ok) renderRuleConfig(j.ruleConfig || {});
+    }catch(e){ if(qcLiveConfig) qcLiveConfig.querySelector('small').textContent = 'Không tải được config'; }
+  }
 
   function showQcConfirm({ badge = "MUA TÍNH NĂNG", title = "Xác nhận mua", message = "", priceText = "0 CHIP", okText = "MUA NGAY" } = {}) {
     if (!qcConfirm) return Promise.resolve(window.confirm(`${title}
@@ -477,6 +504,7 @@ ${priceText}`));
 
   function openQcModal(tab = "pay") {
     if (!qcModal) return;
+    qcModal.inert = false;
     qcModal.classList.add("is-open");
     qcModal.setAttribute("aria-hidden", "false");
     setQcModalTab(tab);
@@ -485,16 +513,24 @@ ${priceText}`));
 
   function closeQcModal() {
     if (!qcModal) return;
+    if (document.activeElement && qcModal.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
     qcModal.classList.remove("is-open");
     qcModal.setAttribute("aria-hidden", "true");
+    qcModal.inert = true;
   }
 
   function setQcModalTab(tab) {
     const isPay = tab === "pay";
-    qcTabPay?.classList.toggle("qcTab--active", isPay);
-    qcTabRules?.classList.toggle("qcTab--active", !isPay);
+    qcTabPay?.classList.toggle("is-active", isPay);
+    qcTabRules?.classList.toggle("is-active", !isPay);
+    qcTabPay?.setAttribute("aria-hidden", String(!isPay));
+    qcTabRules?.setAttribute("aria-hidden", String(isPay));
     qcTabBtnPay?.classList.toggle("is-active", isPay);
     qcTabBtnRules?.classList.toggle("is-active", !isPay);
+    qcTabBtnPay?.setAttribute("aria-selected", String(isPay));
+    qcTabBtnRules?.setAttribute("aria-selected", String(!isPay));
   }
 
   function clearAllMarks() {
@@ -972,6 +1008,7 @@ ${priceText}`));
   renderGrid();
   setBaseMultiplier(false);
   bootBalance();
+  loadRuleConfig();
 
   setTimeout(() => moveMulPill(state.cascadeMul), 50);
 });

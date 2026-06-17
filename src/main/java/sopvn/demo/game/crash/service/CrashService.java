@@ -248,7 +248,7 @@ this.leaderBoardService = leaderBoardService;
                         "SET status=N'SETTLED', settled_at=SYSUTCDATETIME() WHERE id=?",
                 request.betId()
         );
-        leaderBoardService.rebuildCrashDailyLeaderboardByCashout();
+        leaderBoardService.rebuildDailyLeaderboardByPayout(GAME_CODE);
         return new CashoutResponse(roundId, request.betId(), serverMultiplier, cashoutAmount);
     }
 

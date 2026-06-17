@@ -61,41 +61,70 @@
     <div class="container-xxl">
       <div class="qq-jackpot-heading" aria-hidden="false">
         <span class="qq-jackpot-line qq-jackpot-line--left"></span>
-        <div class="qq-jackpot-heading__title">Hũ lớn sắp nổ</div>
+        <div class="qq-jackpot-heading__title">Jackpot realtime</div>
         <span class="qq-jackpot-line qq-jackpot-line--right"></span>
       </div>
 
-      <div class="qq-jackpot-board">
+      <div class="qq-jackpot-board" id="jackpotBoard" data-jackpot-board>
+        <div class="qq-jackpot-glow qq-jackpot-glow--one"></div>
+        <div class="qq-jackpot-glow qq-jackpot-glow--two"></div>
         <div class="qq-jackpot-art qq-jackpot-art--left"></div>
         <div class="qq-jackpot-art qq-jackpot-art--right"></div>
 
         <div class="qq-jackpot-content">
-          <div class="qq-jackpot-badge">Jackpot</div>
-          <div class="qq-jackpot-total" id="jackpotTotalValue"
-               th:attr="data-value=${vm != null && vm.totalJackpot != null ? vm.totalJackpot : 0}">
-            <span class="jt-number" th:text="${vm != null && vm.totalJackpot != null ? #numbers.formatInteger(vm.totalJackpot,0,'COMMA') : '0'}">0</span>
+          <div class="qq-jackpot-badge">
+            <span class="qq-jackpot-dot"></span>
+            Hũ lớn sắp nổ
           </div>
 
-          <div class="qq-jackpot-rail" th:if="${vm != null && vm.jackpots != null && !#lists.isEmpty(vm.jackpots)}">
-            <div class="qq-jackpot-track">
-              <a class="qq-jackpot-game"
-                 th:each="j, iter : ${vm.jackpots}"
-                 th:if="${iter.index < 12}"
-                 th:href="${j.gameCode == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${j.gameCode == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : (${j.gameCode == 'MINES_DT_01'} ? @{/gamedt/mines} : @{'/games/' + ${j.gameCode} + '/play'}))"
-                 target="_blank" rel="noopener noreferrer"
-                 th:with="t=${j.thumbnailUrl},tp=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : null}">
-                <button type="button"
-                        class="favorite-heart favorite-heart--on-card favorite-heart--tiny"
-                        th:attr="data-favorite-game-id=${j.gameId},aria-label=${'Yêu thích ' + j.gameName}"
-                        aria-pressed="false">♡</button>
-                <span class="qq-jackpot-game__thumb" th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
-                  <span class="home-thumb-fallback" th:if="${tp == null}" th:text="${j.gameName != null ? #strings.substring(j.gameName,0,1) : 'J'}">J</span>
-                </span>
-                <span class="qq-jackpot-game__name" th:text="${j.gameName}">Game</span>
-                <span class="qq-jackpot-game__value jackpot-item__value"
-                      th:attr="data-game-id=${j.gameId},data-value=${j.poolBalance}"
-                      th:text="${#numbers.formatInteger(j.poolBalance,0,'COMMA')}">0</span>
-              </a>
+          <div class="qq-jackpot-total-wrap">
+            <div class="qq-jackpot-total-label">Tổng pool đang chạy</div>
+            <div class="qq-jackpot-total" id="jackpotTotalValue"
+                 th:attr="data-value=${vm != null && vm.totalJackpot != null ? vm.totalJackpot : 0}">
+              <span class="jt-number" th:text="${vm != null && vm.totalJackpot != null ? #numbers.formatInteger(vm.totalJackpot,0,'COMMA') : '0'}">0</span>
+              <small>chip</small>
+            </div>
+            <div class="qq-jackpot-live-note">
+              <span class="qq-jackpot-live-pulse"></span>
+              Pool cập nhật tự động theo lượt cược thật, số chạy mượt như banner jackpot thực tế.
+            </div>
+          </div>
+
+          <div class="qq-jackpot-layout">
+            <div class="qq-jackpot-rail" th:if="${vm != null && vm.jackpots != null && !#lists.isEmpty(vm.jackpots)}">
+              <div class="qq-jackpot-track" id="jackpotTrack">
+                <a class="qq-jackpot-game"
+                   th:each="j, iter : ${vm.jackpots}"
+                   th:if="${iter.index < 12}"
+                   th:href="${j.gameCode == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${j.gameCode == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : (${j.gameCode == 'MINES_DT_01'} ? @{/gamedt/mines} : (${j.gameCode == 'JEWEL_DT_01'} ? @{/gamedt/jewel} : @{'/games/' + ${j.gameCode} + '/play'})))"
+                   target="_blank" rel="noopener noreferrer"
+                   th:attr="data-game-id=${j.gameId},data-game-code=${j.gameCode}"
+                   th:with="t=${j.thumbnailUrl},tp=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : null}">
+                  <button type="button"
+                          class="favorite-heart favorite-heart--on-card favorite-heart--tiny"
+                          th:attr="data-favorite-game-id=${j.gameId},aria-label=${'Yêu thích ' + j.gameName}"
+                          aria-pressed="false">♡</button>
+                  <span class="qq-jackpot-game__thumb" th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
+                    <span class="home-thumb-fallback" th:if="${tp == null}" th:text="${j.gameName != null ? #strings.substring(j.gameName,0,1) : 'J'}">J</span>
+                  </span>
+                  <span class="qq-jackpot-game__name" th:text="${j.gameName}">Game</span>
+                  <span class="qq-jackpot-game__value jackpot-item__value"
+                        th:attr="data-game-id=${j.gameId},data-value=${j.poolBalance}"
+                        th:text="${#numbers.formatInteger(j.poolBalance,0,'COMMA')}">0</span>
+                  <span class="qq-jackpot-game__hint">Pool thật</span>
+                </a>
+              </div>
+            </div>
+
+            <div class="qq-jackpot-winners">
+              <div class="qq-jackpot-winners__head">
+                <span>Vừa nổ hũ</span>
+                <a th:href="@{/jackpot/winners}">Xem lịch sử</a>
+                <small id="jackpotSyncText">Đang kết nối</small>
+              </div>
+              <div class="qq-jackpot-winners__list" id="jackpotRecentWins">
+                <div class="qq-jackpot-winners__empty">Chưa có lịch sử trúng jackpot.</div>
+              </div>
             </div>
           </div>
 
@@ -213,12 +242,11 @@
             <div class="home-spotlight__col">
               <div class="home-spotlight__label">Sảnh nổi bật</div>
               <div class="home-provider-list">
-                <a class="home-provider-item js-open-lobby"
-                   href="#"
+                <a class="home-provider-item"
+                   th:href="@{'/lobbies/' + ${l.id} + '/games'(categoryId=${s.category.id})}"
                    th:each="l, lobbyIter : ${s.lobbies}"
                    th:if="${lobbyIter.index < 4}"
-                   th:with="lg=${l.logoUrl},lgp=${(lg != null and lg != 'noimage.png') ? ((#strings.startsWith(lg,'http') or #strings.startsWith(lg,'/')) ? lg : (#strings.contains(lg,'/') ? '/client/img/' + lg : '/uploads/logos/' + lg)) : '/client/img/placeholder-provider.svg'}"
-                   th:attr="data-provider-id=${l.id},data-provider-name=${l.name},data-category-id=${s.category.id},data-category-name=${s.category.name},data-provider-logo=${lgp}">
+                   th:with="lg=${l.logoUrl},lgp=${(lg != null and lg != 'noimage.png') ? ((#strings.startsWith(lg,'http') or #strings.startsWith(lg,'/')) ? lg : (#strings.contains(lg,'/') ? '/client/img/' + lg : '/uploads/logos/' + lg)) : '/client/img/placeholder-provider.svg'}">
                   <span class="home-provider-item__logo">
                     <img th:src="${lgp}" alt="" loading="lazy" />
                   </span>
@@ -303,9 +331,9 @@
 
 
   <div class="lobby-modal" id="lobbyGameModal" aria-hidden="true">
-    <div class="lobby-modal__backdrop" data-lobby-close></div>
+    <div class="lobby-modal__backdrop" data-lobby-close onclick="window.forceCloseLobbyModal && window.forceCloseLobbyModal()"></div>
     <section class="lobby-modal__panel" role="dialog" aria-modal="true" aria-labelledby="lobbyModalTitle">
-      <button class="lobby-modal__close" type="button" data-lobby-close aria-label="Đóng">×</button>
+      <button class="lobby-modal__close" type="button" data-lobby-close onclick="window.forceCloseLobbyModal && window.forceCloseLobbyModal()" aria-label="Đóng">×</button>
 
       <div class="lobby-modal__hero">
         <div class="lobby-modal__logo" id="lobbyModalLogo"><img src="/client/img/placeholder-provider.svg" alt="" /></div>

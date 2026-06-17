@@ -5,6 +5,8 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.hibernate.annotations.ColumnDefault;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 @Entity
 @Table(name = "game_providers", schema = "game")
 @Data
@@ -120,5 +122,6 @@ public class GameProviderEntity {
     // Mapping các khóa ngoại (Foreign Keys)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id", nullable = false)
+    @JsonIgnore
     private GameCategoryEntity category;
 }

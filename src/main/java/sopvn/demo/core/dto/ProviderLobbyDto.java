@@ -6,6 +6,7 @@ public class ProviderLobbyDto {
     private String name;
     private String logoUrl;
     private Long gameCount;
+    private String gamesJson;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -21,4 +22,7 @@ public class ProviderLobbyDto {
 
     public Long getGameCount() { return gameCount; }
     public void setGameCount(Long gameCount) { this.gameCount = gameCount; }
+
+    public String getGamesJson() { return gamesJson; }
+    public void setGamesJson(String gamesJson) { this.gamesJson = gamesJson; }
 }

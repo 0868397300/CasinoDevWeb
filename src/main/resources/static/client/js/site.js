@@ -67,12 +67,26 @@
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#"]');
     if (!a) return;
+    if (a.matches('[data-menu-toggle]') || a.closest('.js-open-lobby')) return;
     const id = a.getAttribute('href');
     if (!id || id.length < 2) return;
     const el = document.querySelector(id);
     if (!el) return;
     e.preventDefault();
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+
+  // Click-friendly mega menu: clicking category opens dropdown instead of scrolling down.
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('[data-menu-toggle]');
+    document.querySelectorAll('.menu-item.has-mega.is-open').forEach(item => {
+      if (!trigger || item !== trigger.closest('.menu-item.has-mega')) item.classList.remove('is-open');
+    });
+    if (!trigger) return;
+    e.preventDefault();
+    const item = trigger.closest('.menu-item.has-mega');
+    if (item) item.classList.toggle('is-open');
   });
 })();
 
@@ -92,6 +106,9 @@
   const searchEl = document.getElementById('lobbySearchInput');
   const sortButtons = Array.from(modal.querySelectorAll('[data-lobby-sort]'));
 
+  let currentLobbyAbort = null;
+  let lobbyFailSafeTimer = null;
+
   const state = {
     games: [],
     filtered: [],
@@ -107,6 +124,26 @@
     return (v === null || v === undefined || String(v).trim() === '') ? fallback : String(v).trim();
   }
 
+  function parseLocalGames(raw) {
+    if (!raw || String(raw).trim() === '') return [];
+    try {
+      const data = JSON.parse(String(raw));
+      if (Array.isArray(data)) return data;
+      if (data && Array.isArray(data.games)) return data.games;
+    } catch (e) {
+      console.warn('Không đọc được data-games-json của lobby:', e);
+    }
+    return [];
+  }
+
+  function normalizeGameList(data) {
+    if (Array.isArray(data)) return data;
+    if (data && Array.isArray(data.games)) return data.games;
+    if (data && Array.isArray(data.content)) return data.content;
+    if (data && data.data && Array.isArray(data.data)) return data.data;
+    return [];
+  }
+
   function resolveAsset(url, type) {
     if (!url || url === 'noimage.png') {
       return type === 'logo' ? '/client/img/placeholder-provider.svg' : '/client/img/games/default.jpg';
@@ -117,11 +154,20 @@
     return '/uploads/thumbnails/' + url;
   }
 
+  window.forceCloseLobbyModal = function () {
+    try { closeModal(); } catch (e) {
+      modal.classList.remove('is-open');
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('lobby-modal-open');
+    }
+  };
+
   function playUrl(game) {
     const code = safeText(game.code, '');
     if (code.toUpperCase() === 'HILO_DT_01') return '/gamedt/hilo';
     if (code.toUpperCase() === 'PLINKO_DT_01') return '/gamedt/plinko';
-	if (code.toUpperCase() === 'MINES_DT_01') return '/gamedt/mines';
+    if (code.toUpperCase() === 'MINES_DT_01') return '/gamedt/mines';
+    if (code.toUpperCase() === 'JEWEL_DT_01') return '/gamedt/jewel';
     return '/games/' + encodeURIComponent(code) + '/play';
   }
 
@@ -137,6 +183,10 @@
     state.page = 1;
     state.keyword = '';
     state.sort = 'new';
+    state.providerId = meta.providerId;
+    state.categoryId = meta.categoryId;
+    state.providerLogo = meta.providerLogo;
+    state.localGames = Array.isArray(meta.localGames) ? meta.localGames : parseLocalGames(meta.gamesJson);
     state.providerName = safeText(meta.providerName, 'Sảnh game');
     state.categoryName = safeText(meta.categoryName, 'Danh mục');
     if (searchEl) searchEl.value = '';
@@ -144,43 +194,115 @@
 
     titleEl.textContent = state.providerName;
     categoryEl.textContent = state.categoryName;
-    subEl.textContent = 'Đang tải danh sách game trong sảnh này...';
+    subEl.textContent = 'Chọn game trong sảnh để vào chơi ngay.';
     logoEl.innerHTML = '<img src="' + resolveAsset(meta.providerLogo, 'logo') + '" alt="" />';
-    statusEl.textContent = 'Đang tải danh sách game...';
+    statusEl.textContent = 'Đang chuẩn bị danh sách game...';
     statusEl.hidden = false;
-    gridEl.innerHTML = '<div class="lobby-skeleton"></div><div class="lobby-skeleton"></div><div class="lobby-skeleton"></div><div class="lobby-skeleton"></div><div class="lobby-skeleton"></div>';
+    gridEl.innerHTML = '';
     pagerEl.innerHTML = '';
 
+    modal.inert = false;
     modal.classList.add('is-open');
     modal.setAttribute('aria-hidden', 'false');
     document.body.classList.add('lobby-modal-open');
     setTimeout(() => searchEl && searchEl.focus({ preventScroll: true }), 180);
 
+    // Fast path: games are pre-rendered into the lobby button by Thymeleaf.
+    // This avoids the old stuck loading state completely for normal use.
+    if (state.localGames && state.localGames.length) {
+      state.games = state.localGames;
+      subEl.textContent = state.games.length + ' game đang mở trong sảnh này.';
+      applyFilters();
+      return;
+    }
+
     const params = new URLSearchParams();
     if (meta.categoryId) params.set('categoryId', meta.categoryId);
-    fetch('/api/lobbies/' + encodeURIComponent(meta.providerId) + '/games?' + params.toString(), {
-      headers: { 'Accept': 'application/json' }
-    })
-      .then(res => {
-        if (!res.ok) throw new Error('Không tải được game. HTTP ' + res.status);
+
+    if (currentLobbyAbort) {
+      try { currentLobbyAbort.abort(); } catch (e) { }
+    }
+    if (lobbyFailSafeTimer) clearTimeout(lobbyFailSafeTimer);
+
+    const controller = new AbortController();
+    currentLobbyAbort = controller;
+
+    const baseUrl = '/api/lobbies/' + encodeURIComponent(meta.providerId) + '/games/direct';
+    const url = baseUrl + '?' + params.toString() + '&_=' + Date.now();
+    const fallbackUrl = baseUrl + '?_=' + Date.now();
+
+    function showLoadingFallback(message) {
+      if (!modal.classList.contains('is-open')) return;
+      statusEl.hidden = false;
+      statusEl.textContent = message || 'Đang thử cách tải nhẹ hơn...';
+    }
+
+    function fetchJsonWithTimeout(requestUrl, timeoutMs) {
+      const timeout = new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('TIMEOUT')), timeoutMs);
+      });
+      const req = fetch(requestUrl, {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Accept': 'application/json' },
+        signal: controller.signal
+      }).then(res => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
+      });
+      return Promise.race([req, timeout]);
+    }
+
+    // UI fail-safe: never leave users stuck on skeleton, even if the browser request hangs.
+    lobbyFailSafeTimer = setTimeout(() => {
+      if (!modal.classList.contains('is-open')) return;
+      showLoadingFallback('API phản hồi chậm, đang chuyển sang cách tải dự phòng...');
+    }, 1800);
+
+    fetchJsonWithTimeout(url, 3200)
+      .then(data => {
+        const list = normalizeGameList(data);
+        if (list.length) return list;
+        showLoadingFallback('Chưa thấy game theo danh mục, đang tải toàn bộ game của sảnh...');
+        return fetchJsonWithTimeout(fallbackUrl, 3200);
       })
       .then(data => {
-        state.games = Array.isArray(data) ? data : [];
+        if (currentLobbyAbort !== controller) return;
+        if (lobbyFailSafeTimer) clearTimeout(lobbyFailSafeTimer);
+        state.games = normalizeGameList(data);
+        if (!state.games.length) {
+          gridEl.innerHTML = '<div class="lobby-error-card"><b>Chưa có game trong sảnh này</b><span>Không tìm thấy game ACTIVE. Bạn có thể kiểm tra provider/category/status trong admin.</span><button type="button" data-lobby-retry>Thử tải lại</button></div>';
+          pagerEl.innerHTML = '';
+          statusEl.hidden = false;
+          statusEl.textContent = 'Không có game phù hợp để hiển thị.';
+          return;
+        }
         subEl.textContent = state.games.length + ' game đang mở trong sảnh này. Có thể tìm kiếm và phân trang nhanh.';
         applyFilters();
       })
       .catch(err => {
-        gridEl.innerHTML = '';
+        if (currentLobbyAbort !== controller && err && err.name === 'AbortError') return;
+        if (lobbyFailSafeTimer) clearTimeout(lobbyFailSafeTimer);
+        const msg = err && err.message === 'TIMEOUT'
+          ? 'API sảnh phản hồi quá lâu. Hãy đóng cửa sổ hoặc bấm thử lại.'
+          : (err && err.message ? err.message : 'API sảnh chưa phản hồi.');
+        gridEl.innerHTML = '<div class="lobby-error-card"><b>Không tải được danh sách game</b><span>' + String(msg).replace(/</g, '&lt;') + '</span><button type="button" data-lobby-retry>Thử lại</button></div>';
         pagerEl.innerHTML = '';
         statusEl.hidden = false;
-        statusEl.textContent = err.message || 'Không tải được danh sách game.';
+        statusEl.textContent = 'Nút đóng X, phím ESC hoặc click nền đều đóng được.';
       });
   }
 
   function closeModal() {
+    if (currentLobbyAbort) { try { currentLobbyAbort.abort(); } catch (e) { } currentLobbyAbort = null; }
+    if (lobbyFailSafeTimer) { clearTimeout(lobbyFailSafeTimer); lobbyFailSafeTimer = null; }
+    if (document.activeElement && modal.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
     modal.classList.remove('is-open');
     modal.setAttribute('aria-hidden', 'true');
+    modal.inert = true;
     document.body.classList.remove('lobby-modal-open');
   }
 
@@ -266,11 +388,27 @@
         providerName: opener.dataset.providerName,
         categoryId: opener.dataset.categoryId,
         categoryName: opener.dataset.categoryName,
-        providerLogo: opener.dataset.providerLogo
+        providerLogo: opener.dataset.providerLogo,
+        gamesJson: opener.dataset.gamesJson
       });
       return;
     }
-    if (e.target.closest('[data-lobby-close]')) closeModal();
+    if (e.target.closest('[data-lobby-retry]')) {
+      e.preventDefault();
+      openModal({
+        providerId: state.providerId,
+        providerName: state.providerName,
+        categoryId: state.categoryId,
+        categoryName: state.categoryName,
+        providerLogo: state.providerLogo,
+        localGames: state.localGames
+      });
+      return;
+    }
+    if (e.target.closest('[data-lobby-close]')) {
+      e.preventDefault();
+      closeModal();
+    }
   });
 
   pagerEl.addEventListener('click', (e) => {
@@ -331,6 +469,14 @@
     if (String(url).includes('/')) return '/client/img/' + String(url).replace(/^\/+/, '');
     return '/uploads/thumbnails/' + url;
   }
+
+  window.forceCloseLobbyModal = function () {
+    try { closeModal(); } catch (e) {
+      modal.classList.remove('is-open');
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('lobby-modal-open');
+    }
+  };
 
   function playUrl(game) {
     const code = String(game && game.code ? game.code : '').toUpperCase();
