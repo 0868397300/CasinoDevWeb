@@ -97,7 +97,6 @@
         ${thumbHtml}
         <span class="qq-jackpot-game__name">${gameName}</span>
         <span class="qq-jackpot-game__value jackpot-item__value" data-game-id="${gameId}" data-value="${value}">${fmt(value)}</span>
-        <span class="qq-jackpot-game__hint">Pool thật</span>
       </a>`;
   }
 
