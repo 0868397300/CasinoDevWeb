@@ -7,6 +7,7 @@ import sopvn.demo.core.dto.ProviderLobbyDto;
 import sopvn.demo.core.dto.GameCardDto;
 import sopvn.demo.core.dto.HomePageVm;
 import sopvn.demo.core.repository.HomeRepository;
+import sopvn.demo.client.repository.UserRecentGameRepository;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,9 +17,11 @@ import java.util.List;
 public class HomeService {
 
     private final HomeRepository repo;
+    private final UserRecentGameRepository recentGameRepository;
 
-    public HomeService(HomeRepository repo) {
+    public HomeService(HomeRepository repo, UserRecentGameRepository recentGameRepository) {
         this.repo = repo;
+        this.recentGameRepository = recentGameRepository;
     }
 
 
@@ -34,7 +37,12 @@ public class HomeService {
     }
 
     public HomePageVm buildHomeVm() {
+        return buildHomeVm(null);
+    }
+
+    public HomePageVm buildHomeVm(Long userId) {
         HomePageVm vm = new HomePageVm();
+        vm.setRecentGames(userId == null ? Collections.emptyList() : recentGameRepository.findLatest(userId, 8));
         vm.setKpi(repo.loadKpi());
         var categories = repo.findActiveCategories();
         vm.setCategories(categories);

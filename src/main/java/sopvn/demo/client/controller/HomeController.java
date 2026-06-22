@@ -3,6 +3,8 @@ package sopvn.demo.client.controller;
 import org.springframework.stereotype.Controller;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.ui.Model;
+import jakarta.servlet.http.HttpSession;
+import sopvn.demo.auth.session.AuthSession;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -26,9 +28,9 @@ public class HomeController {
     }
 
     @GetMapping("/")
-    public String home(Model model) {
+    public String home(Model model, HttpSession session) {
         model.addAttribute("pageTitle", "GamingHub - Trang chủ");
-        model.addAttribute("vm", homeService.buildHomeVm());
+        model.addAttribute("vm", homeService.buildHomeVm(AuthSession.getUserId(session)));
 
         // IMPORTANT: dynamic fragment insertion must pass template and fragment separately
         model.addAttribute("contentTemplate", "client/pages/home");
