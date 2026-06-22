@@ -1,48 +1,24 @@
 (() => {
   const grid = document.getElementById('fishLobbyGrid');
   if (!grid) return;
-  const jackpotWrap = document.getElementById('fishLobbyJackpots');
-  const heroJackpot = document.getElementById('fishLobbyJackpot');
   const refreshBtn = document.getElementById('fishLobbyRefresh');
 
-  function fmt(v){ return Number(v || 0).toLocaleString('en-US'); }
-
-  function roomJackpots(room){
-    return [
-      { tierCode: 'SPEED', name: 'Speed Jackpot', currentPool: Number(room.jackpotSpeed || 0), unlockMinBet: room.minBet || 0 },
-      { tierCode: 'MEGA', name: 'Mega Jackpot', currentPool: Number(room.jackpotMega || 0), unlockMinBet: Math.max(room.minBet || 0, (room.minBet || 0) * 5) },
-      { tierCode: 'LUCKY', name: 'Lucky Jackpot', currentPool: Number(room.jackpotLucky || 0), unlockMinBet: Math.max(room.minBet || 0, (room.minBet || 0) * 10) }
-    ];
+  function fmt(v) {
+    return Number(v || 0).toLocaleString('en-US');
   }
 
-  function renderJackpots(rooms){
-    const map = new Map();
-    let total = 0;
-    (rooms || []).forEach(room => {
-      roomJackpots(room).forEach(jp => {
-        const prev = map.get(jp.tierCode) || { ...jp, currentPool: 0 };
-        prev.currentPool += Number(jp.currentPool || 0);
-        map.set(jp.tierCode, prev);
-        total += Number(jp.currentPool || 0);
-      });
-    });
-    heroJackpot.textContent = fmt(total);
-    jackpotWrap.innerHTML = Array.from(map.values()).map(jp => `
-      <article class="fish-jackpot-card">
-        <div class="fish-jackpot-card__tier">${jp.name || jp.tierCode}</div>
-        <div class="fish-jackpot-card__amount">${fmt(jp.currentPool)}</div>
-        <div class="fish-jackpot-card__hint">Mở khi mức cược phòng đạt ${fmt(jp.unlockMinBet || 0)} chip</div>
-      </article>
-    `).join('');
-  }
-
-  function renderRooms(rooms){
+  function renderRooms(rooms) {
     grid.innerHTML = (rooms || []).map(room => {
+      const minCannon = Number(room.minCannonLevel || 1);
+      const maxCannon = Number(room.maxCannonLevel || minCannon);
+      const betStep = Number(room.betStep || 1);
       const tags = [
-        `Pháo ${room.minCannonLevel || 1}-${room.maxCannonLevel || 1}`,
+        `Pháo ${minCannon}-${maxCannon}`,
+        `Tăng mỗi cấp ${fmt(betStep)} chip`,
         `Hot: ${room.hotTargetName || 'Cá lớn'}`,
         ...(room.chipOptions || []).slice(0, 3).map(v => `Đạn ${fmt(v)}`)
       ];
+
       return `
       <article class="fish-room-card">
         <div class="fish-room-card__head">
@@ -52,29 +28,29 @@
           </div>
           <div class="fish-pill">${room.roomCode}</div>
         </div>
-        <div class="fish-room-card__meta">
-          <div class="fish-room-card__meta-item"><span>Cược</span><strong>${fmt(room.minBet)} - ${fmt(room.maxBet)}</strong></div>
+        <div class="fish-room-card__meta fish-room-card__meta--two">
           <div class="fish-room-card__meta-item"><span>Online</span><strong>${fmt(room.onlinePlayers)}</strong></div>
           <div class="fish-room-card__meta-item"><span>Mục tiêu</span><strong>${fmt(room.targetCount)}</strong></div>
         </div>
         <div class="fish-room-card__tags">${tags.map(tag => `<span class="fish-pill">${tag}</span>`).join('')}</div>
-        <div class="fish-room-card__summary">${room.hint || 'Săn cá thường, cá hiếm, boss và jackpot theo thời gian thực.'}</div>
+        <div class="fish-room-card__summary">${room.hint || `Mỗi lần tăng một cấp pháo sẽ tăng ${fmt(betStep)} chip.`}</div>
         <div class="fish-room-card__action">
-          <div class="fish-room-card__count">3 jackpot đang mở</div>
           <a class="fish-room-card__enter" href="/games/FISH_01/play/${encodeURIComponent(room.roomCode)}">Vào phòng</a>
         </div>
       </article>`;
     }).join('');
   }
 
-  async function loadRooms(){
+  async function loadRooms() {
     try {
-      const res = await fetch('/api/games/FISH_01/rooms', { headers: { 'Accept': 'application/json' } });
-      const rooms = await res.json();
-      renderJackpots(rooms);
-      renderRooms(rooms);
+      const res = await fetch(`/api/games/FISH_01/rooms?_=${Date.now()}`, {
+        cache: 'no-store',
+        headers: { 'Accept': 'application/json' }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      renderRooms(await res.json());
     } catch (e) {
-      grid.innerHTML = '<div class="fish-room-card"><div class="fish-room-card__name">Không tải được sảnh bắn cá.</div><div class="fish-room-card__summary">Kiểm tra lại SQL bắn cá và server backend rồi tải lại.</div></div>';
+      grid.innerHTML = '<div class="fish-room-card"><div class="fish-room-card__name">Không tải được sảnh bắn cá.</div><div class="fish-room-card__summary">Kiểm tra server backend rồi tải lại.</div></div>';
     }
   }
 
