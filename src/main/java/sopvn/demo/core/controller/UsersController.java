@@ -7,11 +7,14 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 import sopvn.demo.core.entity.SecurityEventEntity;
 import sopvn.demo.core.entity.UserEntity;
 import sopvn.demo.core.repository.*;
+import sopvn.demo.core.service.OtpService;
 import sopvn.demo.wallet.entity.WalletEntity;
 import sopvn.demo.wallet.repository.WalletRepository;
 import sopvn.demo.*;
@@ -24,6 +27,7 @@ public class UsersController {
 	private final WalletRepository walletRepository ; 
 	private final SecurityEventRepository securityEventRepository ; 
 	private final UserDeviceRepository userDeviceRepository ; 
+	private final OtpService otpService;
 	
 	
 //	@GetMapping("/users")
@@ -33,12 +37,12 @@ public class UsersController {
 	
 	
 	
-	public UsersController(UserRepository userRepository, WalletRepository walletRepository, SecurityEventRepository securityEventRepository, UserDeviceRepository userDeviceRepository) {
+	public UsersController(UserRepository userRepository, WalletRepository walletRepository, SecurityEventRepository securityEventRepository, UserDeviceRepository userDeviceRepository, OtpService otpService) {
 		this.userRepository = userRepository ; 
 		this.walletRepository = walletRepository ; 
 		this.securityEventRepository = securityEventRepository ; 
 		this.userDeviceRepository = userDeviceRepository ; 
-		
+		this.otpService = otpService ; 
 		
 	} ; 
 	
@@ -87,7 +91,21 @@ public class UsersController {
 	
 	
 	
-	
+	@PostMapping("/users/{uname}/send-otp")
+	@ResponseBody
+	public String sendOtp(@PathVariable("uname") String username) {
+
+	    UserEntity user = userRepository.findByUsername(username)
+	            .orElseThrow(() -> new RuntimeException("User not found"));
+
+	    otpService.sendOtp(
+	            user.getId(),
+	            OtpService.CHANNEL_EMAIL,
+	            OtpService.PURPOSE_PASSWORD
+	    );
+
+	    return "OTP sent";
+	}
 	
 	
 //	

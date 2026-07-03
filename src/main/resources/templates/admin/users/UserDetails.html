@@ -76,7 +76,7 @@
 /*Hiệu ứng nút reset, lockout*/
 .action-buttons {
 	display: flex;
-	justify-content:center ; 
+	justify-content: center;
 	gap: 15px;
 	margin-top: 15px;
 	flex-wrap: wrap;
@@ -127,57 +127,38 @@
 	transform: scale(0.96);
 }
 
-
 /*wallet*/
 .section-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 20px;
 }
 
 .wallet-btn {
-
-
 	cursor: pointer;
-	
-	
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-
-    border-radius: 18px;
-
-    background: linear-gradient(180deg, #10a0e6, #0589cf);
-    color: white;
-    text-decoration: none;
-
-    box-shadow:
-        0 10px 25px rgba(6,141,210,0.35),
-        inset 0 1px 0 rgba(255,255,255,0.2);
-
-    transition: all 0.3s ease;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 18px;
+	background: linear-gradient(180deg, #10a0e6, #0589cf);
+	color: white;
+	text-decoration: none;
+	box-shadow: 0 10px 25px rgba(6, 141, 210, 0.35), inset 0 1px 0
+		rgba(255, 255, 255, 0.2);
+	transition: all 0.3s ease;
 }
 
 .wallet-btn:hover {
-    transform: translateY(-3px);
-
-    box-shadow:
-        0 15px 30px rgba(6,141,210,0.45),
-        0 5px 15px rgba(6,141,210,0.25);
+	transform: translateY(-3px);
+	box-shadow: 0 15px 30px rgba(6, 141, 210, 0.45), 0 5px 15px
+		rgba(6, 141, 210, 0.25);
 }
 
 .wallet-btn i {
-    font-size: 20px;
-    color: white;
+	font-size: 20px;
+	color: white;
 }
-
-
-
-
-
-
-
 
 /* Icon */
 .custom-btn i {
@@ -206,6 +187,7 @@
 					</div>
 
 					<div class="user-info">
+						<input type="hidden" id="username" th:value="${userData.username}" />
 						<h4 th:text="${userData.username}"></h4>
 
 						<span class="badge badge-success" th:text="${userData.status}">
@@ -251,13 +233,13 @@
 					<span class="label">Bank</span> <span class="value"
 						th:text="${userData?.bankName ?: 'No information available'}"></span>
 				</div>
-					<hr>
-				<div th:if="${w != null}"  style="text-align:center">
-					<a th:href="@{/admin/wallets/{id}(id=${w.id})}" class="custom-btn wallet-btn" > <i
-						class="material-icons">account_balance_wallet </i>
-						Go to wallet
-						</a>
-						
+				<hr>
+				<div th:if="${w != null}" style="text-align: center">
+					<a th:href="@{/admin/wallets/{id}(id=${w.id})}"
+						class="custom-btn wallet-btn"> <i class="material-icons">account_balance_wallet
+					</i> Go to wallet
+					</a>
+
 				</div>
 
 
@@ -275,7 +257,7 @@
 						<i class="material-symbols-outlined">lock_person</i> Account
 						Lockout
 					</button>
-					<button class="custom-btn btn-reset">
+					<button id="btnResetPassword" class="custom-btn btn-reset">
 						<i class="material-symbols-outlined">lock_reset</i> Reset Password
 					</button>
 
@@ -388,6 +370,35 @@
 		</div>
 	</div>
 
+	<th:block layout:fragment="script">
+
+<script>
+document.getElementById("btnResetPassword").addEventListener("click", function () {
+
+    console.log("clicked");
+
+    const username = document.getElementById("username").value;
+
+    fetch("/admin/users/" + username + "/send-otp", {
+        method: "POST"
+    })
+    .then(async res => {
+        const text = await res.text();
+
+        console.log("Status:", res.status);
+        console.log("Response:", text);
+
+        alert(text);
+    })
+    .catch(err => {
+        console.error(err);
+    });
+
+});
+
+</script>
+
+</th:block>
 </body>
 
 
