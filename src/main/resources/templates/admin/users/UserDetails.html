@@ -193,6 +193,7 @@
 					</div>
 
 					<div class="user-info">
+						<input type="hidden" id="username" th:value="${userData.username}" />
 						<h4 th:text="${userData.username}"></h4>
 
 						<span class="badge"
@@ -259,6 +260,13 @@
 
 
 				<div class="action-buttons" style="text-align: center">
+
+					<button class="custom-btn btn-lock">
+						<i class="material-symbols-outlined">lock_person</i> Account
+						Lockout
+					</button>
+					<button id="btnResetPassword" class="custom-btn btn-reset">
+
 					<form th:action="@{/admin/users/{id}/lock(id=${userData.id})}"
 						method="post">
 						<button type="submit" class="custom-btn btn-lock">
@@ -267,6 +275,7 @@
 						</button>
 					</form>
 					<button class="custom-btn btn-reset">
+
 						<i class="material-symbols-outlined">lock_reset</i> Reset Password
 					</button>
 
@@ -389,6 +398,35 @@
 		</div>
 	</div>
 
+	<th:block layout:fragment="script">
+
+<script>
+document.getElementById("btnResetPassword").addEventListener("click", function () {
+
+    console.log("clicked");
+
+    const username = document.getElementById("username").value;
+
+    fetch("/admin/users/" + username + "/send-otp", {
+        method: "POST"
+    })
+    .then(async res => {
+        const text = await res.text();
+
+        console.log("Status:", res.status);
+        console.log("Response:", text);
+
+        alert(text);
+    })
+    .catch(err => {
+        console.error(err);
+    });
+
+});
+
+</script>
+
+</th:block>
 </body>
 
 

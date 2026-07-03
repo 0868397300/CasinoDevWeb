@@ -64,7 +64,21 @@ public class OtpDeliveryService {
         }
 
         if (!emailEnabled) {
-            throw new IllegalStateException("Chưa bật gửi OTP email thật. Hãy cấu hình app.otp.email.enabled=true trong application-local.properties.");
+
+            System.out.println("================================");
+            System.out.println("OTP TEST");
+            System.out.println("User : " + user.getUsername());
+            System.out.println("Email: " + email);
+            System.out.println("OTP  : " + otp);
+            System.out.println("================================");
+
+            return new DeliveryResult(
+                    false,
+                    "EMAIL",
+                    maskEmail(email),
+                    otp,
+                    "OTP test mode"
+            );
         }
 
         if (isBlank(smtpHost) || smtpPort <= 0 || isBlank(smtpUsername) || isBlank(smtpPassword)) {

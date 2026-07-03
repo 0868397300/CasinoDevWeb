@@ -10,13 +10,18 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 import sopvn.demo.core.entity.SecurityEventEntity;
 import sopvn.demo.core.entity.UserEntity;
 import sopvn.demo.core.repository.*;
+
+import sopvn.demo.core.service.OtpService;
+
 import sopvn.demo.core.util.UserAgentUtil;
 import sopvn.demo.payment.repository.DepositOrderRepository;
 import sopvn.demo.payment.repository.WithdrawRequestRepository;
+
 import sopvn.demo.wallet.entity.WalletEntity;
 import sopvn.demo.wallet.repository.WalletRepository;
 import sopvn.demo.*;
@@ -29,8 +34,17 @@ public class UsersController {
 	private final WalletRepository walletRepository ; 
 	private final SecurityEventRepository securityEventRepository ; 
 	private final UserDeviceRepository userDeviceRepository ; 
+
+  private final OtpService otpService;
+	
+	
+
+  
 	private final DepositOrderRepository depositOrderRepository ; 
 	private final WithdrawRequestRepository withdrawRequestRepository ; 
+
+  
+  
 //	@GetMapping("/users")
 //    public String index() {
 //        return "admin/users/IndexUsers";
@@ -38,13 +52,22 @@ public class UsersController {
 	
 	
 	
+
+	public UsersController(UserRepository userRepository, WalletRepository walletRepository, SecurityEventRepository securityEventRepository, UserDeviceRepository userDeviceRepository, OtpService otpService) {
+
 	public UsersController(UserRepository userRepository, WalletRepository walletRepository, SecurityEventRepository securityEventRepository, UserDeviceRepository userDeviceRepository, DepositOrderRepository depositOrderRepository, WithdrawRequestRepository withdrawRequestRepository) {
+
 		this.userRepository = userRepository ; 
 		this.walletRepository = walletRepository ; 
 		this.securityEventRepository = securityEventRepository ; 
 		this.userDeviceRepository = userDeviceRepository ; 
+
+		this.otpService = otpService ; 
+		
+
 		this.depositOrderRepository = depositOrderRepository ; 
 		this.withdrawRequestRepository = withdrawRequestRepository ; 
+
 	} ; 
 	
 	
@@ -112,6 +135,23 @@ public class UsersController {
 	
 	
 	
+
+	
+	@PostMapping("/users/{uname}/send-otp")
+	@ResponseBody
+	public String sendOtp(@PathVariable("uname") String username) {
+
+	    UserEntity user = userRepository.findByUsername(username)
+	            .orElseThrow(() -> new RuntimeException("User not found"));
+
+	    otpService.sendOtp(
+	            user.getId(),
+	            OtpService.CHANNEL_EMAIL,
+	            OtpService.PURPOSE_PASSWORD
+	    );
+
+	    return "OTP sent";
+	}
 	@PostMapping("/users/{id}/lock")
 	public String lockUser(@PathVariable Long id) {
 		UserEntity user = userRepository.findById(id)
@@ -128,6 +168,7 @@ public class UsersController {
 	    return "redirect:/admin/users/" + user.getUsername() ; 
 	}
 	
+
 	
 	
 //	
