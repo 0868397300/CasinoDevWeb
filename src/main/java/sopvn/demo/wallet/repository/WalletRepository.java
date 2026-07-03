@@ -1,5 +1,6 @@
 package sopvn.demo.wallet.repository;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -65,4 +66,10 @@ public interface WalletRepository extends JpaRepository<WalletEntity, Long> {
 
     // Dùng nội bộ trong @Transactional methods (session còn mở, lazy OK)
     Optional<WalletEntity> findByUserId(Long userId);
+    
+ 
+    
+    
+    
+    
 }

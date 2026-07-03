@@ -28,6 +28,10 @@ public class SecurityEventEntity {
 		this.createdAt = createdAt;
 	}
 
+	@Transient
+	private String browser ; 
+	
+	
 	public Long getId() {
 		return id;
 	}
@@ -76,6 +80,15 @@ public class SecurityEventEntity {
 		this.createdAt = createdAt;
 	}
 
+	public String getBrowser() {
+		return browser ; 
+	}
+	
+	public void setBrowser(String browser) {
+		this.browser = browser ; 
+	}
+	
+	
 	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")

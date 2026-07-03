@@ -78,7 +78,7 @@
 /*Hiệu ứng nút reset, lockout*/
 .action-buttons {
 	display: flex;
-	justify-content:center ; 
+	justify-content: center;
 	gap: 15px;
 	margin-top: 15px;
 	flex-wrap: wrap;
@@ -129,62 +129,47 @@
 	transform: scale(0.96);
 }
 
-
 /*wallet*/
 .section-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 20px;
 }
 
 .wallet-btn {
-
-
 	cursor: pointer;
-	
-	
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-
-    border-radius: 18px;
-
-    background: linear-gradient(180deg, #10a0e6, #0589cf);
-    color: white;
-    text-decoration: none;
-
-    box-shadow:
-        0 10px 25px rgba(6,141,210,0.35),
-        inset 0 1px 0 rgba(255,255,255,0.2);
-
-    transition: all 0.3s ease;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 18px;
+	background: linear-gradient(180deg, #10a0e6, #0589cf);
+	color: white;
+	text-decoration: none;
+	box-shadow: 0 10px 25px rgba(6, 141, 210, 0.35), inset 0 1px 0
+		rgba(255, 255, 255, 0.2);
+	transition: all 0.3s ease;
 }
 
 .wallet-btn:hover {
-    transform: translateY(-3px);
-
-    box-shadow:
-        0 15px 30px rgba(6,141,210,0.45),
-        0 5px 15px rgba(6,141,210,0.25);
+	transform: translateY(-3px);
+	box-shadow: 0 15px 30px rgba(6, 141, 210, 0.45), 0 5px 15px
+		rgba(6, 141, 210, 0.25);
 }
 
 .wallet-btn i {
-    font-size: 20px;
-    color: white;
+	font-size: 20px;
+	color: white;
 }
-
-
-
-
-
-
-
 
 /* Icon */
 .custom-btn i {
 	font-size: 25px;
 }
+
+/* Css hiển thị dòng tiền lời hay lỗ của mỗi cá nhân*/
+/* người chơi thắng sàn, tương đương với số âm, màu đỏ*/
+/* người chơi thua sàn, tương đương với số dương, màu xanh*/
 </style>
 
 <meta charset="UTF-8">
@@ -210,8 +195,9 @@
 					<div class="user-info">
 						<h4 th:text="${userData.username}"></h4>
 
-						<span class="badge badge-success" th:text="${userData.status}">
-						</span>
+						<span class="badge"
+							th:classappend="${userData.status == 'ACTIVE'} ? 'badge-success' : ${userData.status == 'LOCKED' ? 'badge-danger' : 'badge-dark'}"
+							th:text="${userData.status}"> </span>
 					</div>
 
 				</div>
@@ -253,13 +239,13 @@
 					<span class="label">Bank</span> <span class="value"
 						th:text="${userData?.bankName ?: 'No information available'}"></span>
 				</div>
-					<hr>
-				<div th:if="${w != null}"  style="text-align:center">
-					<a th:href="@{/admin/wallets/{id}(id=${w.id})}" class="custom-btn wallet-btn" > <i
-						class="material-icons">account_balance_wallet </i>
-						Go to wallet
-						</a>
-						
+				<hr>
+				<div th:if="${w != null}" style="text-align: center">
+					<a th:href="@{/admin/wallets/{id}(id=${w.id})}"
+						class="custom-btn wallet-btn"> <i class="material-icons">account_balance_wallet
+					</i> Go to wallet
+					</a>
+
 				</div>
 
 
@@ -273,10 +259,13 @@
 
 
 				<div class="action-buttons" style="text-align: center">
-					<button class="custom-btn btn-lock">
-						<i class="material-symbols-outlined">lock_person</i> Account
-						Lockout
-					</button>
+					<form th:action="@{/admin/users/{id}/lock(id=${userData.id})}"
+						method="post">
+						<button type="submit" class="custom-btn btn-lock">
+							<i class="material-symbols-outlined">lock_person</i> Account
+							Lockout
+						</button>
+					</form>
 					<button class="custom-btn btn-reset">
 						<i class="material-symbols-outlined">lock_reset</i> Reset Password
 					</button>
@@ -296,7 +285,8 @@
 						<div class="mdc-card info-card info-card--success">
 							<div class="card-inner">
 								<h5 class="card-title">Total Deposit</h5>
-								<h5 class="font-weight-light pb-2 mb-1 border-bottom">$62,0076.00</h5>
+								<h5 class="font-weight-light pb-2 mb-1 border-bottom"
+									th:text="${#numbers.formatDecimal(totalDeposit, 1, 'COMMA', 0, 'POINT') + ' VND'}">$62,0076.00</h5>
 								<p class="tx-12 text-muted"></p>
 								<div class="card-icon-wrapper">
 									<i class="material-icons">move_to_inbox</i>
@@ -309,7 +299,8 @@
 						<div class="mdc-card info-card info-card--danger">
 							<div class="card-inner">
 								<h5 class="card-title">Total Withdrawal</h5>
-								<h5 class="font-weight-light pb-2 mb-1 border-bottom">$1,958,104.00</h5>
+								<h5 class="font-weight-light pb-2 mb-1 border-bottom"
+									th:text="${#numbers.formatInteger(wt, 1, 'COMMA') + ' VND'}">$1,958,104.00</h5>
 								<p class="tx-12 text-muted"></p>
 								<div class="card-icon-wrapper">
 									<i class="material-icons">unarchive</i>
@@ -321,8 +312,9 @@
 						class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-4-tablet">
 						<div class="mdc-card info-card info-card--primary">
 							<div class="card-inner">
-								<h5 class="card-title">Available Balance</h5>
-								<h5 class="font-weight-light pb-2 mb-1 border-bottom">$234,769.00</h5>
+								<h5 class="card-title">Current Balance</h5>
+								<h5 class="font-weight-light pb-2 mb-1 border-bottom"
+									th:text="${#numbers.formatInteger(currentBalance,1, 'COMMA') + ' Chip'}">$234,769.00</h5>
 								<p class="tx-12 text-muted"></p>
 								<div class="card-icon-wrapper">
 									<i class="material-icons">attach_money</i>
@@ -335,7 +327,12 @@
 						<div class="mdc-card info-card info-card--info">
 							<div class="card-inner">
 								<h5 class="card-title">Net Profit</h5>
-								<h5 class="font-weight-light pb-2 mb-1 border-bottom">$234,769.00</h5>
+								<h5 class="font-weight-light pb-2 mb-1 border-bottom"
+									th:style="${netProfit.signum() >= 0}
+        ? 'color:#28a745 !important;'
+        : 'color:#dc3545 !important;'"
+									th:text="${#numbers.formatDecimal(netProfit.abs(), 1, 'COMMA', 0, 'POINT') + ' CHIP'}">
+								</h5>
 								<p class="tx-12 text-muted"></p>
 								<div class="card-icon-wrapper">
 									<i class="material-symbols-outlined">money_bag</i>
@@ -373,9 +370,11 @@
 										<tr th:each="event: ${e}">
 											<td class="text-center" th:text="${event.id}"></td>
 											<td class="text-center" th:text="${event.ip}"></td>
-											<td class="text-center" th:text="${event.userAgent}"></td>
+											<td class="text-center" th:text="${event.browser}"></td>
 											<td class="text-center" th:text="${event.type}"></td>
-											<td class="text-center" th:text="${event.createdAt}"></td>
+
+											<td class="text-center"
+												th:text="${#temporals.format(event.createdAt, 'HH;mm dd/MM/yyyy')}"></td>
 										</tr>
 									</tbody>
 								</table>
