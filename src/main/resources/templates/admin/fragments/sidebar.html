@@ -27,7 +27,7 @@
           /* Hiệu ứng khi di chuột vào */
           .custom-sub-item:hover {
               color: #ffffff;
-              background-color: rgba(255, 255, 255, 0.05);
+              background-color: rgba(255, 255, 255, 0.05);	
               text-decoration: none;
           }
 
@@ -251,6 +251,15 @@
             <a class="mdc-drawer-link" href="/admin/users">
               <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">people</i>
               User Management
+            </a>
+          </div>
+          
+          <div class="mdc-list-item mdc-drawer-item"
+               th:classappend="${activeModule == 'RISK'} ? 'mdc-drawer-item--activated' : ''"
+               th:if="${authRoleCode == 'RISK_ANALYST' or authRoleCode == 'ADMIN_AUDITOR' or authRoleCode == 'SYS_ADMIN'}">
+            <a class="mdc-drawer-link" href="/admin/risk">
+              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">admin_panel_settings</i>
+              Role
             </a>
           </div>
           

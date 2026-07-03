@@ -30,4 +30,20 @@ public interface WithdrawRequestRepository extends JpaRepository<WithdrawRequest
 
     Long countByStatus(String status);
     java.util.List<WithdrawRequestEntity> findAllByUser_IdOrderByCreatedAtDesc(Long userId);
+    
+    
+    
+    // tính tổng rút của 1 cá nhân 
+    
+    @Query ("""
+    		select coalesce(sum(wt.amountChip), 0)
+    		from WithdrawRequestEntity wt
+    		where wt.user.id = :userId
+    		and wt.status = 'PAID'		
+    		""")
+    	Long getTotalWithdrawByUserId(@Param("userId") Long userId) ; 
+    
+    
+    
+    
 }
