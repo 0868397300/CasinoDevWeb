@@ -52,10 +52,14 @@ public class UsersController {
 	
 	
 	
-
-	public UsersController(UserRepository userRepository, WalletRepository walletRepository, SecurityEventRepository securityEventRepository, UserDeviceRepository userDeviceRepository, OtpService otpService) {
-
-	public UsersController(UserRepository userRepository, WalletRepository walletRepository, SecurityEventRepository securityEventRepository, UserDeviceRepository userDeviceRepository, DepositOrderRepository depositOrderRepository, WithdrawRequestRepository withdrawRequestRepository) {
+	public UsersController(
+	        UserRepository userRepository,
+	        WalletRepository walletRepository,
+	        SecurityEventRepository securityEventRepository,
+	        UserDeviceRepository userDeviceRepository,
+	        OtpService otpService,
+	        DepositOrderRepository depositOrderRepository,
+	        WithdrawRequestRepository withdrawRequestRepository) {
 
 		this.userRepository = userRepository ; 
 		this.walletRepository = walletRepository ; 

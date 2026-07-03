@@ -16,7 +16,7 @@
 	margin-bottom: 20px;
 }
 
-.user-avatar { 
+.user-avatar {
 	width: 80px;
 	height: 80px;
 	border-radius: 50%;
@@ -26,7 +26,6 @@
 	align-items: center;
 	border: 3px solid #ddd;
 }
-
 
 .user-avatar i {
 	font-size: 50px;
@@ -259,14 +258,9 @@
 				</p>
 
 
-				<div class="action-buttons" style="text-align: center">
+				<div class="action-buttons">
 
-					<button class="custom-btn btn-lock">
-						<i class="material-symbols-outlined">lock_person</i> Account
-						Lockout
-					</button>
-					<button id="btnResetPassword" class="custom-btn btn-reset">
-
+					<!-- LOCK ACCOUNT -->
 					<form th:action="@{/admin/users/{id}/lock(id=${userData.id})}"
 						method="post">
 						<button type="submit" class="custom-btn btn-lock">
@@ -274,14 +268,14 @@
 							Lockout
 						</button>
 					</form>
-					<button class="custom-btn btn-reset">
 
+					<!-- RESET PASSWORD -->
+					<button id="btnResetPassword" type="button"
+						class="custom-btn btn-reset">
 						<i class="material-symbols-outlined">lock_reset</i> Reset Password
 					</button>
 
-
 				</div>
-
 			</div>
 
 			<!-- 🔥 RIGHT: GIAO DỊCH -->
@@ -400,7 +394,7 @@
 
 	<th:block layout:fragment="script">
 
-<script>
+		<script>
 document.getElementById("btnResetPassword").addEventListener("click", function () {
 
     console.log("clicked");
@@ -426,7 +420,7 @@ document.getElementById("btnResetPassword").addEventListener("click", function (
 
 </script>
 
-</th:block>
+	</th:block>
 </body>
 
 
