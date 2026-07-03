@@ -57,6 +57,39 @@
 	  </div>
 	</section>
 
+  <section id="recentGames" class="section-shell reveal-up"
+           th:if="${vm != null && vm.recentGames != null && !#lists.isEmpty(vm.recentGames)}">
+    <div class="container-xxl">
+      <div class="home-section-head">
+        <div>
+          <span class="home-section-head__eyebrow">Tiếp tục trải nghiệm</span>
+          <h2 class="home-section-head__title">Game chơi gần đây</h2>
+        </div>
+        <span class="home-recent-note">Tối đa 8 game • Mới chơi nhất ở đầu</span>
+      </div>
+
+      <div class="home-game-grid home-recent-grid">
+        <a class="home-game-card"
+           th:each="g : ${vm.recentGames}"
+           th:href="${g.launchUrl}" target="_blank" rel="noopener noreferrer"
+           th:with="t=${g.thumbnailUrl},tp=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : null}">
+          <div class="home-game-card__thumb" th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
+            <span class="home-recent-badge">Đã chơi</span>
+            <button type="button" class="favorite-heart favorite-heart--on-card"
+                    th:attr="data-favorite-game-id=${g.id},aria-label=${'Yêu thích ' + g.name}" aria-pressed="false">♡</button>
+            <span class="home-thumb-fallback" th:if="${tp == null}" th:text="${g.name != null ? #strings.substring(g.name,0,1) : 'G'}">G</span>
+          </div>
+          <div class="home-game-card__body">
+            <div class="home-game-card__name" th:text="${g.name}">Game</div>
+            <div class="home-game-card__meta">
+              <span th:text="${g.categoryName}">Category</span><span>•</span><span th:text="${g.providerName}">Provider</span>
+            </div>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+
   <section id="jackpot" class="section-shell home-jackpot-showcase reveal-up reveal-up--delay-1">
     <div class="container-xxl">
       <div class="qq-jackpot-heading" aria-hidden="false">
@@ -78,7 +111,7 @@
           </div>
 
           <div class="qq-jackpot-total-wrap">
-            <div class="qq-jackpot-total-label">Tổng pool đang chạy</div>
+            <div class="qq-jackpot-total-label">Tổng hũ đang chạy</div>
             <div class="qq-jackpot-total" id="jackpotTotalValue"
                  th:attr="data-value=${vm != null && vm.totalJackpot != null ? vm.totalJackpot : 0}">
               <span class="jt-number" th:text="${vm != null && vm.totalJackpot != null ? #numbers.formatInteger(vm.totalJackpot,0,'COMMA') : '0'}">0</span>
@@ -86,7 +119,7 @@
             </div>
             <div class="qq-jackpot-live-note">
               <span class="qq-jackpot-live-pulse"></span>
-              Pool cập nhật tự động theo lượt cược thật, số chạy mượt như banner jackpot thực tế.
+              Hũ cập nhật tự động theo dữ liệu hệ thống.
             </div>
           </div>
 
@@ -111,7 +144,6 @@
                   <span class="qq-jackpot-game__value jackpot-item__value"
                         th:attr="data-game-id=${j.gameId},data-value=${j.poolBalance}"
                         th:text="${#numbers.formatInteger(j.poolBalance,0,'COMMA')}">0</span>
-                  <span class="qq-jackpot-game__hint">Pool thật</span>
                 </a>
               </div>
             </div>

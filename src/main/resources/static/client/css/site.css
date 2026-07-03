@@ -6999,3 +6999,11 @@ body.lobby-modal-open{ overflow:hidden; }
     gap: 10px;
   }
 }
+
+/* ===== Game chơi gần đây ===== */
+.home-recent-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.home-recent-note { color: var(--text-muted, #98a2b3); font-size: .9rem; }
+.home-recent-badge { position:absolute; left:10px; top:10px; z-index:2; padding:5px 9px; border-radius:999px; background:rgba(10,14,24,.82); color:#fff; font-size:.72rem; font-weight:800; letter-spacing:.02em; backdrop-filter:blur(8px); }
+.home-game-card__thumb { position:relative; }
+@media (max-width: 991px) { .home-recent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 575px) { .home-recent-grid { grid-template-columns: 1fr; } .home-recent-note { display:none; } }
