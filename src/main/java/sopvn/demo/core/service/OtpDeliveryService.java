@@ -141,15 +141,17 @@ public class OtpDeliveryService {
 
     private String buildEmailBody(String otp, String purposeText) {
         return """
-                GamingHub - Mã OTP xác minh
+                  GamingHub
 
-                Mã OTP của bạn là: %s
+            Mật khẩu tạm thời của bạn là:
 
-                Mục đích: %s
-                Hiệu lực: 5 phút
+            %s
 
-                Không chia sẻ mã này cho bất kỳ ai.
-                Nếu bạn không thực hiện thao tác này, vui lòng đổi mật khẩu ngay.
+            Vui lòng sử dụng mật khẩu này để đăng nhập.
+
+            Sau khi đăng nhập, bạn có thể đổi mật khẩu trong phần Account Settings nếu muốn.
+
+            Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng liên hệ quản trị viên.
                 """.formatted(otp, purposeText);
     }
 
