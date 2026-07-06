@@ -1,0 +1,12 @@
+CÁC FILE MOBILE API ĐƯỢC THÊM VÀO CASINOWEB
+
+1. src/main/java/sopvn/demo/mobile/controller/MobileHomeApiController.java
+   - GET /api/mobile/health
+   - GET /api/mobile/home
+   - Gọi lại HomeService của Website để lấy dữ liệu Core + History.
+
+2. src/main/java/sopvn/demo/mobile/config/MobileApiCorsConfig.java
+   - Cho phép Flutter Web/Android gọi /api/mobile/** trong giai đoạn phát triển.
+
+Tài liệu:
+- docs/MOBILE_API_TASK4.md

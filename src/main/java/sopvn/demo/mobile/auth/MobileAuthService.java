@@ -1,0 +1,658 @@
+package sopvn.demo.mobile.auth;
+
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.NoResultException;
+import jakarta.persistence.PersistenceContext;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import sopvn.demo.auth.dto.RegisterForm;
+import sopvn.demo.auth.exception.DuplicateUserException;
+import sopvn.demo.auth.service.AuthService;
+import sopvn.demo.mobile.auth.dto.MobileAuthResponse;
+import sopvn.demo.mobile.auth.dto.MobileLoginRequest;
+import sopvn.demo.mobile.auth.dto.MobileRefreshRequest;
+import sopvn.demo.mobile.auth.dto.MobileRegisterRequest;
+import sopvn.demo.mobile.auth.dto.MobileUserProfile;
+import tools.jackson.databind.ObjectMapper;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+
+@Service
+public class MobileAuthService {
+
+    private static final long ACCESS_TOKEN_SECONDS = 15 * 60;
+    private static final long REFRESH_TOKEN_DAYS = 30;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
+    private final AuthService webAuthService;
+    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @PersistenceContext
+    private EntityManager em;
+
+    @Value("${mobile.auth.jwt-secret:CasinoSimPlatform-Mobile-Dev-Secret-Change-Me}")
+    private String jwtSecret;
+
+    public MobileAuthService(AuthService webAuthService) {
+        this.webAuthService = webAuthService;
+    }
+
+    @Transactional
+    public MobileAuthResponse register(MobileRegisterRequest request, HttpServletRequest httpRequest) {
+        validateRegister(request);
+
+        RegisterForm form = new RegisterForm();
+        form.setUsername(trim(request.username()));
+        form.setEmail(trim(request.email()));
+        form.setPhone(trim(request.phone()));
+        form.setPassword(request.password());
+        form.setConfirmPassword(request.confirmPassword());
+
+        long userId;
+        try {
+            userId = webAuthService.register(form, httpRequest);
+        } catch (DuplicateUserException ex) {
+            throw new MobileAuthException(409, ex.getMessage());
+        } catch (IllegalArgumentException ex) {
+            throw new MobileAuthException(422, safeMessage(ex, "Dữ liệu đăng ký chưa hợp lệ."));
+        } catch (Exception ex) {
+            throw new MobileAuthException(500, "Không thể đăng ký lúc này. Vui lòng thử lại.");
+        }
+
+        writeSecurityEvent(userId, "MOBILE_REGISTER", clientIp(httpRequest), userAgent(httpRequest));
+        return issueSessionForUser(userId, request.deviceFingerprint(), request.platform(), httpRequest);
+    }
+
+    @Transactional
+    public MobileAuthResponse login(MobileLoginRequest request, HttpServletRequest httpRequest) {
+        String loginKey = trim(request.loginKey());
+        String password = request.password();
+        if (loginKey == null || loginKey.isBlank() || password == null || password.isBlank()) {
+            writeSecurityEvent(null, "MOBILE_LOGIN_FAILED", clientIp(httpRequest), userAgent(httpRequest));
+            throw new MobileAuthException(422, "Vui lòng nhập tài khoản và mật khẩu.");
+        }
+
+        MobileUserRow user = findUserByLoginKey(loginKey);
+        if (user == null) {
+            writeSecurityEvent(null, "MOBILE_LOGIN_FAILED", clientIp(httpRequest), userAgent(httpRequest));
+            throw new MobileAuthException(401, "Sai tài khoản hoặc mật khẩu.");
+        }
+
+        String passwordHash = getPasswordHash(user.id());
+        if (passwordHash == null || !passwordEncoder.matches(password, passwordHash)) {
+            writeSecurityEvent(user.id(), "MOBILE_LOGIN_FAILED", clientIp(httpRequest), userAgent(httpRequest));
+            throw new MobileAuthException(401, "Sai tài khoản hoặc mật khẩu.");
+        }
+
+        if (!"ACTIVE".equalsIgnoreCase(nullToEmpty(user.status()))) {
+            writeSecurityEvent(user.id(), "MOBILE_LOGIN_BLOCKED", clientIp(httpRequest), userAgent(httpRequest));
+            throw new MobileAuthException(403, "Tài khoản đang bị khóa hoặc không còn hoạt động.");
+        }
+
+        em.createNativeQuery("UPDATE core.users SET last_login_at = SYSUTCDATETIME() WHERE id = ?")
+                .setParameter(1, user.id())
+                .executeUpdate();
+        writeSecurityEvent(user.id(), "MOBILE_LOGIN", clientIp(httpRequest), userAgent(httpRequest));
+        return issueSessionForUser(user.id(), request.deviceFingerprint(), request.platform(), httpRequest);
+    }
+
+    @Transactional
+    public MobileAuthResponse refresh(MobileRefreshRequest request, HttpServletRequest httpRequest) {
+        String refreshToken = request.normalizedRefreshToken();
+        if (refreshToken == null || refreshToken.isBlank()) {
+            throw new MobileAuthException(401, "Thiếu refresh token.");
+        }
+
+        String tokenHash = sha256(refreshToken);
+        RefreshRow row = findActiveRefreshToken(tokenHash);
+        if (row == null) {
+            throw new MobileAuthException(401, "Refresh token không hợp lệ hoặc đã bị thu hồi.");
+        }
+
+        if (!"ACTIVE".equalsIgnoreCase(nullToEmpty(row.userStatus()))) {
+            revokeRefreshToken(tokenHash);
+            writeSecurityEvent(row.userId(), "MOBILE_REFRESH_BLOCKED", clientIp(httpRequest), userAgent(httpRequest));
+            throw new MobileAuthException(403, "Tài khoản đang bị khóa hoặc không còn hoạt động.");
+        }
+
+        revokeRefreshToken(tokenHash);
+        touchDevice(row.deviceId(), request.platform(), httpRequest);
+        writeSecurityEvent(row.userId(), "MOBILE_REFRESH", clientIp(httpRequest), userAgent(httpRequest));
+        return createTokenPair(row.userId(), row.deviceId(), row.roleCode());
+    }
+
+    @Transactional
+    public void logout(MobileRefreshRequest request, HttpServletRequest httpRequest) {
+        String refreshToken = request == null ? null : request.normalizedRefreshToken();
+        Long userId = null;
+        if (refreshToken != null && !refreshToken.isBlank()) {
+            String tokenHash = sha256(refreshToken);
+            userId = findUserIdByRefreshHash(tokenHash);
+            revokeRefreshToken(tokenHash);
+        }
+        writeSecurityEvent(userId, "MOBILE_LOGOUT", clientIp(httpRequest), userAgent(httpRequest));
+    }
+
+    @Transactional(readOnly = true)
+    public MobileUserProfile me(String authorizationHeader) {
+        AccessClaims claims = validateAccessToken(authorizationHeader);
+        MobileUserRow row = findUserById(claims.userId());
+        if (row == null) {
+            throw new MobileAuthException(401, "Phiên đăng nhập không hợp lệ.");
+        }
+        if (!"ACTIVE".equalsIgnoreCase(nullToEmpty(row.status()))) {
+            throw new MobileAuthException(403, "Tài khoản đang bị khóa hoặc không còn hoạt động.");
+        }
+        return toProfile(row, findPrimaryRoleCode(row.id()));
+    }
+
+    @Transactional(readOnly = true)
+    public AccessClaims validateAccessToken(String authorizationHeader) {
+        String token = bearerToken(authorizationHeader);
+        if (token == null) {
+            throw new MobileAuthException(401, "Thiếu access token.");
+        }
+
+        String[] parts = token.split("\\.");
+        if (parts.length != 3) {
+            throw new MobileAuthException(401, "Access token không hợp lệ.");
+        }
+
+        String signedContent = parts[0] + "." + parts[1];
+        String expectedSig = hmacSha256(signedContent);
+        if (!MessageDigest.isEqual(expectedSig.getBytes(StandardCharsets.UTF_8), parts[2].getBytes(StandardCharsets.UTF_8))) {
+            throw new MobileAuthException(401, "Access token không hợp lệ.");
+        }
+
+        try {
+            String payloadJson = new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8);
+            @SuppressWarnings("unchecked")
+            Map<String, Object> payload = objectMapper.readValue(payloadJson, Map.class);
+            long exp = asLong(payload.get("exp"));
+            if (Instant.now().getEpochSecond() >= exp) {
+                throw new MobileAuthException(401, "Access token đã hết hạn.");
+            }
+            long userId = asLong(payload.get("sub"));
+            String role = String.valueOf(payload.getOrDefault("role", "PLAYER"));
+            String deviceIdText = String.valueOf(payload.getOrDefault("device", ""));
+            UUID deviceId = deviceIdText.isBlank() ? null : UUID.fromString(deviceIdText);
+            return new AccessClaims(userId, role, deviceId);
+        } catch (MobileAuthException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new MobileAuthException(401, "Access token không hợp lệ.");
+        }
+    }
+
+    private MobileAuthResponse issueSessionForUser(long userId, String requestedFingerprint, String requestedPlatform, HttpServletRequest request) {
+        UUID deviceId = ensureDevice(userId, requestedFingerprint, requestedPlatform, request);
+        String roleCode = findPrimaryRoleCode(userId);
+        return createTokenPair(userId, deviceId, roleCode);
+    }
+
+    private MobileAuthResponse createTokenPair(long userId, UUID deviceId, String roleCode) {
+        MobileUserRow row = findUserById(userId);
+        if (row == null) {
+            throw new MobileAuthException(401, "Không tìm thấy tài khoản.");
+        }
+        String safeRole = roleCode == null || roleCode.isBlank() ? "PLAYER" : roleCode;
+        OffsetDateTime accessExpiresAt = OffsetDateTime.now(ZoneOffset.UTC).plusSeconds(ACCESS_TOKEN_SECONDS);
+        String accessToken = createAccessToken(row, safeRole, deviceId, accessExpiresAt.toInstant());
+        String refreshToken = randomToken();
+        String refreshHash = sha256(refreshToken);
+        OffsetDateTime refreshExpiresAt = OffsetDateTime.now(ZoneOffset.UTC).plusDays(REFRESH_TOKEN_DAYS);
+
+        em.createNativeQuery("""
+                INSERT INTO core.refresh_tokens(id, user_id, token_hash, expires_at, revoked_at, device_id, created_at)
+                VALUES (NEWID(), ?, ?, ?, NULL, ?, SYSUTCDATETIME())
+                """)
+                .setParameter(1, userId)
+                .setParameter(2, refreshHash)
+                .setParameter(3, LocalDateTime.ofInstant(refreshExpiresAt.toInstant(), ZoneOffset.UTC))
+                .setParameter(4, deviceId)
+                .executeUpdate();
+
+        return MobileAuthResponse.of(
+                accessToken,
+                refreshToken,
+                ACCESS_TOKEN_SECONDS,
+                accessExpiresAt,
+                deviceId,
+                toProfile(row, safeRole)
+        );
+    }
+
+    private String createAccessToken(MobileUserRow user, String roleCode, UUID deviceId, Instant expiresAt) {
+        try {
+            Map<String, Object> header = Map.of("alg", "HS256", "typ", "JWT");
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("sub", user.id());
+            payload.put("username", user.username());
+            payload.put("role", roleCode);
+            payload.put("device", deviceId == null ? "" : deviceId.toString());
+            payload.put("iat", Instant.now().getEpochSecond());
+            payload.put("exp", expiresAt.getEpochSecond());
+
+            String headerPart = base64Url(objectMapper.writeValueAsBytes(header));
+            String payloadPart = base64Url(objectMapper.writeValueAsBytes(payload));
+            String signed = headerPart + "." + payloadPart;
+            return signed + "." + hmacSha256(signed);
+        } catch (Exception ex) {
+            throw new MobileAuthException(500, "Không thể tạo access token.");
+        }
+    }
+
+    private UUID ensureDevice(long userId, String requestedFingerprint, String requestedPlatform, HttpServletRequest request) {
+        String fingerprint = normalizeFingerprint(requestedFingerprint, request);
+        String platform = normalizePlatform(requestedPlatform, request);
+
+        DeviceRow existing = findDevice(userId, fingerprint);
+        if (existing != null) {
+            if ("BLOCKED".equalsIgnoreCase(nullToEmpty(existing.status()))) {
+                writeSecurityEvent(userId, "MOBILE_DEVICE_BLOCKED", clientIp(request), userAgent(request));
+                throw new MobileAuthException(403, "Thiết bị này đã bị khóa. Vui lòng đăng nhập bằng thiết bị khác hoặc liên hệ hỗ trợ.");
+            }
+
+            em.createNativeQuery("""
+                    UPDATE core.user_devices
+                    SET platform = ?, last_seen_at = SYSUTCDATETIME(), status = COALESCE(NULLIF(status, ''), N'ACTIVE')
+                    WHERE id = ? AND user_id = ?
+                    """)
+                    .setParameter(1, platform)
+                    .setParameter(2, existing.id())
+                    .setParameter(3, userId)
+                    .executeUpdate();
+            return existing.id();
+        }
+
+        UUID deviceId = UUID.randomUUID();
+        em.createNativeQuery("""
+                INSERT INTO core.user_devices(id, user_id, device_fingerprint, platform, last_seen_at, created_at, status)
+                VALUES (?, ?, ?, ?, SYSUTCDATETIME(), SYSUTCDATETIME(), N'ACTIVE')
+                """)
+                .setParameter(1, deviceId)
+                .setParameter(2, userId)
+                .setParameter(3, fingerprint)
+                .setParameter(4, platform)
+                .executeUpdate();
+        return deviceId;
+    }
+
+    private void touchDevice(UUID deviceId, String requestedPlatform, HttpServletRequest request) {
+        if (deviceId == null) {
+            return;
+        }
+        em.createNativeQuery("""
+                UPDATE core.user_devices
+                SET platform = COALESCE(NULLIF(?, ''), platform), last_seen_at = SYSUTCDATETIME()
+                WHERE id = ? AND status = N'ACTIVE'
+                """)
+                .setParameter(1, normalizePlatform(requestedPlatform, request))
+                .setParameter(2, deviceId)
+                .executeUpdate();
+    }
+
+    private DeviceRow findDevice(long userId, String fingerprint) {
+        try {
+            Object[] row = (Object[]) em.createNativeQuery("""
+                            SELECT TOP 1 id, status
+                            FROM core.user_devices
+                            WHERE user_id = ? AND device_fingerprint = ?
+                            ORDER BY last_seen_at DESC
+                            """)
+                    .setParameter(1, userId)
+                    .setParameter(2, fingerprint)
+                    .getSingleResult();
+            return new DeviceRow(uuidFrom(row[0]), str(row[1]));
+        } catch (NoResultException ex) {
+            return null;
+        }
+    }
+
+    private RefreshRow findActiveRefreshToken(String tokenHash) {
+        try {
+            Object[] row = (Object[]) em.createNativeQuery("""
+                            SELECT TOP 1 rt.user_id, rt.device_id, u.status, COALESCE(r.code, N'PLAYER') AS role_code
+                            FROM core.refresh_tokens rt
+                            JOIN core.users u ON u.id = rt.user_id
+                            LEFT JOIN core.user_devices d ON d.id = rt.device_id
+                            OUTER APPLY (
+                                SELECT TOP 1 r2.code
+                                FROM core.user_roles ur
+                                JOIN core.roles r2 ON r2.id = ur.role_id
+                                WHERE ur.user_id = u.id
+                                ORDER BY ur.role_id ASC
+                            ) r
+                            WHERE rt.token_hash = ?
+                              AND rt.revoked_at IS NULL
+                              AND rt.expires_at > SYSUTCDATETIME()
+                              AND (rt.device_id IS NULL OR d.status = N'ACTIVE')
+                            """)
+                    .setParameter(1, tokenHash)
+                    .getSingleResult();
+            return new RefreshRow(
+                    ((Number) row[0]).longValue(),
+                    uuidFrom(row[1]),
+                    str(row[2]),
+                    str(row[3])
+            );
+        } catch (NoResultException ex) {
+            return null;
+        }
+    }
+
+    private void revokeRefreshToken(String tokenHash) {
+        em.createNativeQuery("""
+                UPDATE core.refresh_tokens
+                SET revoked_at = SYSUTCDATETIME()
+                WHERE token_hash = ? AND revoked_at IS NULL
+                """)
+                .setParameter(1, tokenHash)
+                .executeUpdate();
+    }
+
+    private Long findUserIdByRefreshHash(String tokenHash) {
+        try {
+            Object value = em.createNativeQuery("SELECT TOP 1 user_id FROM core.refresh_tokens WHERE token_hash = ?")
+                    .setParameter(1, tokenHash)
+                    .getSingleResult();
+            return value == null ? null : ((Number) value).longValue();
+        } catch (NoResultException ex) {
+            return null;
+        }
+    }
+
+    private MobileUserRow findUserByLoginKey(String loginKey) {
+        try {
+            Object[] row = (Object[]) em.createNativeQuery("""
+                            SELECT TOP 1 id, username, email, phone, status, last_login_at
+                            FROM core.users
+                            WHERE username = ? OR email = ? OR phone = ?
+                            """)
+                    .setParameter(1, loginKey)
+                    .setParameter(2, loginKey)
+                    .setParameter(3, loginKey)
+                    .getSingleResult();
+            return toUserRow(row);
+        } catch (NoResultException ex) {
+            return null;
+        }
+    }
+
+    private MobileUserRow findUserById(long userId) {
+        try {
+            Object[] row = (Object[]) em.createNativeQuery("""
+                            SELECT TOP 1 id, username, email, phone, status, last_login_at
+                            FROM core.users
+                            WHERE id = ?
+                            """)
+                    .setParameter(1, userId)
+                    .getSingleResult();
+            return toUserRow(row);
+        } catch (NoResultException ex) {
+            return null;
+        }
+    }
+
+    private MobileUserRow toUserRow(Object[] row) {
+        return new MobileUserRow(
+                ((Number) row[0]).longValue(),
+                str(row[1]),
+                str(row[2]),
+                str(row[3]),
+                str(row[4]),
+                toOffset(row[5])
+        );
+    }
+
+    private MobileUserProfile toProfile(MobileUserRow row, String roleCode) {
+        return new MobileUserProfile(
+                row.id(),
+                row.username(),
+                row.email(),
+                row.phone(),
+                row.status(),
+                roleCode == null || roleCode.isBlank() ? "PLAYER" : roleCode,
+                row.lastLoginAt()
+        );
+    }
+
+    private String getPasswordHash(long userId) {
+        try {
+            Object value = em.createNativeQuery("SELECT password_hash FROM core.user_credentials WHERE user_id = ?")
+                    .setParameter(1, userId)
+                    .getSingleResult();
+            return value == null ? null : String.valueOf(value);
+        } catch (NoResultException ex) {
+            return null;
+        }
+    }
+
+    private String findPrimaryRoleCode(long userId) {
+        try {
+            Object value = em.createNativeQuery("""
+                            SELECT TOP 1 r.code
+                            FROM core.user_roles ur
+                            JOIN core.roles r ON r.id = ur.role_id
+                            WHERE ur.user_id = ?
+                            ORDER BY ur.role_id ASC
+                            """)
+                    .setParameter(1, userId)
+                    .getSingleResult();
+            return value == null ? "PLAYER" : String.valueOf(value);
+        } catch (NoResultException ex) {
+            return "PLAYER";
+        }
+    }
+
+    private void writeSecurityEvent(Long userId, String type, String ip, String userAgent) {
+        if (userId == null) {
+            em.createNativeQuery("""
+                    INSERT INTO core.security_events(type, ip, user_agent, created_at)
+                    VALUES (?, ?, ?, SYSUTCDATETIME())
+                    """)
+                    .setParameter(1, type)
+                    .setParameter(2, ip)
+                    .setParameter(3, userAgent)
+                    .executeUpdate();
+            return;
+        }
+
+        em.createNativeQuery("""
+                INSERT INTO core.security_events(user_id, type, ip, user_agent, created_at)
+                VALUES (?, ?, ?, ?, SYSUTCDATETIME())
+                """)
+                .setParameter(1, userId)
+                .setParameter(2, type)
+                .setParameter(3, ip)
+                .setParameter(4, userAgent)
+                .executeUpdate();
+    }
+
+    private void validateRegister(MobileRegisterRequest request) {
+        String username = trim(request.username());
+        String password = request.password();
+        String confirmPassword = request.confirmPassword();
+        String email = trim(request.email());
+        String phone = trim(request.phone());
+
+        if (username == null || !username.matches("^[a-zA-Z0-9_]{3,50}$")) {
+            throw new MobileAuthException(422, "Username phải từ 3 đến 50 ký tự và chỉ chứa chữ, số hoặc dấu gạch dưới.");
+        }
+        if (email != null && !email.isBlank() && !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            throw new MobileAuthException(422, "Email không hợp lệ.");
+        }
+        if (phone != null && !phone.isBlank() && !phone.matches("^[0-9+\\-() ]{6,20}$")) {
+            throw new MobileAuthException(422, "Số điện thoại không hợp lệ.");
+        }
+        if (password == null || password.length() < 6 || password.length() > 72) {
+            throw new MobileAuthException(422, "Mật khẩu phải từ 6 đến 72 ký tự.");
+        }
+        if (!password.equals(confirmPassword)) {
+            throw new MobileAuthException(422, "Mật khẩu nhập lại không khớp.");
+        }
+    }
+
+    private String normalizeFingerprint(String requestedFingerprint, HttpServletRequest request) {
+        String fromBody = trim(requestedFingerprint);
+        String fromHeader = request == null ? null : trim(request.getHeader("X-Device-Fingerprint"));
+        String raw = fromBody != null && !fromBody.isBlank() ? fromBody : fromHeader;
+
+        if (raw == null || raw.isBlank()) {
+            raw = "mobile:" + nullToEmpty(userAgent(request)) + ":" + nullToEmpty(clientIp(request));
+        }
+
+        // sha256() ở project này trả Base64 URL-safe không padding, thường dài 43 ký tự.
+        // Không được substring(0, 64) cố định vì sẽ lỗi với chuỗi ngắn hơn 64.
+        String hashed = sha256(raw);
+        return hashed.length() > 128 ? hashed.substring(0, 128) : hashed;
+    }
+
+    private String normalizePlatform(String requestedPlatform, HttpServletRequest request) {
+        String raw = trim(requestedPlatform);
+        if (raw == null || raw.isBlank()) {
+            raw = request == null ? null : trim(request.getHeader("X-Device-Platform"));
+        }
+        if (raw == null || raw.isBlank()) {
+            String ua = nullToEmpty(userAgent(request)).toLowerCase();
+            if (ua.contains("iphone") || ua.contains("ios")) return "IOS";
+            if (ua.contains("android")) return "ANDROID";
+            return "WEB";
+        }
+        raw = raw.toUpperCase();
+        if (raw.contains("ANDROID")) return "ANDROID";
+        if (raw.contains("IOS") || raw.contains("IPHONE")) return "IOS";
+        return "WEB";
+    }
+
+    private UUID uuidFrom(Object value) {
+        if (value == null) return null;
+        if (value instanceof UUID uuid) return uuid;
+        return UUID.fromString(String.valueOf(value));
+    }
+
+    private String bearerToken(String authorizationHeader) {
+        if (authorizationHeader == null || authorizationHeader.isBlank()) return null;
+        String prefix = "Bearer ";
+        if (!authorizationHeader.regionMatches(true, 0, prefix, 0, prefix.length())) return null;
+        return authorizationHeader.substring(prefix.length()).trim();
+    }
+
+    private String randomToken() {
+        byte[] bytes = new byte[48];
+        SECURE_RANDOM.nextBytes(bytes);
+        return base64Url(bytes);
+    }
+
+    private String sha256(String text) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return base64Url(digest.digest(text.getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception ex) {
+            throw new IllegalStateException("Không thể hash token", ex);
+        }
+    }
+
+    private String hmacSha256(String text) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(jwtSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return base64Url(mac.doFinal(text.getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception ex) {
+            throw new IllegalStateException("Không thể ký token", ex);
+        }
+    }
+
+    private String base64Url(byte[] bytes) {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private String clientIp(HttpServletRequest request) {
+        if (request == null) return null;
+        String forwarded = trim(request.getHeader("X-Forwarded-For"));
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
+    }
+
+    private String userAgent(HttpServletRequest request) {
+        return request == null ? null : request.getHeader("User-Agent");
+    }
+
+    private String safeMessage(Exception ex, String fallback) {
+        return ex.getMessage() == null || ex.getMessage().isBlank() ? fallback : ex.getMessage();
+    }
+
+    private String trim(String value) {
+        return value == null ? null : value.trim();
+    }
+
+    private String nullToEmpty(String value) {
+        return value == null ? "" : value;
+    }
+
+    private String str(Object value) {
+        return value == null ? null : String.valueOf(value);
+    }
+
+    private long asLong(Object value) {
+        if (value instanceof Number number) return number.longValue();
+        return Long.parseLong(String.valueOf(value));
+    }
+
+    private OffsetDateTime toOffset(Object value) {
+        if (value == null) return null;
+        if (value instanceof java.sql.Timestamp ts) {
+            return ts.toInstant().atOffset(ZoneOffset.UTC);
+        }
+        if (value instanceof LocalDateTime ldt) {
+            return ldt.atOffset(ZoneOffset.UTC);
+        }
+        return null;
+    }
+
+    private record MobileUserRow(
+            long id,
+            String username,
+            String email,
+            String phone,
+            String status,
+            OffsetDateTime lastLoginAt
+    ) {}
+
+    private record RefreshRow(
+            long userId,
+            UUID deviceId,
+            String userStatus,
+            String roleCode
+    ) {}
+
+    private record DeviceRow(
+            UUID id,
+            String status
+    ) {}
+
+    public record AccessClaims(
+            long userId,
+            String roleCode,
+            UUID deviceId
+    ) {}
+}
