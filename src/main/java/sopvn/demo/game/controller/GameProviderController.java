@@ -94,8 +94,11 @@ public class GameProviderController {
 			}
 
 			int result = gameProviderService.add(item);
-
-			if (result == 3) {
+			if(result == 1) {
+				rdra.addFlashAttribute("message", "Add gameProvider success !");
+				rdra.addFlashAttribute("type", "success");
+			}
+			else if (result == 3) {
 				rdra.addFlashAttribute("message", "Code already exist !");
 				rdra.addFlashAttribute("type", "error");
 				return "redirect:/admin/addGameProvider?cateId=" + cateId;

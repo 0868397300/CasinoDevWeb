@@ -4,9 +4,10 @@
 	layout:decorate="~{admin/layout/master}">
 
 <head>
-<title>Danh sách Game</title>
+<title>List Game</title>
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons"
 	rel="stylesheet">
+<link rel="stylesheet" th:href="@{/admin/css/game/style.css}">
 </head>
 
 <body>
@@ -19,16 +20,21 @@
 
 						<div
 							class="d-flex justify-content-between align-items-center mb-4">
-							<h4 class="card-title mb-0">Quản lý Game</h4>
+							<h4 class="card-title mb-0">Manage Game</h4>
 
 							<a th:href="@{/admin/addGameAdmin(source='admin')}"
 								class="mdc-button mdc-button--raised filled-button--primary">
-								<i class="material-icons mdc-button__icon">add</i> Thêm mới
+								<i class="material-icons mdc-button__icon">add</i> Add game
 							</a>
 						</div>
-						<div th:if="${message}">
-							<p th:text="${message}"
-								th:style="${type == 'success'} ? 'color:green' : 'color:red'"></p>
+						<div th:if="${message}"
+							th:class="${type == 'success'} ? 'alert-box alert-success' : 'alert-box alert-danger'">
+
+							<span th:text="${message}"></span>
+
+							<button type="button" class="alert-close"
+								onclick="this.parentElement.style.display='none'">
+								&times;</button>
 						</div>
 						<div class="table-responsive">
 							<table class="table table-hoverable">
@@ -41,7 +47,7 @@
 										<th style="width: 100px">Provider</th>
 										<th style="width: 100px">Type</th>
 										<th style="width: 100px">Status</th>
-										<th class="text-center" style="width: 160px;">Thao tác</th>
+										<th class="text-center" style="width: 160px;">Action</th>
 									</tr>
 								</thead>
 
@@ -69,14 +75,15 @@
 										</a><a th:href="@{/admin/listGameAsset(gameId=${item.id})}"
 											class="mdc-button mdc-button--outlined mdc-button--dense"
 											style="color: blue; border-color: orange;"> <i
-												class="material-icons mdc-button__icon">perm_media</i> Game Asset
+												class="material-icons mdc-button__icon">perm_media</i> Game
+												Asset
 										</a> <a th:if="${item.category.name == 'Slots'}"
 											th:href="@{/admin/listJackpot(gameId=${item.id})}"
 											class="mdc-button mdc-button--outlined mdc-button--dense"
 											style="color: blue; border-color: orange;"> <i
-												class="material-icons mdc-button__icon">emoji_events</i> Jackpot
-										</a> 
-										<!-- View Leaderboard --> <a
+												class="material-icons mdc-button__icon">emoji_events</i>
+												Jackpot
+										</a> <!-- View Leaderboard --> <a
 											th:href="@{/admin/leaderBoard(gameId=${item.id})}"
 											class="mdc-button mdc-button--outlined mdc-button--dense"
 											style="color: blue; border-color: blue;"> <i
@@ -87,15 +94,23 @@
 											style="color: green; border-color: green;"> <i
 												class="material-icons mdc-button__icon">local_offer</i>
 												GameTagMap
-										</a> <a th:href="@{/admin/deleteGameAdmin(id=${item.id},source='admin')}"
+										</a><a
+											th:if="${item.gameType != null and (item.gameType.id == 1 or item.gameType.id == 2 or item.gameType.id == 6)}"
+											th:href="@{/admin/listGameRoom(gameId=${item.id}, source='admin')}"
+											class="mdc-button mdc-button--outlined mdc-button--dense">
+												<i class="material-icons">meeting_room</i>List Game Room
+										</a> <a
+											th:href="@{/admin/deleteGameAdmin(id=${item.id},source='admin')}"
 											class="mdc-button mdc-button--outlined mdc-button--dense"
 											style="color: red; border-color: red;"
 											onclick="return confirm('Are you sure to delete this item ?');">
 												<i class="material-icons mdc-button__icon">delete</i> Delete
 										</a></td>
 									</tr>
-
-
+									<tr th:if="${list == null or list.isEmpty()}">
+										<td colspan="8" class="text-center text-muted py-4">No
+											data</td>
+									</tr>
 								</tbody>
 							</table>
 						</div>
@@ -106,7 +121,7 @@
 							th:if="${totalPage > 0}">
 
 							<div class="text-muted small">
-								Trang <span th:text="${currentPage + 1}"></span> / <span
+								Page <span th:text="${currentPage + 1}"></span> / <span
 									th:text="${totalPage}"></span>
 							</div>
 
@@ -119,7 +134,7 @@
 									th:href="${currentPage == 0} ? '#'
                 : @{/admin/gameAdmin(page=${currentPage - 1})}">
 									<i class="material-icons mdc-button__icon">chevron_left</i>
-									Trước
+									Previous
 								</a>
 
 								<!-- SAU -->
@@ -127,7 +142,7 @@
 									th:classappend="${currentPage == totalPage - 1} ? 'disabled'"
 									th:href="${currentPage == totalPage - 1} ? '#'
                 : @{/admin/gameAdmin(page=${currentPage + 1})}">
-									Sau <i class="material-icons mdc-button__icon">chevron_right</i>
+									Next <i class="material-icons mdc-button__icon">chevron_right</i>
 								</a>
 
 							</div>

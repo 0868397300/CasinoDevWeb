@@ -27,17 +27,24 @@
 									Category
 								</a><a th:href="@{/admin/addGameProvider(cateId=${category.id})}"
 									class="mdc-button mdc-button--raised filled-button--primary">
-									<i class="material-icons mdc-button__icon">add</i> Add game provider
+									<i class="material-icons mdc-button__icon">add</i> Add game
+									provider
 								</a>
 							</div>
 						</div>
-						<div th:if="${message}">
-							<p th:text="${message}"
-								th:style="${type == 'success'} ? 'color:green' : 'color:red'"></p>
+						<div th:if="${message}"
+							th:class="${type == 'success'} ? 'alert-box alert-success' : 'alert-box alert-danger'">
+
+							<span th:text="${message}"></span>
+
+							<button type="button" class="alert-close"
+								onclick="this.parentElement.style.display='none'">
+								&times;</button>
+
 						</div>
 						<div class="provider-wrapper">
 
-							<div class="row">
+							<div class="row" th:if="${!#lists.isEmpty(list)}">
 
 								<div class="col-lg-6 col-md-6 mb-4" th:each="item : ${list}">
 
@@ -71,7 +78,7 @@
 												th:href="@{/admin/deleteGameProvider(
                         id=${item.id},
                         cateId=${item.category != null ? item.category.id : 0})}"
-												onclick="return confirm('Delete?')" class="btn-delete">
+												onclick="return confirm('Are you sure to delete this item ?')" class="btn-delete">
 												Delete </a>
 										</div>
 
@@ -80,7 +87,13 @@
 								</div>
 
 							</div>
+							<div th:if="${#lists.isEmpty(list)}"
+								class="d-flex justify-content-center align-items-center"
+								style="height: 100px;">
 
+								<h4 class="text-muted mb-0">No data</h4>
+
+							</div>
 						</div>
 						<!-- Pagination -->
 						<div

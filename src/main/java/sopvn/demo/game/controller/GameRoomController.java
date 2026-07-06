@@ -43,10 +43,11 @@ public class GameRoomController {
 	}
 
 	@GetMapping("/addGameRoom")
-	public String addGameRoom(long gameId, Model model) {
+	public String addGameRoom(long gameId, @RequestParam String source, Model model) {
 		try {
 			GameEntity game = gameService.getGameById(gameId);
 			model.addAttribute("game", game);
+			model.addAttribute("source", source);
 			return "admin/game/addGameRoom";
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -55,10 +56,11 @@ public class GameRoomController {
 	}
 
 	@GetMapping("/gameRoomDetail")
-	public String editGameRoom(long id, Model model) {
+	public String editGameRoom(long id, @RequestParam String source, Model model) {
 		try {
 			GameRoomEntity gameRoom = gameRoomService.getGameRoomById(id);
 			model.addAttribute("gameRoom", gameRoom);
+			model.addAttribute("source", source);
 			return "admin/game/gameRoomDetail";
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -68,7 +70,7 @@ public class GameRoomController {
 
 	@PostMapping("/newGameRoom")
 	public String newGameRoom(GameRoomEntity item, RedirectAttributes rdra, @RequestParam("gameId") Long gameId,
-			@RequestParam(value = "status", required = false) String status) {
+			@RequestParam(value = "status", required = false) String status, @RequestParam String source) {
 		try {
 			if (status == null) {
 				item.setStatus("MAINTENANCE");
@@ -78,7 +80,7 @@ public class GameRoomController {
 			if(item.getMinBet() > item.getMaxBet()) {
 				rdra.addFlashAttribute("message", "Min bet must be lower than max bet !");
 				rdra.addFlashAttribute("type", "error");
-				return "redirect:/admin/addGameRoom?gameId=" + gameId;
+				return "redirect:/admin/addGameRoom?gameId=" + gameId + "&source=" + source;
 			}
 			GameEntity game = gameService.getGameById(gameId);
 			item.setGame(game);
@@ -86,17 +88,17 @@ public class GameRoomController {
 			if (result == 1) {
 				rdra.addFlashAttribute("message", "Add game room success !");
 				rdra.addFlashAttribute("type", "success");
-				return "redirect:/admin/listGameRoom?gameId=" + gameId;
+				return "redirect:/admin/listGameRoom?gameId=" + gameId + "&source=" + source;
 			} else if (result == 3) {
 				rdra.addFlashAttribute("message", "Code already exist !");
 				rdra.addFlashAttribute("type", "error");
-				return "redirect:/admin/addGameRoom?gameId=" + gameId;
+				return "redirect:/admin/addGameRoom?gameId=" + gameId + "&source=" + source;
 			} else if (result == 4) {
 				rdra.addFlashAttribute("message", "Name already exist !");
 				rdra.addFlashAttribute("type", "error");
-				return "redirect:/admin/addGameRoom?gameId=" + gameId;
+				return "redirect:/admin/addGameRoom?gameId=" + gameId + "&source=" + source;
 			}
-			return "redirect:/admin/listGameRoom?gameId=" + gameId;
+			return "redirect:/admin/listGameRoom?gameId=" + gameId + "&source=" + source;
 		} catch (Exception e) {
 			e.printStackTrace();
 			return "admin/error";
@@ -104,7 +106,7 @@ public class GameRoomController {
 	}
 
 	@GetMapping("/deleteGameRoom")
-	public String deleteGameRoom(@RequestParam("gameId") Long gameId, @RequestParam("id") long id,
+	public String deleteGameRoom(@RequestParam("gameId") Long gameId, @RequestParam("id") long id, @RequestParam String source,
 			RedirectAttributes rdra) {
 		try {
 			int result = gameRoomService.delete(id);
@@ -124,7 +126,7 @@ public class GameRoomController {
 				rdra.addFlashAttribute("message", "Delete game room failed !");
 				rdra.addFlashAttribute("type", "error");
 			}
-			return "redirect:/admin/listGameRoom?gameId=" + gameId;
+			return "redirect:/admin/listGameRoom?gameId=" + gameId + "&source=" + source;
 		} catch (Exception e) {
 			e.printStackTrace();
 			return "admin/error";
@@ -132,7 +134,7 @@ public class GameRoomController {
 	}
 	@PostMapping("/updateGameRoom")
 	public String updateGameRoom(@RequestParam("id") long id, GameRoomEntity item, @RequestParam(value = "status", required = false) String status,
-			RedirectAttributes rdra) {
+			@RequestParam String source, RedirectAttributes rdra) {
 		try {
 			if (status == null) {
 				item.setStatus("MAINTENANCE");
@@ -142,13 +144,13 @@ public class GameRoomController {
 			if(item.getMinBet() > item.getMaxBet()) {
 				rdra.addFlashAttribute("message", "Min bet must be lower than max bet !");
 				rdra.addFlashAttribute("type", "error");
-				return "redirect:/admin/gameRoomDetail?id=" + id;
+				return "redirect:/admin/gameRoomDetail?id=" + id + "&source=" + source;
 			}
 			int result = gameRoomService.update(item);
 			if(result == 1) {
 				rdra.addFlashAttribute("message", "Update game room success !");
 				rdra.addFlashAttribute("type", "success");
-				return "redirect:/admin/listGameRoom?gameId=" + item.getGame().getId();
+				return "redirect:/admin/listGameRoom?gameId=" + item.getGame().getId() + "&source=" + source;
 			}else if(result == -1) {
 				rdra.addFlashAttribute("message", "Game room not found !");
 				rdra.addFlashAttribute("type", "error");
@@ -159,7 +161,7 @@ public class GameRoomController {
 				rdra.addFlashAttribute("message", "Name already exist !");
 				rdra.addFlashAttribute("type", "error");
 			}
-			return "redirect:/admin/gameRoomDetail?id=" + id;
+			return "redirect:/admin/gameRoomDetail?id=" + id + "&source=" + source;
 		} catch (Exception e) {
 			e.printStackTrace();
 			return "admin/error";
