@@ -92,7 +92,11 @@ public class GameCategoryController {
 			}
 
 			int result = gameCategoryService.add(item);
-
+			if(result == 1) {
+				rdra.addFlashAttribute("message", "Add gameCategory success !");
+				rdra.addFlashAttribute("type", "success");
+				return "redirect:/admin/gameCategory";
+			}
 			if (result == 3) {
 				rdra.addFlashAttribute("message", "Code already exist !");
 				rdra.addFlashAttribute("type", "error");

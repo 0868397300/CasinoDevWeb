@@ -2,6 +2,8 @@ package sopvn.demo.game.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
@@ -10,8 +12,10 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "fish_room_configs", schema = "game")
 public class FishRoomEntity {
-
-    @Id
+	@Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id")
+    private Long id;
     @Column(name = "room_id", nullable = false)
     private Long roomId;
 
@@ -69,7 +73,15 @@ public class FishRoomEntity {
     public FishRoomEntity() {
     }
 
-    public Long getRoomId() {
+    public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public Long getRoomId() {
         return roomId;
     }
 
