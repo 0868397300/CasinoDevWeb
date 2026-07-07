@@ -65,7 +65,9 @@ public class UserFavoriteGameService {
                     p.name AS provider_name,
                     g.min_bet,
                     g.max_bet,
-                    COALESCE(g.thumbnail_url, a.url) AS thumbnail_url,
+                    g.has_demo,
+                    COALESCE(NULLIF(NULLIF(g.thumbnail_url, N''), N'noimage.png'), a.url, N'/client/img/games/default.jpg') AS thumbnail_url,
+                    COALESCE(NULLIF(NULLIF(g.banner_url, N''), N'noimage.png'), ba.url, N'/client/img/banner/default.jpg') AS banner_url,
                     uf.created_at
                 FROM game.user_favorites uf
                 JOIN game.games g ON g.id = uf.game_id
@@ -77,6 +79,12 @@ public class UserFavoriteGameService {
                     WHERE game_id = g.id AND type = N'THUMBNAIL'
                     ORDER BY sort_order ASC, id ASC
                 ) a
+                OUTER APPLY (
+                    SELECT TOP 1 url
+                    FROM game.game_assets
+                    WHERE game_id = g.id AND type = N'BANNER'
+                    ORDER BY sort_order ASC, id ASC
+                ) ba
                 WHERE uf.user_id = ?
                   AND g.status = N'ACTIVE'
                 ORDER BY uf.created_at DESC, g.id DESC
@@ -102,7 +110,9 @@ public class UserFavoriteGameService {
                         p.name AS provider_name,
                         g.min_bet,
                         g.max_bet,
-                        a.url AS thumbnail_url,
+                        CAST(1 AS bit) AS has_demo,
+                        COALESCE(NULLIF(a.url, N'noimage.png'), N'/client/img/games/default.jpg') AS thumbnail_url,
+                        COALESCE(NULLIF(ba.url, N'noimage.png'), N'/client/img/banner/default.jpg') AS banner_url,
                         uf.created_at
                     FROM game.user_favorites uf
                     JOIN game.games g ON g.id = uf.game_id
@@ -114,6 +124,12 @@ public class UserFavoriteGameService {
                         WHERE game_id = g.id AND type = N'THUMBNAIL'
                         ORDER BY sort_order ASC, id ASC
                     ) a
+                    OUTER APPLY (
+                        SELECT TOP 1 url
+                        FROM game.game_assets
+                        WHERE game_id = g.id AND type = N'BANNER'
+                        ORDER BY sort_order ASC, id ASC
+                    ) ba
                     WHERE uf.user_id = ?
                       AND g.status = N'ACTIVE'
                     ORDER BY uf.created_at DESC, g.id DESC
@@ -234,13 +250,29 @@ public class UserFavoriteGameService {
             g.setProviderName(toStr(r[7]));
             g.setMinBet(toLong(r[8]));
             g.setMaxBet(toLong(r[9]));
-            g.setThumbnailUrl(toStr(r[10]));
-            g.setFavoritedAt(toLdt(r[11]));
+            g.setHasDemo(toBool(r[10]));
+            g.setThumbnailUrl(toStr(r[11]));
+            g.setBannerUrl(toStr(r[12]));
+            g.setFavoritedAt(toLdt(r[13]));
 
             out.add(g);
         }
 
         return out;
+    }
+
+    private static Boolean toBool(Object value) {
+        if (value == null) {
+            return Boolean.FALSE;
+        }
+        if (value instanceof Boolean bool) {
+            return bool;
+        }
+        if (value instanceof Number number) {
+            return number.intValue() != 0;
+        }
+        String text = String.valueOf(value).trim();
+        return "1".equals(text) || "true".equalsIgnoreCase(text) || "yes".equalsIgnoreCase(text);
     }
 
     private static String toStr(Object value) {

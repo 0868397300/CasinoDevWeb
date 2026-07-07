@@ -52,7 +52,7 @@
       <div class="lobby-page-grid" id="lobbyPageGrid">
         <article class="lobby-page-card"
                  th:each="g : ${games}"
-                 th:attr="data-name=${g.name},data-code=${g.code},data-category=${g.categoryName},data-provider=${g.providerName},data-min-bet=${g.minBet != null ? g.minBet : 0},data-id=${g.id != null ? g.id : 0}">
+                 th:attr="data-name=${g.name},data-code=${g.code},data-category=${g.categoryName},data-provider=${g.providerName},data-min-bet=${g.minBet != null ? g.minBet : 0},data-max-bet=${g.maxBet != null ? g.maxBet : 0},data-has-demo=${g.hasDemo == true},data-id=${g.id != null ? g.id : 0}">
           <a class="lobby-page-card__thumb"
              th:href="${g.launchUrl}"
              target="_blank"
@@ -70,7 +70,7 @@
             </div>
             <div class="lobby-page-card__info">
               <span th:text="${g.code}">CODE</span>
-              <span th:text="${g.minBet != null && g.minBet > 0 ? 'Từ ' + #numbers.formatInteger(g.minBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">Cược</span>
+              <span th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">Cược</span>
             </div>
           </div>
         </article>

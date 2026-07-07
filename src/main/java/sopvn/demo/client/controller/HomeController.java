@@ -285,7 +285,9 @@ public class HomeController {
                 ISNULL(p.name, N'GamingHub') AS provider_name,
                 g.min_bet,
                 g.max_bet,
-                COALESCE(NULLIF(g.thumbnail_url, N''), a.url, N'/client/img/games/default.jpg') AS thumbnail_url
+                g.has_demo,
+                COALESCE(NULLIF(NULLIF(g.thumbnail_url, N''), N'noimage.png'), a.url, N'/client/img/games/default.jpg') AS thumbnail_url,
+                COALESCE(NULLIF(NULLIF(g.banner_url, N''), N'noimage.png'), ba.url, N'/client/img/banner/default.jpg') AS banner_url
             FROM game.games g
             LEFT JOIN game.game_categories c ON c.id = g.category_id
             LEFT JOIN game.game_providers p ON p.id = g.provider_id
@@ -295,6 +297,12 @@ public class HomeController {
                 WHERE ga.game_id = g.id AND ga.type = N'THUMBNAIL'
                 ORDER BY ga.sort_order ASC, ga.id ASC
             ) a
+            OUTER APPLY (
+                SELECT TOP 1 gba.url
+                FROM game.game_assets gba
+                WHERE gba.game_id = g.id AND gba.type = N'BANNER'
+                ORDER BY gba.sort_order ASC, gba.id ASC
+            ) ba
             WHERE g.status = N'ACTIVE'
               AND g.category_id = ?
             ORDER BY g.id DESC
@@ -316,7 +324,10 @@ public class HomeController {
                 if (!rs.wasNull()) g.setMinBet(minBet);
                 long maxBet = rs.getLong("max_bet");
                 if (!rs.wasNull()) g.setMaxBet(maxBet);
+                boolean hasDemo = rs.getBoolean("has_demo");
+                if (!rs.wasNull()) g.setHasDemo(hasDemo);
                 g.setThumbnailUrl(rs.getString("thumbnail_url"));
+                g.setBannerUrl(rs.getString("banner_url"));
                 return g;
             });
         } catch (Exception ex) {
@@ -362,7 +373,9 @@ public class HomeController {
                 ISNULL(p.name, N'GamingHub') AS provider_name,
                 g.min_bet,
                 g.max_bet,
-                COALESCE(NULLIF(g.thumbnail_url, N''), a.url, N'/client/img/games/default.jpg') AS thumbnail_url
+                g.has_demo,
+                COALESCE(NULLIF(NULLIF(g.thumbnail_url, N''), N'noimage.png'), a.url, N'/client/img/games/default.jpg') AS thumbnail_url,
+                COALESCE(NULLIF(NULLIF(g.banner_url, N''), N'noimage.png'), ba.url, N'/client/img/banner/default.jpg') AS banner_url
             FROM game.games g
             LEFT JOIN game.game_categories c ON c.id = g.category_id
             LEFT JOIN game.game_providers p ON p.id = g.provider_id
@@ -372,6 +385,12 @@ public class HomeController {
                 WHERE ga.game_id = g.id AND ga.type = N'THUMBNAIL'
                 ORDER BY ga.sort_order ASC, ga.id ASC
             ) a
+            OUTER APPLY (
+                SELECT TOP 1 gba.url
+                FROM game.game_assets gba
+                WHERE gba.game_id = g.id AND gba.type = N'BANNER'
+                ORDER BY gba.sort_order ASC, gba.id ASC
+            ) ba
             WHERE g.status = N'ACTIVE'
               AND """ + where + """
             ORDER BY g.id DESC
@@ -394,7 +413,10 @@ public class HomeController {
                 if (!rs.wasNull()) g.setMinBet(minBet);
                 long maxBet = rs.getLong("max_bet");
                 if (!rs.wasNull()) g.setMaxBet(maxBet);
+                boolean hasDemo = rs.getBoolean("has_demo");
+                if (!rs.wasNull()) g.setHasDemo(hasDemo);
                 g.setThumbnailUrl(rs.getString("thumbnail_url"));
+                g.setBannerUrl(rs.getString("banner_url"));
                 return g;
             });
         } catch (Exception ignored) {

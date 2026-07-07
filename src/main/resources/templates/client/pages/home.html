@@ -84,6 +84,9 @@
             <div class="home-game-card__meta">
               <span th:text="${g.categoryName}">Category</span><span>•</span><span th:text="${g.providerName}">Provider</span>
             </div>
+            <div class="home-game-card__facts">
+              <span class="game-info-pill" th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">10 - 10,000 chip</span>
+            </div>
           </div>
         </a>
       </div>
@@ -192,7 +195,7 @@
             <a class="home-game-card"
                th:each="g, iter : ${vm != null ? vm.hotGames : null}"
                th:if="${iter.index < 8}"
-               th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${g.code == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : (${g.code == 'MINES_DT_01'} ? @{/gamedt/mines} : @{'/games/' + ${g.code} + '/play'}))" target="_blank" rel="noopener noreferrer"
+               th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${g.code == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : (${g.code == 'MINES_DT_01'} ? @{/gamedt/mines} : (${g.code == 'JEWEL_DT_01'} ? @{/gamedt/jewel} : @{'/games/' + ${g.code} + '/play'})))" target="_blank" rel="noopener noreferrer"
                th:with="t=${g.thumbnailUrl},tp=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : null}">
               <div class="home-game-card__thumb" th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
                 <button type="button"
@@ -208,6 +211,9 @@
                   <span>•</span>
                   <span th:text="${g.providerName}">Provider</span>
                 </div>
+                <div class="home-game-card__facts">
+                  <span class="game-info-pill" th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">10 - 10,000 chip</span>
+                    </div>
               </div>
             </a>
 
@@ -230,13 +236,17 @@
               <a class="home-compact-item"
                  th:each="g, iter : ${vm != null ? vm.newGames : null}"
                  th:if="${iter.index < 5}"
-                 th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${g.code == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : (${g.code == 'MINES_DT_01'} ? @{/gamedt/mines} : @{'/games/' + ${g.code} + '/play'}))" target="_blank" rel="noopener noreferrer">
+                 th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${g.code == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : (${g.code == 'MINES_DT_01'} ? @{/gamedt/mines} : (${g.code == 'JEWEL_DT_01'} ? @{/gamedt/jewel} : @{'/games/' + ${g.code} + '/play'})))" target="_blank" rel="noopener noreferrer">
                 <button type="button"
                         class="favorite-heart favorite-heart--inline"
                         th:attr="data-favorite-game-id=${g.id},aria-label=${'Yêu thích ' + g.name}"
                         aria-pressed="false">♡</button>
                 <span class="home-compact-item__name" th:text="${g.name}">Game</span>
-                <span class="home-compact-item__meta" th:text="${g.categoryName}">Category</span>
+                <span class="home-compact-item__meta">
+                  <span th:text="${g.categoryName}">Category</span>
+                  <span> • </span>
+                  <span th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">10 - 10,000 chip</span>
+                </span>
               </a>
 
               <div class="empty-state" th:if="${vm == null || vm.newGames == null || #lists.isEmpty(vm.newGames)}">
@@ -300,7 +310,7 @@
                 <a class="home-spotlight-game"
                    th:each="g, gameIter : ${s.featuredGames}"
                    th:if="${gameIter.index < 4}"
-                   th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${g.code == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : (${g.code == 'MINES_DT_01'} ? @{/gamedt/mines} : @{'/games/' + ${g.code} + '/play'}))" target="_blank" rel="noopener noreferrer"
+                   th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${g.code == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : (${g.code == 'MINES_DT_01'} ? @{/gamedt/mines} : (${g.code == 'JEWEL_DT_01'} ? @{/gamedt/jewel} : @{'/games/' + ${g.code} + '/play'})))" target="_blank" rel="noopener noreferrer"
                    th:with="t=${g.thumbnailUrl},tp=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : null}">
                   <span class="home-spotlight-game__thumb" th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
                     <button type="button"
@@ -311,7 +321,11 @@
                   </span>
                   <span class="home-spotlight-game__body">
                     <span class="home-spotlight-game__name" th:text="${g.name}">Game</span>
-                    <span class="home-spotlight-game__meta" th:text="${g.providerName}">Provider</span>
+                    <span class="home-spotlight-game__meta">
+                      <span th:text="${g.providerName}">Provider</span>
+                      <span> • </span>
+                      <span th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">10 - 10,000 chip</span>
+                        </span>
                   </span>
                 </a>
                 <div class="empty-state" th:if="${s.featuredGames == null || #lists.isEmpty(s.featuredGames)}">

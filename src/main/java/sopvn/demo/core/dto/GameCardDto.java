@@ -11,6 +11,8 @@ public class GameCardDto {
     private Long minBet;
     private Long maxBet;
     private String thumbnailUrl;
+    private String bannerUrl;
+    private Boolean hasDemo;
     private String status;
     private String launchUrl;
 
@@ -43,6 +45,12 @@ public class GameCardDto {
 
     public String getThumbnailUrl() { return thumbnailUrl; }
     public void setThumbnailUrl(String thumbnailUrl) { this.thumbnailUrl = thumbnailUrl; }
+
+    public String getBannerUrl() { return bannerUrl; }
+    public void setBannerUrl(String bannerUrl) { this.bannerUrl = bannerUrl; }
+
+    public Boolean getHasDemo() { return hasDemo; }
+    public void setHasDemo(Boolean hasDemo) { this.hasDemo = hasDemo; }
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }

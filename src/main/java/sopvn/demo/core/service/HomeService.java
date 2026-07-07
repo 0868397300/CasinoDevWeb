@@ -161,8 +161,11 @@ public class HomeService {
               .append("\"providerName\":\"").append(jsonEscape(g.getProviderName())).append("\",")
               .append("\"minBet\":").append(g.getMinBet() == null ? 0 : g.getMinBet()).append(',')
               .append("\"maxBet\":").append(g.getMaxBet() == null ? 0 : g.getMaxBet()).append(',')
+              .append("\"hasDemo\":").append(Boolean.TRUE.equals(g.getHasDemo())).append(',')
               .append("\"thumbnailUrl\":\"").append(jsonEscape(g.getThumbnailUrl())).append("\",")
-              .append("\"status\":\"").append(jsonEscape(g.getStatus())).append("\"")
+              .append("\"bannerUrl\":\"").append(jsonEscape(g.getBannerUrl())).append("\",")
+              .append("\"status\":\"").append(jsonEscape(g.getStatus())).append("\",")
+              .append("\"launchUrl\":\"").append(jsonEscape(g.getLaunchUrl())).append("\"")
               .append('}');
         }
         sb.append(']');

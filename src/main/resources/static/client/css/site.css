@@ -7047,3 +7047,39 @@ body.lobby-modal-open{ overflow:hidden; }
 @media (max-width:1200px){.category-provider-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media (max-width:900px){.category-provider-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.category-landing-hero__inner{align-items:flex-start;}.lobby-page-chip-row{margin-top:14px;}}
 @media (max-width:560px){.category-provider-grid{grid-template-columns:1fr;}.category-landing-hero__inner{flex-direction:column;padding:22px;}.category-provider-card{min-height:230px;}.mega-head{align-items:flex-start;flex-direction:column;}}
+
+/* Game card metadata: min/max bet + demo badge */
+.home-game-card__facts{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:8px;
+}
+.game-info-pill{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:22px;
+  padding:3px 8px;
+  border-radius:999px;
+  border:1px solid rgba(255,220,120,.18);
+  background:rgba(255,255,255,.055);
+  color:rgba(255,243,209,.88);
+  font-size:12px;
+  font-weight:800;
+  line-height:1.1;
+  white-space:nowrap;
+}
+.game-info-pill--demo{
+  border-color:rgba(93,214,156,.34);
+  background:rgba(93,214,156,.12);
+  color:#bffff0;
+  letter-spacing:.02em;
+  text-transform:uppercase;
+}
+.lobby-page-card__info .game-info-pill,
+.lobby-game-card__info .game-info-pill,
+.favorite-home-card__foot .game-info-pill{
+  margin-left:4px;
+}
