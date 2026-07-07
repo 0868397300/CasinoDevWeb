@@ -493,7 +493,8 @@ BEGIN
         user_id    bigint NOT NULL,
         seat_no    int NULL,
         joined_at  datetime2(3) NOT NULL CONSTRAINT DF_room_members_joined DEFAULT SYSUTCDATETIME(),
-        left_at    datetime2(3) NULL
+        left_at    datetime2(3) NULL,
+        last_seen_at datetime2(3) NOT NULL CONSTRAINT DF_room_members_last_seen DEFAULT SYSUTCDATETIME()
     );
 
     ALTER TABLE game.room_members

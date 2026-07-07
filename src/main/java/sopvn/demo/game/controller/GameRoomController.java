@@ -9,9 +9,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import sopvn.demo.game.entity.GameEntity;
 import sopvn.demo.game.entity.GameRoomEntity;
 import sopvn.demo.game.service.GameRoomService;
+import sopvn.demo.game.service.GameRoomPresenceService;
 import sopvn.demo.game.service.GameService;
 
 @Controller
@@ -21,6 +25,8 @@ public class GameRoomController {
 	private GameRoomService gameRoomService;
 	@Autowired
 	private GameService gameService;
+	@Autowired
+	private GameRoomPresenceService gameRoomPresenceService;
 
 	@GetMapping("/listGameRoom")
 	public String listGameRoom(int gameId, @RequestParam(defaultValue = "0") int page,
@@ -28,7 +34,14 @@ public class GameRoomController {
 		try {
 			GameEntity game = gameService.getGameById(gameId);
 			Page<GameRoomEntity> pageData = gameRoomService.getPaging(gameId, page, size);
+			Map<Long, Long> activeMemberCounts = new LinkedHashMap<>();
+			for (GameRoomEntity room : pageData.getContent()) {
+				if (room != null && room.getId() != null) {
+					activeMemberCounts.put(room.getId(), gameRoomPresenceService.countActiveByRoom(room.getId()));
+				}
+			}
 			model.addAttribute("list", pageData.getContent());
+			model.addAttribute("activeMemberCounts", activeMemberCounts);
 			model.addAttribute("currentPage", page);
 			model.addAttribute("pageSize", size);
 			model.addAttribute("totalPage", pageData.getTotalPages());
@@ -36,6 +49,28 @@ public class GameRoomController {
 			model.addAttribute("gameId", gameId);
 			model.addAttribute("source", source);
 			return "admin/game/gameRoom";
+		} catch (Exception e) {
+			e.printStackTrace();
+			return "admin/error";
+		}
+	}
+
+
+	@GetMapping("/roomMembers")
+	public String roomMembers(@RequestParam(required = false) Long gameId,
+			@RequestParam(required = false) Long roomId,
+			@RequestParam(defaultValue = "admin") String source,
+			Model model) {
+		try {
+			GameEntity game = gameId == null ? null : gameService.getGameById(gameId);
+			GameRoomEntity room = roomId == null ? null : gameRoomService.getGameRoomById(roomId);
+			model.addAttribute("game", game);
+			model.addAttribute("room", room);
+			model.addAttribute("gameId", gameId);
+			model.addAttribute("roomId", roomId);
+			model.addAttribute("source", source);
+			model.addAttribute("members", gameRoomPresenceService.listActiveMembers(gameId, roomId));
+			return "admin/game/roomMembers";
 		} catch (Exception e) {
 			e.printStackTrace();
 			return "admin/error";

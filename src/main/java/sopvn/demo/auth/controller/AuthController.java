@@ -18,16 +18,21 @@ import sopvn.demo.auth.exception.DuplicateUserException;
 import sopvn.demo.auth.service.AuthService;
 import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.core.service.HomeService;
+import sopvn.demo.game.service.GameRoomPresenceService;
 
 @Controller
 public class AuthController {
 
     private final AuthService authService;
     private final HomeService homeService;
+    private final GameRoomPresenceService gameRoomPresenceService;
 
-    public AuthController(AuthService authService, HomeService homeService) {
+    public AuthController(AuthService authService,
+                          HomeService homeService,
+                          GameRoomPresenceService gameRoomPresenceService) {
         this.authService = authService;
         this.homeService = homeService;
+        this.gameRoomPresenceService = gameRoomPresenceService;
     }
 
     @GetMapping("/auth/register")
@@ -147,6 +152,8 @@ public class AuthController {
 
     @PostMapping("/auth/logout")
     public String logout(HttpSession session) {
+        Long userId = AuthSession.getUserId(session);
+        gameRoomPresenceService.leaveAllRooms(userId);
         AuthSession.clear(session);
         return "redirect:/";
     }
