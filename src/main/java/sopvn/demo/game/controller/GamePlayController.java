@@ -11,6 +11,7 @@ import sopvn.demo.core.service.WalletService;
 import sopvn.demo.game.repository.GameJdbcRepository;
 import sopvn.demo.game.service.FishArcadeService;
 import sopvn.demo.game.service.GameCatalogService;
+import sopvn.demo.game.service.GameRoomPresenceService;
 
 @Controller("slotsGamePlayController")
 public class GamePlayController {
@@ -20,17 +21,20 @@ public class GamePlayController {
     private final HomeService homeService;
     private final GameJdbcRepository gameJdbcRepository;
     private final FishArcadeService fishArcadeService;
+    private final GameRoomPresenceService gameRoomPresenceService;
 
     public GamePlayController(GameCatalogService gameCatalogService,
                               WalletService walletService,
                               HomeService homeService,
                               GameJdbcRepository gameJdbcRepository,
-                              FishArcadeService fishArcadeService) {
+                              FishArcadeService fishArcadeService,
+                              GameRoomPresenceService gameRoomPresenceService) {
         this.gameCatalogService = gameCatalogService;
         this.walletService = walletService;
         this.homeService = homeService;
         this.gameJdbcRepository = gameJdbcRepository;
         this.fishArcadeService = fishArcadeService;
+        this.gameRoomPresenceService = gameRoomPresenceService;
     }
 
     @GetMapping("/games/{code}/play")
@@ -86,6 +90,10 @@ public class GamePlayController {
         }
 
         if (game != null && "CRASH_01".equalsIgnoreCase(game.code())) {
+            gameRoomPresenceService.joinRoom("CRASH_01", "CRASH_R01", userId);
+            model.addAttribute("roomCode", "CRASH_R01");
+            model.addAttribute("roomPresenceGameCode", "CRASH_01");
+            model.addAttribute("roomPresenceRoomCode", "CRASH_R01");
             model.addAttribute("contentTemplate", "client/pages/games/crash-room");
             model.addAttribute("contentFragment", "content");
             return "client/game-layout";
@@ -121,7 +129,11 @@ public class GamePlayController {
         model.addAttribute("chipBalance", bal);
         model.addAttribute("pageTitle", game != null ? game.name() : "Tài Xỉu");
         model.addAttribute("vm", homeService.buildHomeVm());
+        gameRoomPresenceService.joinRoom("TAIXIU_01", roomCode, userId);
+
         model.addAttribute("roomCode", roomCode);
+        model.addAttribute("roomPresenceGameCode", "TAIXIU_01");
+        model.addAttribute("roomPresenceRoomCode", roomCode);
         model.addAttribute("contentTemplate", "client/pages/games/taixiu-room");
         model.addAttribute("contentFragment", "content");
         return "client/game-layout";
@@ -152,7 +164,11 @@ public class GamePlayController {
         model.addAttribute("chipBalance", bal);
         model.addAttribute("pageTitle", game != null ? game.name() : "Baccarat AI");
         model.addAttribute("vm", homeService.buildHomeVm());
+        gameRoomPresenceService.joinRoom("BACCARAT_01", roomCode, userId);
+
         model.addAttribute("roomCode", roomCode);
+        model.addAttribute("roomPresenceGameCode", "BACCARAT_01");
+        model.addAttribute("roomPresenceRoomCode", roomCode);
         model.addAttribute("contentTemplate", "client/pages/games/baccarat-room");
         model.addAttribute("contentFragment", "content");
         return "client/game-layout";
@@ -178,6 +194,7 @@ public class GamePlayController {
         }
 
         fishArcadeService.prepareRoom(roomCode, userId);
+        gameRoomPresenceService.joinRoom("FISH_01", roomCode, userId);
 
         model.addAttribute("game", game);
         model.addAttribute("userId", userId);
@@ -186,6 +203,8 @@ public class GamePlayController {
         model.addAttribute("pageTitle", game != null ? game.name() : "Bắn cá");
         model.addAttribute("vm", homeService.buildHomeVm());
         model.addAttribute("roomCode", roomCode);
+        model.addAttribute("roomPresenceGameCode", "FISH_01");
+        model.addAttribute("roomPresenceRoomCode", roomCode);
         model.addAttribute("contentTemplate", "client/pages/games/fish-room");
         model.addAttribute("contentFragment", "content");
         return "client/game-layout";

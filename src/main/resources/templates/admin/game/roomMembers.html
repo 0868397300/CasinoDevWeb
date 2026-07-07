@@ -1,0 +1,105 @@
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{admin/layout/master}">
+<head>
+    <title>Người đang trong phòng</title>
+    <link rel="stylesheet" th:href="@{/admin/css/game/style.css}">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        .presence-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:22px}
+        .presence-title{display:flex;align-items:center;gap:10px;margin:0;font-weight:800;color:#182033}
+        .presence-sub{margin-top:6px;color:#6b7280;font-size:13px}
+        .presence-card{border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 10px 24px rgba(15,23,42,.06)}
+        .presence-table{width:100%;border-collapse:collapse;font-size:13px}
+        .presence-table th{background:#f8fafc;color:#475569;font-weight:800;text-align:left;padding:14px 16px;border-bottom:1px solid #e5e7eb;white-space:nowrap}
+        .presence-table td{padding:14px 16px;border-bottom:1px solid #eef2f7;vertical-align:middle;color:#111827}
+        .presence-table tr:last-child td{border-bottom:none}
+        .presence-badge{display:inline-flex;align-items:center;border-radius:999px;background:#dcfce7;color:#166534;font-weight:800;padding:5px 10px;font-size:12px}
+        .presence-muted{color:#64748b;font-size:12px}
+        .presence-empty{padding:38px;text-align:center;color:#64748b;font-weight:700}
+        .presence-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+        .presence-back{display:inline-flex;align-items:center;gap:6px;border:1px solid #d1d5db;border-radius:10px;padding:9px 13px;color:#374151;text-decoration:none;font-weight:700;background:#fff}
+        .presence-back:hover{text-decoration:none;background:#f9fafb;color:#111827}
+        .presence-refresh{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:10px;padding:10px 14px;background:#2563eb;color:#fff;font-weight:800;text-decoration:none}
+        .presence-refresh:hover{text-decoration:none;background:#1d4ed8;color:#fff}
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="mdc-layout-grid">
+        <div class="mdc-layout-grid__inner">
+            <div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
+                <div class="mdc-card">
+                    <div class="presence-head">
+                        <div>
+                            <h4 class="presence-title">
+                                <i class="material-icons">groups</i>
+                                Người chơi đang trong phòng
+                            </h4>
+                            <div class="presence-sub">
+                                <span th:if="${game != null}">Game: <b th:text="${game.name}">Game</b></span>
+                                <span th:if="${room != null}"> • Phòng: <b th:text="${room.name}">Room</b> (<span th:text="${room.roomCode}">CODE</span>)</span>
+                                <span th:if="${game == null and room == null}">Danh sách tất cả người chơi đang ở các phòng game.</span>
+                            </div>
+                        </div>
+                        <div class="presence-actions">
+                            <a th:if="${gameId != null}" class="presence-back" th:href="@{/admin/listGameRoom(gameId=${gameId}, source=${source})}">
+                                <i class="material-icons">arrow_back</i> Quay lại danh sách phòng
+                            </a>
+                            <a th:unless="${gameId != null}" class="presence-back" href="/admin/gameAdmin">
+                                <i class="material-icons">arrow_back</i> Quay lại game
+                            </a>
+                            <a class="presence-refresh" th:href="@{/admin/roomMembers(gameId=${gameId}, roomId=${roomId}, source=${source})}">
+                                <i class="material-icons">refresh</i> Làm mới
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="presence-card">
+                        <table class="presence-table" th:if="${members != null and !#lists.isEmpty(members)}">
+                            <thead>
+                            <tr>
+                                <th>Trạng thái</th>
+                                <th>Người chơi</th>
+                                <th>Game</th>
+                                <th>Phòng</th>
+                                <th>Vào lúc</th>
+                                <th>Hoạt động gần nhất</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="m : ${members}">
+                                <td><span class="presence-badge">Đang chơi</span></td>
+                                <td>
+                                    <strong th:text="${m.username}">username</strong>
+                                    <div class="presence-muted">ID: <span th:text="${m.userId}">0</span></div>
+                                    <div class="presence-muted" th:if="${m.email != null}" th:text="${m.email}">email</div>
+                                </td>
+                                <td>
+                                    <strong th:text="${m.gameName}">Game</strong>
+                                    <div class="presence-muted" th:text="${m.gameCode}">CODE</div>
+                                </td>
+                                <td>
+                                    <strong th:text="${m.roomName}">Room</strong>
+                                    <div class="presence-muted" th:text="${m.roomCode}">ROOM</div>
+                                </td>
+                                <td th:text="${#temporals.format(m.joinedAt, 'dd/MM/yyyy HH:mm:ss')}">--</td>
+                                <td th:text="${#temporals.format(m.lastSeenAt, 'dd/MM/yyyy HH:mm:ss')}">--</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <div class="presence-empty" th:if="${members == null or #lists.isEmpty(members)}">
+                            Hiện chưa có người chơi nào đang ở phòng này.
+                        </div>
+                    </div>
+
+                    <div class="presence-sub" style="margin-top:14px">
+                        Ghi chú: dữ liệu trong bảng này lấy từ <b>game.room_members</b>. Khi user rời game, đóng tab, đổi phòng hoặc đăng xuất, hệ thống sẽ xóa record active. Nếu trình duyệt bị tắt đột ngột và request rời phòng bị mất, job dọn treo sẽ xóa sau khoảng 2 phút.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
