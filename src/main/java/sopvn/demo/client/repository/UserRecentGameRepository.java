@@ -47,8 +47,9 @@ public class UserRecentGameRepository {
                     ISNULL(c.name, N'Khác') AS category_name,
                     ISNULL(p.code, N'INTERNAL') AS provider_code,
                     ISNULL(p.name, N'GamingHub') AS provider_name,
-                    g.min_bet, g.max_bet,
-                    COALESCE(NULLIF(g.thumbnail_url, N''), a.url, N'/client/img/games/default.jpg') AS thumbnail_url
+                    g.min_bet, g.max_bet, g.has_demo,
+                    COALESCE(NULLIF(NULLIF(g.thumbnail_url, N''), N'noimage.png'), a.url, N'/client/img/games/default.jpg') AS thumbnail_url,
+                    COALESCE(NULLIF(NULLIF(g.banner_url, N''), N'noimage.png'), ba.url, N'/client/img/banner/default.jpg') AS banner_url
                 FROM game.user_recent_games urg
                 JOIN game.games g ON g.id = urg.game_id
                 LEFT JOIN game.game_categories c ON c.id = g.category_id
@@ -59,6 +60,12 @@ public class UserRecentGameRepository {
                     WHERE ga.game_id = g.id AND ga.type = N'THUMBNAIL'
                     ORDER BY ga.sort_order ASC, ga.id ASC
                 ) a
+                OUTER APPLY (
+                    SELECT TOP 1 gba.url
+                    FROM game.game_assets gba
+                    WHERE gba.game_id = g.id AND gba.type = N'BANNER'
+                    ORDER BY gba.sort_order ASC, gba.id ASC
+                ) ba
                 WHERE urg.user_id = ?
                   AND g.status = N'ACTIVE'
                 ORDER BY urg.last_played_at DESC, g.id DESC
@@ -76,7 +83,10 @@ public class UserRecentGameRepository {
                     if (!rs.wasNull()) g.setMinBet(minBet);
                     long maxBet = rs.getLong("max_bet");
                     if (!rs.wasNull()) g.setMaxBet(maxBet);
+                    boolean hasDemo = rs.getBoolean("has_demo");
+                    if (!rs.wasNull()) g.setHasDemo(hasDemo);
                     g.setThumbnailUrl(rs.getString("thumbnail_url"));
+                    g.setBannerUrl(rs.getString("banner_url"));
                     g.setLaunchUrl(resolveLaunchUrl(g.getCode()));
                     return g;
                 }, limit, userId);

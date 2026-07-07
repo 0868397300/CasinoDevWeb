@@ -86,7 +86,9 @@ public class HomeRepository {
                 c.code AS category_code, c.name AS category_name,
                 p.code AS provider_code, p.name AS provider_name,
                 g.min_bet, g.max_bet,
-                COALESCE(g.thumbnail_url, a.url) AS thumbnail_url
+                g.has_demo,
+                COALESCE(NULLIF(NULLIF(g.thumbnail_url, N''), N'noimage.png'), a.url, N'/client/img/games/default.jpg') AS thumbnail_url,
+                COALESCE(NULLIF(NULLIF(g.banner_url, N''), N'noimage.png'), ba.url, N'/client/img/banner/default.jpg') AS banner_url
             FROM game.games g
             JOIN game.game_categories c ON c.id = g.category_id
             JOIN game.game_providers p ON p.id = g.provider_id
@@ -96,6 +98,12 @@ public class HomeRepository {
                 WHERE game_id = g.id AND type = N'THUMBNAIL'
                 ORDER BY sort_order ASC, id ASC
             ) a
+            OUTER APPLY (
+                SELECT TOP 1 url
+                FROM game.game_assets
+                WHERE game_id = g.id AND type = N'BANNER'
+                ORDER BY sort_order ASC, id ASC
+            ) ba
             WHERE g.status = N'ACTIVE'
             ORDER BY g.created_at DESC, g.id DESC
         """;
@@ -110,7 +118,9 @@ public class HomeRepository {
                     c.code AS category_code, c.name AS category_name,
                     p.code AS provider_code, p.name AS provider_name,
                     g.min_bet, g.max_bet,
-                    a.url AS thumbnail_url
+                    CAST(1 AS bit) AS has_demo,
+                    COALESCE(NULLIF(a.url, N'noimage.png'), N'/client/img/games/default.jpg') AS thumbnail_url,
+                    COALESCE(NULLIF(ba.url, N'noimage.png'), N'/client/img/banner/default.jpg') AS banner_url
                 FROM game.games g
                 JOIN game.game_categories c ON c.id = g.category_id
                 JOIN game.game_providers p ON p.id = g.provider_id
@@ -120,6 +130,12 @@ public class HomeRepository {
                     WHERE game_id = g.id AND type = N'THUMBNAIL'
                     ORDER BY sort_order ASC, id ASC
                 ) a
+                OUTER APPLY (
+                    SELECT TOP 1 url
+                    FROM game.game_assets
+                    WHERE game_id = g.id AND type = N'BANNER'
+                    ORDER BY sort_order ASC, id ASC
+                ) ba
                 WHERE g.status = N'ACTIVE'
                 ORDER BY g.created_at DESC, g.id DESC
             """;
@@ -138,7 +154,9 @@ public class HomeRepository {
                 c.code AS category_code, c.name AS category_name,
                 p.code AS provider_code, p.name AS provider_name,
                 g.min_bet, g.max_bet,
-                COALESCE(g.thumbnail_url, a.url) AS thumbnail_url
+                g.has_demo,
+                COALESCE(NULLIF(NULLIF(g.thumbnail_url, N''), N'noimage.png'), a.url, N'/client/img/games/default.jpg') AS thumbnail_url,
+                COALESCE(NULLIF(NULLIF(g.banner_url, N''), N'noimage.png'), ba.url, N'/client/img/banner/default.jpg') AS banner_url
             FROM game.games g
             JOIN game.game_categories c ON c.id = g.category_id
             JOIN game.game_providers p ON p.id = g.provider_id
@@ -148,6 +166,12 @@ public class HomeRepository {
                 WHERE game_id = g.id AND type = N'THUMBNAIL'
                 ORDER BY sort_order ASC, id ASC
             ) a
+            OUTER APPLY (
+                SELECT TOP 1 url
+                FROM game.game_assets
+                WHERE game_id = g.id AND type = N'BANNER'
+                ORDER BY sort_order ASC, id ASC
+            ) ba
             WHERE g.status = N'ACTIVE'
               AND g.category_id = ?
             ORDER BY g.created_at DESC, g.id DESC
@@ -164,7 +188,9 @@ public class HomeRepository {
                     c.code AS category_code, c.name AS category_name,
                     p.code AS provider_code, p.name AS provider_name,
                     g.min_bet, g.max_bet,
-                    a.url AS thumbnail_url
+                    CAST(1 AS bit) AS has_demo,
+                    COALESCE(NULLIF(a.url, N'noimage.png'), N'/client/img/games/default.jpg') AS thumbnail_url,
+                    COALESCE(NULLIF(ba.url, N'noimage.png'), N'/client/img/banner/default.jpg') AS banner_url
                 FROM game.games g
                 JOIN game.game_categories c ON c.id = g.category_id
                 JOIN game.game_providers p ON p.id = g.provider_id
@@ -174,6 +200,12 @@ public class HomeRepository {
                     WHERE game_id = g.id AND type = N'THUMBNAIL'
                     ORDER BY sort_order ASC, id ASC
                 ) a
+                OUTER APPLY (
+                    SELECT TOP 1 url
+                    FROM game.game_assets
+                    WHERE game_id = g.id AND type = N'BANNER'
+                    ORDER BY sort_order ASC, id ASC
+                ) ba
                 WHERE g.status = N'ACTIVE'
                   AND g.category_id = ?
                 ORDER BY g.created_at DESC, g.id DESC
@@ -198,7 +230,9 @@ public class HomeRepository {
                 c.code AS category_code, c.name AS category_name,
                 p.code AS provider_code, p.name AS provider_name,
                 g.min_bet, g.max_bet,
-                COALESCE(g.thumbnail_url, a.url) AS thumbnail_url
+                g.has_demo,
+                COALESCE(NULLIF(NULLIF(g.thumbnail_url, N''), N'noimage.png'), a.url, N'/client/img/games/default.jpg') AS thumbnail_url,
+                COALESCE(NULLIF(NULLIF(g.banner_url, N''), N'noimage.png'), ba.url, N'/client/img/banner/default.jpg') AS banner_url
             FROM game.games g
             JOIN game.game_categories c ON c.id = g.category_id
             JOIN game.game_providers p ON p.id = g.provider_id
@@ -208,6 +242,12 @@ public class HomeRepository {
                 WHERE game_id = g.id AND type = N'THUMBNAIL'
                 ORDER BY sort_order ASC, id ASC
             ) a
+            OUTER APPLY (
+                SELECT TOP 1 url
+                FROM game.game_assets
+                WHERE game_id = g.id AND type = N'BANNER'
+                ORDER BY sort_order ASC, id ASC
+            ) ba
             WHERE g.status = N'ACTIVE'
               AND p.id = ?
         """ + categoryCondition + """
@@ -225,7 +265,9 @@ public class HomeRepository {
                     c.code AS category_code, c.name AS category_name,
                     p.code AS provider_code, p.name AS provider_name,
                     g.min_bet, g.max_bet,
-                    a.url AS thumbnail_url
+                    CAST(1 AS bit) AS has_demo,
+                    COALESCE(NULLIF(a.url, N'noimage.png'), N'/client/img/games/default.jpg') AS thumbnail_url,
+                    COALESCE(NULLIF(ba.url, N'noimage.png'), N'/client/img/banner/default.jpg') AS banner_url
                 FROM game.games g
                 JOIN game.game_categories c ON c.id = g.category_id
                 JOIN game.game_providers p ON p.id = g.provider_id
@@ -235,6 +277,12 @@ public class HomeRepository {
                     WHERE game_id = g.id AND type = N'THUMBNAIL'
                     ORDER BY sort_order ASC, id ASC
                 ) a
+                OUTER APPLY (
+                    SELECT TOP 1 url
+                    FROM game.game_assets
+                    WHERE game_id = g.id AND type = N'BANNER'
+                    ORDER BY sort_order ASC, id ASC
+                ) ba
                 WHERE g.status = N'ACTIVE'
                   AND p.id = ?
             """ + categoryCondition + """
@@ -292,7 +340,9 @@ public class HomeRepository {
                 c.code AS category_code, c.name AS category_name,
                 p.code AS provider_code, p.name AS provider_name,
                 g.min_bet, g.max_bet,
-                COALESCE(g.thumbnail_url, a.url) AS thumbnail_url
+                g.has_demo,
+                COALESCE(NULLIF(NULLIF(g.thumbnail_url, N''), N'noimage.png'), a.url, N'/client/img/games/default.jpg') AS thumbnail_url,
+                COALESCE(NULLIF(NULLIF(g.banner_url, N''), N'noimage.png'), ba.url, N'/client/img/banner/default.jpg') AS banner_url
             FROM game.games g
             JOIN game.game_categories c ON c.id = g.category_id
             JOIN game.game_providers p ON p.id = g.provider_id
@@ -302,6 +352,12 @@ public class HomeRepository {
                 WHERE game_id = g.id AND type = N'THUMBNAIL'
                 ORDER BY sort_order ASC, id ASC
             ) a
+            OUTER APPLY (
+                SELECT TOP 1 url
+                FROM game.game_assets
+                WHERE game_id = g.id AND type = N'BANNER'
+                ORDER BY sort_order ASC, id ASC
+            ) ba
             WHERE g.status = N'ACTIVE'
               AND g.id IN (""" + inPlaceholders + ")\n" +
             " ORDER BY " + order;
@@ -320,7 +376,9 @@ public class HomeRepository {
                     c.code AS category_code, c.name AS category_name,
                     p.code AS provider_code, p.name AS provider_name,
                     g.min_bet, g.max_bet,
-                    a.url AS thumbnail_url
+                    CAST(1 AS bit) AS has_demo,
+                    COALESCE(NULLIF(a.url, N'noimage.png'), N'/client/img/games/default.jpg') AS thumbnail_url,
+                    COALESCE(NULLIF(ba.url, N'noimage.png'), N'/client/img/banner/default.jpg') AS banner_url
                 FROM game.games g
                 JOIN game.game_categories c ON c.id = g.category_id
                 JOIN game.game_providers p ON p.id = g.provider_id
@@ -330,6 +388,12 @@ public class HomeRepository {
                     WHERE game_id = g.id AND type = N'THUMBNAIL'
                     ORDER BY sort_order ASC, id ASC
                 ) a
+                OUTER APPLY (
+                    SELECT TOP 1 url
+                    FROM game.game_assets
+                    WHERE game_id = g.id AND type = N'BANNER'
+                    ORDER BY sort_order ASC, id ASC
+                ) ba
                 WHERE g.status = N'ACTIVE'
                   AND g.id IN (""" + inPlaceholders + ")\n" +
                 " ORDER BY " + order;
@@ -349,7 +413,9 @@ public class HomeRepository {
                 c.code AS category_code, c.name AS category_name,
                 p.code AS provider_code, p.name AS provider_name,
                 g.min_bet, g.max_bet,
-                COALESCE(g.thumbnail_url, a.url) AS thumbnail_url
+                g.has_demo,
+                COALESCE(NULLIF(NULLIF(g.thumbnail_url, N''), N'noimage.png'), a.url, N'/client/img/games/default.jpg') AS thumbnail_url,
+                COALESCE(NULLIF(NULLIF(g.banner_url, N''), N'noimage.png'), ba.url, N'/client/img/banner/default.jpg') AS banner_url
             FROM game.games g
             JOIN game.game_categories c ON c.id = g.category_id
             JOIN game.game_providers p ON p.id = g.provider_id
@@ -359,6 +425,12 @@ public class HomeRepository {
                 WHERE game_id = g.id AND type = N'THUMBNAIL'
                 ORDER BY sort_order ASC, id ASC
             ) a
+            OUTER APPLY (
+                SELECT TOP 1 url
+                FROM game.game_assets
+                WHERE game_id = g.id AND type = N'BANNER'
+                ORDER BY sort_order ASC, id ASC
+            ) ba
             WHERE g.status = N'ACTIVE'
             ORDER BY g.created_at DESC, g.id DESC
         """;
@@ -371,7 +443,9 @@ public class HomeRepository {
                     c.code AS category_code, c.name AS category_name,
                     p.code AS provider_code, p.name AS provider_name,
                     g.min_bet, g.max_bet,
-                    a.url AS thumbnail_url
+                    CAST(1 AS bit) AS has_demo,
+                    COALESCE(NULLIF(a.url, N'noimage.png'), N'/client/img/games/default.jpg') AS thumbnail_url,
+                    COALESCE(NULLIF(ba.url, N'noimage.png'), N'/client/img/banner/default.jpg') AS banner_url
                 FROM game.games g
                 JOIN game.game_categories c ON c.id = g.category_id
                 JOIN game.game_providers p ON p.id = g.provider_id
@@ -381,6 +455,12 @@ public class HomeRepository {
                     WHERE game_id = g.id AND type = N'THUMBNAIL'
                     ORDER BY sort_order ASC, id ASC
                 ) a
+                OUTER APPLY (
+                    SELECT TOP 1 url
+                    FROM game.game_assets
+                    WHERE game_id = g.id AND type = N'BANNER'
+                    ORDER BY sort_order ASC, id ASC
+                ) ba
                 WHERE g.status = N'ACTIVE'
                 ORDER BY g.created_at DESC, g.id DESC
             """;
@@ -397,7 +477,7 @@ public class HomeRepository {
                 g.name AS game_name,
                 jp.pool_balance,
                 jp.updated_at,
-                COALESCE(g.thumbnail_url, a.url) AS thumbnail_url
+                COALESCE(NULLIF(NULLIF(g.thumbnail_url, N''), N'noimage.png'), a.url, N'/client/img/games/default.jpg') AS thumbnail_url
             FROM game.jackpot_pools jp
             JOIN game.games g ON g.id = jp.game_id
             OUTER APPLY (
@@ -406,6 +486,12 @@ public class HomeRepository {
                 WHERE game_id = g.id AND type = N'THUMBNAIL'
                 ORDER BY sort_order ASC, id ASC
             ) a
+            OUTER APPLY (
+                SELECT TOP 1 url
+                FROM game.game_assets
+                WHERE game_id = g.id AND type = N'BANNER'
+                ORDER BY sort_order ASC, id ASC
+            ) ba
             WHERE g.status = N'ACTIVE'
             ORDER BY jp.pool_balance DESC, g.id DESC
         """;
@@ -419,7 +505,7 @@ public class HomeRepository {
                     g.name AS game_name,
                     jp.pool_balance,
                     jp.updated_at,
-                    a.url AS thumbnail_url
+                    COALESCE(NULLIF(a.url, N'noimage.png'), N'/client/img/games/default.jpg') AS thumbnail_url
                 FROM game.jackpot_pools jp
                 JOIN game.games g ON g.id = jp.game_id
                 OUTER APPLY (
@@ -428,6 +514,12 @@ public class HomeRepository {
                     WHERE game_id = g.id AND type = N'THUMBNAIL'
                     ORDER BY sort_order ASC, id ASC
                 ) a
+                OUTER APPLY (
+                    SELECT TOP 1 url
+                    FROM game.game_assets
+                    WHERE game_id = g.id AND type = N'BANNER'
+                    ORDER BY sort_order ASC, id ASC
+                ) ba
                 WHERE g.status = N'ACTIVE'
                 ORDER BY jp.pool_balance DESC, g.id DESC
             """;
@@ -452,7 +544,7 @@ public class HomeRepository {
                 g.name AS game_name,
                 COALESCE(jp.pool_balance, 0) AS pool_balance,
                 jp.updated_at,
-                COALESCE(g.thumbnail_url, a.url) AS thumbnail_url
+                COALESCE(NULLIF(NULLIF(g.thumbnail_url, N''), N'noimage.png'), a.url, N'/client/img/games/default.jpg') AS thumbnail_url
             FROM game.games g
             JOIN game.game_categories c ON c.id = g.category_id
             LEFT JOIN game.jackpot_pools jp ON jp.game_id = g.id
@@ -462,6 +554,12 @@ public class HomeRepository {
                 WHERE game_id = g.id AND type = N'THUMBNAIL'
                 ORDER BY sort_order ASC, id ASC
             ) a
+            OUTER APPLY (
+                SELECT TOP 1 url
+                FROM game.game_assets
+                WHERE game_id = g.id AND type = N'BANNER'
+                ORDER BY sort_order ASC, id ASC
+            ) ba
             WHERE g.status = N'ACTIVE'
               AND c.is_active = 1
               AND c.code = ?
@@ -481,7 +579,7 @@ public class HomeRepository {
                     g.name AS game_name,
                     COALESCE(jp.pool_balance, 0) AS pool_balance,
                     jp.updated_at,
-                    a.url AS thumbnail_url
+                    COALESCE(NULLIF(a.url, N'noimage.png'), N'/client/img/games/default.jpg') AS thumbnail_url
                 FROM game.games g
                 JOIN game.game_categories c ON c.id = g.category_id
                 LEFT JOIN game.jackpot_pools jp ON jp.game_id = g.id
@@ -491,6 +589,12 @@ public class HomeRepository {
                     WHERE game_id = g.id AND type = N'THUMBNAIL'
                     ORDER BY sort_order ASC, id ASC
                 ) a
+                OUTER APPLY (
+                    SELECT TOP 1 url
+                    FROM game.game_assets
+                    WHERE game_id = g.id AND type = N'BANNER'
+                    ORDER BY sort_order ASC, id ASC
+                ) ba
                 WHERE g.status = N'ACTIVE'
                   AND c.is_active = 1
                   AND c.code = ?
@@ -649,7 +753,9 @@ public class HomeRepository {
             g.setProviderName(toStr(r[7]));
             g.setMinBet(toLong(r[8]));
             g.setMaxBet(toLong(r[9]));
-            g.setThumbnailUrl(toStr(r[10]));
+            g.setHasDemo(toBool(r[10]));
+            g.setThumbnailUrl(toStr(r[11]));
+            g.setBannerUrl(toStr(r[12]));
             out.add(g);
         }
         return out;
@@ -670,6 +776,14 @@ public class HomeRepository {
             out.add(j);
         }
         return out;
+    }
+
+    private static Boolean toBool(Object o) {
+        if (o == null) return Boolean.FALSE;
+        if (o instanceof Boolean b) return b;
+        if (o instanceof Number n) return n.intValue() != 0;
+        String s = String.valueOf(o).trim();
+        return "1".equals(s) || "true".equalsIgnoreCase(s) || "yes".equalsIgnoreCase(s);
     }
 
     private static String toStr(Object o) {

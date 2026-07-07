@@ -345,14 +345,18 @@
       const img = resolveAsset(g.thumbnailUrl, 'thumb');
       const name = safeText(g.name, 'Game');
       const code = safeText(g.code, 'GAME');
+      const betText = (Number(g.minBet || 0) > 0 && Number(g.maxBet || 0) > 0)
+        ? formatChip(g.minBet) + ' - ' + formatChip(g.maxBet) + ' chip'
+        : 'Cược linh hoạt';
+      const demoBadge = '';
       return '<article class="lobby-game-card">'
-	  	+ '<button type="button" class="favorite-heart favorite-heart--on-card" data-favorite-game-id="' + Number(g.id || 0) + '" aria-label="Yêu thích ' + name.replace(/"/g, '&quot;') + '" aria-pressed="false">♡</button>'
+        + '<button type="button" class="favorite-heart favorite-heart--on-card" data-favorite-game-id="' + Number(g.id || 0) + '" aria-label="Yêu thích ' + name.replace(/"/g, '&quot;') + '" aria-pressed="false">♡</button>'
         + '<a class="lobby-game-card__thumb" href="' + playUrl(g) + '" target="_blank" rel="noopener noreferrer" style="background-image:url(\'' + img.replace(/'/g, '%27') + '\')">'
         + '<span class="lobby-game-card__shine"></span></a>'
         + '<div class="lobby-game-card__body">'
         + '<div class="lobby-game-card__name" title="' + name.replace(/"/g, '&quot;') + '">' + name + '</div>'
         + '<div class="lobby-game-card__meta"><span>' + safeText(g.categoryName, state.categoryName) + '</span><span>•</span><span>' + safeText(g.providerName, state.providerName) + '</span></div>'
-        + '<div class="lobby-game-card__info"><span>' + code + '</span><span>Từ ' + formatChip(g.minBet) + '</span></div>'
+        + '<div class="lobby-game-card__info"><span>' + code + '</span><span>' + betText + '</span>' + demoBadge + '</div>'
         + '<a class="lobby-game-card__play" href="' + playUrl(g) + '" target="_blank" rel="noopener noreferrer">Chơi ngay</a>'
         + '</div></article>';
     }).join('');
@@ -483,6 +487,7 @@
     if (code === 'HILO_DT_01') return '/gamedt/hilo';
     if (code === 'PLINKO_DT_01') return '/gamedt/plinko';
     if (code === 'MINES_DT_01') return '/gamedt/mines';
+    if (code === 'JEWEL_DT_01') return '/gamedt/jewel';
     return '/games/' + encodeURIComponent(game && game.code ? game.code : '') + '/play';
   }
 
@@ -557,6 +562,10 @@
       const name = escapeHtml(g.name || 'Game');
       const meta = escapeHtml([g.categoryName, g.providerName].filter(Boolean).join(' • '));
       const href = playUrl(g);
+      const betText = (Number(g.minBet || 0) > 0 && Number(g.maxBet || 0) > 0)
+        ? formatChip(g.minBet) + ' - ' + formatChip(g.maxBet) + ' chip'
+        : 'Cược linh hoạt';
+      const demoBadge = '';
 
       return '<article class="favorite-home-card">'
         + '<button type="button" class="favorite-heart favorite-heart--on-card is-favorited" data-favorite-game-id="' + id + '" aria-pressed="true">♥</button>'
@@ -564,7 +573,7 @@
         + '<div class="favorite-home-card__body">'
         + '<a class="favorite-home-card__name" href="' + href + '" target="_blank" rel="noopener noreferrer">' + name + '</a>'
         + '<div class="favorite-home-card__meta">' + meta + '</div>'
-        + '<div class="favorite-home-card__foot"><span>' + formatChip(g.minBet) + '</span><a href="' + href + '" target="_blank" rel="noopener noreferrer">Chơi</a></div>'
+        + '<div class="favorite-home-card__foot"><span>' + betText + '</span>' + demoBadge + '<a href="' + href + '" target="_blank" rel="noopener noreferrer">Chơi</a></div>'
         + '</div>'
         + '</article>';
     }).join('');

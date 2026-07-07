@@ -1297,7 +1297,7 @@
                th:if="${favorites != null && favorites.games != null && !#lists.isEmpty(favorites.games)}">
             <article class="favorite-card favorite-card--pro"
                      th:each="g : ${favorites.games}"
-                     th:attr="data-fav-name=${g.name},data-fav-category=${g.categoryName},data-fav-provider=${g.providerName},data-fav-minbet=${g.minBet != null ? g.minBet : 0}"
+                     th:attr="data-fav-name=${g.name},data-fav-category=${g.categoryName},data-fav-provider=${g.providerName},data-fav-minbet=${g.minBet != null ? g.minBet : 0},data-fav-maxbet=${g.maxBet != null ? g.maxBet : 0},data-fav-demo=${g.hasDemo == true}"
                      th:with="t=${g.thumbnailUrl},tp=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : null}">
               <button type="button"
                       class="favorite-heart is-favorited"
@@ -1325,7 +1325,7 @@
                    th:text="${g.name}">Game</a>
 
                 <div class="favorite-card__meta">
-                  <span th:text="${g.minBet != null && g.minBet > 0 ? 'Từ ' + #numbers.formatInteger(g.minBet,0,'COMMA') + ' CHIP' : 'Cược linh hoạt'}">Từ 0 CHIP</span>
+                  <span th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' CHIP' : 'Cược linh hoạt'}">10 - 10,000 CHIP</span>
                 </div>
 
                 <div class="favorite-card__foot">
