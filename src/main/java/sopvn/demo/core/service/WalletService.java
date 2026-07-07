@@ -35,12 +35,30 @@ public class WalletService {
         return id2;
     }
 
+    public record WalletBalanceBreakdown(long availableBalance, long heldBalance, long totalBalance) {
+    }
+
     @Transactional(readOnly = true)
     public long getAvailableBalance(long walletId) {
-        Object v = em.createNativeQuery("SELECT available_balance FROM wallet.wallets WHERE id = ?")
+        return getBalanceBreakdown(walletId).availableBalance();
+    }
+
+    @Transactional(readOnly = true)
+    public WalletBalanceBreakdown getBalanceBreakdown(long walletId) {
+        Object row = em.createNativeQuery("""
+                        SELECT
+                            COALESCE(available_balance, 0) AS available_balance,
+                            COALESCE(held_balance, 0) AS held_balance
+                        FROM wallet.wallets
+                        WHERE id = ?
+                        """)
                 .setParameter(1, walletId)
                 .getSingleResult();
-        return v == null ? 0L : ((Number) v).longValue();
+
+        Object[] values = (Object[]) row;
+        long available = toLong(values[0]);
+        long held = toLong(values[1]);
+        return new WalletBalanceBreakdown(available, held, available + held);
     }
 
     @Transactional
@@ -51,6 +69,10 @@ public class WalletService {
     @Transactional
     public void credit(long walletId, String type, long amount, String refType, long refId, String idempotencyKey) {
         applyLedger(walletId, type, "CREDIT", amount, refType, refId, idempotencyKey);
+    }
+
+    private long toLong(Object value) {
+        return value == null ? 0L : ((Number) value).longValue();
     }
 
     private Long findChipWalletId(long userId) {

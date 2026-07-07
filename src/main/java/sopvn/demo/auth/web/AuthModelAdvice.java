@@ -45,12 +45,40 @@ public class AuthModelAdvice {
         return accountRepository.getUsername(uid);
     }
 
+    /**
+     * Giữ lại tên cũ để các màn game đang dùng không bị vỡ.
+     * authChipBalance = tiền khả dụng, chỉ số này mới dùng để cược/rút.
+     */
     @ModelAttribute("authChipBalance")
     public Long authChipBalance(HttpSession session) {
         Long uid = AuthSession.getUserId(session);
         if (uid == null) return null;
         long wid = walletService.ensureWallet(uid);
-        return walletService.getAvailableBalance(wid);
+        return walletService.getBalanceBreakdown(wid).availableBalance();
+    }
+
+    @ModelAttribute("authAvailableBalance")
+    public Long authAvailableBalance(HttpSession session) {
+        Long uid = AuthSession.getUserId(session);
+        if (uid == null) return null;
+        long wid = walletService.ensureWallet(uid);
+        return walletService.getBalanceBreakdown(wid).availableBalance();
+    }
+
+    @ModelAttribute("authHeldBalance")
+    public Long authHeldBalance(HttpSession session) {
+        Long uid = AuthSession.getUserId(session);
+        if (uid == null) return null;
+        long wid = walletService.ensureWallet(uid);
+        return walletService.getBalanceBreakdown(wid).heldBalance();
+    }
+
+    @ModelAttribute("authTotalBalance")
+    public Long authTotalBalance(HttpSession session) {
+        Long uid = AuthSession.getUserId(session);
+        if (uid == null) return null;
+        long wid = walletService.ensureWallet(uid);
+        return walletService.getBalanceBreakdown(wid).totalBalance();
     }
     
     @ModelAttribute("authVipName")

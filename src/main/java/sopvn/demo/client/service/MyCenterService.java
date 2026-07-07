@@ -32,7 +32,11 @@ public class MyCenterService {
         vm.vipPoints = vipRepository.getVipPoints(userId);
 
         long wid = walletService.ensureWallet(userId);
-        vm.chipBalance = walletService.getAvailableBalance(wid);
+        WalletService.WalletBalanceBreakdown balance = walletService.getBalanceBreakdown(wid);
+        vm.availableBalance = balance.availableBalance();
+        vm.heldBalance = balance.heldBalance();
+        vm.totalBalance = balance.totalBalance();
+        vm.chipBalance = vm.availableBalance;
 
         vm.createdAt = myCenterRepository.getCreatedAt(userId);
         vm.lastLoginAt = myCenterRepository.getLastLoginAt(userId);

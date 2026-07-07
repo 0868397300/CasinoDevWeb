@@ -101,11 +101,23 @@
               </div>
             </div>
 
-            <div class="me-userline">
+            <div class="me-userline me-userline--wallet">
               <div class="me-user" th:text="${mc.username}">username</div>
-              <div class="me-balance">
-                <div class="me-balance__label">CHIP</div>
-                <div class="me-balance__val" th:text="${#numbers.formatInteger(mc.chipBalance,0,'COMMA')}">0</div>
+              <div class="me-wallet-split">
+                <div class="me-wallet-total">
+                  <span>Tổng ví</span>
+                  <strong th:text="${#numbers.formatInteger(mc.totalBalance != null ? mc.totalBalance : mc.chipBalance,0,'COMMA')}">0</strong>
+                </div>
+                <div class="me-wallet-breakdown">
+                  <div class="me-wallet-item me-wallet-item--available">
+                    <span>Khả dụng</span>
+                    <b th:text="${#numbers.formatInteger(mc.availableBalance != null ? mc.availableBalance : mc.chipBalance,0,'COMMA')}">0</b>
+                  </div>
+                  <div class="me-wallet-item me-wallet-item--held">
+                    <span>Đang giữ</span>
+                    <b th:text="${#numbers.formatInteger(mc.heldBalance != null ? mc.heldBalance : 0,0,'COMMA')}">0</b>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -628,12 +640,16 @@
             </div>
             <div class="deposit-head__stats">
               <div class="deposit-stat">
-                <span>Ví hiện tại</span>
-                <strong th:text="${#numbers.formatInteger(mc.chipBalance,0,'COMMA') + ' CHIP'}">0 CHIP</strong>
+                <span>Khả dụng</span>
+                <strong th:text="${#numbers.formatInteger(mc.availableBalance != null ? mc.availableBalance : mc.chipBalance,0,'COMMA') + ' CHIP'}">0 CHIP</strong>
               </div>
               <div class="deposit-stat">
-                <span>Tỷ giá mặc định</span>
-                <strong>1 CHIP = 1.000đ</strong>
+                <span>Đang giữ</span>
+                <strong th:text="${#numbers.formatInteger(mc.heldBalance != null ? mc.heldBalance : 0,0,'COMMA') + ' CHIP'}">0 CHIP</strong>
+              </div>
+              <div class="deposit-stat">
+                <span>Tổng ví</span>
+                <strong th:text="${#numbers.formatInteger(mc.totalBalance != null ? mc.totalBalance : mc.chipBalance,0,'COMMA') + ' CHIP'}">0 CHIP</strong>
               </div>
               <a class="btn btn-success deposit-head__cta" th:href="@{/promotions}">Xem khuyến mãi</a>
             </div>
@@ -988,7 +1004,7 @@
                 <small th:text="${'≈ ' + #numbers.formatInteger(withdrawVm.availableBalance * 1000,0,'COMMA') + 'đ'}">≈ 0đ</small>
               </div>
               <div class="withdraw-kpi">
-                <span>Đang hold</span>
+                <span>Đang giữ</span>
                 <strong th:text="${#numbers.formatInteger(withdrawVm.heldBalance,0,'COMMA') + ' CHIP'}">0 CHIP</strong>
                 <small th:text="${'≈ ' + #numbers.formatInteger(withdrawVm.heldBalance * 1000,0,'COMMA') + 'đ'}">≈ 0đ</small>
               </div>
@@ -1030,11 +1046,28 @@
                   </div>
                   <div class="withdraw-field">
                     <label>Mã ngân hàng</label>
-                    <input type="text" name="bankCode" maxlength="50" placeholder="VD: VCB" th:value="${withdrawVm.bankCode}">
+                    <select name="bankCode" id="withdrawBankCodeSelect" required>
+                      <option value="">-- Chọn ngân hàng --</option>
+                      <option value="VCB" data-name="Ngân hàng TMCP Ngoại thương Việt Nam" th:selected="${withdrawVm.bankCode == 'VCB'}">Vietcombank - VCB</option>
+                      <option value="TCB" data-name="Ngân hàng TMCP Kỹ thương Việt Nam" th:selected="${withdrawVm.bankCode == 'TCB'}">Techcombank - TCB</option>
+                      <option value="MB" data-name="Ngân hàng TMCP Quân đội" th:selected="${withdrawVm.bankCode == 'MB'}">MB Bank - MB</option>
+                      <option value="ACB" data-name="Ngân hàng TMCP Á Châu" th:selected="${withdrawVm.bankCode == 'ACB'}">ACB - ACB</option>
+                      <option value="BIDV" data-name="Ngân hàng TMCP Đầu tư và Phát triển Việt Nam" th:selected="${withdrawVm.bankCode == 'BIDV'}">BIDV - BIDV</option>
+                      <option value="CTG" data-name="Ngân hàng TMCP Công thương Việt Nam" th:selected="${withdrawVm.bankCode == 'CTG'}">VietinBank - CTG</option>
+                      <option value="VPB" data-name="Ngân hàng TMCP Việt Nam Thịnh Vượng" th:selected="${withdrawVm.bankCode == 'VPB'}">VPBank - VPB</option>
+                      <option value="TPB" data-name="Ngân hàng TMCP Tiên Phong" th:selected="${withdrawVm.bankCode == 'TPB'}">TPBank - TPB</option>
+                      <option value="STB" data-name="Ngân hàng TMCP Sài Gòn Thương Tín" th:selected="${withdrawVm.bankCode == 'STB'}">Sacombank - STB</option>
+                      <option value="HDB" data-name="Ngân hàng TMCP Phát triển TP.HCM" th:selected="${withdrawVm.bankCode == 'HDB'}">HDBank - HDB</option>
+                      <option value="VIB" data-name="Ngân hàng TMCP Quốc tế Việt Nam" th:selected="${withdrawVm.bankCode == 'VIB'}">VIB - VIB</option>
+                      <option value="MSB" data-name="Ngân hàng TMCP Hàng Hải Việt Nam" th:selected="${withdrawVm.bankCode == 'MSB'}">MSB - MSB</option>
+                      <option value="OCB" data-name="Ngân hàng TMCP Phương Đông" th:selected="${withdrawVm.bankCode == 'OCB'}">OCB - OCB</option>
+                      <option value="SHB" data-name="Ngân hàng TMCP Sài Gòn - Hà Nội" th:selected="${withdrawVm.bankCode == 'SHB'}">SHB - SHB</option>
+                      <option value="OTHER" data-name="Ngân hàng khác" th:selected="${withdrawVm.bankCode == 'OTHER'}">Ngân hàng khác</option>
+                    </select>
                   </div>
                   <div class="withdraw-field">
                     <label>Tên ngân hàng</label>
-                    <input type="text" name="bankName" maxlength="100" placeholder="VD: Vietcombank" th:value="${withdrawVm.bankName}">
+                    <input type="text" name="bankName" id="withdrawBankNameInput" maxlength="100" placeholder="Tự điền khi chọn ngân hàng" th:value="${withdrawVm.bankName}">
                   </div>
                   <div class="withdraw-field">
                     <label>Số tài khoản</label>
@@ -1886,6 +1919,20 @@
         syncState();
       });
     });
+
+    var withdrawBankCodeSelect = document.getElementById('withdrawBankCodeSelect');
+    var withdrawBankNameInput = document.getElementById('withdrawBankNameInput');
+
+    if (withdrawBankCodeSelect && withdrawBankNameInput) {
+      withdrawBankCodeSelect.addEventListener('change', function () {
+        var option = withdrawBankCodeSelect.options[withdrawBankCodeSelect.selectedIndex];
+        var name = option ? option.getAttribute('data-name') : '';
+
+        if (name) {
+          withdrawBankNameInput.value = name;
+        }
+      });
+    }
 
     amountInput.addEventListener('input', syncState);
     syncState();
