@@ -267,7 +267,7 @@
               <div class="home-spotlight__code" th:text="${s.category.code != null ? s.category.code : 'CATEGORY'}">CATEGORY</div>
               <h3 class="home-spotlight__title" th:text="${s.category.name}">Danh mục</h3>
             </div>
-            <a class="home-inline-link" th:href="@{/promotions}">Khuyến mãi</a>
+            <a class="home-inline-link" th:href="@{'/categories/' + ${s.category.id}}">Xem danh mục</a>
           </div>
 
           <div class="home-spotlight__grid">

@@ -5,6 +5,7 @@ public class ProviderLobbyDto {
     private String code;
     private String name;
     private String logoUrl;
+    private String bannerUrl;
     private Long gameCount;
     private String gamesJson;
 
@@ -19,6 +20,9 @@ public class ProviderLobbyDto {
 
     public String getLogoUrl() { return logoUrl; }
     public void setLogoUrl(String logoUrl) { this.logoUrl = logoUrl; }
+
+    public String getBannerUrl() { return bannerUrl; }
+    public void setBannerUrl(String bannerUrl) { this.bannerUrl = bannerUrl; }
 
     public Long getGameCount() { return gameCount; }
     public void setGameCount(Long gameCount) { this.gameCount = gameCount; }

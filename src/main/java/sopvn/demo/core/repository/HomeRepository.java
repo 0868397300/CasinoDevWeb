@@ -514,13 +514,14 @@ public class HomeRepository {
             SELECT
                 p.id, p.code, p.name,
                 p.logo_url,
+                p.banner_url,
                 COUNT(1) AS game_count
             FROM game.games g
             JOIN game.game_providers p ON p.id = g.provider_id
             WHERE g.category_id = ?
               AND g.status = N'ACTIVE'
               AND p.is_active = 1
-            GROUP BY p.id, p.code, p.name, p.logo_url
+            GROUP BY p.id, p.code, p.name, p.logo_url, p.banner_url
             ORDER BY COUNT(1) DESC, p.name ASC
         """;
         try {
@@ -536,7 +537,8 @@ public class HomeRepository {
                 l.setCode(toStr(r[1]));
                 l.setName(toStr(r[2]));
                 l.setLogoUrl(toStr(r[3]));
-                l.setGameCount(toLong(r[4]));
+                l.setBannerUrl(toStr(r[4]));
+                l.setGameCount(toLong(r[5]));
                 out.add(l);
             }
             return out;

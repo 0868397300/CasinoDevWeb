@@ -2,7 +2,9 @@
   <section class="lobby-page-hero">
     <div class="container-xxl">
       <a class="lobby-page-back" th:href="@{/}">← Về trang chủ</a>
-      <div class="lobby-page-hero__card">
+      <div class="lobby-page-hero__card lobby-page-hero__card--banner"
+           th:with="bn=${provider != null ? provider.get('banner_url') : null},bnp=${(bn != null and bn != 'noimage.png') ? ((#strings.startsWith(bn,'http') or #strings.startsWith(bn,'/')) ? bn : (#strings.contains(bn,'/') ? '/client/img/' + bn : '/client/img/providers/' + bn)) : '/client/img/providers/internal-banner.jpg'}"
+           th:style="${'background-image:linear-gradient(110deg, rgba(7,8,8,.94), rgba(9,30,18,.74), rgba(7,8,8,.94)), url(' + bnp + ')'}">
         <div class="lobby-page-hero__logo" th:with="lg=${provider != null ? provider.get('logo_url') : null},lgp=${(lg != null and lg != 'noimage.png') ? ((#strings.startsWith(lg,'http') or #strings.startsWith(lg,'/')) ? lg : (#strings.contains(lg,'/') ? '/client/img/' + lg : '/uploads/logos/' + lg)) : '/client/img/placeholder-provider.svg'}">
           <img th:src="${lgp}" alt="" />
         </div>
@@ -12,6 +14,18 @@
           <p>
             Hiển thị <b th:text="${gameCount}">0</b> game đang hoạt động. Có thể tìm kiếm và sắp xếp ngay trên trang này.
           </p>
+          <div class="lobby-page-chip-row" th:if="${providerCategories != null && !#lists.isEmpty(providerCategories)}">
+            <a class="lobby-page-chip"
+               th:classappend="${categoryId == null ? ' is-active' : ''}"
+               th:href="@{'/lobbies/' + ${provider.get('id')} + '/games'}">Tất cả</a>
+            <a class="lobby-page-chip"
+               th:each="c : ${providerCategories}"
+               th:classappend="${categoryId != null && categoryId == c.get('id') ? ' is-active' : ''}"
+               th:href="@{'/lobbies/' + ${provider.get('id')} + '/games'(categoryId=${c.get('id')})}">
+              <span th:text="${c.get('name')}">Danh mục</span>
+              <small th:text="${c.get('game_count')}">0</small>
+            </a>
+          </div>
         </div>
       </div>
     </div>
