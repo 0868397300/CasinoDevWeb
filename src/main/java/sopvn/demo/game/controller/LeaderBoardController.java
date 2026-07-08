@@ -13,12 +13,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
 import sopvn.demo.game.entity.GameEntity;
-import sopvn.demo.game.entity.GameTypeEntity;
 import sopvn.demo.game.entity.LeaderboardEntity;
 import sopvn.demo.game.service.GameService;
-import sopvn.demo.game.service.GameTypeService;
 import sopvn.demo.game.service.LeaderBoardService;
 
 @Controller
