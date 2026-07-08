@@ -129,8 +129,6 @@ public class LeaderBoardController {
 	public String detailLeaderBoard(@PathVariable Long id, Model model, @RequestParam Long gameId) {
 		try {
 			LeaderboardEntity lb = leaderBoardService.getLeaderboardById(id);
-			System.out.println("Start: " + lb.getPeriodStart());
-			System.out.println("End: " + lb.getPeriodEnd());
 			model.addAttribute("leaderBoard", leaderBoardService.getLeaderboardById(id));
 			model.addAttribute("gameId", gameId);
 			return "admin/game/leaderBoardDetail";
