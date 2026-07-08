@@ -114,7 +114,7 @@
 							<div th:if="${source != 'category' and source != 'provider'}"
 								class="form-group mb-3">
 								<select name="categoryId" id="categoryId" class="form-control"
-									required>
+									style="width: 500px" required>
 									<option value="">-- Select Category --</option>
 									<option th:each="c : ${categories}" th:value="${c.id}"
 										th:text="${c.name}"></option>
@@ -144,7 +144,7 @@
 							<!-- Provider -->
 							<div th:if="${source != 'provider'}" class="form-group mb-3">
 								<select name="gameProviderId" id="providerId"
-									class="form-control" required>
+									class="form-control" style="width: 500px" required>
 									<option value="">-- Select Provider --</option>
 									<option th:each="c : ${providers}" th:value="${c.id}"
 										th:text="${c.name}"></option>
@@ -155,7 +155,7 @@
 								<label class="form-label fw-bold">Game Type</label>
 							</div>
 							<div class="form-group mb-3">
-								<select name="gameTypeId" class="form-control" required>
+								<select name="gameTypeId" class="form-control" style="width: 500px" required>
 									<option value="">-- Select Type --</option>
 									<option th:each="c : ${types}" th:value="${c.id}"
 										th:text="${c.name}"></option>
@@ -166,14 +166,14 @@
 							</div>
 							<div class="form-group mb-3">
 								<input type="file" class="form-control" name="thumbnail"
-									accept="image/*">
+									accept="image/*" style="width: 500px">
 							</div>
 							<div class="form-group mb-3">
 								<label class="form-label fw-bold">Upload Banner</label>
 							</div>
 							<div class="form-group mb-3">
 								<input type="file" class="form-control" name="banner"
-									accept="image/*">
+									accept="image/*" style="width: 500px">
 							</div>
 							<div class="form-group mb-3">
 								<label class="form-label fw-bold">Min bet</label>
