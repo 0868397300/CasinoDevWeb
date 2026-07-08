@@ -1,4 +1,5 @@
 package sopvn.demo.game.controller;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Controller;
@@ -30,7 +31,7 @@ public class GameRoomController {
 
 	@GetMapping("/listGameRoom")
 	public String listGameRoom(int gameId, @RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "10") int size, @RequestParam String source , Model model) {
+			@RequestParam(defaultValue = "10") int size, @RequestParam String source, Model model) {
 		try {
 			GameEntity game = gameService.getGameById(gameId);
 			Page<GameRoomEntity> pageData = gameRoomService.getPaging(gameId, page, size);
@@ -55,12 +56,9 @@ public class GameRoomController {
 		}
 	}
 
-
 	@GetMapping("/roomMembers")
-	public String roomMembers(@RequestParam(required = false) Long gameId,
-			@RequestParam(required = false) Long roomId,
-			@RequestParam(defaultValue = "admin") String source,
-			Model model) {
+	public String roomMembers(@RequestParam(required = false) Long gameId, @RequestParam(required = false) Long roomId,
+			@RequestParam(defaultValue = "admin") String source, Model model) {
 		try {
 			GameEntity game = gameId == null ? null : gameService.getGameById(gameId);
 			GameRoomEntity room = roomId == null ? null : gameRoomService.getGameRoomById(roomId);
@@ -112,8 +110,8 @@ public class GameRoomController {
 			} else {
 				item.setStatus("ACTIVE");
 			}
-			if(item.getMinBet() > item.getMaxBet()) {
-				rdra.addFlashAttribute("message", "Min bet must be lower than max bet !");
+			if (item.getMaxBet() <= item.getMinBet()) {
+				rdra.addFlashAttribute("message", "Max bet must be higher than min bet !");
 				rdra.addFlashAttribute("type", "error");
 				return "redirect:/admin/addGameRoom?gameId=" + gameId + "&source=" + source;
 			}
@@ -141,8 +139,8 @@ public class GameRoomController {
 	}
 
 	@GetMapping("/deleteGameRoom")
-	public String deleteGameRoom(@RequestParam("gameId") Long gameId, @RequestParam("id") long id, @RequestParam String source,
-			RedirectAttributes rdra) {
+	public String deleteGameRoom(@RequestParam("gameId") Long gameId, @RequestParam("id") long id,
+			@RequestParam String source, RedirectAttributes rdra) {
 		try {
 			int result = gameRoomService.delete(id);
 			if (result == 1) {
@@ -167,32 +165,34 @@ public class GameRoomController {
 			return "admin/error";
 		}
 	}
+
 	@PostMapping("/updateGameRoom")
-	public String updateGameRoom(@RequestParam("id") long id, GameRoomEntity item, @RequestParam(value = "status", required = false) String status,
-			@RequestParam String source, RedirectAttributes rdra) {
+	public String updateGameRoom(@RequestParam("id") long id, GameRoomEntity item,
+			@RequestParam(value = "status", required = false) String status, @RequestParam String source,
+			RedirectAttributes rdra) {
 		try {
 			if (status == null) {
 				item.setStatus("MAINTENANCE");
 			} else {
 				item.setStatus("ACTIVE");
 			}
-			if(item.getMinBet() > item.getMaxBet()) {
-				rdra.addFlashAttribute("message", "Min bet must be lower than max bet !");
+			if (item.getMaxBet() <= item.getMinBet()) {
+				rdra.addFlashAttribute("message", "Max bet must be higher than min bet !");
 				rdra.addFlashAttribute("type", "error");
 				return "redirect:/admin/gameRoomDetail?id=" + id + "&source=" + source;
 			}
 			int result = gameRoomService.update(item);
-			if(result == 1) {
+			if (result == 1) {
 				rdra.addFlashAttribute("message", "Update game room success !");
 				rdra.addFlashAttribute("type", "success");
 				return "redirect:/admin/listGameRoom?gameId=" + item.getGame().getId() + "&source=" + source;
-			}else if(result == -1) {
+			} else if (result == -1) {
 				rdra.addFlashAttribute("message", "Game room not found !");
 				rdra.addFlashAttribute("type", "error");
-			}else if(result == 3) {
+			} else if (result == 3) {
 				rdra.addFlashAttribute("message", "Room code already exist !");
 				rdra.addFlashAttribute("type", "error");
-			}else if(result == 4) {
+			} else if (result == 4) {
 				rdra.addFlashAttribute("message", "Name already exist !");
 				rdra.addFlashAttribute("type", "error");
 			}
@@ -202,5 +202,5 @@ public class GameRoomController {
 			return "admin/error";
 		}
 	}
-	
+
 }

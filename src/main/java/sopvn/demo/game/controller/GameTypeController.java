@@ -26,6 +26,8 @@ public class GameTypeController {
 		try {
 			Page<GameTypeEntity> pageData = gameTypeService.getPaging(page, size);
 			model.addAttribute("list", pageData.getContent());
+			model.addAttribute("activeModule", "GAME");
+			model.addAttribute("activeTab", "GAME_TYPE");
 			model.addAttribute("currentPage", page);
 			model.addAttribute("totalPage", pageData.getTotalPages());
 			model.addAttribute("pageSize", size);

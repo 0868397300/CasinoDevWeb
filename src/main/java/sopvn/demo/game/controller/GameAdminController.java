@@ -42,6 +42,8 @@ public class GameAdminController {
 			Model model) {
 		try {
 			Page<GameEntity> pageData = gameService.getPaging(page, size);
+			model.addAttribute("activeModule", "GAME");
+			model.addAttribute("activeTab", "GAME_GAME");
 			model.addAttribute("list", pageData.getContent());
 			model.addAttribute("currentPage", page);
 			model.addAttribute("totalPage", pageData.getTotalPages());
@@ -156,11 +158,11 @@ public class GameAdminController {
 						+ item.getProvider().getId() + "&source=" + source;
 			}
 
-			if (item.getMinBet() >= item.getMaxBet()) {
-				rdra.addFlashAttribute("message", "Minimum bet must be less than maximum bet.!");
+			if (item.getMaxBet() <= item.getMinBet()) {
+				rdra.addFlashAttribute("message", "Max bet must be higher than min bet !");
 				rdra.addFlashAttribute("type", "error");
 				return "redirect:/admin/addGameAdmin?cateId=" + item.getCategory().getId() + "&providerId="
-				+ item.getProvider().getId() + "&source=" + source;
+						+ item.getProvider().getId() + "&source=" + source;
 			}
 			long limitSize = 5 * 1024 * 1024;
 
@@ -173,14 +175,14 @@ public class GameAdminController {
 					rdra.addFlashAttribute("message", "Banner must be smaller than 5MB");
 					rdra.addFlashAttribute("type", "error");
 					return "redirect:/admin/addGameAdmin?cateId=" + item.getCategory().getId() + "&providerId="
-					+ item.getProvider().getId() + "&source=" + source;
+							+ item.getProvider().getId() + "&source=" + source;
 				}
 
 				if (!isAllowedImage(banner)) {
 					rdra.addFlashAttribute("message", "Banner must be PNG, JPG, WEBP, GIF or SVG!");
 					rdra.addFlashAttribute("type", "error");
 					return "redirect:/admin/addGameAdmin?cateId=" + item.getCategory().getId() + "&providerId="
-					+ item.getProvider().getId() + "&source=" + source;
+							+ item.getProvider().getId() + "&source=" + source;
 				}
 
 				item.setBannerUrl(FileUtility.uploadFileImage(banner, "uploads/banners", limitSize));
@@ -195,13 +197,13 @@ public class GameAdminController {
 					rdra.addFlashAttribute("message", "Thumbnail must be smaller than 5MB");
 					rdra.addFlashAttribute("type", "error");
 					return "redirect:/admin/addGameAdmin?cateId=" + item.getCategory().getId() + "&providerId="
-					+ item.getProvider().getId() + "&source=" + source;
+							+ item.getProvider().getId() + "&source=" + source;
 				}
 				if (!isAllowedImage(thumbnail)) {
 					rdra.addFlashAttribute("message", "Thumbnail must be PNG, JPG, WEBP, GIF or SVG!");
 					rdra.addFlashAttribute("type", "error");
 					return "redirect:/admin/addGameAdmin?cateId=" + item.getCategory().getId() + "&providerId="
-					+ item.getProvider().getId() + "&source=" + source;
+							+ item.getProvider().getId() + "&source=" + source;
 				}
 				item.setThumbnailUrl(FileUtility.uploadFileImage(thumbnail, "uploads/thumbnails", limitSize));
 			}
@@ -222,12 +224,12 @@ public class GameAdminController {
 				rdra.addFlashAttribute("message", "Code already exist !");
 				rdra.addFlashAttribute("type", "error");
 				return "redirect:/admin/addGameAdmin?cateId=" + item.getCategory().getId() + "&providerId="
-				+ item.getProvider().getId() + "&source=" + source;
+						+ item.getProvider().getId() + "&source=" + source;
 			} else if (result == 4) {
 				rdra.addFlashAttribute("message", "Name already exist !");
 				rdra.addFlashAttribute("type", "error");
 				return "redirect:/admin/addGameAdmin?cateId=" + item.getCategory().getId() + "&providerId="
-				+ item.getProvider().getId() + "&source=" + source;
+						+ item.getProvider().getId() + "&source=" + source;
 			}
 
 		} catch (Exception e) {
@@ -316,8 +318,8 @@ public class GameAdminController {
 				return "redirect:/admin/gameAdmin/" + item.getId() + "?source=" + source;
 			}
 
-			if (item.getMinBet() >= item.getMaxBet()) {
-				rdra.addFlashAttribute("message", "Minimum bet must be less than maximum bet.!");
+			if (item.getMaxBet() <= item.getMinBet()) {
+				rdra.addFlashAttribute("message", "Max bet must be higher than min bet !");
 				rdra.addFlashAttribute("type", "error");
 				return "redirect:/admin/gameAdmin/" + item.getId() + "?source=" + source;
 			}
@@ -368,13 +370,13 @@ public class GameAdminController {
 
 				item.setThumbnailUrl(FileUtility.uploadFileImage(thumbnail, "uploads/thumbnails", limitSize));
 			}
-			boolean valid = gameService.checkGameExistInGameRule(item.getId());
-
-			if (!valid) {
-				rdra.addFlashAttribute("message", "Game must have at least one rule before ACTIVE!");
-				rdra.addFlashAttribute("type", "error");
-
-				return "redirect:/admin/gameAdmin/" + item.getId() + "?source=" + source;
+			if ("ACTIVE".equals(item.getStatus())) {
+				boolean valid = gameService.checkGameExistInGameRule(item.getId());
+				if (!valid) {
+					rdra.addFlashAttribute("message", "Game must have at least one rule before ACTIVE!");
+					rdra.addFlashAttribute("type", "error");
+					return "redirect:/admin/gameAdmin/" + item.getId() + "?source=" + source;
+				}
 			}
 			// SAVE
 			int result = gameService.update(item);

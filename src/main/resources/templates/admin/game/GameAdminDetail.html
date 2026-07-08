@@ -21,6 +21,10 @@
 						<div
 							class="d-flex justify-content-between align-items-center mb-4">
 							<h4 class="card-title mb-0">Game Detail</h4>
+							<a href="/admin/game-config" th:if="${gameAdmin.status == 'COMINGSOON'}"
+								class="mdc-button mdc-button--raised filled-button--primary">
+								<i class="material-icons mdc-button__icon">add</i> Add Game Rule
+							</a>
 						</div>
 						<div th:if="${message}"
 							th:class="${type == 'success'} ? 'alert-box alert-success' : 'alert-box alert-danger'">

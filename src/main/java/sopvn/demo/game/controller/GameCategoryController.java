@@ -32,6 +32,8 @@ public class GameCategoryController {
 			@RequestParam(defaultValue = "10") int size, Model model) {
 		try {
 			Page<GameCategoryEntity> pageData = gameCategoryService.getPaging(page, size);
+			model.addAttribute("activeModule", "GAME");
+			model.addAttribute("activeTab", "GAME_CATE");
 			model.addAttribute("list", pageData.getContent());
 			model.addAttribute("currentPage", page);
 			model.addAttribute("pageSize", size);
