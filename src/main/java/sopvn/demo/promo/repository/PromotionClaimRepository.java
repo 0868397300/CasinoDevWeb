@@ -17,16 +17,11 @@ public interface PromotionClaimRepository extends JpaRepository<PromotionClaimEn
 
     long countByPromotion_IdAndUser_Id(Long promotionId, Long userId);
 
-    boolean existsByPromotion_IdAndUser_IdAndRefTypeAndRefId(Long promotionId, Long userId,
-                                                              String refType, Long refId);
+    boolean existsByPromotion_IdAndUser_IdAndRefTypeAndRefId(Long promotionId,
+                                                             Long userId,
+                                                             String refType,
+                                                             Long refId);
 
-    /**
-     * Admin search claims — JOIN FETCH để tránh LazyInit khi Thymeleaf render.
-     * countQuery riêng (không FETCH) để COUNT nhẹ hơn.
-     *
-     * FIX: wageringStatus = '' OR :wageringStatus IS NULL → hiện đúng khi filter
-     * bằng NOT_REQUIRED, LOCKED, COMPLETED, EXPIRED, PENDING_WAGER.
-     */
     @Query(value = """
             SELECT c FROM PromotionClaimEntity c
             JOIN FETCH c.user u
@@ -37,7 +32,7 @@ public interface PromotionClaimRepository extends JpaRepository<PromotionClaimEn
               AND (:wageringStatus IS NULL OR :wageringStatus = ''
                    OR c.wageringStatus = :wageringStatus)
             """,
-           countQuery = """
+            countQuery = """
             SELECT COUNT(c) FROM PromotionClaimEntity c
             JOIN c.user u
             WHERE (:keyword IS NULL OR :keyword = ''
@@ -47,30 +42,61 @@ public interface PromotionClaimRepository extends JpaRepository<PromotionClaimEn
                    OR c.wageringStatus = :wageringStatus)
             """)
     Page<PromotionClaimEntity> searchClaims(@Param("keyword") String keyword,
-                                             @Param("promotionId") Long promotionId,
-                                             @Param("wageringStatus") String wageringStatus,
-                                             Pageable pageable);
+                                            @Param("promotionId") Long promotionId,
+                                            @Param("wageringStatus") String wageringStatus,
+                                            Pageable pageable);
 
-    @Query(value = "SELECT ISNULL(SUM(granted_chip), 0) FROM promo.promotion_claims WHERE CAST(claim_at AS DATE) = CAST(GETDATE() AS DATE)", nativeQuery = true)
+    @Query(value = """
+            SELECT ISNULL(SUM(granted_chip), 0)
+            FROM promo.promotion_claims
+            WHERE CAST(claim_at AS DATE) = CAST(GETDATE() AS DATE)
+            """, nativeQuery = true)
     Long sumChipGrantedToday();
 
-    @Query(value = "SELECT COUNT(1) FROM promo.promotion_claims WHERE CAST(claim_at AS DATE) = CAST(GETDATE() AS DATE)", nativeQuery = true)
+    @Query(value = """
+            SELECT COUNT(1)
+            FROM promo.promotion_claims
+            WHERE CAST(claim_at AS DATE) = CAST(GETDATE() AS DATE)
+            """, nativeQuery = true)
     Long countClaimsToday();
 
-    // Đang wagering — status LOCKED hoặc PENDING_WAGER (trước khi hoàn cược)
-    @Query("SELECT COUNT(c) FROM PromotionClaimEntity c WHERE c.wageringStatus IN ('LOCKED', 'PENDING_WAGER')")
+    @Query("""
+            SELECT COUNT(c)
+            FROM PromotionClaimEntity c
+            WHERE c.wageringStatus IN ('LOCKED', 'PENDING_WAGER')
+            """)
     Long countPendingWagering();
 
-    // FIX: Đếm riêng NOT_REQUIRED để hiển thị trên stats card
-    @Query("SELECT COUNT(c) FROM PromotionClaimEntity c WHERE c.wageringStatus = 'NOT_REQUIRED'")
+    @Query("""
+            SELECT COUNT(c)
+            FROM PromotionClaimEntity c
+            WHERE c.wageringStatus = 'NOT_REQUIRED'
+            """)
     Long countNotRequired();
 
-    @Query("SELECT COUNT(c) FROM PromotionClaimEntity c WHERE c.promotion.id = :promoId AND c.wageringStatus IN ('LOCKED', 'PENDING_WAGER')")
+    @Query("""
+            SELECT COUNT(c)
+            FROM PromotionClaimEntity c
+            WHERE c.promotion.id = :promoId
+              AND c.wageringStatus IN ('LOCKED', 'PENDING_WAGER')
+            """)
     long countLockedClaimsByPromotionId(@Param("promoId") Long promoId);
 
     @Modifying
-    @Query("DELETE FROM PromotionClaimEntity c WHERE c.promotion.id = :promoId")
+    @Query("""
+            DELETE FROM PromotionClaimEntity c
+            WHERE c.promotion.id = :promoId
+            """)
     void deleteByPromotionId(@Param("promoId") Long promoId);
 
-    List<PromotionClaimEntity> findByUser_IdAndWageringStatusInOrderByClaimAtAsc(Long userId, Collection<String> statuses);
+    List<PromotionClaimEntity> findByUser_IdAndWageringStatusInOrderByClaimAtAsc(Long userId,
+                                                                                  Collection<String> statuses);
+
+    @Query("""
+            SELECT c FROM PromotionClaimEntity c
+            JOIN FETCH c.promotion p
+            WHERE c.user.id = :userId
+            ORDER BY c.claimAt DESC, c.id DESC
+            """)
+    List<PromotionClaimEntity> findProgressByUserId(@Param("userId") Long userId);
 }
