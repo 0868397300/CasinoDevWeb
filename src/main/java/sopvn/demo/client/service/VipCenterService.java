@@ -8,6 +8,7 @@ import sopvn.demo.promo.repository.VipRepository;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -37,7 +38,6 @@ public class VipCenterService {
         List<VipTierVm> allTiers = new ArrayList<>(tierRepository.listVipTiers());
         allTiers.sort(Comparator.comparingLong(t -> t.minPoints));
 
-        // Nếu DB đã có VIP0..VIP10 thì chỉ lấy nhóm này, bỏ BRONZE/SILVER/GOLD cũ
         List<VipTierVm> vipStyleTiers = new ArrayList<>();
         for (VipTierVm t : allTiers) {
             if (isVipStyleCode(t.code)) {
@@ -47,7 +47,6 @@ public class VipCenterService {
 
         List<VipTierVm> tiers = vipStyleTiers.isEmpty() ? allTiers : vipStyleTiers;
 
-        // Chuẩn hóa displayCode + ngưỡng
         for (int i = 0; i < tiers.size(); i++) {
             VipTierVm t = tiers.get(i);
 
@@ -55,17 +54,17 @@ public class VipCenterService {
 
             long jsonMinDeposit = parseLongJson(t.benefitsJson, "minDeposit");
             long jsonMinBet = parseLongJson(t.benefitsJson, "minBet");
+            long withdrawDailyLimit = parseLongJson(t.benefitsJson, "withdrawDailyLimit");
+            double bonusRate = parseDoubleJson(t.benefitsJson, "bonusRate");
 
             if (jsonMinDeposit > 0) {
                 t.minDeposit = jsonMinDeposit;
             }
+
             if (jsonMinBet > 0) {
                 t.minBet = jsonMinBet;
             }
 
-            // Fallback an toàn:
-            // VIP0 => 0 / 0 để không bị hiển thị ảo
-            // VIP khác => nếu DB chưa có minDeposit/minBet thì suy ra từ min_points
             if (t.minPoints <= 0) {
                 t.minDeposit = 0L;
                 t.minBet = 0L;
@@ -73,29 +72,80 @@ public class VipCenterService {
                 if (t.minDeposit <= 0) {
                     t.minDeposit = t.minPoints * 1_000L;
                 }
+
                 if (t.minBet <= 0) {
                     t.minBet = t.minPoints * 200L;
                 }
             }
+
+            t.withdrawDailyLimit = withdrawDailyLimit;
+            t.bonusRate = bonusRate;
+
+            t.withdrawDailyLimitText = withdrawDailyLimit > 0
+                    ? formatNumber(withdrawDailyLimit) + " CHIP/ngày"
+                    : "Không giới hạn riêng";
+
+            t.bonusRateText = formatPercent(bonusRate);
+
+            t.minDepositText = t.minDeposit > 0
+                    ? formatNumber(t.minDeposit) + "đ"
+                    : "Không yêu cầu";
+
+            t.minBetText = t.minBet > 0
+                    ? formatNumber(t.minBet) + " CHIP"
+                    : "Không yêu cầu";
+
+            t.benefits.clear();
+            t.benefits.add("Hạn mức rút mỗi ngày: " + t.withdrawDailyLimitText);
+            t.benefits.add("Tỷ lệ bonus VIP: " + t.bonusRateText);
+            t.benefits.add("Nạp tối thiểu: " + t.minDepositText);
+            t.benefits.add("Cược tối thiểu: " + t.minBetText);
         }
 
-        // Nếu currentVipTierId trong user_vip không khớp nhóm VIP đang hiển thị thì tự tính lại
         if (!containsTierId(tiers, vm.currentVipTierId)) {
             vm.currentVipTierId = detectCurrentTierId(tiers, vm.vipPoints, vm.totalDeposit, vm.totalBet);
         }
 
         VipTierVm currentTier = findTierById(tiers, vm.currentVipTierId);
+
+        if (currentTier == null) {
+            currentTier = findTierByPoints(tiers, vm.vipPoints);
+        }
+
+        if (currentTier == null && !tiers.isEmpty()) {
+            currentTier = tiers.get(0);
+        }
+
         if (currentTier != null) {
+            vm.currentTier = currentTier;
             vm.currentVipTierId = currentTier.id;
             vm.currentVipName = currentTier.name;
             vm.currentVipDisplayCode = currentTier.displayCode;
-        } else if (!tiers.isEmpty()) {
-            vm.currentVipTierId = tiers.get(0).id;
-            vm.currentVipName = tiers.get(0).name;
-            vm.currentVipDisplayCode = tiers.get(0).displayCode;
         }
 
-        // Đưa VIP hiện tại lên đầu để vào trang là thấy trước
+        vm.nextTier = findNextTier(tiers, currentTier, vm.vipPoints);
+
+        if (vm.nextTier == null) {
+            vm.maxTier = true;
+            vm.pointsToNext = 0L;
+            vm.progressPercent = 100;
+            vm.nextVipName = "Cấp cao nhất";
+            vm.nextVipDisplayCode = "MAX";
+        } else {
+            vm.maxTier = false;
+            vm.nextVipName = vm.nextTier.name;
+            vm.nextVipDisplayCode = vm.nextTier.displayCode;
+
+            long currentMin = currentTier == null ? 0L : currentTier.minPoints;
+            long nextMin = vm.nextTier.minPoints;
+            long range = Math.max(1L, nextMin - currentMin);
+            long gained = Math.max(0L, vm.vipPoints - currentMin);
+
+            vm.pointsToNext = Math.max(0L, nextMin - vm.vipPoints);
+            vm.progressPercent = (int) Math.max(0, Math.min(100, (gained * 100L) / range));
+        }
+
+        vm.totalTierCount = tiers.size();
         vm.tiers = rotateCurrentFirst(tiers, vm.currentVipTierId);
 
         return vm;
@@ -105,11 +155,13 @@ public class VipCenterService {
         if (tierId == null) {
             return false;
         }
+
         for (VipTierVm t : tiers) {
             if (t.id == tierId.longValue()) {
                 return true;
             }
         }
+
         return false;
     }
 
@@ -117,16 +169,41 @@ public class VipCenterService {
         if (tierId == null) {
             return null;
         }
+
         for (VipTierVm t : tiers) {
             if (t.id == tierId.longValue()) {
                 return t;
             }
         }
+
+        return null;
+    }
+
+    private VipTierVm findTierByPoints(List<VipTierVm> tiers, long vipPoints) {
+        VipTierVm result = null;
+
+        for (VipTierVm t : tiers) {
+            if (vipPoints >= t.minPoints) {
+                result = t;
+            }
+        }
+
+        return result;
+    }
+
+    private VipTierVm findNextTier(List<VipTierVm> tiers, VipTierVm currentTier, long vipPoints) {
+        for (VipTierVm t : tiers) {
+            if (t.minPoints > vipPoints) {
+                return t;
+            }
+        }
+
         return null;
     }
 
     private Long detectCurrentTierId(List<VipTierVm> tiers, long vipPoints, long totalDeposit, long totalBet) {
         Long currentId = null;
+
         for (VipTierVm t : tiers) {
             boolean okPoints = vipPoints >= t.minPoints;
             boolean okDeposit = totalDeposit >= t.minDeposit;
@@ -136,6 +213,7 @@ public class VipCenterService {
                 currentId = t.id;
             }
         }
+
         return currentId;
     }
 
@@ -145,6 +223,7 @@ public class VipCenterService {
         }
 
         int currentIndex = -1;
+
         for (int i = 0; i < tiers.size(); i++) {
             if (tiers.get(i).id == currentTierId.longValue()) {
                 currentIndex = i;
@@ -159,11 +238,12 @@ public class VipCenterService {
         List<VipTierVm> out = new ArrayList<>();
         out.addAll(tiers.subList(currentIndex, tiers.size()));
         out.addAll(tiers.subList(0, currentIndex));
+
         return out;
     }
 
     private boolean isVipStyleCode(String code) {
-        return code != null && code.trim().toUpperCase().matches("VIP\\d+");
+        return code != null && code.trim().toUpperCase(Locale.ROOT).matches("VIP\\d+");
     }
 
     private String toDisplayCode(String code, int fallbackIndex) {
@@ -171,8 +251,9 @@ public class VipCenterService {
             return "VIP" + fallbackIndex;
         }
 
-        String normalized = code.trim().toUpperCase();
+        String normalized = code.trim().toUpperCase(Locale.ROOT);
         Matcher m = Pattern.compile("VIP\\s*(\\d+)").matcher(normalized);
+
         if (m.find()) {
             return "VIP" + m.group(1);
         }
@@ -187,6 +268,7 @@ public class VipCenterService {
 
         Pattern p = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*:\\s*([0-9]+)", Pattern.CASE_INSENSITIVE);
         Matcher m = p.matcher(json);
+
         if (m.find()) {
             try {
                 return Long.parseLong(m.group(1));
@@ -194,6 +276,44 @@ public class VipCenterService {
                 return 0L;
             }
         }
+
         return 0L;
+    }
+
+    private double parseDoubleJson(String json, String key) {
+        if (json == null || json.isBlank()) {
+            return 0.0;
+        }
+
+        Pattern p = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*:\\s*([0-9]+(?:\\.[0-9]+)?)", Pattern.CASE_INSENSITIVE);
+        Matcher m = p.matcher(json);
+
+        if (m.find()) {
+            try {
+                return Double.parseDouble(m.group(1));
+            } catch (Exception ignored) {
+                return 0.0;
+            }
+        }
+
+        return 0.0;
+    }
+
+    private String formatNumber(long value) {
+        return String.format(Locale.US, "%,d", value).replace(',', '.');
+    }
+
+    private String formatPercent(double value) {
+        double percent = value;
+
+        if (percent > 0 && percent < 1) {
+            percent = percent * 100.0;
+        }
+
+        if (percent == Math.floor(percent)) {
+            return String.format(Locale.US, "%.0f%%", percent);
+        }
+
+        return String.format(Locale.US, "%.2f%%", percent);
     }
 }

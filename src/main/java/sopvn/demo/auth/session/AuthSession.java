@@ -1,8 +1,8 @@
 package sopvn.demo.auth.session;
 
-import jakarta.servlet.http.HttpSession;
-
 import java.util.Locale;
+
+import jakarta.servlet.http.HttpSession;
 
 public final class AuthSession {
 
