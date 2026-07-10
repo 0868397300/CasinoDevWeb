@@ -1,0 +1,114 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="content" class="category-landing">
+  <section class="category-landing-hero"
+           th:with="bn=${category != null ? category.get('banner_url') : null},bnp=${(bn != null and bn != 'noimage.png') ? ((#strings.startsWith(bn,'http') or #strings.startsWith(bn,'/')) ? bn : (#strings.contains(bn,'/') ? '/client/img/' + bn : '/client/img/banner/' + bn)) : '/client/img/banner/default.jpg'}"
+           th:style="${'background-image:linear-gradient(110deg, rgba(4,5,8,.92), rgba(10,20,12,.70), rgba(4,5,8,.96)), url(' + bnp + ')'}">
+    <div class="container-xxl">
+      <a class="lobby-page-back" th:href="@{/}">← Về trang chủ</a>
+      <div class="category-landing-hero__inner">
+        <div class="category-landing-hero__icon"
+             th:with="ic=${category != null ? category.get('icon_url') : null},icp=${(ic != null and ic != 'noimage.png') ? ((#strings.startsWith(ic,'http') or #strings.startsWith(ic,'/')) ? ic : (#strings.contains(ic,'/') ? '/client/img/' + ic : '/client/img/categories/' + ic)) : '/client/img/categories/default.png'}">
+          <img th:src="${icp}" alt="" loading="lazy" />
+        </div>
+        <div class="category-landing-hero__body">
+          <div class="category-landing-hero__eyebrow" th:text="${category != null ? category.get('code') : 'CATEGORY'}">CATEGORY</div>
+          <h1 th:text="${categoryName}">Danh mục game</h1>
+          <p>
+            Có <b th:text="${lobbyCount}">0</b> sảnh và <b th:text="${gameCount}">0</b> game đang hoạt động trong danh mục này.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="category-landing-section">
+    <div class="container-xxl">
+      <div class="home-section-head">
+        <div>
+          <div class="home-section-head__eyebrow">Provider lobby</div>
+          <h2 class="home-section-head__title">Chọn sảnh theo nhà cung cấp</h2>
+        </div>
+      </div>
+
+      <div class="category-provider-grid">
+        <a class="category-provider-card"
+           th:each="l : ${lobbies}"
+           th:href="@{'/lobbies/' + ${l.get('id')} + '/games'(categoryId=${category.get('id')})}"
+           th:with="bn=${l.get('banner_url')},bnp=${(bn != null and bn != 'noimage.png') ? ((#strings.startsWith(bn,'http') or #strings.startsWith(bn,'/')) ? bn : (#strings.contains(bn,'/') ? '/client/img/' + bn : '/client/img/providers/' + bn)) : '/client/img/providers/internal-banner.jpg'},lg=${l.get('logo_url')},lgp=${(lg != null and lg != 'noimage.png') ? ((#strings.startsWith(lg,'http') or #strings.startsWith(lg,'/')) ? lg : (#strings.contains(lg,'/') ? '/client/img/' + lg : '/uploads/logos/' + lg)) : '/client/img/placeholder-provider.svg'}"
+           th:style="${'background-image:linear-gradient(180deg, rgba(0,0,0,.16), rgba(0,0,0,.82)), url(' + bnp + ')'}">
+          <span class="category-provider-card__logo"><img th:src="${lgp}" alt="" loading="lazy" /></span>
+          <span class="category-provider-card__body">
+            <span class="category-provider-card__name" th:text="${l.get('name')}">Provider</span>
+            <span class="category-provider-card__meta" th:text="${l.get('game_count') + ' game đang mở'}">0 game đang mở</span>
+          </span>
+          <span class="category-provider-card__cta">Vào sảnh</span>
+        </a>
+
+        <div class="lobby-page-empty" th:if="${lobbies == null || #lists.isEmpty(lobbies)}">
+          <b>Chưa có provider trong danh mục này.</b>
+          <span>Kiểm tra game đang ACTIVE và provider đang bật trong admin.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lobby-page-section category-landing-games">
+    <div class="container-xxl">
+      <div class="home-section-head">
+        <div>
+          <div class="home-section-head__eyebrow">Danh sách game</div>
+          <h2 class="home-section-head__title" th:text="${'Tất cả game ' + categoryName}">Tất cả game</h2>
+        </div>
+      </div>
+
+      <div class="lobby-page-toolbar">
+        <label class="lobby-page-search">
+          <span>Tìm game</span>
+          <input id="lobbyPageSearch" type="search" placeholder="Nhập tên game, mã game, provider..." autocomplete="off" />
+        </label>
+        <div class="lobby-page-filter-group" aria-label="Sắp xếp">
+          <button type="button" class="lobby-page-filter is-active" data-sort="new">Mới nhất</button>
+          <button type="button" class="lobby-page-filter" data-sort="az">A-Z</button>
+          <button type="button" class="lobby-page-filter" data-sort="bet">Cược thấp</button>
+        </div>
+      </div>
+
+      <div class="lobby-page-resultbar">
+        <span id="lobbyPageStatus" th:text="${'Đang hiển thị ' + gameCount + ' game'}">Đang hiển thị game</span>
+      </div>
+
+      <div class="lobby-page-grid" id="lobbyPageGrid">
+        <article class="lobby-page-card"
+                 th:each="g : ${games}"
+                 th:attr="data-name=${g.name},data-code=${g.code},data-category=${g.categoryName},data-provider=${g.providerName},data-min-bet=${g.minBet != null ? g.minBet : 0},data-max-bet=${g.maxBet != null ? g.maxBet : 0},data-has-demo=${g.hasDemo == true},data-id=${g.id != null ? g.id : 0}">
+          <a class="lobby-page-card__thumb"
+             th:href="${g.launchUrl}"
+             target="_blank"
+             rel="noopener"
+             th:with="t=${g.thumbnailUrl},tp=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : '/client/img/games/default.jpg'}"
+             th:style="${'background-image:url(' + tp + ')'}">
+            <span class="lobby-page-card__play">Chơi ngay</span>
+          </a>
+          <div class="lobby-page-card__body">
+            <a class="lobby-page-card__name" th:href="${g.launchUrl}" target="_blank" rel="noopener" th:text="${g.name}">Game</a>
+            <div class="lobby-page-card__meta">
+              <span th:text="${g.categoryName}">Category</span>
+              <span>•</span>
+              <span th:text="${g.providerName}">Provider</span>
+            </div>
+            <div class="lobby-page-card__info">
+              <span th:text="${g.code}">CODE</span>
+              <span th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">Cược</span>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="lobby-page-empty" id="lobbyPageEmpty" th:hidden="${gameCount > 0}">
+        <b>Chưa có game trong danh mục này.</b>
+        <span>Kiểm tra lại category/status của game trong admin.</span>
+      </div>
+    </div>
+  </section>
+
+  <script th:src="@{/client/js/lobby-page.js(v=20260707cat1)}"></script>
+</div>

@@ -556,6 +556,7 @@ CREATE TABLE [game].[room_members](
 	[seat_no] [int] NULL,
 	[joined_at] [datetime2](3) NOT NULL,
 	[left_at] [datetime2](3) NULL,
+	[last_seen_at] [datetime2](3) NOT NULL,
  CONSTRAINT [PK_room_members] PRIMARY KEY CLUSTERED 
 (
 	[id] ASC
@@ -2428,6 +2429,8 @@ GO
 ALTER TABLE [game].[odds_profiles] ADD  CONSTRAINT [DF_odds_profiles_created]  DEFAULT (sysutcdatetime()) FOR [created_at]
 GO
 ALTER TABLE [game].[room_members] ADD  CONSTRAINT [DF_room_members_joined]  DEFAULT (sysutcdatetime()) FOR [joined_at]
+GO
+ALTER TABLE [game].[room_members] ADD  CONSTRAINT [DF_room_members_last_seen]  DEFAULT (sysutcdatetime()) FOR [last_seen_at]
 GO
 ALTER TABLE [game].[user_favorites] ADD  CONSTRAINT [DF_user_favorites_created]  DEFAULT (sysutcdatetime()) FOR [created_at]
 GO

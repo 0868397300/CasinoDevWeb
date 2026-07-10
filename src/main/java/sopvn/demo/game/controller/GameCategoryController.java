@@ -32,6 +32,8 @@ public class GameCategoryController {
 			@RequestParam(defaultValue = "10") int size, Model model) {
 		try {
 			Page<GameCategoryEntity> pageData = gameCategoryService.getPaging(page, size);
+			model.addAttribute("activeModule", "GAME");
+			model.addAttribute("activeTab", "GAME_CATE");
 			model.addAttribute("list", pageData.getContent());
 			model.addAttribute("currentPage", page);
 			model.addAttribute("pageSize", size);
@@ -92,7 +94,11 @@ public class GameCategoryController {
 			}
 
 			int result = gameCategoryService.add(item);
-
+			if(result == 1) {
+				rdra.addFlashAttribute("message", "Add gameCategory success !");
+				rdra.addFlashAttribute("type", "success");
+				return "redirect:/admin/gameCategory";
+			}
 			if (result == 3) {
 				rdra.addFlashAttribute("message", "Code already exist !");
 				rdra.addFlashAttribute("type", "error");

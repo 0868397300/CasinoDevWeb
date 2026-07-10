@@ -56,4 +56,26 @@ public interface DepositOrderRepository extends JpaRepository<DepositOrderEntity
 
     Optional<DepositOrderEntity> findByOrderCode(String orderCode);
     java.util.List<DepositOrderEntity> findAllByUser_IdOrderByCreatedAtDesc(Long userId);
+    
+    
+    
+    
+    
+    
+    
+    
+    @Query("""
+			select coalesce(sum(d.amount), 0)
+			from DepositOrderEntity d 
+			where d.user.id = :userId
+			and d.status = 'SUCCESS'
+		
+			""")
+		BigDecimal getTotalDepositoryByUserId(@Param("userId") Long userId) ; 
+    
+    
+    
+    
+    
+    
 }

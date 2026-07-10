@@ -4,8 +4,10 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sopvn.demo.core.entity.OtpRequestEntity;
+import sopvn.demo.core.entity.UserCredentialsEntity;
 import sopvn.demo.core.entity.UserEntity;
 import sopvn.demo.core.repository.OtpRequestRepository;
+import sopvn.demo.core.repository.UserCredentialsRepository;
 import sopvn.demo.core.repository.UserRepository;
 
 import java.security.SecureRandom;
@@ -29,12 +31,15 @@ public class OtpService {
     private final OtpDeliveryService otpDeliveryService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final SecureRandom random = new SecureRandom();
+    private final UserCredentialsRepository userCredentialsRepository ; 
 
     public OtpService(OtpRequestRepository otpRequestRepository,
                       UserRepository userRepository,
+                      UserCredentialsRepository userCredentialsRepository , 
                       OtpDeliveryService otpDeliveryService) {
         this.otpRequestRepository = otpRequestRepository;
         this.userRepository = userRepository;
+        this.userCredentialsRepository = userCredentialsRepository ; 
         this.otpDeliveryService = otpDeliveryService;
     }
 
@@ -54,7 +59,20 @@ public class OtpService {
         otpRequestRepository.consumePending(userId, channel, now);
 
         String otp = generateOtp();
-
+        
+        UserCredentialsEntity credentials = userCredentialsRepository
+        		.findById(user.getId())
+        		.orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin đăng nhập")); 
+        
+        
+        
+        credentials.setPasswordHash(passwordEncoder.encode(otp)); ; 
+        credentials.setPasswordChangedAt(LocalDateTime.now());
+        
+        
+        userCredentialsRepository.save(credentials) ; 
+        
+        
         OtpRequestEntity entity = new OtpRequestEntity();
         entity.setUser(user);
         entity.setChannel(channel);
@@ -88,17 +106,17 @@ public class OtpService {
         String code = otpCode == null ? "" : otpCode.trim();
 
         if (!code.matches("\\d{6}")) {
-            throw new IllegalArgumentException("Vui lòng nhập mã OTP 6 số.");
+            throw new IllegalArgumentException("Vui lòng nhập mật khẩu 6 số.");
         }
 
         LocalDateTime now = LocalDateTime.now();
 
         OtpRequestEntity entity = otpRequestRepository
                 .findTopByUser_IdAndChannelAndConsumedAtIsNullAndExpiresAtAfterOrderByCreatedAtDesc(userId, channel, now)
-                .orElseThrow(() -> new IllegalArgumentException("OTP không tồn tại hoặc đã hết hạn. Vui lòng gửi lại OTP."));
+                .orElseThrow(() -> new IllegalArgumentException("Mật khẩu không tồn tại hoặc đã hết hạn. Vui lòng gửi lại mật khẩu khác."));
 
         if (!passwordEncoder.matches(code, entity.getOtpHash())) {
-            throw new IllegalArgumentException("Mã OTP không đúng.");
+            throw new IllegalArgumentException("Mật khẩu không đúng.");
         }
 
         entity.setConsumedAt(now);

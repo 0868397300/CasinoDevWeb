@@ -24,10 +24,11 @@
               <span class="btn-act__txt">RÚT TIỀN</span>
             </a>
 
-            <div class="chip-pill" title="Số dư CHIP">
-              <span class="chip-pill__label">CHIP</span>
-              <span class="chip-pill__val" th:text="${#numbers.formatInteger(authChipBalance, 0, 'COMMA')}">0</span>
+            <div class="chip-pill chip-pill--available" title="Tiền khả dụng: dùng để cược và rút tiền">
+              <span class="chip-pill__label">KHẢ DỤNG</span>
+              <span class="chip-pill__val" th:text="${#numbers.formatInteger(authAvailableBalance != null ? authAvailableBalance : authChipBalance, 0, 'COMMA')}">0</span>
             </div>
+
 
             <!-- Hover vào vùng này => menu xổ & giữ được để click -->
             <div class="user-dd">
@@ -148,9 +149,8 @@
 
         <a class="menu-link" href="#featured">Nổi bật</a>
         <a class="menu-link" href="#jackpot">Jackpot</a>
-        <a class="menu-link" href="#categorySpotlight">Danh mục</a>
+        <a class="menu-link" th:href="@{/leaderboard}">BXH</a>
         <a class="menu-link" th:href="@{/promotions}">Khuyến mãi</a>
-        <a class="menu-link" href="#new">Game mới</a>
       </nav>
     </div>
   </div>

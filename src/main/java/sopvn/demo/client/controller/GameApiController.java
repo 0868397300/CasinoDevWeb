@@ -31,11 +31,14 @@ public class GameApiController {
         // Login required
         long userId = playerSession.requireUserId(session);
         long walletId = walletService.ensureWallet(userId);
-        long balance = walletService.getAvailableBalance(walletId);
+        WalletService.WalletBalanceBreakdown balance = walletService.getBalanceBreakdown(walletId);
 
         Map<String, Object> res = new HashMap<>();
         res.put("userId", userId);
-        res.put("balance", balance);
+        res.put("balance", balance.availableBalance()); // giữ key cũ cho game đang dùng
+        res.put("availableBalance", balance.availableBalance());
+        res.put("heldBalance", balance.heldBalance());
+        res.put("totalBalance", balance.totalBalance());
         return res;
     }
 

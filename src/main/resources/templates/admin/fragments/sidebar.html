@@ -27,7 +27,7 @@
           /* Hiệu ứng khi di chuột vào */
           .custom-sub-item:hover {
               color: #ffffff;
-              background-color: rgba(255, 255, 255, 0.05);
+              background-color: rgba(255, 255, 255, 0.05);	
               text-decoration: none;
           }
 
@@ -87,6 +87,10 @@
                        th:classappend="${activeTab == 'GAME_GAME'} ? 'is-active' : ''">
                         Game 
                     </a>
+                     <a href="/admin/game-config" class="custom-sub-item"
+                      th:classappend="${activeTab == 'GAME_CONFIG'} ? 'is-active' : ''">
+              			Game Config Center
+            		</a>
                 </div>
             </div>
           </div>
@@ -216,17 +220,6 @@
                 </div>
             </div>
           </div>
-
-
-          <div class="mdc-list-item mdc-drawer-item"
-               th:classappend="${activeModule == 'GAME_CONFIG'} ? 'mdc-drawer-item--activated' : ''"
-               th:if="${authRoleCode == 'GAME_MANAGER' or authRoleCode == 'SYS_ADMIN'}">
-            <a class="mdc-drawer-link" href="/admin/game-config">
-              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">tune</i>
-              Game Config Center
-            </a>
-          </div>
-
           <div class="mdc-list-item mdc-drawer-item"
                th:classappend="${activeModule == 'SUPPORT'} ? 'mdc-drawer-item--activated' : ''"
                th:if="${authRoleCode == 'SUPPORT_AGENT' or authRoleCode == 'SYS_ADMIN'}">
@@ -251,6 +244,15 @@
             <a class="mdc-drawer-link" href="/admin/users">
               <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">people</i>
               User Management
+            </a>
+          </div>
+          
+          <div class="mdc-list-item mdc-drawer-item"
+               th:classappend="${activeModule == 'RISK'} ? 'mdc-drawer-item--activated' : ''"
+               th:if="${authRoleCode == 'RISK_ANALYST' or authRoleCode == 'ADMIN_AUDITOR' or authRoleCode == 'SYS_ADMIN'}">
+            <a class="mdc-drawer-link" href="/admin/risk">
+              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">admin_panel_settings</i>
+              Role
             </a>
           </div>
           

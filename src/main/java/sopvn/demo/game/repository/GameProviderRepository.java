@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import sopvn.demo.game.entity.GameProviderEntity;
+import sopvn.demo.game.entity.JackpotPoolEntity;
 
 public interface GameProviderRepository extends JpaRepository<GameProviderEntity, Long> {
 	// CHECK CODE IGNORE SPACE + IGNORE CURRENT ID
@@ -38,4 +39,6 @@ public interface GameProviderRepository extends JpaRepository<GameProviderEntity
 	@Query("SELECT g FROM GameProviderEntity g WHERE g.category.id = :cateId ORDER BY g.id DESC")
 	Page<GameProviderEntity> findByCategoryIdPaging(@Param("cateId") Long cateId, Pageable pageable);
 	List<GameProviderEntity> findByIsActive(Boolean isActive);
+	@Query("SELECT g FROM GameProviderEntity g WHERE g.category.id = :cateId ORDER BY g.id DESC")
+	List<GameProviderEntity> findAllByCateId(@Param("cateId") long cateId);
 }

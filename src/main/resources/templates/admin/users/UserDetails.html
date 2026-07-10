@@ -2,7 +2,175 @@
 <html xmlns:th="http://www.thymeleaf.org"
 	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
 	layout:decorate="~{admin/layout/master}">
+
 <head>
+<link rel="stylesheet"
+	href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" />
+<style>
+
+/* css hình tròn hiển thị thông tin cơ bản người dùng*/
+.user-header {
+	display: flex;
+	align-items: center;
+	gap: 15px;
+	margin-bottom: 20px;
+}
+
+.user-avatar {
+	width: 80px;
+	height: 80px;
+	border-radius: 50%;
+	background: #f5f5f5;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	border: 3px solid #ddd;
+}
+
+.user-avatar i {
+	font-size: 50px;
+}
+
+.user-info h4 {
+	margin: 0;
+	font-size: 20px;
+	font-weight: 600;
+}
+
+.badge {
+	display: inline-block;
+	margin-top: 6px;
+	padding: 4px 12px;
+	border-radius: 20px;
+	background: #d4edda;
+	color: #155724;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+/* css các dòng còn lại định dạng lại chữ*/
+/* css các dòng còn lại định dạng lại chữ*/
+.info-row {
+	display: flex;
+	justify-content: space-between;
+	padding: 10px 0;
+	border-bottom: 1px solid #eee;
+}
+
+.label {
+	font-weight: 600;
+	color: #666;
+}
+
+.value {
+	color: #222;
+}
+
+/* định dạng thẻ tiêu đề*/
+.section-title {
+	text-align: center;
+	font-weight: 600;
+	margin: 20px 0;
+	padding-bottom: 8px;
+	border-bottom: 2px solid #e0e0e0;
+}
+/*Hiệu ứng nút reset, lockout*/
+.action-buttons {
+	display: flex;
+	justify-content: center;
+	gap: 15px;
+	margin-top: 15px;
+	flex-wrap: wrap;
+}
+
+.custom-btn {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	border: none;
+	border-radius: 12px;
+	padding: 12px 24px;
+	font-size: 14px;
+	font-weight: 600;
+	letter-spacing: 0.5px;
+	cursor: pointer;
+	transition: all 0.3s ease;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Account Lockout */
+.btn-lock {
+	background: linear-gradient(135deg, #ff5252, #d32f2f);
+	color: white;
+}
+
+.btn-lock:hover {
+	transform: translateY(-3px);
+	box-shadow: 0 8px 18px rgba(211, 47, 47, 0.35);
+}
+
+.btn-lock:active {
+	transform: scale(0.96);
+}
+
+/* Reset Password */
+.btn-reset {
+	background: linear-gradient(135deg, #00c853, #2e7d32);
+	color: white;
+}
+
+.btn-reset:hover {
+	transform: translateY(-3px);
+	box-shadow: 0 8px 18px rgba(46, 125, 50, 0.35);
+}
+
+.btn-reset:active {
+	transform: scale(0.96);
+}
+
+/*wallet*/
+.section-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 20px;
+}
+
+.wallet-btn {
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 18px;
+	background: linear-gradient(180deg, #10a0e6, #0589cf);
+	color: white;
+	text-decoration: none;
+	box-shadow: 0 10px 25px rgba(6, 141, 210, 0.35), inset 0 1px 0
+		rgba(255, 255, 255, 0.2);
+	transition: all 0.3s ease;
+}
+
+.wallet-btn:hover {
+	transform: translateY(-3px);
+	box-shadow: 0 15px 30px rgba(6, 141, 210, 0.45), 0 5px 15px
+		rgba(6, 141, 210, 0.25);
+}
+
+.wallet-btn i {
+	font-size: 20px;
+	color: white;
+}
+
+/* Icon */
+.custom-btn i {
+	font-size: 25px;
+}
+
+/* Css hiển thị dòng tiền lời hay lỗ của mỗi cá nhân*/
+/* người chơi thắng sàn, tương đương với số âm, màu đỏ*/
+/* người chơi thua sàn, tương đương với số dương, màu xanh*/
+</style>
+
 <meta charset="UTF-8">
 <title>User Information</title>
 </head>
@@ -14,40 +182,74 @@
 			<!-- 🔥 LEFT: THÔNG TIN USER -->
 			<div class="mdc-card"
 				style="width: 30%; border: 1px solid #ccc; padding: 20px; border-radius: 10px;">
-				<h3 class="mdc-typography--headline3">User's Information</h3>
 
-				<p>
-					<b>Username:</b> <span th:text="${userData?.username}">The username is displayed here.</span>
-				</p>
-				<p>
-					<b>Email:</b> <span th:text="${userData?.email}">email</span>
-				</p>
-				<p>
-					<b>Phone Number:</b> <span th:text="${userData?.phone ?: 'Chưa có'}">phone</span>
-				</p>
-				<p>
-					<b>Status:</b> <span th:text="${userData?.status}"> status</span>
-				</p>
-				<p>
-					<b>Role:</b> <span th:each="role: ${userData?.roles}" th:text="${role.name}"> role</span>
-				</p>
 
-				<hr>
 
-				<h4 class="mdc-typography--headline4">Bank Infomation</h4>
-				<p>
-					<b>Account Name:</b> <span th:text="${userData?.bankAccountName ?: 'No information available'}" ></span>
-				</p>
-				<p>
-					<b>Account number:</b> <span th:text="${userData?.bankAccountNo ?: 'No information available'}"></span>
-				</p>
-				<p>
-					<b>Bank:</b> <span th:text="${userData?.bankName ?: 'No information available'}"></span>
-				</p>
+				<div class="user-header">
+
+					<div class="user-avatar">
+						<i class="material-icons">person</i>
+					</div>
+
+					<div class="user-info">
+						<input type="hidden" id="username" th:value="${userData.username}" />
+						<h4 th:text="${userData.username}"></h4>
+
+						<span class="badge"
+							th:classappend="${userData.status == 'ACTIVE'} ? 'badge-success' : ${userData.status == 'LOCKED' ? 'badge-danger' : 'badge-dark'}"
+							th:text="${userData.status}"> </span>
+					</div>
+
+				</div>
+
 
 				<hr>
+				<div class="info-row">
+					<span class="label">Email</span> <span class="value"
+						th:text="${userData.email}"></span>
+				</div>
 
-				<h4 class="mdc-typography--headline4">Sign in</h4>
+				<div class="info-row">
+					<span class="label">Phone</span> <span class="value"
+						th:text="${userData?.phone ?: 'No have phone'}">phone
+						number</span>
+				</div>
+
+				<div class="info-row">
+					<span class="label">Role</span> <span
+						th:each="role: ${userData?.roles}" th:text="${role.name}">
+						role</span>
+				</div>
+
+
+				<h4 class="mdc-typography--headline4 section-title">Bank
+					Infomation</h4>
+
+				<div class="info-row">
+					<span class="label">Account Name</span> <span class="value"
+						th:text="${userData?.bankAccountName ?: 'No information available'}"></span>
+				</div>
+
+				<div class="info-row">
+					<span class="label">Account Number</span> <span class="value"
+						th:text="${userData?.bankAccountNo ?: 'No infomation available'}"></span>
+				</div>
+
+				<div class="info-row">
+					<span class="label">Bank</span> <span class="value"
+						th:text="${userData?.bankName ?: 'No information available'}"></span>
+				</div>
+				<hr>
+				<div th:if="${w != null}" style="text-align: center">
+					<a th:href="@{/admin/wallets/{id}(id=${w.id})}"
+						class="custom-btn wallet-btn"> <i class="material-icons">account_balance_wallet
+					</i> Go to wallet
+					</a>
+
+				</div>
+
+
+				<h4 class="mdc-typography--headline4 section-title">Sign in</h4>
 				<p>
 					<b>Last logged:</b> <span th:text="${userData?.lastLoginAt}"></span>
 				</p>
@@ -56,20 +258,30 @@
 				</p>
 
 
-				<div>
-					<button
-						class="mdc-button mdc-button--raised filled-button--secondary"
-						style="margin-top: 10px;">Account Logout</button>
-					<button
-						class="mdc-button mdc-button--raised filled-button--success"
-						style="margin-top: 10px;">Reset Password</button>
+				<div class="action-buttons">
+
+					<!-- LOCK ACCOUNT -->
+					<form th:action="@{/admin/users/{id}/lock(id=${userData.id})}"
+						method="post">
+						<button type="submit" class="custom-btn btn-lock">
+							<i class="material-symbols-outlined">lock_person</i> Account
+							Lockout
+						</button>
+					</form>
+
+					<!-- RESET PASSWORD -->
+					<button id="btnResetPassword" type="button"
+						class="custom-btn btn-reset">
+						<i class="material-symbols-outlined">lock_reset</i> Reset Password
+					</button>
 
 				</div>
-
-
 			</div>
 
-			<!-- 🔥 RIGHT: GIAO DỊCH -->
+			<!-- 🔥 RIGHT: GIAO DỊCH -->     
+			
+			
+			
 			<div style="width: 70%;">
 
 				<!-- 🔥 THỐNG KÊ -->
@@ -78,8 +290,9 @@
 						class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-4-tablet">
 						<div class="mdc-card info-card info-card--success">
 							<div class="card-inner">
-								<h5 class="card-title">Total Deposit </h5>
-								<h5 class="font-weight-light pb-2 mb-1 border-bottom">$62,0076.00</h5>
+								<h5 class="card-title">Total Deposit</h5>
+								<h5 class="font-weight-light pb-2 mb-1 border-bottom"
+									th:text="${#numbers.formatDecimal(totalDeposit, 1, 'COMMA', 0, 'POINT') + ' VND'}">$62,0076.00</h5>
 								<p class="tx-12 text-muted"></p>
 								<div class="card-icon-wrapper">
 									<i class="material-icons">move_to_inbox</i>
@@ -92,7 +305,8 @@
 						<div class="mdc-card info-card info-card--danger">
 							<div class="card-inner">
 								<h5 class="card-title">Total Withdrawal</h5>
-								<h5 class="font-weight-light pb-2 mb-1 border-bottom">$1,958,104.00</h5>
+								<h5 class="font-weight-light pb-2 mb-1 border-bottom"
+									th:text="${#numbers.formatInteger(wt, 1, 'COMMA') + ' VND'}">$1,958,104.00</h5>
 								<p class="tx-12 text-muted"></p>
 								<div class="card-icon-wrapper">
 									<i class="material-icons">unarchive</i>
@@ -104,8 +318,9 @@
 						class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-4-tablet">
 						<div class="mdc-card info-card info-card--primary">
 							<div class="card-inner">
-								<h5 class="card-title">Balance</h5>
-								<h5 class="font-weight-light pb-2 mb-1 border-bottom">$234,769.00</h5>
+								<h5 class="card-title">Current Balance</h5>
+								<h5 class="font-weight-light pb-2 mb-1 border-bottom"
+									th:text="${#numbers.formatInteger(currentBalance,1, 'COMMA') + ' Chip'}">$234,769.00</h5>
 								<p class="tx-12 text-muted"></p>
 								<div class="card-icon-wrapper">
 									<i class="material-icons">attach_money</i>
@@ -117,21 +332,22 @@
 						class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-4-tablet">
 						<div class="mdc-card info-card info-card--info">
 							<div class="card-inner">
-								<h5 class="card-title">Wallet</h5>
-								<h5 class="font-weight-light pb-2 mb-1 border-bottom">go to wallet</h5>
+								<h5 class="card-title">Net Profit</h5>
+								<h5 class="font-weight-light pb-2 mb-1 border-bottom"
+									th:style="${netProfit.signum() >= 0}
+        ? 'color:#28a745 !important;'
+        : 'color:#dc3545 !important;'"
+									th:text="${#numbers.formatDecimal(netProfit.abs(), 1, 'COMMA', 0, 'POINT') + ' CHIP'}">
+								</h5>
 								<p class="tx-12 text-muted"></p>
-								<div class="card-icon-wrapper" th:if="${w != null}">
-								<a th:href="@{/admin/wallets/{id}(id=${w.id})}">
-									<i class="material-icons">account_balance_wallet
-									    
-									</i>
-								</a>
+								<div class="card-icon-wrapper">
+									<i class="material-symbols-outlined">money_bag</i>
 								</div>
-								
-								
-								
-								
-								
+
+
+
+
+
 							</div>
 						</div>
 					</div>
@@ -156,15 +372,17 @@
 											<th>Time</th>
 										</tr>
 									</thead>
-										<tbody>
-											<tr th:each="event: ${e}" >
-												<td class="text-center" th:text="${event.id}"></td>
-												<td class="text-center" th:text="${event.ip}"> </td>
-												<td class="text-center" th:text="${event.userAgent}"> 	</td>
-												<td class="text-center" th:text="${event.type}"></td>
-												<td class="text-center" th:text="${event.createdAt}"></td>
-											</tr>
-										</tbody>
+									<tbody>
+										<tr th:each="event: ${e}">
+											<td class="text-center" th:text="${event.id}"></td>
+											<td class="text-center" th:text="${event.ip}"></td>
+											<td class="text-center" th:text="${event.browser}"></td>
+											<td class="text-center" th:text="${event.type}"></td>
+
+											<td class="text-center"
+												th:text="${#temporals.format(event.createdAt, 'HH;mm dd/MM/yyyy')}"></td>
+										</tr>
+									</tbody>
 								</table>
 							</div>
 
@@ -173,11 +391,47 @@
 					</div>
 
 				</div>
+			</div>
+		</div>
+	</div>
+
+	<th:block layout:fragment="script">
+
+		<script>
+document.getElementById("btnResetPassword").addEventListener("click", function () {
+
+    console.log("clicked");
+
+    const username = document.getElementById("username").value;
+
+    fetch("/admin/users/" + username + "/send-otp", {
+        method: "POST"
+    })
+    .then(async res => {
+        const text = await res.text();
+
+        console.log("Status:", res.status);
+        console.log("Response:", text);
+
+        alert(text);
+    })
+    .catch(err => {
+        console.error(err);
+    });
+
+});
+
+</script>
+
+	</th:block>
 </body>
 
 
 
 
-
-
 </html>
+
+
+
+
+

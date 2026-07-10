@@ -20,6 +20,8 @@ public class AdminGameConfigController {
     public String dashboard(Model model) {
         common(model, "DASHBOARD");
         model.addAttribute("dashboard", service.dashboard());
+		model.addAttribute("activeModule", "GAME");
+		model.addAttribute("activeTab", "GAME_CONFIG");
         return "admin/game-config/index";
     }
 

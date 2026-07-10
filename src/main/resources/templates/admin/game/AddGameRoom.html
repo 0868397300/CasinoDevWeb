@@ -8,6 +8,7 @@
 <link
 	href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
 	rel="stylesheet" />
+<link rel="stylesheet" th:href="@{/admin/css/game/style.css}">
 </head>
 <body>
 	<div layout:fragment="content">
@@ -21,12 +22,19 @@
 							class="d-flex justify-content-between align-items-center mb-4">
 							<h4 class="card-title mb-0">Add Game Room</h4>
 						</div>
-						<div th:if="${message}">
-							<p th:text="${message}"
-								th:style="${type == 'success'} ? 'color:green' : 'color:red'"></p>
+						<div th:if="${message}"
+							th:class="${type == 'success'} ? 'alert-box alert-success' : 'alert-box alert-danger'">
+
+							<span th:text="${message}"></span>
+
+							<button type="button" class="alert-close"
+								onclick="this.parentElement.style.display='none'">
+								&times;</button>
+
 						</div>
 						<form th:action="@{/admin/newGameRoom}" method="post"
 							enctype="multipart/form-data">
+							<input type="hidden" name="source" th:value="${source}">
 							<!-- Code -->
 							<div class="form-group mb-3">
 								<label class="form-label fw-bold">Code</label>
@@ -84,26 +92,14 @@
 								<label class="form-label fw-bold">Mode</label>
 							</div>
 							<div class="form-group mb-3">
-								<div class="template-demo">
-									<div class="mdc-select demo-width-class"
-										data-mdc-auto-init="MDCSelect">
-										<input type="hidden" name="mode"> <i
-											class="mdc-select__dropdown-icon"></i>
-										<div class="mdc-select__selected-text"></div>
-										<div
-											class="mdc-select__menu mdc-menu-surface demo-width-class">
-											<ul class="mdc-list">
-												<li class="mdc-list-item mdc-list-item--selected"
-													data-value="" aria-selected="true"></li>
-												<li class="mdc-list-item" data-value="DEMO">Demo</li>
-												<li class="mdc-list-item" data-value="CHIP">
-													Chip</li>
-											</ul>
-										</div>
-										<span class="mdc-floating-label">Pick a Food Group</span>
-										<div class="mdc-line-ripple"></div>
-									</div>
-								</div>
+								<select name="mode" class="form-control" style="width: 500px" required>
+									<option value="">-- Select Mode --</option>
+									<option value="DEMO">Demo</option>
+									<option value="CHIP">Chip</option>
+								</select>
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Min bet</label>
 							</div>
 							<div class="form-group mb-3">
 								<div
@@ -131,6 +127,9 @@
 								</div>
 							</div>
 							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Max bet</label>
+							</div>
+							<div class="form-group mb-3">
 								<div
 									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
 
@@ -154,6 +153,9 @@
 									</div>
 
 								</div>
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Max Player</label>
 							</div>
 							<div class="form-group mb-3">
 								<div
@@ -191,7 +193,7 @@
 									<div class="mdc-switch__thumb-underlay">
 										<div class="mdc-switch__thumb">
 											<input type="checkbox" class="mdc-switch__native-control"
-												name="status" value="ACTIVE"> 
+												name="status" value="ACTIVE">
 										</div>
 									</div>
 								</div>
@@ -199,7 +201,8 @@
 							<button type="submit" class="mdc-button mdc-button--outlined">
 								Save</button>
 
-							<a th:href="@{/admin/listGameRoom(gameId=${game.id})}"
+							<a
+								th:href="@{/admin/listGameRoom(gameId=${game.id}, source=${source})}"
 								class="mdc-button mdc-button--outlined"> Back </a>
 						</form>
 					</div>

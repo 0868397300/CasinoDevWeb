@@ -27,6 +27,7 @@ public class RoomMemberEntity {
 		this.seatNo = seatNo;
 		this.joinedAt = joinedAt;
 		this.leftAt = leftAt;
+		this.lastSeenAt = joinedAt;
 	}
 
 	public Long getId() {
@@ -77,6 +78,25 @@ public class RoomMemberEntity {
 		this.leftAt = leftAt;
 	}
 
+	public LocalDateTime getLastSeenAt() {
+		return lastSeenAt;
+	}
+
+	public void setLastSeenAt(LocalDateTime lastSeenAt) {
+		this.lastSeenAt = lastSeenAt;
+	}
+
+    @PrePersist
+    public void prePersist() {
+        LocalDateTime now = LocalDateTime.now();
+        if (joinedAt == null) {
+            joinedAt = now;
+        }
+        if (lastSeenAt == null) {
+            lastSeenAt = joinedAt;
+        }
+    }
+
 	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
@@ -99,4 +119,7 @@ public class RoomMemberEntity {
 
     @Column(name = "left_at")
     private LocalDateTime leftAt;
+
+    @Column(name = "last_seen_at", nullable = false)
+    private LocalDateTime lastSeenAt;
 }

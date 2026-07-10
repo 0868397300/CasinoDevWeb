@@ -64,7 +64,21 @@ public class OtpDeliveryService {
         }
 
         if (!emailEnabled) {
-            throw new IllegalStateException("Chưa bật gửi OTP email thật. Hãy cấu hình app.otp.email.enabled=true trong application-local.properties.");
+
+            System.out.println("================================");
+            System.out.println("OTP TEST");
+            System.out.println("User : " + user.getUsername());
+            System.out.println("Email: " + email);
+            System.out.println("OTP  : " + otp);
+            System.out.println("================================");
+
+            return new DeliveryResult(
+                    false,
+                    "EMAIL",
+                    maskEmail(email),
+                    otp,
+                    "OTP test mode"
+            );
         }
 
         if (isBlank(smtpHost) || smtpPort <= 0 || isBlank(smtpUsername) || isBlank(smtpPassword)) {
@@ -127,15 +141,17 @@ public class OtpDeliveryService {
 
     private String buildEmailBody(String otp, String purposeText) {
         return """
-                GamingHub - Mã OTP xác minh
+                  GamingHub
 
-                Mã OTP của bạn là: %s
+            Mật khẩu tạm thời của bạn là:
 
-                Mục đích: %s
-                Hiệu lực: 5 phút
+            %s
 
-                Không chia sẻ mã này cho bất kỳ ai.
-                Nếu bạn không thực hiện thao tác này, vui lòng đổi mật khẩu ngay.
+            Vui lòng sử dụng mật khẩu này để đăng nhập.
+
+            Sau khi đăng nhập, bạn có thể đổi mật khẩu trong phần Account Settings nếu muốn.
+
+            Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng liên hệ quản trị viên.
                 """.formatted(otp, purposeText);
     }
 

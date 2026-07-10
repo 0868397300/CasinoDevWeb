@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
+
+<head>
+<title>Game Asset Detail</title>
+<link
+	href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
+	rel="stylesheet" />
+<link rel="stylesheet" th:href="@{/admin/css/game/style.css}">
+</head>
+<body>
+	<div layout:fragment="content">
+		<div class="mdc-layout-grid">
+			<div class="mdc-layout-grid__inner">
+
+				<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
+					<div class="mdc-card p-4">
+
+						<div
+							class="d-flex justify-content-between align-items-center mb-4">
+							<h4 class="card-title mb-0">Game Asset Detail</h4>
+						</div>
+						<div th:if="${message}"
+							th:class="${type == 'success'} ? 'alert-box alert-success' : 'alert-box alert-danger'">
+
+							<span th:text="${message}"></span>
+
+							<button type="button" class="alert-close"
+								onclick="this.parentElement.style.display='none'">
+								&times;</button>
+						</div>
+						<form th:action="@{/admin/updateGameAsset}" method="post"
+							enctype="multipart/form-data" th:object="${gameAsset}">
+							<input type="hidden" th:field="*{id}" class="form-control"
+								readonly><input type="hidden" name="gameId"
+								th:value="${gameId}">
+							<!-- Code -->
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Game</label>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+
+										<input type="text" class="mdc-text-field__input"
+											th:value="${gameName}" readonly>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+											<div class="mdc-notched-outline__notch">
+												<label for="gameProviderCode" class="mdc-floating-label">Game</label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Sort Order</label>
+							</div>
+							<!-- Name -->
+							<div class="form-group mb-3">
+
+								<div class="mdc-text-field mdc-text-field--outlined"
+									style="width: 500px;">
+
+									<input type="number" class="mdc-text-field__input"
+										th:field="*{sortOrder}" min="1" required>
+
+									<div class="mdc-notched-outline">
+										<div class="mdc-notched-outline__leading"></div>
+
+										<div class="mdc-notched-outline__notch">
+											<label for="sortOrder" class="mdc-floating-label">Sort
+												Order</label>
+										</div>
+
+										<div class="mdc-notched-outline__trailing"></div>
+									</div>
+								</div>
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Type</label>
+							</div>
+							<div class="form-group mb-3">
+
+								<div class="mdc-text-field mdc-text-field--outlined"
+									style="width: 500px;">
+
+									<input type="text" class="mdc-text-field__input"
+										th:field="*{type}" readonly>
+
+									<div class="mdc-notched-outline">
+										<div class="mdc-notched-outline__leading"></div>
+
+										<div class="mdc-notched-outline__notch">
+											<label for="type" class="mdc-floating-label">Type</label>
+										</div>
+
+										<div class="mdc-notched-outline__trailing"></div>
+									</div>
+								</div>
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Upload Image</label>
+							</div>
+							<div class="form-group mb-3">
+								<input type="file" class="form-control" name="image"
+									accept="image/*" style="width: 500px">
+							</div>
+							<div class="mb-3">
+								<img th:src="${imageUrl}" alt="image"
+									style="width: 200px; height: 100px; object-fit: cover; border-radius: 6px;">
+							</div>
+							<button type="submit" class="mdc-button mdc-button--outlined">
+								Save</button>
+
+							<a th:href="@{/admin/listGameAsset(gameId=${gameId})}"
+								class="mdc-button mdc-button--outlined"> Back </a>
+						</form>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</body>
+</html>

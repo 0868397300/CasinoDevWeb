@@ -11,9 +11,12 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebMvcConfig implements WebMvcConfigurer {
 
     private final AuthRequiredInterceptor authRequiredInterceptor;
+    private final sopvn.demo.client.filter.RecentGameTrackingInterceptor recentGameTrackingInterceptor;
 
-    public WebMvcConfig(AuthRequiredInterceptor authRequiredInterceptor) {
+    public WebMvcConfig(AuthRequiredInterceptor authRequiredInterceptor,
+                        sopvn.demo.client.filter.RecentGameTrackingInterceptor recentGameTrackingInterceptor) {
         this.authRequiredInterceptor = authRequiredInterceptor;
+        this.recentGameTrackingInterceptor = recentGameTrackingInterceptor;
     }
 
     @Override
@@ -27,6 +30,10 @@ public class WebMvcConfig implements WebMvcConfigurer {
                         "/gamedt/**",
                         "/api/gamedt/**"
                 );
+
+        registry.addInterceptor(recentGameTrackingInterceptor)
+                .addPathPatterns("/games/**", "/gamedt/**")
+                .excludePathPatterns("/api/**", "/gamedt/api/**");
     }
     
     @Override

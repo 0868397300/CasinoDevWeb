@@ -4176,6 +4176,20 @@
       });
     });
 
+    var withdrawBankCodeSelect = document.getElementById('withdrawBankCodeSelect');
+    var withdrawBankNameInput = document.getElementById('withdrawBankNameInput');
+
+    if (withdrawBankCodeSelect && withdrawBankNameInput) {
+      withdrawBankCodeSelect.addEventListener('change', function () {
+        var option = withdrawBankCodeSelect.options[withdrawBankCodeSelect.selectedIndex];
+        var name = option ? option.getAttribute('data-name') : '';
+
+        if (name) {
+          withdrawBankNameInput.value = name;
+        }
+      });
+    }
+
     amountInput.addEventListener('input', syncState);
     syncState();
   });

@@ -34,7 +34,6 @@
 							<table class="table table-hoverable">
 								<thead>
 									<tr>
-										<th class="text-center" style="width: 80px;">No</th>
 										<th style="width: 100px">Pool Balance</th>
 										<th style="width: 100px">Contribution rate</th>
 										<th style="width: 100px">Last won at</th>
@@ -44,9 +43,6 @@
 
 								<tbody>
 									<tr th:each="item, stat: ${list}">
-										<td class="text-center"
-											th:text="${stat.index + 1 + (currentPage * pageSize)}"></td>
-
 										<td><span class="font-weight-bold"
 											th:text="${item.poolBalance}"></span></td>
 										<td th:text="${item.contributionRate}"></td>
@@ -54,6 +50,10 @@
 											th:text="${item.lastWonAt != null ? #temporals.format(item.lastWonAt, 'dd/MM/yyyy') : 'None'}"></td>
 										<td
 											th:text="${#temporals.format(item.updatedAt, 'dd/MM/yyyy')}"></td>
+									</tr>
+									<tr th:if="${list == null or list.isEmpty()}">
+										<td colspan="4" class="text-center text-muted py-2">No
+											data</td>
 									</tr>
 								</tbody>
 							</table>

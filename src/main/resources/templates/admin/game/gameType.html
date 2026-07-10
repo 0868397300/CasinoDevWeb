@@ -4,7 +4,8 @@
 	layout:decorate="~{admin/layout/master}">
 
 <head>
-<title>Danh sách Game Type</title>
+<title>List Game Type</title>
+<link rel="stylesheet" th:href="@{/admin/css/game/style.css}">
 </head>
 
 <body>
@@ -17,16 +18,21 @@
 
 						<div
 							class="d-flex justify-content-between align-items-center mb-4">
-							<h4 class="card-title mb-0">Quản lý Game Type</h4>
+							<h4 class="card-title mb-0">Manage Game Type</h4>
 
 							<a href="/admin/addGameType"
 								class="mdc-button mdc-button--raised filled-button--primary">
-								<i class="material-icons mdc-button__icon">add</i> Thêm mới
+								<i class="material-icons mdc-button__icon">add</i> Add game type
 							</a>
 						</div>
-						<div th:if="${message}">
-							<p th:text="${message}"
-								th:style="${type == 'success'} ? 'color:green' : 'color:red'"></p>
+						<div th:if="${message}"
+							th:class="${type == 'success'} ? 'alert-box alert-success' : 'alert-box alert-danger'">
+
+							<span th:text="${message}"></span>
+
+							<button type="button" class="alert-close"
+								onclick="this.parentElement.style.display='none'">
+								&times;</button>
 						</div>
 						<div class="table-responsive">
 							<table class="table table-hoverable">
@@ -36,13 +42,14 @@
 										<th style="width: 100px;">Code</th>
 										<th style="width: 100px">Name</th>
 										<th style="width: 100px">Active</th>
-										<th class="text-center" style="width: 160px;">Thao tác</th>
+										<th class="text-center" style="width: 160px;">Action</th>
 									</tr>
 								</thead>
 
 								<tbody>
 									<tr th:each="item, stat: ${list}">
-										<td class="text-center" th:text="${stat.index + 1 + (currentPage * pageSize)}"></td>
+										<td class="text-center"
+											th:text="${stat.index + 1 + (currentPage * pageSize)}"></td>
 
 										<td><span class="font-weight-bold" th:text="${item.code}"></span>
 										</td>
@@ -65,7 +72,10 @@
 										</a></td>
 									</tr>
 
-
+									<tr th:if="${list == null or list.isEmpty()}">
+										<td colspan="5" class="text-center text-muted py-3">No
+											data</td>
+									</tr>
 								</tbody>
 							</table>
 						</div>
@@ -76,7 +86,7 @@
 							th:if="${totalPage > 0}">
 
 							<div class="text-muted small">
-								Trang <span th:text="${currentPage + 1}"></span> / <span
+								Page <span th:text="${currentPage + 1}"></span> / <span
 									th:text="${totalPage}"></span>
 							</div>
 
@@ -89,7 +99,7 @@
 									th:href="${currentPage == 0} ? '#'
                 : @{/admin/gameType(page=${currentPage - 1})}">
 									<i class="material-icons mdc-button__icon">chevron_left</i>
-									Trước
+									Previous
 								</a>
 
 								<!-- SAU -->
@@ -97,7 +107,7 @@
 									th:classappend="${currentPage == totalPage - 1} ? 'disabled'"
 									th:href="${currentPage == totalPage - 1} ? '#'
                 : @{/admin/gameType(page=${currentPage + 1})}">
-									Sau <i class="material-icons mdc-button__icon">chevron_right</i>
+									Next <i class="material-icons mdc-button__icon">chevron_right</i>
 								</a>
 
 							</div>

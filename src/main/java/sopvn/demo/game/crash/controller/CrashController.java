@@ -33,12 +33,15 @@ public class CrashController {
         }
 
         long walletId = walletService.ensureWallet(userId);
-        long balance = walletService.getAvailableBalance(walletId);
+        WalletService.WalletBalanceBreakdown balance = walletService.getBalanceBreakdown(walletId);
 
         return ResponseEntity.ok(Map.of(
                 "userId", userId,
                 "walletId", walletId,
-                "balance", balance
+                "balance", balance.availableBalance(),
+                "availableBalance", balance.availableBalance(),
+                "heldBalance", balance.heldBalance(),
+                "totalBalance", balance.totalBalance()
         ));
     }
 

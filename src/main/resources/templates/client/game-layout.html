@@ -24,7 +24,14 @@
     </th:block>
   </main>
 
+  <script th:if="${roomPresenceGameCode != null and roomPresenceRoomCode != null}" th:inline="javascript">
+    window.GAME_ROOM_PRESENCE = {
+      gameCode: /*[[${roomPresenceGameCode}]]*/ '',
+      roomCode: /*[[${roomPresenceRoomCode}]]*/ ''
+    };
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script th:src="@{/client/js/site.js(v=20260612lobbyrebuild1)}"></script>
+  <script th:if="${roomPresenceGameCode != null and roomPresenceRoomCode != null}" th:src="@{/client/js/game-room-presence.js(v=20260707room1)}"></script>
 </body>
 </html>

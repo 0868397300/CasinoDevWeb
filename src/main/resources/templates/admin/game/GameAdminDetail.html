@@ -8,6 +8,7 @@
 <link
 	href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
 	rel="stylesheet" />
+<link rel="stylesheet" th:href="@{/admin/css/game/style.css}">
 </head>
 <body>
 	<div layout:fragment="content">
@@ -20,10 +21,19 @@
 						<div
 							class="d-flex justify-content-between align-items-center mb-4">
 							<h4 class="card-title mb-0">Game Detail</h4>
+							<a href="/admin/game-config" th:if="${gameAdmin.status == 'COMINGSOON'}"
+								class="mdc-button mdc-button--raised filled-button--primary">
+								<i class="material-icons mdc-button__icon">add</i> Add Game Rule
+							</a>
 						</div>
-						<div th:if="${message}">
-							<p th:text="${message}"
-								th:style="${type == 'success'} ? 'color:green' : 'color:red'"></p>
+						<div th:if="${message}"
+							th:class="${type == 'success'} ? 'alert-box alert-success' : 'alert-box alert-danger'">
+
+							<span th:text="${message}"></span>
+
+							<button type="button" class="alert-close"
+								onclick="this.parentElement.style.display='none'">
+								&times;</button>
 						</div>
 						<form th:action="@{/admin/updateGameAdmin}" method="post"
 							enctype="multipart/form-data" th:object="${gameAdmin}">
@@ -82,30 +92,108 @@
 								</div>
 
 							</div>
-							<!-- Category -->
+							<!-- CATEGORY -->
 							<div class="form-group mb-3">
-								<label class="form-label fw-bold">Game Category</label> <select
-									name="categoryId" class="form-control" required>
+								<label class="form-label fw-bold">Game Category</label>
+							</div>
+
+							<!-- Source Category hoặc Provider -->
+							<div th:if="${source == 'category' || source == 'provider'}"
+								class="form-group mb-3">
+
+								<div class="mdc-text-field mdc-text-field--outlined"
+									style="width: 500px;">
+
+									<input type="text" class="mdc-text-field__input"
+										th:value="${gameAdmin.category.name}" readonly> <input
+										type="hidden" name="categoryId"
+										th:value="${gameAdmin.category.id}">
+
+									<div class="mdc-notched-outline">
+										<div class="mdc-notched-outline__leading"></div>
+
+										<div class="mdc-notched-outline__notch">
+											<label class="mdc-floating-label"> Game Category </label>
+										</div>
+
+										<div class="mdc-notched-outline__trailing"></div>
+									</div>
+
+								</div>
+
+							</div>
+
+							<!-- Source Admin -->
+							<div th:if="${source != 'category' and source != 'provider'}"
+								class="form-group mb-3">
+
+								<select id="categoryId" name="categoryId" class="form-control"
+									style="width: 500px" required>
+
 									<option value="">-- Select Category --</option>
+
 									<option th:each="c : ${categories}" th:value="${c.id}"
 										th:text="${c.name}"
 										th:selected="${c.id == gameAdmin.category.id}"></option>
+
 								</select>
+
 							</div>
-							<!-- Provider -->
+
+
+
+							<!-- PROVIDER -->
 							<div class="form-group mb-3">
-								<label class="form-label fw-bold">Game Provider</label> <select
-									name="gameProviderId" class="form-control" required>
+								<label class="form-label fw-bold">Game Provider</label>
+							</div>
+
+							<!-- Source Provider -->
+							<div th:if="${source == 'provider'}" class="form-group mb-3">
+
+								<div class="mdc-text-field mdc-text-field--outlined"
+									style="width: 500px;">
+
+									<input type="text" class="mdc-text-field__input"
+										th:value="${gameAdmin.provider.name}" readonly> <input
+										type="hidden" name="gameProviderId"
+										th:value="${gameAdmin.provider.id}">
+
+									<div class="mdc-notched-outline">
+										<div class="mdc-notched-outline__leading"></div>
+
+										<div class="mdc-notched-outline__notch">
+											<label class="mdc-floating-label"> Game Provider </label>
+										</div>
+
+										<div class="mdc-notched-outline__trailing"></div>
+									</div>
+
+								</div>
+
+							</div>
+
+							<!-- Source Admin + Category -->
+							<div th:if="${source != 'provider'}" class="form-group mb-3">
+
+								<select id="providerId" name="gameProviderId"
+									style="width: 500px" class="form-control" required>
+
 									<option value="">-- Select Provider --</option>
-									<option th:each="c : ${providers}" th:value="${c.id}"
-										th:text="${c.name}"
-										th:selected="${c.id == gameAdmin.provider.id}"></option>
+
+									<option th:each="p : ${providers}" th:value="${p.id}"
+										th:text="${p.name}"
+										th:selected="${p.id == gameAdmin.provider.id}"></option>
+
 								</select>
+
 							</div>
 							<!-- Type -->
 							<div class="form-group mb-3">
-								<label class="form-label fw-bold">Game Type</label> <select
-									name="gameTypeId" class="form-control" required>
+								<label class="form-label fw-bold">Game Type</label>
+							</div>
+							<div class="form-group mb-3">
+								<select name="gameTypeId" class="form-control"
+									style="width: 500px" required>
 									<option value="">-- Select Type --</option>
 									<option th:each="c : ${types}" th:value="${c.id}"
 										th:text="${c.name}"
@@ -113,9 +201,11 @@
 								</select>
 							</div>
 							<div class="form-group mb-3">
-								<label class="form-label fw-bold">Upload Thumbnail</label> <input
-									type="file" class="form-control" name="thumbnail"
-									accept="image/*">
+								<label class="form-label fw-bold">Upload Thumbnail</label>
+							</div>
+							<div class="form-group mb-3">
+								<input type="file" class="form-control" name="thumbnail"
+									accept="image/*" style="width: 500px">
 							</div>
 							<div class="mb-3">
 								<img
@@ -124,8 +214,11 @@
 									style="width: 80px; height: 80px; object-fit: cover; border-radius: 6px;">
 							</div>
 							<div class="form-group mb-3">
-								<label class="form-label fw-bold">Upload Banner</label> <input
-									type="file" class="form-control" name="banner" accept="image/*">
+								<label class="form-label fw-bold">Upload Banner</label>
+							</div>
+							<div class="form-group mb-3">
+								<input type="file" class="form-control" name="banner"
+									accept="image/*" style="width: 500px">
 							</div>
 							<div class="mb-3">
 								<img
@@ -207,21 +300,7 @@
 								</div>
 							</div>
 							<!-- Demo -->
-							<div class="form-group mb-3">
-								<label class="form-label fw-bold">Demo</label>
-								<div class="mdc-switch mdc-switch--success"
-									data-mdc-auto-init="MDCSwitch">
-
-									<div class="mdc-switch__track"></div>
-
-									<div class="mdc-switch__thumb-underlay">
-										<div class="mdc-switch__thumb">
-											<input type="checkbox" class="mdc-switch__native-control"
-												th:field="*{hasDemo}">
-										</div>
-									</div>
-								</div>
-							</div>
+							<input type="hidden" th:field="*{hasDemo}">
 							<button type="submit" class="mdc-button mdc-button--outlined">
 								Save</button>
 
@@ -231,8 +310,9 @@
 								th:if="${source == 'category'}"
 								th:href="@{/admin/listGameByCategoryId(cateId=${gameAdmin.category.id})}"
 								class="mdc-button mdc-button--outlined">Back </a> <a
-								th:if="${source != 'provider' and source !='category'}" href="/admin/gameAdmin"
-								class="mdc-button mdc-button--outlined"> Back </a>
+								th:if="${source != 'provider' and source !='category'}"
+								href="/admin/gameAdmin" class="mdc-button mdc-button--outlined">
+								Back </a>
 						</form>
 					</div>
 				</div>
@@ -240,19 +320,39 @@
 			</div>
 		</div>
 		<script>
-			document.addEventListener("DOMContentLoaded", function() {
-				const active = document.querySelector('input[name="active"]');
-				const demo = document.querySelector('input[name="hasDemo"]');
+		document.addEventListener("DOMContentLoaded", function() {
+			const categorySelect = document.getElementById("categoryId");
+			const providerSelect = document.getElementById("providerId");
 
-				active.addEventListener("change", function() {
-					if (active.checked) {
-						demo.checked = false;
-						demo.disabled = true;
-					} else {
-						demo.disabled = false;
-					}
-				});
-			});
+		categorySelect.addEventListener("change", function() {
+    		const cateId = this.value;
+    			providerSelect.innerHTML =
+        			'<option value="">-- Select Provider --</option>';
+
+    		if (!cateId) {
+        		return;
+    		}
+   	 		fetch('/admin/getProviderByCateId?cateId=' + cateId)
+        	.then(response => response.json())
+        	.then(data => {
+        		console.log(data);
+            	data.forEach(provider => {
+
+                let option =
+                    document.createElement("option");
+
+                option.value = provider.id;
+                option.text = provider.name;
+
+                providerSelect.appendChild(option);
+            });
+
+        })
+        .catch(error => {
+            console.error(error);
+        });
+	});
+});
 			document.querySelector("form").addEventListener(
 					"submit",
 					function() {

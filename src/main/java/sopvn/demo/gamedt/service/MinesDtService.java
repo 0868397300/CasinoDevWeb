@@ -6,6 +6,7 @@ import sopvn.demo.core.service.WalletService;
 import sopvn.demo.gamedt.dto.mines.MinesOpenRequest;
 import sopvn.demo.gamedt.dto.mines.MinesStartRequest;
 import sopvn.demo.gamedt.dto.mines.MinesStateResponse;
+import sopvn.demo.gamedt.repository.MinesHistoryRepository;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -20,13 +21,16 @@ public class MinesDtService {
 
     private final WalletService walletService;
     private final MiniGameRuleConfigService ruleConfigService;
+    private final MinesHistoryRepository minesHistoryRepository;
     private final Map<Long, MinesSession> sessions = new ConcurrentHashMap<>();
     private final Random random = new Random();
 
     public MinesDtService(WalletService walletService,
-                          MiniGameRuleConfigService ruleConfigService) {
+                          MiniGameRuleConfigService ruleConfigService,
+                          MinesHistoryRepository minesHistoryRepository) {
         this.walletService = walletService;
         this.ruleConfigService = ruleConfigService;
+        this.minesHistoryRepository = minesHistoryRepository;
     }
 
     public MinesStateResponse state(long userId) {
@@ -62,6 +66,7 @@ public class MinesDtService {
         s.houseFactor = BigDecimal.valueOf(cfg.doubleOdds("houseFactor", 0.97));
         s.safeTotal = gridSize - mines;
         s.active = true;
+        s.betId = minesHistoryRepository.startBet(userId, bet, mines, gridSize);
 
         List<Integer> indexes = new ArrayList<>();
         for (int i = 0; i < gridSize; i++) indexes.add(i);
@@ -93,6 +98,7 @@ public class MinesDtService {
             s.lost = true;
             s.currentWin = 0;
             s.revealedBombs.addAll(s.bombs);
+            minesHistoryRepository.settleBet(s.betId, s.bet, 0L, "BOMB_" + index, s.multiplier, false);
             return toResponse(userId, s, "Trúng bom! Bạn đã thua.");
         }
 
@@ -105,6 +111,7 @@ public class MinesDtService {
 
         if (s.found >= s.safeTotal) {
             walletService.credit(s.walletId, "WIN", s.currentWin, "MINES", System.nanoTime(), "MINES_WIN_" + userId + "_" + System.nanoTime());
+            minesHistoryRepository.settleBet(s.betId, s.bet, s.currentWin, "AUTO_FULL_SAFE", s.multiplier, true);
             s.active = false;
             s.ended = true;
             s.lost = false;
@@ -123,6 +130,7 @@ public class MinesDtService {
         if (s.found <= 0) throw new IllegalArgumentException("Bạn cần mở ít nhất 1 ô tiền mới được dừng.");
 
         walletService.credit(s.walletId, "WIN", s.currentWin, "MINES", System.nanoTime(), "MINES_CASHOUT_" + userId + "_" + System.nanoTime());
+        minesHistoryRepository.settleBet(s.betId, s.bet, s.currentWin, "CASHOUT_" + s.found + "_SAFE", s.multiplier, true);
 
         s.active = false;
         s.ended = true;
@@ -195,6 +203,7 @@ public class MinesDtService {
 
     private static class MinesSession {
         long walletId;
+        Long betId;
         long bet;
         int mines;
         int gridSize = SIZE;

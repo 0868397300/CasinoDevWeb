@@ -4,10 +4,11 @@
 	layout:decorate="~{admin/layout/master}">
 
 <head>
-<title>Add Leaderboard</title>
+<title>Leaderboard Detail</title>
 <link
 	href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
 	rel="stylesheet" />
+<link rel="stylesheet" th:href="@{/admin/css/game/style.css}">
 </head>
 <body>
 	<div layout:fragment="content">
@@ -21,9 +22,14 @@
 							class="d-flex justify-content-between align-items-center mb-4">
 							<h4 class="card-title mb-0">Leaderboard Detail</h4>
 						</div>
-						<div th:if="${message}">
-							<p th:text="${message}"
-								th:style="${type == 'success'} ? 'color:green' : 'color:red'"></p>
+						<div th:if="${message}"
+							th:class="${type == 'success'} ? 'alert-box alert-success' : 'alert-box alert-danger'">
+
+							<span th:text="${message}"></span>
+
+							<button type="button" class="alert-close"
+								onclick="this.parentElement.style.display='none'">
+								&times;</button>
 						</div>
 						<form th:action="@{/admin/updateLeaderboard}" method="post"
 							th:object="${leaderBoard}">
@@ -38,28 +44,11 @@
 							</div>
 
 							<div class="form-group mb-3">
-								<div
-									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
-
-									<div class="mdc-select mdc-select--outlined"
-										style="width: 400px; height: 56px;">
-
-										<select class="mdc-select__native-control" th:field="*{scope}"
-											required>
-											<option value="WEEKLY">Weekly</option>
-											<option value="MONTHLY">Monthly</option>
-										</select>
-
-										<div class="mdc-notched-outline">
-											<div class="mdc-notched-outline__leading"></div>
-
-											<div class="mdc-notched-outline__trailing"></div>
-										</div>
-
-										<div class="mdc-select__dropdown-icon"></div>
-									</div>
-
-								</div>
+								<select name="scope" class="form-control" style="width: 500px"  th:field="*{scope}"
+									required>
+									<option value="WEEKLY">Weekly</option>
+									<option value="MONTHLY">Monthly</option>
+								</select>
 							</div>
 							<!-- Period Start -->
 							<div class="form-group mb-3">

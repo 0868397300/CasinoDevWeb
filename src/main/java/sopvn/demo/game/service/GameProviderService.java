@@ -1,5 +1,6 @@
 package sopvn.demo.game.service;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -9,6 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import sopvn.demo.game.entity.GameProviderEntity;
+import sopvn.demo.game.entity.JackpotPoolEntity;
 import sopvn.demo.game.repository.GameProviderRepository;
 import sopvn.demo.game.util.FileUtility;
 
@@ -38,6 +40,14 @@ public class GameProviderService {
 		} catch (Exception e) {
 			e.printStackTrace();
 			return null;
+		}
+	}
+	public List<GameProviderEntity> getAllByCateId(long cateId) {
+		try {
+			return gameProviderRepository.findAllByCateId(cateId);
+		} catch (Exception e) {
+			e.printStackTrace();
+	        return Collections.emptyList();
 		}
 	}
 	// add

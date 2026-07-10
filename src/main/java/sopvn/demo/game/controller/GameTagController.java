@@ -26,6 +26,8 @@ public class GameTagController {
 		try {
 			Page<GameTagEntity> pageData = gameTagService.getPaging(page, size);
 			model.addAttribute("list", pageData.getContent());
+			model.addAttribute("activeModule", "GAME");
+			model.addAttribute("activeTab", "GAME_TAG");
 			model.addAttribute("currentPage", page);
 			model.addAttribute("pageSize", size);
 			model.addAttribute("totalPage", pageData.getTotalPages());

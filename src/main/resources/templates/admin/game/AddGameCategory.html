@@ -8,6 +8,7 @@
 <link
 	href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
 	rel="stylesheet" />
+<link rel="stylesheet" th:href="@{/admin/css/game/style.css}">
 </head>
 <body>
 	<div layout:fragment="content">
@@ -21,9 +22,15 @@
 							class="d-flex justify-content-between align-items-center mb-4">
 							<h4 class="card-title mb-0">Add Game Category</h4>
 						</div>
-						<div th:if="${message}">
-							<p th:text="${message}"
-								th:style="${type == 'success'} ? 'color:green' : 'color:red'"></p>
+						<div th:if="${message}"
+							th:class="${type == 'success'} ? 'alert-box alert-success' : 'alert-box alert-danger'">
+
+							<span th:text="${message}"></span>
+
+							<button type="button" class="alert-close"
+								onclick="this.parentElement.style.display='none'">
+								&times;</button>
+
 						</div>
 						<form th:action="@{/admin/newCategory}" method="post"
 							enctype="multipart/form-data">
@@ -110,13 +117,18 @@
 								</div>
 							</div>
 							<div class="form-group mb-3">
-								<label class="form-label fw-bold">Upload Icon</label> <input
-									type="file" class="form-control" name="icon" accept="image/*">
+								<label class="form-label fw-bold">Upload Icon</label>
 							</div>
-
 							<div class="form-group mb-3">
-								<label class="form-label fw-bold">Upload Banner</label> <input
-									type="file" class="form-control" name="banner" accept="image/*">
+								<input type="file" class="form-control" name="icon"
+									accept="image/*" style="width: 500px">
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Upload Banner</label>
+							</div>
+							<div class="form-group mb-3">
+								<input type="file" class="form-control" name="banner"
+									accept="image/*" style="width: 500px">
 							</div>
 							<!-- Status -->
 							<div class="form-group mb-3">
