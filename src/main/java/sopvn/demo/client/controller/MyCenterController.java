@@ -14,6 +14,7 @@ import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.client.service.AccountSecurityService;
 import sopvn.demo.client.service.ActiveSessionRegistry;
 import sopvn.demo.client.service.BetHistoryService;
+import sopvn.demo.client.service.LeaderboardRewardService;
 import sopvn.demo.client.service.MyCenterService;
 import sopvn.demo.client.service.SecurityHistoryService;
 import sopvn.demo.client.service.TransactionHistoryService;
@@ -23,7 +24,6 @@ import sopvn.demo.client.service.VipCenterService;
 import sopvn.demo.core.service.OtpService;
 import sopvn.demo.payment.service.WithdrawClientService;
 import sopvn.demo.promo.service.PromotionPageService;
-import sopvn.demo.client.service.LeaderboardRewardService;
 import sopvn.demo.support.service.SupportCenterService;
 
 import java.util.List;
@@ -79,19 +79,7 @@ public class MyCenterController {
 
     @GetMapping("/me/center")
     public String myCenter(HttpSession session, Model model) {
-        Long uid = AuthSession.getUserId(session);
-
-        if (uid == null) {
-            return "redirect:/auth/login";
-        }
-
-        model.addAttribute("pageTitle", "Trung Tâm Của Tôi");
-        model.addAttribute("contentTemplate", "client/pages/me-center");
-        model.addAttribute("contentFragment", "content");
-        model.addAttribute("mcSection", "account");
-        model.addAttribute("mc", myCenterService.build(uid));
-
-        return "client/layout";
+        return render(session, model, "account");
     }
 
     @GetMapping("/me/favorites")
@@ -425,7 +413,6 @@ public class MyCenterController {
                        @RequestParam(name = "q", required = false) String q,
                        @RequestParam(name = "page", required = false, defaultValue = "1") Integer page,
                        @RequestParam(name = "size", required = false, defaultValue = "20") Integer size) {
-
         model.addAttribute("bh_cat", cat);
         model.addAttribute("bh_range", range);
         model.addAttribute("bh_from", from);
@@ -477,15 +464,21 @@ public class MyCenterController {
                                          @RequestParam("progressId") Long progressId,
                                          RedirectAttributes redirectAttributes) {
         Long uid = AuthSession.getUserId(session);
+
         if (uid == null) {
             return "redirect:/auth/login";
         }
+
         try {
             String message = leaderboardRewardService.claimLeaderboardReward(uid, progressId == null ? 0L : progressId);
             redirectAttributes.addFlashAttribute("rewardMessage", message);
         } catch (Exception ex) {
-            redirectAttributes.addFlashAttribute("rewardError", ex.getMessage() == null ? "Không nhận được thưởng BXH." : ex.getMessage());
+            redirectAttributes.addFlashAttribute(
+                    "rewardError",
+                    ex.getMessage() == null ? "Không nhận được thưởng BXH." : ex.getMessage()
+            );
         }
+
         return "redirect:/me/rewards";
     }
 
@@ -572,7 +565,6 @@ public class MyCenterController {
         }
 
         try {
-            supportCenterService.buildTicketDetail(uid, ticketId);
             model.addAttribute("support_ticket_id", ticketId);
             return render(session, model, "support-ticket-detail");
         } catch (Exception ex) {
@@ -653,6 +645,52 @@ public class MyCenterController {
 
         if ("favorites".equals(section)) {
             model.addAttribute("favorites", userFavoriteGameService.build(uid));
+        }
+
+        if ("transactions".equals(section)) {
+            String tab = (String) model.getAttribute("tx_tab");
+            String range = (String) model.getAttribute("tx_range");
+            String from = (String) model.getAttribute("tx_from");
+            String to = (String) model.getAttribute("tx_to");
+            String status = (String) model.getAttribute("tx_status");
+            String q = (String) model.getAttribute("tx_q");
+
+            model.addAttribute("tx", transactionHistoryService.build(uid, tab, range, from, to, status, q));
+        }
+
+        if ("security".equals(section)) {
+            String type = (String) model.getAttribute("sec_type");
+            String q = (String) model.getAttribute("sec_q");
+            Integer page = (Integer) model.getAttribute("sec_page");
+            Integer size = (Integer) model.getAttribute("sec_size");
+
+            model.addAttribute("security", securityHistoryService.build(uid, type, q, page, size));
+        }
+
+        if ("devices".equals(section)) {
+            HttpServletRequest request = (HttpServletRequest) model.getAttribute("device_request");
+            model.addAttribute("devices", userDeviceService.build(uid, request));
+        }
+
+        if ("mailbox".equals(section)) {
+            model.addAttribute("mailbox", supportCenterService.buildMailbox(uid));
+        }
+
+        if ("support-faqs".equals(section)) {
+            String category = (String) model.getAttribute("support_faq_category");
+            model.addAttribute("supportFaqs", supportCenterService.buildFaqPage(category));
+        }
+
+        if ("support-tickets".equals(section)) {
+            model.addAttribute("supportTickets", supportCenterService.buildTickets(uid));
+        }
+
+        if ("support-ticket-detail".equals(section)) {
+            Object ticketIdObj = model.getAttribute("support_ticket_id");
+
+            if (ticketIdObj instanceof Long ticketId) {
+                model.addAttribute("supportTicketDetail", supportCenterService.buildTicketDetail(uid, ticketId));
+            }
         }
 
         return "client/layout";
