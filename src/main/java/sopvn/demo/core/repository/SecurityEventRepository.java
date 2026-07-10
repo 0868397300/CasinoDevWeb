@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import sopvn.demo.core.entity.SecurityEventEntity;
+import sopvn.demo.core.entity.UserEntity;
 
 public interface SecurityEventRepository extends JpaRepository<SecurityEventEntity, Long> {
 
@@ -60,10 +61,9 @@ public interface SecurityEventRepository extends JpaRepository<SecurityEventEnti
     
     List<SecurityEventEntity> findByUserId(Long userId)  ;
     
-    
-    
-    
-    
+    List<SecurityEventEntity> findByUserIdOrderByCreatedAtDesc(Long userId);
+
+    List<SecurityEventEntity> findByUserIdOrderByCreatedAtAsc(Long userId);
     
     
     

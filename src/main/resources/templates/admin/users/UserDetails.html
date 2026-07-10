@@ -141,12 +141,17 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	border-radius: 18px;
+	gap: 8px;
+	padding: 12px 24px;
+	border: none;
+	border-radius: 12px;
 	background: linear-gradient(180deg, #10a0e6, #0589cf);
 	color: white;
 	text-decoration: none;
-	box-shadow: 0 10px 25px rgba(6, 141, 210, 0.35), inset 0 1px 0
-		rgba(255, 255, 255, 0.2);
+	font-size: 14px;
+	font-weight: 600;
+	letter-spacing: 0.5px;
+	box-shadow: 0 4px 12px rgba(6, 141, 210, 0.35);
 	transition: all 0.3s ease;
 }
 
@@ -169,6 +174,69 @@
 /* Css hiển thị dòng tiền lời hay lỗ của mỗi cá nhân*/
 /* người chơi thắng sàn, tương đương với số âm, màu đỏ*/
 /* người chơi thua sàn, tương đương với số dương, màu xanh*/
+
+/*css cho bảng login history */
+.login-history-table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.login-history-table th {
+	background-color: #959595;
+	color: white;
+	padding: 12px;
+	text-align: center;
+	border: 1px solid #ddd;
+}
+
+.login-history-table td {
+	padding: 10px;
+	border: 1px solid #ddd;
+	text-align: center;
+}
+
+.login-history-table tbody tr:nth-child(even) {
+	background-color: #e1e2e3;
+}
+
+.login-history-table tbody tr:nth-child(odd) {
+	background-color: #ffffff;
+}
+
+/*nút sắp xếp lần đăng nhập*/
+.login-sort-btn {
+	display: inline-block;
+	padding: 8px 14px;
+	border: 1px solid #1976d2;
+	border-radius: 6px;
+	background-color: white;
+	color: #1976d2;
+	text-decoration: none;
+	font-weight: 600;
+	transition: all 0.25s ease;
+}
+
+.login-sort-btn:hover {
+	background-color: #1976d2;
+	color: white;
+	text-decoration: none;
+}
+
+/* nút unlink*/
+.btn-unlink {
+	 background: linear-gradient(135deg, #ff9800, #ef6c00);
+    color: white;
+    box-shadow: 0 4px 12px rgba(239, 108, 0, 0.35);
+}
+
+.btn-unlink:hover {
+	 transform: translateY(-3px);
+    box-shadow: 0 8px 18px rgba(239, 108, 0, 0.35);
+}
+
+.btn-unlink:active {
+	transform: scale(0.96);
+}
 </style>
 
 <meta charset="UTF-8">
@@ -176,7 +244,14 @@
 </head>
 <body>
 	<div layout:fragment="content">
+<div class="success-message" th:if="${success}">
+    <span class="material-symbols-outlined success-icon">check_circle</span>
 
+    <div class="success-content">
+        <strong>Success</strong>
+        <p th:text="${success}"></p>
+    </div>
+</div>
 		<div style="display: flex; gap: 20px;">
 
 			<!-- 🔥 LEFT: THÔNG TIN USER -->
@@ -240,11 +315,23 @@
 						th:text="${userData?.bankName ?: 'No information available'}"></span>
 				</div>
 				<hr>
-				<div th:if="${w != null}" style="text-align: center">
+				<div th:if="${w != null}"	class="action-buttons">
 					<a th:href="@{/admin/wallets/{id}(id=${w.id})}"
 						class="custom-btn wallet-btn"> <i class="material-icons">account_balance_wallet
 					</i> Go to wallet
 					</a>
+
+					<form th:if="${userData.bankAccountNo != null}"
+      th:action="@{/admin/users/{username}/unlink-bank(username=${userData.username})}"
+      method="post"
+      onsubmit="return confirm('Are you sure you want to unlink this bank account?')">
+
+    <button type="submit" class="custom-btn btn-unlink">
+        <i class="material-symbols-outlined">link_off</i>
+        Unlink Bank
+    </button>
+
+</form>
 
 				</div>
 
@@ -278,10 +365,10 @@
 				</div>
 			</div>
 
-			<!-- 🔥 RIGHT: GIAO DỊCH -->     
-			
-			
-			
+			<!-- 🔥 RIGHT: GIAO DỊCH -->
+
+
+
 			<div style="width: 70%;">
 
 				<!-- 🔥 THỐNG KÊ -->
@@ -359,10 +446,20 @@
 							<!-- 🔥 BẢNG GIAO DỊCH -->
 							<div
 								style="border: 1px solid #ccc; padding: 20px; border-radius: 10px;">
-								<h3 class="mdc-typography--headline3">Login History</h3>
+								<div
+									style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
 
-								<table border="1" width="100%"
-									style="border-collapse: collapse;">
+									<h3 class="mdc-typography--headline3" style="margin: 0;">
+										Login History</h3>
+
+									<a class="login-sort-btn"
+										th:href="@{/admin/users/{uname}(uname=${userData.username},sort=${sort == 'desc' ? 'asc' : 'desc'})}"
+										th:text="${sort == 'desc'} ? 'First Login' : 'Last Login'">
+									</a>
+
+								</div>
+
+								<table class="login-history-table">
 									<thead>
 										<tr>
 											<th>No.</th>
@@ -373,8 +470,8 @@
 										</tr>
 									</thead>
 									<tbody>
-										<tr th:each="event: ${e}">
-											<td class="text-center" th:text="${event.id}"></td>
+										<tr th:each="event, stat : ${e}">
+											<td class="text-center" th:text="${stat.count}"></td>
 											<td class="text-center" th:text="${event.ip}"></td>
 											<td class="text-center" th:text="${event.browser}"></td>
 											<td class="text-center" th:text="${event.type}"></td>
