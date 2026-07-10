@@ -526,6 +526,39 @@ public class GameJdbcRepository {
         return out;
     }
 
+    @Transactional(readOnly = true)
+    public Long findGameIdByCode(String gameCode) {
+        try {
+            Object id = em.createNativeQuery("SELECT id FROM game.games WHERE code = ?")
+                    .setParameter(1, gameCode)
+                    .getSingleResult();
+            return id == null ? null : ((Number) id).longValue();
+        } catch (NoResultException ex) {
+            return null;
+        }
+    }
+
+    @Transactional(transactionManager = "historyTransactionManager", readOnly = true)
+    public List<RoundOutcomeRow> findRecentSettledOutcomesByGameId(long gameId, int limit) {
+        int top = Math.max(1, limit);
+        List<Object[]> rows = historyEm.createNativeQuery(
+                        "SELECT TOP (" + top + ") round_no, outcome_json, settled_at " +
+                                "FROM game.game_rounds " +
+                                "WHERE game_id=? AND status=N'SETTLED' " +
+                                "ORDER BY settled_at DESC, id DESC")
+                .setParameter(1, gameId)
+                .getResultList();
+        List<RoundOutcomeRow> out = new ArrayList<>();
+        for (Object[] r : rows) {
+            out.add(new RoundOutcomeRow(
+                    ((Number) r[0]).longValue(),
+                    (String) r[1],
+                    toLocalDateTime(r[2])
+            ));
+        }
+        return out;
+    }
+
     @Transactional(transactionManager = "historyTransactionManager", readOnly = true)
     public LocalDateTime findLastShuffleAt(long roomId) {
         List<?> rows = historyEm.createNativeQuery(
