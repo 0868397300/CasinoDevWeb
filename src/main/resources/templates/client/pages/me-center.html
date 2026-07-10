@@ -3799,7 +3799,9 @@
 							</form>
 
 							<div class="ticket-list">
-								<div class="ticket-row" th:each="t : ${supportTickets.tickets}">
+								<div class="ticket-row"
+									th:if="${supportTickets != null and supportTickets.tickets != null}"
+									th:each="t : ${supportTickets.tickets}">
 									<a class="ticket-subject"
 										th:href="@{/me/support/tickets/{id}(id=${t.id})}"> <span
 										th:text="${'#' + t.id + ' - ' + t.subject}">#1 Ticket</span>
@@ -3811,13 +3813,14 @@
 											th:text="${t.statusLabel}">Mới mở</span> <span
 											th:text="${t.category}">GAME</span> <span
 											th:text="${t.createdAt != null ? #temporals.format(t.createdAt, 'dd/MM/yyyy HH:mm') : '-'}">-</span>
+
 										<span th:text="${t.messageCount + ' tin nhắn'}">0 tin
 											nhắn</span>
 									</div>
 								</div>
 
 								<div class="support-empty"
-									th:if="${supportTickets == null or #lists.isEmpty(supportTickets.tickets)}">
+									th:if="${supportTickets == null or supportTickets.tickets == null or #lists.isEmpty(supportTickets.tickets)}">
 									Bạn chưa có ticket nào. Tạo ticket bên trái để gửi yêu cầu cho
 									admin.</div>
 							</div>
