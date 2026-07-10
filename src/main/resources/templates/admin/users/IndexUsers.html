@@ -4,7 +4,125 @@
 	layout:decorate="~{admin/layout/master}">
 <head>
 <meta charset="UTF-8">
-<title>Insert title here</title>
+<title>User Management</title>
+
+
+<style>
+.role-cell {
+	position: relative;
+}
+
+.role-name {
+	cursor: pointer;
+	color: #2196F3;
+	font-weight: 600;
+}
+
+.role-popup {
+	display: none;
+	position: absolute;
+	left: 70%;
+	top: 0;
+	background: white;
+	border: 1px solid #ddd;
+	border-radius: 10px;
+	box-shadow: 0 5px 20px rgba(0, 0, 0, .2);
+	padding: 12px;
+	width: 260px;
+	z-index: 999;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+
+.role-popup button {
+	height: 36px;
+	border: none;
+	background: #f5f5f5;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: .2s;
+}
+
+.role-popup button:hover {
+	background: #2196F3;
+	color: white;
+}
+
+/* change button*/
+.role-popup button:not(.change-btn):not(.exit-btn) {
+	height: 36px;
+	border: none;
+	background: #f5f5f5;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: .2s;
+}
+
+.role-popup button:not(.change-btn):not(.exit-btn):hover {
+	background: #2196F3;
+	color: white;
+}
+
+.table-responsive {
+	overflow: visible !important;
+}
+
+.mdc-card {
+	overflow: visible !important;
+}
+
+.role-cell {
+	position: relative;
+	overflow: visible;
+}
+
+/*pagination*/
+.pagination {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 10px;
+	margin: 25px 0;
+	width: 100%;       /* Đảm bảo chiếm trọn chiều ngang chiếm chỗ */
+	clear: both;       /* Ngắt toàn bộ float nếu layout tổng có dùng float */
+	position: relative;
+}
+
+.page-btn {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-width: 42px;
+	height: 42px;
+	padding: 0 14px;
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	background: white;
+	color: #444;
+	text-decoration: none;
+	font-weight: 600;
+	transition: .2s;
+}
+
+.page-btn:hover {
+	background: #f3f3f3;
+}
+
+.page-btn.active {
+	background: #1976d2;
+	color: #fff;
+	border-color: #1976d2;
+}
+
+.table tbody tr, .empty-row {
+	height: 63px;
+}
+.page-btn.disabled{
+    pointer-events:none;
+    opacity:.4;
+}
+</style>
+
 </head>
 <body>
 
@@ -12,48 +130,201 @@
 		<div
 			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
 			<div class="mdc-card p-0">
-				<h6 class="card-title card-padding pb-0">User Management </h6>
+				<h6 class="card-title card-padding pb-0">User Management</h6>
+
 				<div class="table-responsive">
 					<table class="table">
 						<thead>
 							<tr>
-																																														<th class="text-left">Username</th>
-																																														<th class="text-left">Email</th>
+								<th class="text-left">Username</th>
+								<th class="text-left">Email</th>
 								<th class="text-left">Status</th>
 								<th class="text-left">Role</th>
 								<th class="text-left"></th>
 							</tr>
 						</thead>
 						<tbody>
-							<tr th:each="user : ${users}">
+							<tr th:each="user : ${users.content}">
 								<td class="text-left" th:text="${user.username}"></td>
 								<td class="text-left" th:text="${user.email}"></td>
 								<td class="text-left" th:text="${user.status}"></td>
-								<td class="text-left"
+								<td class="text-left role-cell"><span class="role-name"
 									th:text="${#lists.isEmpty(user.roles) ? '' : user.roles.iterator().next().name}">
-								</td>
-							<td class="text-left">				
-									<a  th:href="@{/admin/users/{uname}(uname=${user.username})}"
+								</span>
+
+									<div class="role-popup">
+
+										<button th:each="role : ${allRoles}"
+											th:if="${#lists.isEmpty(user.roles) || role.id != user.roles.iterator().next().id}"
+											th:text="${role.name}"
+											th:attr="
+        data-role-id=${role.id},
+        data-role-name=${role.name},
+        data-username=${user.username},
+        data-current-role=${user.roles.iterator().next().name}">
+
+
+
+
+										</button>
+
+									</div></td>
+								<td class="text-left"><a
+									th:href="@{/admin/users/{uname}(uname=${user.username})}"
 									class="mdc-button mdc-button--outlined outlined-button--info mdc-button--dense">
 										<i class="material-icons mdc-button__icon">info</i> Detail
-									</a>
-									
-									
-									
-									
-								</td>
+								</a></td>
 
 
 							</tr>
-
+							<tr class="empty-row"
+								th:each="i : ${#numbers.sequence(users.numberOfElements + 1, pageSize)}"
+								th:if="${users.numberOfElements < pageSize}">
+								<td colspan="5">&nbsp;</td>
+							</tr>
 						</tbody>
 					</table>
+				
+
 				</div>
+	<div class="pagination">
+
+						<a class="page-btn"
+							th:href="@{/admin/users(page=${currentPage-1})}"
+							th:classappend="${users.first} ? ' disabled'"> ◀ Previous
+						</a>
+
+						<th:block
+							th:each="i : ${#numbers.sequence(0, users.totalPages-1)}">
+
+							<a class="page-btn" th:href="@{/admin/users(page=${i})}"
+								th:text="${i+1}"
+								th:classappend="${i==currentPage}? ' active' : ''"> </a>
+
+						</th:block>
+
+						<a class="page-btn" 
+							th:href="@{/admin/users(page=${currentPage+1})}"
+							th:classappend="${users.last} ? ' disabled'"> Next ▶ </a>
+
+					</div>
+
 			</div>
 		</div>
 
+		<script>
+		document.querySelectorAll(".role-name").forEach(role => {
+
+		    role.addEventListener("click", function(e) {
+
+		        e.stopPropagation();
+
+		        document.querySelectorAll(".role-popup").forEach(p => {
+		            p.style.display = "none";
+		        });
 
 
+		        const popup = this.nextElementSibling;
+
+		        popup.style.display = "grid";
+
+
+		        // lấy vị trí popup
+		        const rect = popup.getBoundingClientRect();
+
+
+		        // nếu popup bị tràn xuống dưới màn hình
+		        if(rect.bottom > window.innerHeight){
+
+		            popup.style.top = "auto";
+		            popup.style.bottom = "0";
+		            popup.style.transform = "translateY(-100%)";
+
+		        }
+		        else{
+
+		            popup.style.bottom = "auto";
+		            popup.style.top = "0";
+		            popup.style.transform = "";
+
+		        }
+
+		    });
+
+		});
+
+document.addEventListener("click", function() {
+
+    document.querySelectorAll(".role-popup").forEach(p => {
+        p.style.display = "none";
+    });
+
+});
+
+document.querySelectorAll(".role-popup button[data-role-id]").forEach(btn => {
+
+    btn.addEventListener("click", function(e) {
+
+        e.stopPropagation();
+
+        const username = this.dataset.username;
+        const oldRole = this.dataset.currentRole;
+        const newRole = this.dataset.roleName;
+        const roleId = this.dataset.roleId;
+
+        const ok = confirm(
+            `Are you sure you want to change the users role "${username}" from "${oldRole}" to "${newRole}" ?`
+        );
+
+        if (!ok) {
+            return;
+        }
+
+        fetch("/admin/users/change-role", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                username: username,
+                roleId: roleId
+            })
+        })
+        .then(response => {
+            if (!response.ok){
+                throw new Error("Đổi role thất bại");
+            }
+            return response.text();
+        })
+        .then(() => {
+
+            alert("Đổi role thành công!");
+			location.reload() ; 
+            this.closest(".role-cell")
+                .querySelector(".role-name")
+                .innerText = newRole;
+
+            this.closest(".role-popup").style.display = "none";
+
+        })
+        .catch(err => {
+            alert(err.message);
+        });
+
+    });
+
+});
+
+
+
+
+
+
+
+
+
+
+</script>
 
 	</div>
 
