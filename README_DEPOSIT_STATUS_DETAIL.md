@@ -1,37 +1,35 @@
-# Tính năng trạng thái nạp tiền chi tiết
+# Trạng thái nạp tiền chi tiết
 
-## Trạng thái sử dụng
+## Trạng thái
 
-- `PENDING`: Đơn vừa tạo, đang chờ thanh toán/xác nhận từ VNPAY.
-- `SUCCESS`: VNPAY xác nhận thành công, `completed_at` được ghi và CHIP đã cộng vào ví.
-- `FAILED`: Người dùng hủy, ngân hàng từ chối hoặc VNPAY trả về giao dịch không thành công. Không cộng CHIP.
-- `EXPIRED`: Đơn `PENDING` quá 15 phút. `completed_at` là thời điểm hệ thống đóng đơn.
+- `PENDING`: đơn vừa tạo, đang chờ thanh toán/xác nhận VNPAY.
+- `SUCCESS`: VNPAY hoặc admin đối soát xác nhận thành công; `completed_at` được ghi và CHIP đã cộng vào ví.
+- `FAILED`: người dùng hủy, ngân hàng từ chối hoặc VNPAY trả về giao dịch không thành công; không cộng CHIP.
+- `EXPIRED`: đơn `PENDING` quá 15 phút; `completed_at` là thời điểm hệ thống đóng đơn và không cộng CHIP.
 
-`selected_promotion_id` được lưu ngay khi tạo đơn để lịch sử luôn biết chính xác khuyến mãi người chơi đã chọn.
+`selected_promotion_id` được lưu ngay khi tạo đơn để lịch sử biết chính xác khuyến mãi người chơi đã chọn, kể cả sau này chương trình thay đổi.
 
-## Vị trí kiểm tra trên website
+## Phần đã hoàn thiện
 
-### Người chơi
+- Lưu `selected_promotion_id` lúc tạo đơn.
+- Cập nhật `completed_at` cho `SUCCESS`, `FAILED`, `EXPIRED`.
+- Lưu `vnp_transaction_no`, `bank_code`, `pay_date` từ callback VNPAY.
+- Tự chuyển đơn chờ quá 15 phút sang `EXPIRED` mỗi phút.
+- Ghi event `STATUS_EXPIRED`, `STATUS_SUCCESS`, `STATUS_FAILED`, `STATUS_SUCCESS_MANUAL` vào `payment.deposit_events`.
+- Trang người chơi có timeline và chi tiết gói nạp, khuyến mãi, ngân hàng, CHIP thực nhận.
+- Admin lọc được `PENDING`, `SUCCESS`, `FAILED`, `EXPIRED` và xem chi tiết đơn.
+- Chống cộng CHIP hai lần bằng idempotency key, kiểm tra theo `DEPOSIT_ORDER` và unique filtered index ở database.
 
-1. Đăng nhập.
-2. Mở `http://localhost:8080/me/deposit`.
-3. Chọn gói nạp, phương thức và khuyến mãi rồi bấm **Nạp tiền ngay**.
-4. Sau khi quay về từ VNPAY, bấm **Xem chi tiết đơn nạp**.
-5. Hoặc mở `http://localhost:8080/me/transactions?tab=deposit&range=7days&status=ALL`.
-6. Tại từng đơn, bấm **Xem trạng thái chi tiết** để xem timeline, `completed_at`, gói nạp, khuyến mãi, ngân hàng, mã VNPAY và CHIP thực nhận.
+## SQL cần chạy
 
-### Admin
-
-- Tổng quan đơn nạp: `http://localhost:8080/admin/payments/deposits`
-- Đối soát: `http://localhost:8080/admin/payments/deposits/reconciliation`
-- Nhật ký callback/IPN: `http://localhost:8080/admin/payments/events`
-
-Admin có thể lọc `PENDING`, `SUCCESS`, `FAILED`, `EXPIRED`. Nút đồng bộ thủ công chỉ dùng sau khi đã đối soát VNPAY; hệ thống cho phép đồng bộ đơn `PENDING` hoặc `EXPIRED` và có chống cộng CHIP hai lần bằng idempotency key.
-
-## SQL
-
-Với database đang dùng, chạy file:
+Chạy file:
 
 `db/deposit_order_status_detail_patch.sql`
 
-Patch không xóa dữ liệu. Nó chuẩn hóa CHECK status, điền `completed_at` cho dữ liệu terminal cũ, chuyển đơn chờ quá 15 phút thành `EXPIRED`, kiểm tra FK khuyến mãi và tạo index lịch sử.
+Patch có thể chạy nhiều lần, không xóa dữ liệu đơn nạp cũ.
+
+## Hướng dẫn test
+
+Xem file:
+
+`HUONG_DAN_TEST_TRANG_THAI_NAP_CHI_TIET.txt`

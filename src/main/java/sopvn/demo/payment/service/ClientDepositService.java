@@ -238,7 +238,10 @@ public class ClientDepositService {
                 .orElseThrow(() -> new IllegalStateException("Không tìm thấy ví của người dùng."));
 
         String depositIdem = "DEP_VNPAY_" + order.getOrderCode();
-        if (!walletLedgerEntryRepository.existsByIdempotencyKey(depositIdem)) {
+        boolean depositAlreadyCredited = walletLedgerEntryRepository.existsByIdempotencyKey(depositIdem)
+                || walletLedgerEntryRepository.existsByTypeAndDirectionAndRefTypeAndRefId(
+                        "DEPOSIT", "CREDIT", "DEPOSIT_ORDER", order.getId());
+        if (!depositAlreadyCredited) {
             wallet.setAvailableBalance(nvl(wallet.getAvailableBalance()) + chipToAdd);
             wallet.setLifetimeEarned(nvl(wallet.getLifetimeEarned()) + chipToAdd);
 

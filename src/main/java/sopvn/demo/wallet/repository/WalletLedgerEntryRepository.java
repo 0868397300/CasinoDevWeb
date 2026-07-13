@@ -26,6 +26,15 @@ public interface WalletLedgerEntryRepository extends JpaRepository<WalletLedgerE
 
     boolean existsByIdempotencyKey(String idempotencyKey);
 
+    /**
+     * Guard theo nghiệp vụ: một đơn nạp chỉ được có một bút toán CREDIT gốc,
+     * kể cả callback VNPAY và thao tác đối soát admin dùng idempotency key khác nhau.
+     */
+    boolean existsByTypeAndDirectionAndRefTypeAndRefId(String type,
+                                                       String direction,
+                                                       String refType,
+                                                       Long refId);
+
     @Query(value = "SELECT le FROM WalletLedgerEntryEntity le JOIN FETCH le.wallet w JOIN FETCH w.user u " +
            "WHERE (:keyword IS NULL OR :keyword = '' " +
            "   OR UPPER(u.username) LIKE UPPER(CONCAT('%', :keyword, '%')) " +
