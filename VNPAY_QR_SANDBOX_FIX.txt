@@ -1,0 +1,14 @@
+VNPAY QR Sandbox hotfix
+=======================
+
+Lý do:
+- Merchant Sandbox hiện tại trả lỗi "Ngân hàng thanh toán không được hỗ trợ"
+  khi URL gửi trực tiếp vnp_BankCode=VNPAYQR.
+
+Cách xử lý:
+- Nút VNPAY QR trên website vẫn được giữ nguyên.
+- Backend không gửi vnp_BankCode cho lựa chọn này.
+- VNPAY sẽ mở màn hình chọn phương thức/ngân hàng và vẫn hiển thị đúng số tiền đơn nạp.
+- Sau khi chọn NCB, có thể dùng thẻ test NCB như luồng nạp tự chọn.
+
+Không cần chạy thêm SQL.

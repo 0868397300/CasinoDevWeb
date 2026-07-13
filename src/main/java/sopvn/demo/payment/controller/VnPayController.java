@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.payment.service.ClientDepositService;
+import sopvn.demo.payment.service.WithdrawClientService;
 
 import java.math.BigDecimal;
 import java.util.Map;
@@ -19,9 +20,12 @@ import java.util.Map;
 public class VnPayController {
 
     private final ClientDepositService clientDepositService;
+    private final WithdrawClientService withdrawClientService;
 
-    public VnPayController(ClientDepositService clientDepositService) {
+    public VnPayController(ClientDepositService clientDepositService,
+                           WithdrawClientService withdrawClientService) {
         this.clientDepositService = clientDepositService;
+        this.withdrawClientService = withdrawClientService;
     }
 
     @PostMapping("/me/deposit/vnpay/create")
@@ -35,6 +39,10 @@ public class VnPayController {
         Long userId = AuthSession.getUserId(session);
         if (userId == null) {
             return "redirect:/auth/login";
+        }
+        if (!withdrawClientService.isBankLinked(userId)) {
+            redirectAttributes.addFlashAttribute("bankNotice", "Bạn cần liên kết tài khoản ngân hàng trước khi nạp tiền.");
+            return "redirect:/me/bank";
         }
 
         try {
