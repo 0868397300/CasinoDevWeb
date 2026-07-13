@@ -15,6 +15,16 @@ public class TransactionHistoryVm {
     private List<FilterOption> statusOptions = new ArrayList<>();
     private List<Row> rows = new ArrayList<>();
     private Summary summary = new Summary();
+    private int page = 1;
+    private int size = 20;
+    private long totalRows;
+    private int totalPages = 1;
+    private boolean hasPrev;
+    private boolean hasNext;
+    private int pageStart = 1;
+    private int pageEnd = 1;
+    private long fromRow;
+    private long toRow;
 
     public String getTab() { return tab; }
     public void setTab(String tab) { this.tab = tab; }
@@ -34,6 +44,26 @@ public class TransactionHistoryVm {
     public void setRows(List<Row> rows) { this.rows = rows; }
     public Summary getSummary() { return summary; }
     public void setSummary(Summary summary) { this.summary = summary; }
+    public int getPage() { return page; }
+    public void setPage(int page) { this.page = page; }
+    public int getSize() { return size; }
+    public void setSize(int size) { this.size = size; }
+    public long getTotalRows() { return totalRows; }
+    public void setTotalRows(long totalRows) { this.totalRows = totalRows; }
+    public int getTotalPages() { return totalPages; }
+    public void setTotalPages(int totalPages) { this.totalPages = totalPages; }
+    public boolean isHasPrev() { return hasPrev; }
+    public void setHasPrev(boolean hasPrev) { this.hasPrev = hasPrev; }
+    public boolean isHasNext() { return hasNext; }
+    public void setHasNext(boolean hasNext) { this.hasNext = hasNext; }
+    public int getPageStart() { return pageStart; }
+    public void setPageStart(int pageStart) { this.pageStart = pageStart; }
+    public int getPageEnd() { return pageEnd; }
+    public void setPageEnd(int pageEnd) { this.pageEnd = pageEnd; }
+    public long getFromRow() { return fromRow; }
+    public void setFromRow(long fromRow) { this.fromRow = fromRow; }
+    public long getToRow() { return toRow; }
+    public void setToRow(long toRow) { this.toRow = toRow; }
 
     public static class FilterOption {
         private String value;

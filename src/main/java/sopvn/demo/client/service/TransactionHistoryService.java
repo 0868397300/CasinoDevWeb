@@ -51,7 +51,9 @@ public class TransactionHistoryService {
                                       String from,
                                       String to,
                                       String status,
-                                      String q) {
+                                      String q,
+                                      Integer requestedPage,
+                                      Integer requestedSize) {
         depositOrderLifecycleService.expireStalePendingOrdersForUser(uid);
 
         TransactionHistoryVm vm = new TransactionHistoryVm();
@@ -113,9 +115,46 @@ public class TransactionHistoryService {
                 .sorted(Comparator.comparing(TransactionHistoryVm.Row::getCreatedAt,
                         Comparator.nullsLast(Comparator.reverseOrder())))
                 .collect(Collectors.toList());
-        vm.setRows(rows);
+
+        // Tổng hợp được tính trên toàn bộ kết quả sau khi lọc, không chỉ riêng trang hiện tại.
         vm.setSummary(buildSummary(rows));
+
+        int size = normalizeSize(requestedSize);
+        int page = normalizePage(requestedPage);
+        long totalRows = rows.size();
+        int totalPages = totalRows == 0 ? 1 : (int) Math.ceil(totalRows / (double) size);
+        page = Math.min(page, totalPages);
+
+        int fromIndex = (page - 1) * size;
+        int toIndex = Math.min(fromIndex + size, rows.size());
+        List<TransactionHistoryVm.Row> pageRows = fromIndex >= rows.size()
+                ? List.of()
+                : new ArrayList<>(rows.subList(fromIndex, toIndex));
+
+        vm.setRows(pageRows);
+        vm.setPage(page);
+        vm.setSize(size);
+        vm.setTotalRows(totalRows);
+        vm.setTotalPages(totalPages);
+        vm.setHasPrev(page > 1);
+        vm.setHasNext(page < totalPages);
+        vm.setPageStart(Math.max(1, page - 2));
+        vm.setPageEnd(Math.min(totalPages, page + 2));
+        vm.setFromRow(totalRows == 0 ? 0 : fromIndex + 1L);
+        vm.setToRow(toIndex);
         return vm;
+    }
+
+
+    private int normalizePage(Integer page) {
+        return page == null ? 1 : Math.max(page, 1);
+    }
+
+    private int normalizeSize(Integer size) {
+        if (size == null || size <= 0) {
+            return 20;
+        }
+        return Math.min(size, 100);
     }
 
     private Map<Long, PromotionClaimEntity> loadDepositClaims(Long userId) {
