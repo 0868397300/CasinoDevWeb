@@ -1,0 +1,133 @@
+HƯỚNG DẪN TEST TÍNH NĂNG TRẠNG THÁI NẠP CHI TIẾT
+=================================================
+
+A. CHẠY SQL TRƯỚC
+-----------------
+1. Mở SQL Server Management Studio (SSMS).
+2. Chọn database CasinoSimPlatform_Core.
+3. Mở file:
+   db/deposit_order_status_detail_patch.sql
+4. Bấm Execute.
+5. Kết quả cuối phải hiện các trạng thái PENDING / SUCCESS / FAILED / EXPIRED
+   và danh sách 50 đơn nạp mới nhất.
+
+B. CẬP NHẬT PROJECT TRONG STS
+-----------------------------
+1. Giải nén project.
+2. Import/Open project trong Spring Tool Suite.
+3. Chuột phải project -> Maven -> Update Project -> chọn Force Update.
+4. Project -> Clean.
+5. Chạy Spring Boot.
+6. Sau khi web chạy, nhấn Ctrl + F5 trên trình duyệt.
+
+C. TEST PENDING + selected_promotion_id
+--------------------------------------
+1. Đăng nhập tài khoản người chơi đã liên kết ngân hàng.
+2. Vào: http://localhost:8080/me/deposit
+3. Chọn một gói nạp.
+4. Chọn một khuyến mãi đang hoạt động.
+5. Bấm Nạp tiền ngay.
+6. Khi sang trang VNPAY, chưa thanh toán và mở SSMS chạy:
+
+   SELECT TOP 10
+          id, order_code, status, created_at, completed_at,
+          selected_promotion_id, vnp_transaction_no, bank_code, pay_date
+   FROM payment.deposit_orders
+   ORDER BY id DESC;
+
+Kết quả đúng:
+- status = PENDING
+- completed_at = NULL
+- selected_promotion_id đúng với khuyến mãi đã chọn
+
+D. TEST SUCCESS
+---------------
+1. Thực hiện thanh toán thành công trên VNPAY Sandbox.
+2. VNPAY đưa về trang kết quả.
+3. Vào:
+   http://localhost:8080/me/transactions?tab=deposit&range=7days&status=ALL
+4. Bấm Xem trạng thái chi tiết ở đơn mới nhất.
+
+Kết quả đúng:
+- Nhãn Nạp thành công / SUCCESS.
+- completed_at có thời gian.
+- Có mã giao dịch VNPAY, ngân hàng và pay_date nếu VNPAY trả về.
+- Hiển thị gói nạp, khuyến mãi, CHIP gốc, CHIP thưởng và tổng CHIP nhận.
+- Ví chỉ tăng đúng một lần.
+
+SQL kiểm tra:
+
+   SELECT TOP 10
+          id, order_code, status, completed_at, selected_promotion_id,
+          vnp_transaction_no, bank_code, pay_date
+   FROM payment.deposit_orders
+   ORDER BY id DESC;
+
+   SELECT TOP 20
+          type, direction, amount, ref_type, ref_id, idempotency_key, created_at
+   FROM wallet.wallet_ledger_entries
+   WHERE ref_type = N'DEPOSIT_ORDER'
+   ORDER BY id DESC;
+
+Mỗi ref_id của DEPOSIT_ORDER chỉ được có 1 dòng DEPOSIT/CREDIT gốc.
+
+E. TEST FAILED / NGƯỜI DÙNG HỦY
+--------------------------------
+1. Tạo một đơn nạp mới.
+2. Ở VNPAY bấm Hủy giao dịch hoặc làm giao dịch thất bại.
+3. Quay về website và mở lịch sử giao dịch.
+
+Kết quả đúng:
+- status = FAILED
+- completed_at có thời gian kết thúc
+- Không cộng CHIP vào ví
+- Chi tiết ghi rõ giao dịch bị từ chối/hủy
+
+F. TEST EXPIRED NHANH BẰNG SQL
+------------------------------
+1. Tạo một đơn nạp mới nhưng không thanh toán.
+2. Trong SSMS chạy câu sau với đúng order_code vừa tạo:
+
+   UPDATE payment.deposit_orders
+   SET created_at = DATEADD(MINUTE, -16, SYSDATETIME())
+   WHERE order_code = N'DÁN_ORDER_CODE_Ở_ĐÂY'
+     AND status = N'PENDING';
+
+3. Chờ tối đa khoảng 60 giây hoặc mở lại trang lịch sử giao dịch.
+
+Kết quả đúng:
+- status = EXPIRED
+- completed_at có thời gian hệ thống đóng đơn
+- Không cộng CHIP
+- payment.deposit_events có event STATUS_EXPIRED
+
+SQL kiểm tra event:
+
+   SELECT TOP 30
+          e.event_type, e.signature_ok, e.created_at,
+          d.order_code, d.status, d.completed_at
+   FROM payment.deposit_events e
+   JOIN payment.deposit_orders d ON d.id = e.deposit_order_id
+   ORDER BY e.id DESC;
+
+G. TEST ADMIN
+------------
+1. Đăng nhập admin.
+2. Vào: http://localhost:8080/admin/payments/deposits
+3. Test bộ lọc ALL, PENDING, SUCCESS, FAILED, EXPIRED.
+4. Bấm nút xem chi tiết của một đơn.
+5. Kiểm tra: order code, user, số tiền, gói, khuyến mãi,
+   created_at, completed_at, ngân hàng, mã giao dịch VNPAY.
+6. Với PENDING/EXPIRED đã đối soát thật, dùng nút Đồng bộ.
+
+Kết quả đúng:
+- Chỉ PENDING hoặc EXPIRED được đồng bộ.
+- Đơn chuyển SUCCESS và có completed_at.
+- payment.deposit_events có STATUS_SUCCESS_MANUAL.
+- Bấm/nhận callback lại không được cộng CHIP lần hai.
+
+H. URL ADMIN KIỂM TRA CALLBACK/IPN
+---------------------------------
+- Đơn nạp: http://localhost:8080/admin/payments/deposits
+- Đối soát: http://localhost:8080/admin/payments/deposits/reconciliation
+- Nhật ký callback: http://localhost:8080/admin/payments/events

@@ -42,6 +42,7 @@ public class AdminPaymentService {
     @Autowired private PromotionRewardService promotionRewardService;
     @Autowired private SupportNotificationService supportNotificationService;
     @Autowired private DepositOrderLifecycleService depositOrderLifecycleService;
+    @Autowired private DepositEventRepository depositEventRepository;
 
     @PersistenceContext private EntityManager entityManager;
 
@@ -86,12 +87,25 @@ public class AdminPaymentService {
         // FIX: Key cố định, idempotent — không dùng currentTimeMillis()
         String idemKey = "DEP_SYNC_" + order.getOrderCode();
 
-        // FIX: Guard chống double-credit — kiểm tra ledger trước khi cộng tiền
-        if (ledgerRepository.existsByIdempotencyKey(idemKey)) {
-            // Ledger đã tồn tại nhưng status vẫn PENDING → chỉ update status
+        // Guard chống double-credit theo cả idempotency key và ref của đơn nạp.
+        // Nhờ vậy callback VNPAY và thao tác admin không thể cộng CHIP hai lần.
+        boolean depositAlreadyCredited = ledgerRepository.existsByIdempotencyKey(idemKey)
+                || ledgerRepository.existsByTypeAndDirectionAndRefTypeAndRefId(
+                        "DEPOSIT", "CREDIT", "DEPOSIT_ORDER", order.getId());
+        if (depositAlreadyCredited) {
             order.setStatus("SUCCESS");
             order.setCompletedAt(LocalDateTime.now());
             depositRepository.save(order);
+
+            // Trường hợp trạng thái cần sửa nhưng bút toán gốc đã tồn tại: chỉ áp dụng
+            // đúng khuyến mãi người chơi đã chọn; service khuyến mãi có idempotency riêng.
+            WalletEntity repairedWallet = walletRepository.findByUserId(order.getUser().getId())
+                    .orElseThrow(() -> new RuntimeException("Wallet not found for this user"));
+            applySelectedPromotionIfAny(order, repairedWallet);
+            walletRepository.save(repairedWallet);
+
+            logDepositStatusEvent(order, "STATUS_SUCCESS_MANUAL", adminId,
+                    "ALREADY_CREDITED_STATUS_REPAIRED");
             return;
         }
 
@@ -126,15 +140,34 @@ public class AdminPaymentService {
         ledger.setCreatedAt(LocalDateTime.now());
         ledgerRepository.save(ledger);
 
-        // 5. Áp dụng khuyến mãi (chương trình sẽ cập nhật tiếp số dư ví và lưu ledger/claim, tự động Flush sử dụng rv mới nhất vừa refresh)
-        if (order.getSelectedPromotion() != null && order.getSelectedPromotion().getId() != null) {
-            promotionRewardService.applySelectedDepositPromotion(order, wallet, order.getSelectedPromotion().getId());
-        } else {
-            promotionRewardService.applyDepositPromotions(order, wallet);
-        }
+        // 5. Chỉ áp dụng đúng khuyến mãi đã lưu trong selected_promotion_id.
+        // Nếu người chơi chọn "Không dùng khuyến mãi" thì tuyệt đối không tự gán chương trình khác.
+        applySelectedPromotionIfAny(order, wallet);
 
         // 6. Lưu Ví của User lần cuối cùng tại cuối Transaction để ghi nhận toàn bộ số dư đã tích lũy (bao gồm cả khuyến mãi)
         walletRepository.save(wallet);
+        logDepositStatusEvent(order, "STATUS_SUCCESS_MANUAL", adminId, "ADMIN_RECONCILIATION");
+    }
+
+    private void applySelectedPromotionIfAny(DepositOrderEntity order, WalletEntity wallet) {
+        if (order.getSelectedPromotion() != null && order.getSelectedPromotion().getId() != null) {
+            promotionRewardService.applySelectedDepositPromotion(
+                    order, wallet, order.getSelectedPromotion().getId());
+        }
+    }
+
+    private void logDepositStatusEvent(DepositOrderEntity order,
+                                       String eventType,
+                                       Long adminId,
+                                       String reason) {
+        DepositEventEntity event = new DepositEventEntity();
+        event.setDepositOrder(order);
+        event.setEventType(eventType);
+        event.setRawPayload("source=ADMIN&adminId=" + (adminId == null ? "UNKNOWN" : adminId)
+                + "&reason=" + reason);
+        event.setSignatureOk(Boolean.TRUE);
+        event.setCreatedAt(LocalDateTime.now());
+        depositEventRepository.save(event);
     }
 
     // ==========================================

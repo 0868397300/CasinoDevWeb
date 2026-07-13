@@ -4,10 +4,13 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import sopvn.demo.payment.entity.DepositOrderEntity;
+
+import jakarta.persistence.LockModeType;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -80,8 +83,24 @@ public interface DepositOrderRepository extends JpaRepository<DepositOrderEntity
     List<DepositOrderEntity> findHistoryByUserId(@Param("userId") Long userId);
 
     /**
-     * Đơn VNPAY chỉ có hiệu lực 15 phút. completed_at được dùng làm thời điểm kết thúc
-     * cho cả SUCCESS, FAILED và EXPIRED.
+     * Khóa các đơn PENDING quá hạn trước khi chuyển trạng thái để tránh scheduler và
+     * callback VNPAY cùng xử lý một đơn tại cùng thời điểm.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT d
+            FROM DepositOrderEntity d
+            WHERE d.status = 'PENDING'
+              AND d.createdAt < :cutoff
+              AND (:userId IS NULL OR d.user.id = :userId)
+            ORDER BY d.createdAt ASC, d.id ASC
+            """)
+    List<DepositOrderEntity> findStalePendingOrdersForUpdate(@Param("userId") Long userId,
+                                                             @Param("cutoff") LocalDateTime cutoff);
+
+    /**
+     * Bulk update giữ lại để dùng cho tác vụ bảo trì SQL nếu cần; luồng ứng dụng dùng
+     * findStalePendingOrdersForUpdate để còn ghi được payment.deposit_events.
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
