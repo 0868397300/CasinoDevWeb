@@ -34,6 +34,7 @@
   const modalFsSummary = document.getElementById('sjFsSummary');
   const fsTotalEl = document.getElementById('sjFsTotalWin');
   const rootEl = document.querySelector('.slotsmj');
+  const slotLiveConfig = document.getElementById('slotLiveConfig');
 
   const betMinus = document.getElementById('sjBetMinus');
   const betPlus = document.getElementById('sjBetPlus');
@@ -232,6 +233,31 @@ document.addEventListener('visibilitychange', () => {
 });
 
 
+  function cfgName(cfg){ return cfg?.oddsProfile?.name || cfg?.oddsProfile?.code || cfg?.ruleset?.config?.name || ('Ruleset v' + (cfg?.ruleset?.version || '?')); }
+  function cfgRule(cfg){ return cfg?.ruleset?.config || {}; }
+  function cfgOdds(cfg){ return cfg?.oddsProfile?.params || cfg?.odds || {}; }
+  function renderRuleConfig(cfg){
+    if(!slotLiveConfig) return;
+    cfg = cfg || {};
+    const rule = cfgRule(cfg), odds = cfgOdds(cfg);
+    const paytable = odds.paytable || odds.payTable || {};
+    const symbols = Object.keys(paytable).slice(0,6).join(', ') || 'Theo bảng trả thưởng DB';
+    slotLiveConfig.querySelector('small').textContent = cfgName(cfg);
+    slotLiveConfig.querySelector('.slot-live-config__grid').innerHTML = `
+      <div class="slot-live-config__item"><span>Engine</span><b>${rule.engine || 'SLOTS_MJ'}</b></div>
+      <div class="slot-live-config__item"><span>Rows/Reels</span><b>${rule.rows || 5}x${rule.reels || 5}</b></div>
+      <div class="slot-live-config__item"><span>Buy feature</span><b>x${rule.buyFeatureCostX || 75}</b></div>
+      <div class="slot-live-config__item"><span>Max win</span><b>x${rule.maxWinX || odds.maxWinX || '?'}</b></div>
+      <div class="slot-live-config__item slot-live-config__wide"><span>Paytable đang dùng</span><b>${symbols}</b></div>`;
+  }
+  async function loadRuleConfig(){
+    try{
+      const r = await fetch(apiState, {credentials:'same-origin'});
+      const j = await r.json();
+      if(r.ok) renderRuleConfig(j.ruleConfig || j?.state?.ruleConfig || {});
+    }catch(e){ if(slotLiveConfig) slotLiveConfig.querySelector('small').textContent = 'Không tải được config'; }
+  }
+
 function fmt(n){
     try{ return new Intl.NumberFormat('en-US').format(n); }catch(e){ return String(n); }
   }
@@ -405,12 +431,8 @@ ${priceText}`));
     img.src = SPRITE_BASE + fn;
   }
 
-  function paintCell(cell, sym, gold, isDrop, reelIndex, rowIndex){
+  function paintCell(cell, sym, gold, isDrop){
     cell.dataset.sym = sym || '';
-    const r = Number.isFinite(Number(reelIndex)) ? Number(reelIndex) : Number((cell.dataset.pos || '0,0').split(',')[0] || 0);
-    const y = Number.isFinite(Number(rowIndex)) ? Number(rowIndex) : Number((cell.dataset.pos || '0,0').split(',')[1] || 0);
-    cell.style.setProperty('--drop-delay', `${Math.min(260, r * 38 + y * 24)}ms`);
-    cell.style.setProperty('--drop-distance', `${112 + y * 18}px`);
     cell.classList.toggle('is-gold', !!gold);
     cell.classList.toggle('is-drop', !!isDrop);
     cell.classList.toggle('is-scatter', sym === 'SCATTER');
@@ -435,14 +457,14 @@ ${priceText}`));
 
         const prev = prevGrid && prevGrid[r] ? prevGrid[r][y] : null;
         const isDrop = prev != null && prev !== sym;
-        paintCell(cell, sym, gold, isDrop, r, y);
+        paintCell(cell, sym, gold, isDrop);
       }
     }
 
     // clear drop marker after animation
     setTimeout(()=>{
       reelsEl.querySelectorAll('.cell.is-drop').forEach(el=>el.classList.remove('is-drop'));
-    }, 980);
+    }, 320);
   }
 
   function highlight(posList){
@@ -473,7 +495,7 @@ ${priceText}`));
           cell.classList.add('is-explode');
         }
       });
-    }, 260);
+    }, 120);
   }
   function spawnCoins(cell, count){
     if(!cell) return;
@@ -493,7 +515,7 @@ ${priceText}`));
       const size = 8 + Math.random() * 8;
       coin.style.width = `${size}px`;
       coin.style.height = `${size}px`;
-      coin.style.animationDuration = `${820 + Math.random() * 360}ms`;
+      coin.style.animationDuration = `${260 + Math.random() * 180}ms`;
       cell.appendChild(coin);
       coin.addEventListener('animationend', ()=>coin.remove(), { once:true });
     }
@@ -540,10 +562,7 @@ ${priceText}`));
   function renderMult(){
     if(!multBar) return;
     const items = Array.from(multBar.querySelectorAll('.sjmult__item'));
-    items.forEach((it, i)=> {
-      it.classList.toggle('is-on', i <= multMaxIdx);
-      it.classList.toggle('is-current', i === multMaxIdx);
-    });
+    items.forEach((it, i)=> it.classList.toggle('is-on', i <= multMaxIdx));
   }
 
   function resetMult(){
@@ -610,9 +629,9 @@ function resetResult(){
       const t = setInterval(()=>{
         for(const cell of cells){
           const sym = syms[Math.floor(Math.random()*syms.length)];
-          paintCell(cell, sym, false, false, rIdx, Number(cell.dataset.pos.split(',')[1] || 0));
+          paintCell(cell, sym, false, false);
         }
-      }, 96 + (rIdx*10)); // slower per-reel skew
+      }, 45 + (rIdx*3)); // slight per-reel skew
       intervals.push(t);
     });
 
@@ -633,11 +652,11 @@ function resetResult(){
         const cells = Array.from(reel.querySelectorAll('.cell'));
         for(let y=0;y<cells.length;y++){
           const sym = (grid2d && grid2d[r] && grid2d[r][y]) ? grid2d[r][y] : syms[Math.floor(Math.random()*syms.length)];
-          paintCell(cells[y], sym, false, false, r, y);
-          await new Promise(rr=>setTimeout(rr, 92));
+          paintCell(cells[y], sym, false, false);
+          await new Promise(rr=>setTimeout(rr, 35));
         }
 
-        await new Promise(rr=>setTimeout(rr, 190));
+        await new Promise(rr=>setTimeout(rr, 85));
         reel.classList.remove('is-reel-stopping');
       }
       reelsEl.classList.remove('is-spinning');
@@ -675,7 +694,7 @@ function resetResult(){
       renderGrid(grid, gold, prev);
       prev = grid;
 
-      await new Promise(r=>setTimeout(r, 980));
+      await new Promise(r=>setTimeout(r, 140));
 
       if(wins.length){
         const allPos = [];
@@ -684,15 +703,15 @@ function resetResult(){
         });
 
         highlight(allPos);
-        await new Promise(r=>setTimeout(r, 1180));
+        await new Promise(r=>setTimeout(r, 520));
 
         explode(allPos);
-        await new Promise(r=>setTimeout(r, 980));
+        await new Promise(r=>setTimeout(r, 260));
 
         clearHighlight();
         clearExplode();
       } else {
-        await new Promise(r=>setTimeout(r, 760));
+        await new Promise(r=>setTimeout(r, 240));
       }
     }
 
@@ -744,7 +763,7 @@ function resetResult(){
     setMsg('Đang quay...');
 
     rollingCtl = startRolling();
-    const minRollMs = 1850;
+    const minRollMs = 900;
     const t0 = Date.now();
 
     try{
@@ -871,7 +890,7 @@ function resetResult(){
         renderGrid(grid, gold, prev);
         prev = grid;
 
-        await new Promise(r=>setTimeout(r, 980));
+        await new Promise(r=>setTimeout(r, 140));
 
         if(wins.length){
           const allPos = [];
@@ -880,10 +899,10 @@ function resetResult(){
           });
 
           highlight(allPos);
-          await new Promise(r=>setTimeout(r, 1180));
+          await new Promise(r=>setTimeout(r, 520));
 
           explode(allPos);
-          await new Promise(r=>setTimeout(r, 980));
+          await new Promise(r=>setTimeout(r, 260));
 
           clearHighlight();
           clearExplode();
@@ -983,7 +1002,7 @@ function resetResult(){
 
       if(autoRemain > 0 && !autoStopRequested){
         setMsg(`Auto: còn ${autoRemain} lượt`);
-        await new Promise(r=>setTimeout(r, 760));
+        await new Promise(r=>setTimeout(r, 240));
       }
     }
 
@@ -1071,6 +1090,7 @@ function resetResult(){
   
   // IMPORTANT: restore Scatter/FreeSpins status if the user refreshes mid-session.
   restoreServerState();
+  loadRuleConfig();
   // Sound toggle (must be user-gesture initiated)
   try{
     const saved = localStorage.getItem('SLOTS_MJ_SOUND');

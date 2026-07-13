@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import sopvn.demo.core.dto.GameCardDto;
+import sopvn.demo.core.dto.GameTagFilterDto;
+import sopvn.demo.core.service.GameTagFilterService;
 import sopvn.demo.core.service.HomeService;
 
 import java.util.List;
@@ -21,10 +23,14 @@ public class HomeController {
 
     private final HomeService homeService;
     private final JdbcTemplate jdbc;
+    private final GameTagFilterService gameTagFilterService;
 
-    public HomeController(HomeService homeService, JdbcTemplate jdbc) {
+    public HomeController(HomeService homeService,
+                          JdbcTemplate jdbc,
+                          GameTagFilterService gameTagFilterService) {
         this.homeService = homeService;
         this.jdbc = jdbc;
+        this.gameTagFilterService = gameTagFilterService;
     }
 
     @GetMapping("/")
@@ -51,7 +57,7 @@ public class HomeController {
                                   Model model) {
         var category = findCategory(categoryId);
         var lobbies = findCategoryLobbies(categoryId);
-        var games = ensureLaunchUrls(queryCategoryGames(categoryId));
+        var games = prepareGames(queryCategoryGames(categoryId));
         String categoryName = String.valueOf(category.getOrDefault("name", "Danh mục"));
 
         model.addAttribute("pageTitle", categoryName + " - GamingHub");
@@ -59,6 +65,7 @@ public class HomeController {
         model.addAttribute("category", category);
         model.addAttribute("lobbies", lobbies);
         model.addAttribute("games", games);
+        model.addAttribute("gameTags", gameTagFilterService.buildAvailableFilters(games));
         model.addAttribute("gameCount", games == null ? 0 : games.size());
         model.addAttribute("lobbyCount", lobbies == null ? 0 : lobbies.size());
         model.addAttribute("categoryName", categoryName);
@@ -85,6 +92,7 @@ public class HomeController {
         model.addAttribute("categoryId", categoryId);
         model.addAttribute("providerCategories", findProviderCategories(providerId));
         model.addAttribute("games", games);
+        model.addAttribute("gameTags", gameTagFilterService.buildAvailableFilters(games));
         model.addAttribute("gameCount", games == null ? 0 : games.size());
         model.addAttribute("providerName", providerName);
         model.addAttribute("categoryName", categoryName);
@@ -107,6 +115,12 @@ public class HomeController {
         return loadLobbyGamesSafe(providerId, categoryId);
     }
 
+    @GetMapping("/api/game-tags")
+    @ResponseBody
+    public List<GameTagFilterDto> activeGameTags() {
+        return gameTagFilterService.findActiveTags();
+    }
+
     /**
      * Extremely defensive lobby loader for the client modal.
      *
@@ -124,25 +138,29 @@ public class HomeController {
         List<GameCardDto> result;
 
         result = queryLobbyGames("PROVIDER_AND_CATEGORY", providerId, categoryId);
-        if (!result.isEmpty()) return ensureLaunchUrls(result);
+        if (!result.isEmpty()) return prepareGames(result);
 
         result = queryLobbyGames("PROVIDER_ONLY", providerId, null);
-        if (!result.isEmpty()) return ensureLaunchUrls(result);
+        if (!result.isEmpty()) return prepareGames(result);
 
         result = queryLobbyGames("PROVIDER_CATEGORY", providerId, categoryId);
-        if (!result.isEmpty()) return ensureLaunchUrls(result);
+        if (!result.isEmpty()) return prepareGames(result);
 
         result = queryLobbyGames("LATEST_ACTIVE", providerId, categoryId);
-        if (!result.isEmpty()) return ensureLaunchUrls(result);
+        if (!result.isEmpty()) return prepareGames(result);
 
         try {
-            return ensureLaunchUrls(homeService.findLobbyGames(categoryId, providerId));
+            return prepareGames(homeService.findLobbyGames(categoryId, providerId));
         } catch (Exception ignored) {
             return List.of();
         }
     }
 
 
+
+    private List<GameCardDto> prepareGames(List<GameCardDto> games) {
+        return gameTagFilterService.enrichGames(ensureLaunchUrls(games));
+    }
 
     private List<GameCardDto> ensureLaunchUrls(List<GameCardDto> games) {
         if (games == null || games.isEmpty()) {

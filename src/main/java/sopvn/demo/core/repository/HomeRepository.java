@@ -9,7 +9,10 @@ import sopvn.demo.core.dto.*;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Home-page data access using JPA (native SQL).
@@ -758,7 +761,57 @@ public class HomeRepository {
             g.setBannerUrl(toStr(r[12]));
             out.add(g);
         }
+        attachActiveTags(out);
         return out;
+    }
+
+    /**
+     * Enrich every game card with active tag codes/names from game.game_tag_map.
+     * The catalog queries stay backward-compatible because tags are loaded separately.
+     */
+    private void attachActiveTags(List<GameCardDto> games) {
+        if (games == null || games.isEmpty()) return;
+
+        String ids = games.stream()
+                .map(GameCardDto::getId)
+                .filter(id -> id != null && id > 0)
+                .distinct()
+                .map(String::valueOf)
+                .collect(Collectors.joining(","));
+
+        for (GameCardDto game : games) {
+            if (game != null) {
+                game.setTagCodes("");
+                game.setTagNames("");
+            }
+        }
+        if (ids.isBlank()) return;
+
+        String sql = """
+            SELECT m.game_id, t.code, t.name
+            FROM game.game_tag_map m
+            JOIN game.game_tags t ON t.id = m.tag_id
+            WHERE t.active = 1
+              AND m.game_id IN (""" + ids + ") ORDER BY m.game_id, t.name, t.id";
+
+        try {
+            Map<Long, List<String>> codes = new LinkedHashMap<>();
+            Map<Long, List<String>> names = new LinkedHashMap<>();
+            for (Object row0 : em.createNativeQuery(sql).getResultList()) {
+                Object[] row = (Object[]) row0;
+                Long gameId = toLong(row[0]);
+                if (gameId == null) continue;
+                codes.computeIfAbsent(gameId, ignored -> new ArrayList<>()).add(toStr(row[1]));
+                names.computeIfAbsent(gameId, ignored -> new ArrayList<>()).add(toStr(row[2]));
+            }
+            for (GameCardDto game : games) {
+                if (game == null || game.getId() == null) continue;
+                game.setTagCodes(String.join(",", codes.getOrDefault(game.getId(), List.of())));
+                game.setTagNames(String.join(",", names.getOrDefault(game.getId(), List.of())));
+            }
+        } catch (Exception ignored) {
+            // Old databases without game_tag_map/game_tags still render the game catalog normally.
+        }
     }
 
     private List<JackpotDto> mapJackpots(List<?> rows, boolean hasCoalesce) {

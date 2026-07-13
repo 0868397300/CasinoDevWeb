@@ -49,15 +49,51 @@ public class GameTagMapEntity {
 
 	// ----- ID class -----
     @Embeddable
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
     public static class GameTagMapId implements Serializable {
+
+        private static final long serialVersionUID = 1L;
 
         @Column(name = "game_id")
         private Long gameId;
 
         @Column(name = "tag_id")
         private Long tagId;
+
+        public GameTagMapId() {
+        }
+
+        public GameTagMapId(Long gameId, Long tagId) {
+            this.gameId = gameId;
+            this.tagId = tagId;
+        }
+
+        public Long getGameId() {
+            return gameId;
+        }
+
+        public void setGameId(Long gameId) {
+            this.gameId = gameId;
+        }
+
+        public Long getTagId() {
+            return tagId;
+        }
+
+        public void setTagId(Long tagId) {
+            this.tagId = tagId;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (this == other) return true;
+            if (!(other instanceof GameTagMapId that)) return false;
+            return java.util.Objects.equals(gameId, that.gameId)
+                    && java.util.Objects.equals(tagId, that.tagId);
+        }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hash(gameId, tagId);
+        }
     }
 }

@@ -152,7 +152,7 @@ public class SlotsMahjongService {
         if (isPurchaseSpin) {
             // The purchase spin is a normal-looking spin (x1 ladder) but the player has already paid.
             // After that spin, enter Scatter/FreeSpins regardless, and add any awarded/retriggered FS.
-            freeAwarded = Math.max(BUY_SCATTER_FS, Math.max(0, r.freeSpinsAwarded()));
+            freeAwarded = BUY_SCATTER_FS + Math.max(0, r.freeSpinsAwarded());
             fsRemain = freeAwarded;
             session.setAttribute(FS_BET, bet);
         } else if (!inFreeSpin) {

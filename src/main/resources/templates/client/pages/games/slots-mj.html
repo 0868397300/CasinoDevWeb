@@ -1,6 +1,7 @@
 <div xmlns:th="http://www.thymeleaf.org" th:fragment="content">
 
   <link rel="stylesheet" th:href="@{/client/css/slots-mj.css}" />
+  <style>.slot-live-config{margin:0 0 14px;padding:14px;border-radius:20px;background:linear-gradient(180deg,rgba(22,18,67,.88),rgba(9,8,36,.78));border:1px solid rgba(255,220,93,.22);box-shadow:0 18px 42px rgba(0,0,0,.28);color:#fff}.slot-live-config__head{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px;font-weight:1000;color:#ffe65c}.slot-live-config__head small{color:#bffcff;text-align:right}.slot-live-config__grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.slot-live-config__item{background:rgba(255,255,255,.08);border-radius:14px;padding:9px}.slot-live-config__item span{display:block;font-size:11px;font-weight:900;color:#bdf8ff}.slot-live-config__item b{display:block;margin-top:3px;font-size:13px}.slot-live-config__wide{grid-column:1/-1}@media(max-width:900px){.slot-live-config__grid{grid-template-columns:repeat(2,1fr)}}</style>
 
   <section class="slotsmj">
     <div class="container-xxl">
@@ -204,6 +205,7 @@
       <div class="sjmodal__body">
         <div class="rules">
 
+          <div class="slot-live-config" id="slotLiveConfig"><div class="slot-live-config__head"><strong>Luật chơi & tỉ lệ đang áp dụng</strong><small>Đang tải từ DB...</small></div><div class="slot-live-config__grid"></div></div>
           <h4>Đường Mạt Chược</h4>
           <ul>
             <li><b>Bàn chơi:</b> 5 guồng × 5 hàng, tương đương <b>3.125 ways</b>. Bet hợp lệ từ <b>1 → 40.000 chip</b> (1 chip = 1.000đ).</li>

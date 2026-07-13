@@ -105,6 +105,7 @@
   const pagerEl = document.getElementById('lobbyPagination');
   const searchEl = document.getElementById('lobbySearchInput');
   const sortButtons = Array.from(modal.querySelectorAll('[data-lobby-sort]'));
+  const tagFiltersEl = document.getElementById('lobbyTagFilters');
 
   let currentLobbyAbort = null;
   let lobbyFailSafeTimer = null;
@@ -116,6 +117,7 @@
     pageSize: 10,
     sort: 'new',
     keyword: '',
+    tag: 'ALL',
     providerName: '',
     categoryName: ''
   };
@@ -177,12 +179,69 @@
     return n.toLocaleString('vi-VN') + ' chip';
   }
 
+  function splitCsv(value) {
+    if (Array.isArray(value)) return value.map(v => String(v || '').trim()).filter(Boolean);
+    return String(value || '').split(',').map(v => v.trim()).filter(Boolean);
+  }
+
+  function gameTagCodes(game) {
+    return splitCsv(game && game.tagCodes).map(v => v.toUpperCase());
+  }
+
+  function gameTagPairs(game) {
+    const codes = gameTagCodes(game);
+    const names = splitCsv(game && game.tagNames);
+    return codes.map((code, index) => ({ code, name: names[index] || code }));
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function renderTagFilters() {
+    if (!tagFiltersEl) return;
+
+    const tags = new Map();
+    state.games.forEach(game => {
+      gameTagPairs(game).forEach(tag => {
+        const current = tags.get(tag.code) || { code: tag.code, name: tag.name, count: 0 };
+        current.count += 1;
+        tags.set(tag.code, current);
+      });
+    });
+
+    if (!tags.size) {
+      tagFiltersEl.hidden = true;
+      tagFiltersEl.innerHTML = '';
+      state.tag = 'ALL';
+      return;
+    }
+
+    const buttons = [
+      '<button type="button" class="game-tag-tab is-active" data-lobby-tag="ALL"><span>Tất cả</span><small>' + state.games.length + '</small></button>'
+    ];
+
+    tags.forEach(tag => {
+      buttons.push('<button type="button" class="game-tag-tab" data-lobby-tag="' + escapeHtml(tag.code) + '"><span>' + escapeHtml(tag.name) + '</span><small>' + tag.count + '</small></button>');
+    });
+
+    tagFiltersEl.innerHTML = buttons.join('');
+    tagFiltersEl.hidden = false;
+    state.tag = 'ALL';
+  }
+
   function openModal(meta) {
     state.games = [];
     state.filtered = [];
     state.page = 1;
     state.keyword = '';
     state.sort = 'new';
+    state.tag = 'ALL';
     state.providerId = meta.providerId;
     state.categoryId = meta.categoryId;
     state.providerLogo = meta.providerLogo;
@@ -200,6 +259,7 @@
     statusEl.hidden = false;
     gridEl.innerHTML = '';
     pagerEl.innerHTML = '';
+    if (tagFiltersEl) { tagFiltersEl.hidden = true; tagFiltersEl.innerHTML = ''; }
 
     modal.inert = false;
     modal.classList.add('is-open');
@@ -212,6 +272,7 @@
     if (state.localGames && state.localGames.length) {
       state.games = state.localGames;
       subEl.textContent = state.games.length + ' game đang mở trong sảnh này.';
+      renderTagFilters();
       applyFilters();
       return;
     }
@@ -278,7 +339,8 @@
           statusEl.textContent = 'Không có game phù hợp để hiển thị.';
           return;
         }
-        subEl.textContent = state.games.length + ' game đang mở trong sảnh này. Có thể tìm kiếm và phân trang nhanh.';
+        subEl.textContent = state.games.length + ' game đang mở trong sảnh này. Có thể tìm kiếm, lọc tag và phân trang nhanh.';
+        renderTagFilters();
         applyFilters();
       })
       .catch(err => {
@@ -312,6 +374,9 @@
     if (kw) {
       list = list.filter(g => [g.name, g.code, g.categoryName, g.providerName]
         .some(v => String(v || '').toLowerCase().includes(kw)));
+    }
+    if (state.tag !== 'ALL') {
+      list = list.filter(g => gameTagCodes(g).includes(state.tag));
     }
     if (state.sort === 'az') {
       list.sort((a, b) => safeText(a.name, '').localeCompare(safeText(b.name, ''), 'vi'));
@@ -349,9 +414,11 @@
         ? formatChip(g.minBet) + ' - ' + formatChip(g.maxBet) + ' chip'
         : 'Cược linh hoạt';
       const demoBadge = '';
+      const tagBadges = gameTagPairs(g).slice(0, 2).map(tag => '<span class="game-card-tag">' + escapeHtml(tag.name) + '</span>').join('');
       return '<article class="lobby-game-card">'
         + '<button type="button" class="favorite-heart favorite-heart--on-card" data-favorite-game-id="' + Number(g.id || 0) + '" aria-label="Yêu thích ' + name.replace(/"/g, '&quot;') + '" aria-pressed="false">♡</button>'
         + '<a class="lobby-game-card__thumb" href="' + playUrl(g) + '" target="_blank" rel="noopener noreferrer" style="background-image:url(\'' + img.replace(/'/g, '%27') + '\')">'
+        + (tagBadges ? '<span class="game-card-tag-row">' + tagBadges + '</span>' : '')
         + '<span class="lobby-game-card__shine"></span></a>'
         + '<div class="lobby-game-card__body">'
         + '<div class="lobby-game-card__name" title="' + name.replace(/"/g, '&quot;') + '">' + name + '</div>'
@@ -440,6 +507,19 @@
       applyFilters();
     });
   });
+
+  if (tagFiltersEl) {
+    tagFiltersEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-lobby-tag]');
+      if (!btn) return;
+      state.tag = String(btn.dataset.lobbyTag || 'ALL').toUpperCase();
+      state.page = 1;
+      tagFiltersEl.querySelectorAll('[data-lobby-tag]').forEach(item => {
+        item.classList.toggle('is-active', item === btn);
+      });
+      applyFilters();
+    });
+  }
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && modal.classList.contains('is-open')) closeModal();

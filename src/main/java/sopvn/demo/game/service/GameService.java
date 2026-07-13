@@ -33,6 +33,18 @@ public class GameService {
 		}
 	}
 
+	public Page<GameEntity> getPagingByTag(Long tagId, int page, int size) {
+		try {
+			if (page < 0) page = 0;
+			if (size <= 0) size = 10;
+			if (tagId == null || tagId <= 0) return getPaging(page, size);
+			return gameARepo.findAllPagingByTag(tagId, PageRequest.of(page, size));
+		} catch (Exception e) {
+			e.printStackTrace();
+			return Page.empty();
+		}
+	}
+
 	// Get game by provider id
 	public Page<GameEntity> getPagingByProviderId(long providerId, int page, int size) {
 		try {

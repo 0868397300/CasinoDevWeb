@@ -43,6 +43,75 @@
     </div>
   </section>
 
+
+  <section id="homeTagGameSection" class="section-shell home-tag-filter-section reveal-up reveal-up--delay-1"
+           th:if="${vm != null && vm.tagGames != null && !#lists.isEmpty(vm.tagGames)}">
+    <div class="container-xxl">
+      <div class="home-tag-filter-card">
+        <div class="home-section-head home-tag-filter-head">
+          <div>
+            <span class="home-section-head__eyebrow">Lọc nhanh</span>
+            <h2 class="home-section-head__title">Game theo tag</h2>
+          </div>
+          <span class="home-tag-filter-note">Chọn tag để lọc game ngay</span>
+        </div>
+
+        <div class="game-tag-tabs home-game-tag-tabs" id="homeGameTagTabs" aria-label="Lọc game theo tag">
+          <button type="button" class="game-tag-tab is-active" data-home-game-tag="ALL">
+            <span>Tất cả</span>
+            <small th:text="${#lists.size(vm.tagGames)}">0</small>
+          </button>
+          <button type="button" class="game-tag-tab"
+                  th:each="tag : ${vm.gameTags}"
+                  th:attr="data-home-game-tag=${tag.code}">
+            <span th:text="${tag.name}">Hot</span>
+            <small th:text="${tag.gameCount}">0</small>
+          </button>
+        </div>
+
+        <div class="home-tag-resultbar">
+          <span id="homeGameTagStatus" th:text="${'Đang hiển thị ' + #lists.size(vm.tagGames) + ' game'}">Đang hiển thị game</span>
+        </div>
+
+        <div class="home-tag-game-grid" id="homeTagGameGrid">
+          <a class="home-tag-game-card"
+             th:each="g : ${vm.tagGames}"
+             th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${g.code == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : (${g.code == 'MINES_DT_01'} ? @{/gamedt/mines} : (${g.code == 'JEWEL_DT_01'} ? @{/gamedt/jewel} : @{'/games/' + ${g.code} + '/play'})))"
+             target="_blank" rel="noopener noreferrer"
+             th:attr="data-home-tags=${g.tagCodes != null ? g.tagCodes : ''}"
+             th:with="t=${g.thumbnailUrl},tp=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : null}">
+            <span class="home-tag-game-card__thumb" th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
+              <span class="home-thumb-fallback" th:if="${tp == null}" th:text="${g.name != null ? #strings.substring(g.name,0,1) : 'G'}">G</span>
+              <button type="button"
+                      class="favorite-heart favorite-heart--on-card"
+                      th:attr="data-favorite-game-id=${g.id},aria-label=${'Yêu thích ' + g.name}"
+                      aria-pressed="false">♡</button>
+              <span class="home-tag-game-card__badges" th:if="${g.tagNames != null && !#strings.isEmpty(g.tagNames)}">
+                <span th:text="${g.tagNames}">HOT</span>
+              </span>
+            </span>
+            <span class="home-tag-game-card__body">
+              <strong th:text="${g.name}">Tên game</strong>
+              <small>
+                <span th:text="${g.categoryName}">Danh mục</span>
+                <span> • </span>
+                <span th:text="${g.providerName}">Provider</span>
+              </small>
+              <em th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">Cược linh hoạt</em>
+            </span>
+          </a>
+        </div>
+
+        <div class="lobby-pagination home-tag-pagination" id="homeTagPagination" hidden
+             aria-label="Phân trang game theo tag"></div>
+
+        <div class="home-tag-empty" id="homeTagGameEmpty" hidden>
+          Tag này chưa được gắn cho game nào. Hãy vào admin gắn tag cho game.
+        </div>
+      </div>
+    </div>
+  </section>
+
 	<section id="favoriteHomeSection" class="section-shell favorite-home-section reveal-up" hidden>
 	  <div class="container-xxl">
 	    <div class="home-section-head">
@@ -402,10 +471,14 @@
         </div>
       </div>
 
+      <div class="game-tag-tabs game-tag-tabs--modal" id="lobbyTagFilters" hidden aria-label="Lọc game theo tag"></div>
+
       <div class="lobby-modal__status" id="lobbyStatus">Đang tải danh sách game...</div>
       <div class="lobby-game-grid" id="lobbyGameGrid"></div>
       <div class="lobby-pagination" id="lobbyPagination"></div>
     </section>
   </div>
+
+  <script th:src="@{/client/js/home-tag-filter.js(v=20260714tagpage3)}"></script>
 
 </div>

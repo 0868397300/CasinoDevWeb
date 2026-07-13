@@ -1,42 +1,195 @@
 (function () {
   const grid = document.getElementById('lobbyPageGrid');
   if (!grid) return;
+
   const cards = Array.from(grid.querySelectorAll('.lobby-page-card'));
   const search = document.getElementById('lobbyPageSearch');
   const status = document.getElementById('lobbyPageStatus');
   const empty = document.getElementById('lobbyPageEmpty');
+  const pager = document.getElementById('lobbyPagePagination');
+  const tagButtons = Array.from(document.querySelectorAll('[data-game-tag]'));
+
+  const pageSize = 10;
+  let currentPage = 1;
   let sort = 'new';
+  let activeTag = 'ALL';
+  let filteredCards = cards.slice();
 
-  function text(v) { return String(v || '').toLowerCase(); }
-  function number(v) { const n = Number(v || 0); return Number.isFinite(n) ? n : 0; }
+  function text(value) {
+    return String(value || '').trim().toLowerCase();
+  }
 
-  function apply() {
-    const kw = text(search && search.value);
-    let visible = cards.filter(card => {
-      const haystack = [card.dataset.name, card.dataset.code, card.dataset.category, card.dataset.provider].map(text).join(' ');
-      const kwOk = !kw || haystack.includes(kw);
-      return kwOk;
+  function code(value) {
+    return String(value || '').trim().toUpperCase();
+  }
+
+  function number(value) {
+    const n = Number(value || 0);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function cardTags(card) {
+    return String(card.dataset.tags || '')
+      .split(',')
+      .map(code)
+      .filter(Boolean);
+  }
+
+  function selectedTagName() {
+    const selected = tagButtons.find(button => code(button.dataset.gameTag) === activeTag);
+    if (!selected || activeTag === 'ALL') return '';
+    const label = selected.querySelector('span');
+    return label ? label.textContent.trim() : activeTag;
+  }
+
+  function renderPager() {
+    if (!pager) return;
+
+    const totalPages = Math.ceil(filteredCards.length / pageSize);
+    if (totalPages <= 1) {
+      pager.innerHTML = '';
+      pager.hidden = true;
+      return;
+    }
+
+    pager.hidden = false;
+    const parts = [];
+    const start = Math.max(1, currentPage - 2);
+    const end = Math.min(totalPages, currentPage + 2);
+
+    parts.push('<button type="button" data-lobby-page="' + Math.max(1, currentPage - 1) + '" '
+      + (currentPage === 1 ? 'disabled' : '') + ' aria-label="Trang trước">&lt;</button>');
+
+    if (start > 1) {
+      parts.push('<button type="button" data-lobby-page="1">1</button>');
+      if (start > 2) parts.push('<span>...</span>');
+    }
+
+    for (let page = start; page <= end; page += 1) {
+      parts.push('<button type="button" data-lobby-page="' + page + '" class="'
+        + (page === currentPage ? 'is-active' : '') + '">' + page + '</button>');
+    }
+
+    if (end < totalPages) {
+      if (end < totalPages - 1) parts.push('<span>...</span>');
+      parts.push('<button type="button" data-lobby-page="' + totalPages + '">' + totalPages + '</button>');
+    }
+
+    parts.push('<button type="button" data-lobby-page="' + Math.min(totalPages, currentPage + 1) + '" '
+      + (currentPage === totalPages ? 'disabled' : '') + ' aria-label="Trang sau">&gt;</button>');
+
+    pager.innerHTML = parts.join('');
+  }
+
+  function render() {
+    const total = filteredCards.length;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    if (currentPage > totalPages) currentPage = totalPages;
+
+    cards.forEach(card => { card.hidden = true; });
+
+    const fromIndex = (currentPage - 1) * pageSize;
+    const pageCards = filteredCards.slice(fromIndex, fromIndex + pageSize);
+    pageCards.forEach(card => {
+      card.hidden = false;
+      grid.appendChild(card);
     });
 
-    visible.sort((a, b) => {
-      if (sort === 'az') return String(a.dataset.name || '').localeCompare(String(b.dataset.name || ''), 'vi');
-      if (sort === 'bet') return number(a.dataset.minBet) - number(b.dataset.minBet);
+    if (status) {
+      const tagName = selectedTagName();
+      if (total === 0) {
+        status.textContent = 'Không tìm thấy game phù hợp' + (tagName ? ' theo tag “' + tagName + '”' : '') + '.';
+      } else {
+        const from = fromIndex + 1;
+        const to = Math.min(total, fromIndex + pageSize);
+        status.textContent = 'Hiển thị ' + from + ' - ' + to + ' / ' + total + ' game'
+          + (tagName ? ' theo tag “' + tagName + '”' : '');
+      }
+    }
+
+    if (empty) {
+      empty.hidden = total > 0;
+      const title = empty.querySelector('b');
+      const description = empty.querySelector('span');
+      const keyword = text(search && search.value);
+      if (total === 0 && (keyword || activeTag !== 'ALL')) {
+        if (title) title.textContent = 'Không tìm thấy game phù hợp.';
+        if (description) description.textContent = 'Thử đổi từ khóa hoặc chọn tag khác.';
+      }
+    }
+
+    renderPager();
+  }
+
+  function apply() {
+    const keyword = text(search && search.value);
+
+    filteredCards = cards.filter(card => {
+      const haystack = [
+        card.dataset.name,
+        card.dataset.code,
+        card.dataset.category,
+        card.dataset.provider
+      ].map(text).join(' ');
+
+      const keywordOk = !keyword || haystack.includes(keyword);
+      const tagOk = activeTag === 'ALL' || cardTags(card).includes(activeTag);
+      return keywordOk && tagOk;
+    });
+
+    filteredCards.sort((a, b) => {
+      if (sort === 'az') {
+        return String(a.dataset.name || '').localeCompare(String(b.dataset.name || ''), 'vi');
+      }
+      if (sort === 'bet') {
+        return number(a.dataset.minBet) - number(b.dataset.minBet);
+      }
       return number(b.dataset.id) - number(a.dataset.id);
     });
 
-    cards.forEach(card => card.hidden = true);
-    visible.forEach(card => { card.hidden = false; grid.appendChild(card); });
-    if (status) status.textContent = 'Đang hiển thị ' + visible.length + ' / ' + cards.length + ' game';
-    if (empty) empty.hidden = visible.length > 0;
+    const maxPage = Math.max(1, Math.ceil(filteredCards.length / pageSize));
+    if (currentPage > maxPage) currentPage = maxPage;
+    render();
   }
 
-  if (search) search.addEventListener('input', apply);
-  document.querySelectorAll('[data-sort]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      sort = btn.dataset.sort || 'new';
-      document.querySelectorAll('[data-sort]').forEach(b => b.classList.toggle('is-active', b === btn));
+  if (search) {
+    search.addEventListener('input', () => {
+      currentPage = 1;
+      apply();
+    });
+  }
+
+  document.querySelectorAll('[data-sort]').forEach(button => {
+    button.addEventListener('click', () => {
+      sort = button.dataset.sort || 'new';
+      currentPage = 1;
+      document.querySelectorAll('[data-sort]').forEach(item => {
+        item.classList.toggle('is-active', item === button);
+      });
       apply();
     });
   });
+
+  tagButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      activeTag = code(button.dataset.gameTag) || 'ALL';
+      currentPage = 1;
+      tagButtons.forEach(item => item.classList.toggle('is-active', item === button));
+      apply();
+    });
+  });
+
+  if (pager) {
+    pager.addEventListener('click', event => {
+      const button = event.target.closest('[data-lobby-page]');
+      if (!button || button.disabled) return;
+      const page = Number(button.dataset.lobbyPage);
+      if (!Number.isInteger(page) || page < 1 || page === currentPage) return;
+      currentPage = page;
+      render();
+      grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
   apply();
 })();
