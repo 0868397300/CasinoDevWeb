@@ -23,6 +23,7 @@ import sopvn.demo.game.service.GameCategoryService;
 import sopvn.demo.game.service.GameProviderService;
 import sopvn.demo.game.service.GameService;
 import sopvn.demo.game.service.GameTypeService;
+import sopvn.demo.game.service.GameTagService;
 import sopvn.demo.game.util.FileUtility;
 
 @Controller
@@ -36,18 +37,24 @@ public class GameAdminController {
 	private GameProviderService gameProviderService;
 	@Autowired
 	private GameTypeService gameTypeService;
+	@Autowired
+	private GameTagService gameTagService;
 
 	@GetMapping("/gameAdmin")
 	public String listGame(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
-			Model model) {
+			@RequestParam(required = false) Long tagId, Model model) {
 		try {
-			Page<GameEntity> pageData = gameService.getPaging(page, size);
+			Page<GameEntity> pageData = tagId != null && tagId > 0
+					? gameService.getPagingByTag(tagId, page, size)
+					: gameService.getPaging(page, size);
 			model.addAttribute("activeModule", "GAME");
 			model.addAttribute("activeTab", "GAME_GAME");
 			model.addAttribute("list", pageData.getContent());
 			model.addAttribute("currentPage", page);
 			model.addAttribute("totalPage", pageData.getTotalPages());
 			model.addAttribute("pageSize", size);
+			model.addAttribute("selectedTagId", tagId);
+			model.addAttribute("gameTags", gameTagService.getActiveTag(1));
 			return "admin/game/game";
 		} catch (Exception e) {
 			e.printStackTrace();

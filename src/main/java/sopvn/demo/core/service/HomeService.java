@@ -18,10 +18,14 @@ public class HomeService {
 
     private final HomeRepository repo;
     private final UserRecentGameRepository recentGameRepository;
+    private final GameTagFilterService gameTagFilterService;
 
-    public HomeService(HomeRepository repo, UserRecentGameRepository recentGameRepository) {
+    public HomeService(HomeRepository repo,
+                       UserRecentGameRepository recentGameRepository,
+                       GameTagFilterService gameTagFilterService) {
         this.repo = repo;
         this.recentGameRepository = recentGameRepository;
+        this.gameTagFilterService = gameTagFilterService;
     }
 
 
@@ -30,7 +34,7 @@ public class HomeService {
             return Collections.emptyList();
         }
         try {
-            return repo.findGamesByCategoryAndProvider(categoryId, providerId, 240);
+            return gameTagFilterService.enrichGames(repo.findGamesByCategoryAndProvider(categoryId, providerId, 240));
         } catch (Exception ex) {
             return Collections.emptyList();
         }
@@ -42,7 +46,7 @@ public class HomeService {
 
     public HomePageVm buildHomeVm(Long userId) {
         HomePageVm vm = new HomePageVm();
-        vm.setRecentGames(userId == null ? Collections.emptyList() : recentGameRepository.findLatest(userId, 8));
+        vm.setRecentGames(gameTagFilterService.enrichGames(userId == null ? Collections.emptyList() : recentGameRepository.findLatest(userId, 8)));
         vm.setKpi(repo.loadKpi());
         var categories = repo.findActiveCategories();
         vm.setCategories(categories);
@@ -84,7 +88,7 @@ public class HomeService {
 
                 // featured games
                 try {
-                    s.setGames(repo.findGamesByCategoryId(c.getId(), 8));
+                    s.setGames(gameTagFilterService.enrichGames(repo.findGamesByCategoryId(c.getId(), 8)));
                 } catch (Exception ex) {
                     s.setGames(Collections.emptyList());
                 }
@@ -98,9 +102,15 @@ public class HomeService {
         if (hot == null || hot.isEmpty()) {
             hot = repo.findNewGames(12);
         }
-        vm.setHotGames(hot);
+        vm.setHotGames(gameTagFilterService.enrichGames(hot));
 
-        vm.setNewGames(repo.findNewGames(12));
+        vm.setNewGames(gameTagFilterService.enrichGames(repo.findNewGames(12)));
+
+        // Thanh lọc tag ngay trên trang chủ (Tất cả / HOT / NEW / JACKPOT...).
+        // Lấy tối đa 24 game để giao diện gọn, đủ dữ liệu kiểm tra và không tải nặng.
+        var tagGames = gameTagFilterService.enrichGames(repo.findNewGames(24));
+        vm.setTagGames(tagGames);
+        vm.setGameTags(gameTagFilterService.buildAllActiveFilters(tagGames));
 
         // Jackpot section should show ALL games in Slots (Nổ hũ) category.
         // Not just top pools (which would hide games without a pool row).
@@ -136,7 +146,7 @@ public class HomeService {
                 if (games == null || games.isEmpty()) {
                     games = repo.findGamesByCategoryId(categoryId, 120);
                 }
-                lobby.setGamesJson(toGamesJson(games));
+                lobby.setGamesJson(toGamesJson(gameTagFilterService.enrichGames(games)));
             } catch (Exception ex) {
                 lobby.setGamesJson("[]");
             }
@@ -165,6 +175,8 @@ public class HomeService {
               .append("\"thumbnailUrl\":\"").append(jsonEscape(g.getThumbnailUrl())).append("\",")
               .append("\"bannerUrl\":\"").append(jsonEscape(g.getBannerUrl())).append("\",")
               .append("\"status\":\"").append(jsonEscape(g.getStatus())).append("\",")
+              .append("\"tagCodes\":\"").append(jsonEscape(g.getTagCodes())).append("\",")
+              .append("\"tagNames\":\"").append(jsonEscape(g.getTagNames())).append("\",")
               .append("\"launchUrl\":\"").append(jsonEscape(g.getLaunchUrl())).append("\"")
               .append('}');
         }

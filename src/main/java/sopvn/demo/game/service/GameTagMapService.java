@@ -46,7 +46,7 @@ public class GameTagMapService {
 				return 0;
 			}
 			GameTagMapEntity item = new GameTagMapEntity();
-			GameTagMapEntity.GameTagMapId id = new GameTagMapEntity.GameTagMapId();
+			GameTagMapEntity.GameTagMapId id = new GameTagMapEntity.GameTagMapId(gameId, tagId);
 			item.setId(id);
 			item.setGame(game);
 			item.setGameTag(tag);
@@ -57,16 +57,16 @@ public class GameTagMapService {
 			return 0;
 		}
 	}
-	// delete
-	public int delete(long tagId) {
+	// delete đúng 1 tag của đúng 1 game
+	@Transactional
+	public int delete(long gameId, long tagId) {
 		try {
-	        int deletedCount = gameTagMapRepo.deleteByTagId(tagId);
-
-	        if (deletedCount > 0) {
-	            return 1; 
-	        } else {
-	            return 0;
-	        }
+			GameTagMapEntity.GameTagMapId id = new GameTagMapEntity.GameTagMapId(gameId, tagId);
+			if (!gameTagMapRepo.existsById(id)) {
+				return 0;
+			}
+			gameTagMapRepo.deleteById(id);
+			return 1;
 		} catch (DataIntegrityViolationException e) {
 			return 2;
 		} catch (Exception e) {
@@ -74,4 +74,5 @@ public class GameTagMapService {
 			return 0;
 		}
 	}
+
 }

@@ -106,7 +106,7 @@ public class SlotsMahjongEngine {
         String[][] grid = new String[REELS][ROWS];
         fill(grid, gold, activeBag);
 
-        if (isPurchaseSpin) {
+        if (isPurchaseSpin && rnd.nextDouble() < buyScatterBiasChance) {
             int target = 3 + rnd.nextInt(3);
             Set<Integer> picks = new HashSet<>();
             while (picks.size() < target) picks.add(rnd.nextInt(REELS * ROWS));
@@ -115,38 +115,6 @@ public class SlotsMahjongEngine {
                 int y = idx % ROWS;
                 grid[r][y] = SCATTER;
             }
-
-            // Bonus buy on the website is only an entry/teaser spin: it shows
-            // exactly 3-5 Scatter symbols, awards the corresponding Free Spins,
-            // then waits for the player to press Start. It must NOT cascade or
-            // pay repeatedly, otherwise the client looks frozen while many
-            // hidden cascade steps are being animated.
-            int scatterCount = countSymbol(grid, SCATTER);
-            int firstMultiplier = baseLadder.length == 0 ? 1 : baseLadder[0];
-
-            Map<String, Object> step = new LinkedHashMap<>();
-            step.put("cascade", 1);
-            step.put("multiplier", firstMultiplier);
-            step.put("grid", gridTo2D(grid));
-            step.put("goldMask", goldMaskTo2D(gold));
-            step.put("wins", Collections.emptyList());
-            step.put("scatterCount", scatterCount);
-            step.put("scatterWin", 0L);
-            step.put("stepWin", 0L);
-
-            int freeSpins = calcFreeSpinsAward(scatterCount, false, rule);
-            Map<String, Object> out = new LinkedHashMap<>();
-            out.put("bet", totalBet);
-            out.put("isFreeSpin", false);
-            out.put("isPurchaseSpin", true);
-            out.put("totalWin", 0L);
-            out.put("freeSpinsAwarded", freeSpins);
-            out.put("scatterCount", scatterCount);
-            out.put("finalGrid", gridTo2D(grid));
-            out.put("finalGoldMask", goldMaskTo2D(gold));
-            out.put("usedPayDivisor", payDivisor);
-
-            return new SpinResult(0L, freeSpins, List.of(step), out, false);
         }
 
         int[] multLadder = isFreeSpin ? freeLadder : baseLadder;
@@ -165,12 +133,6 @@ public class SlotsMahjongEngine {
 
             WinEval eval = evaluateWins(grid, totalBet, currentMult, payDivisor, activePaytable);
 
-            // Scatter is a trigger/pay event for the current evaluated board only.
-            // Important bug fix for web/mobile parity:
-            // if 3+ Scatter appears while there is no normal ways win, we must NOT
-            // keep cascading forever just because scatterWin > 0. The old logic
-            // treated scatterWin as a cascade reason, so the same Scatter board kept
-            // paying/animating until maxCascades and mobile looked frozen.
             long scatterWin = 0;
             if (scatterCount >= 3) {
                 long coefTenths = scatterCoefficient(scatterCount, activeScatterPay);
@@ -193,9 +155,7 @@ public class SlotsMahjongEngine {
             step.put("stepWin", stepWin);
             steps.add(step);
 
-            // Only normal ways wins cause symbols to explode and new symbols to drop.
-            // Scatter alone awards/retriggers Free Spins but does not create another cascade.
-            if (eval.win <= 0) break;
+            if (eval.win <= 0 && scatterWin <= 0) break;
 
             for (int r = 0; r < REELS; r++) {
                 for (int y = 0; y < ROWS; y++) {
@@ -249,15 +209,12 @@ public class SlotsMahjongEngine {
 
     private int calcFreeSpinsAward(int scatterCount, boolean isFreeSpin, Map<String, Object> rule) {
         if (scatterCount < 3) return 0;
-
-        // Website rule used by the assignment: both the initial Scatter trigger
-        // and a retrigger inside Free Spins use the same awards.
-        // 3 Scatter = +10 spins, 4 Scatter = +12 spins, 5+ Scatter = +15 spins.
-        int expected = scatterCount == 3 ? 10 : scatterCount == 4 ? 12 : 15;
-
         Map<String, Object> awards = mapValue(rule.get(isFreeSpin ? "freeSpinRetriggerAwards" : "freeSpinAwards"));
         int configured = intValue(awards.get(String.valueOf(Math.min(5, scatterCount))), -1);
-        return configured >= 0 ? Math.max(configured, expected) : expected;
+        if (configured >= 0) return configured;
+        int base = isFreeSpin ? 5 : 10;
+        int extra = Math.max(0, scatterCount - 3) * 2;
+        return base + extra;
     }
 
     private void fill(String[][] grid, int[][] gold, List<String> bag) {

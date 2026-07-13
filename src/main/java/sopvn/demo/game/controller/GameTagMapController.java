@@ -64,9 +64,9 @@ public class GameTagMapController {
 	}
 
 	@GetMapping("/deleteGameTagMap")
-	public String deleteGameTag(@RequestParam("id") int id, int gameId, RedirectAttributes rdra) {
+	public String deleteGameTag(@RequestParam("id") long id, long gameId, RedirectAttributes rdra) {
 		try {
-			int result = gameTagMapService.delete(id);
+			int result = gameTagMapService.delete(gameId, id);
 			if (result == 1) {
 				rdra.addFlashAttribute("message", "Delete gameTagMap Success !");
 				rdra.addFlashAttribute("type", "success");
@@ -78,7 +78,7 @@ public class GameTagMapController {
 			} else {
 				rdra.addFlashAttribute("message", "Delete fail");
 				rdra.addFlashAttribute("type", "error");
-				return "redirect:/admin/gameTag?gameId=" + gameId;
+				return "redirect:/admin/gameTagMap?gameId=" + gameId;
 			}
 		} catch (Exception e) {
 			e.printStackTrace();

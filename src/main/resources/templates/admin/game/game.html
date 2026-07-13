@@ -8,6 +8,27 @@
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons"
 	rel="stylesheet">
 <link rel="stylesheet" th:href="@{/admin/css/game/style.css}">
+<style>
+	.game-tag-filter-form {
+		display: flex;
+		align-items: flex-end;
+		gap: 12px;
+		flex-wrap: wrap;
+		margin: 0 0 20px;
+		padding: 16px;
+		border: 1px solid #e5e7eb;
+		border-radius: 10px;
+		background: #f8fafc;
+	}
+	.game-tag-filter-form .filter-field { min-width: 260px; flex: 1; }
+	.game-tag-filter-form label { display: block; margin-bottom: 6px; font-weight: 600; }
+	.game-tag-filter-form select { width: 100%; min-height: 42px; }
+	@media (max-width: 640px) {
+		.game-tag-filter-form { align-items: stretch; }
+		.game-tag-filter-form .filter-field,
+		.game-tag-filter-form .mdc-button { width: 100%; }
+	}
+</style>
 </head>
 
 <body>
@@ -36,6 +57,26 @@
 								onclick="this.parentElement.style.display='none'">
 								&times;</button>
 						</div>
+						<form th:action="@{/admin/gameAdmin}" method="get"
+							class="game-tag-filter-form">
+							<div class="filter-field">
+								<label for="gameTagFilter">Filter by game tag</label>
+								<select id="gameTagFilter" name="tagId" class="form-control">
+									<option value="">All tags</option>
+									<option th:each="tag : ${gameTags}" th:value="${tag.id}"
+										th:selected="${selectedTagId != null and selectedTagId == tag.id}"
+										th:text="${tag.name + ' (' + tag.code + ')'}">Tag</option>
+								</select>
+							</div>
+							<input type="hidden" name="size" th:value="${pageSize}">
+							<button type="submit"
+								class="mdc-button mdc-button--raised filled-button--primary">
+								<i class="material-icons mdc-button__icon">filter_alt</i> Filter
+							</button>
+							<a th:href="@{/admin/gameAdmin(size=${pageSize})}"
+								class="mdc-button mdc-button--outlined">Clear</a>
+						</form>
+
 						<div class="table-responsive">
 							<table class="table table-hoverable">
 								<thead>
@@ -132,7 +173,7 @@
 									class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
 									th:classappend="${currentPage == 0} ? 'disabled'"
 									th:href="${currentPage == 0} ? '#'
-                : @{/admin/gameAdmin(page=${currentPage - 1})}">
+                : @{/admin/gameAdmin(page=${currentPage - 1},size=${pageSize},tagId=${selectedTagId})}">
 									<i class="material-icons mdc-button__icon">chevron_left</i>
 									Previous
 								</a>
@@ -141,7 +182,7 @@
 								<a class="mdc-button mdc-button--raised mdc-button--dense"
 									th:classappend="${currentPage == totalPage - 1} ? 'disabled'"
 									th:href="${currentPage == totalPage - 1} ? '#'
-                : @{/admin/gameAdmin(page=${currentPage + 1})}">
+                : @{/admin/gameAdmin(page=${currentPage + 1},size=${pageSize},tagId=${selectedTagId})}">
 									Next <i class="material-icons mdc-button__icon">chevron_right</i>
 								</a>
 

@@ -16,6 +16,8 @@ public class HomePageVm {
     private List<GameCardDto> hotGames;
     private List<GameCardDto> newGames;
     private List<GameCardDto> recentGames;
+    private List<GameCardDto> tagGames;
+    private List<GameTagFilterDto> gameTags;
     private List<JackpotDto> jackpots;
     private List<PromotionDto> promotions;
 
@@ -42,6 +44,12 @@ public class HomePageVm {
 
     public List<GameCardDto> getNewGames() { return newGames; }
     public void setNewGames(List<GameCardDto> newGames) { this.newGames = newGames; }
+
+    public List<GameCardDto> getTagGames() { return tagGames; }
+    public void setTagGames(List<GameCardDto> tagGames) { this.tagGames = tagGames; }
+
+    public List<GameTagFilterDto> getGameTags() { return gameTags; }
+    public void setGameTags(List<GameTagFilterDto> gameTags) { this.gameTags = gameTags; }
 
     public List<JackpotDto> getJackpots() { return jackpots; }
     public void setJackpots(List<JackpotDto> jackpots) { this.jackpots = jackpots; }

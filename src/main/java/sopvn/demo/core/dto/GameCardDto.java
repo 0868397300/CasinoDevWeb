@@ -15,6 +15,10 @@ public class GameCardDto {
     private Boolean hasDemo;
     private String status;
     private String launchUrl;
+    /** Comma-separated active tag codes from game.game_tags (for example HOT,NEW). */
+    private String tagCodes;
+    /** Comma-separated active tag names matching tagCodes. */
+    private String tagNames;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -57,4 +61,10 @@ public class GameCardDto {
 
     public String getLaunchUrl() { return launchUrl; }
     public void setLaunchUrl(String launchUrl) { this.launchUrl = launchUrl; }
+
+    public String getTagCodes() { return tagCodes; }
+    public void setTagCodes(String tagCodes) { this.tagCodes = tagCodes; }
+
+    public String getTagNames() { return tagNames; }
+    public void setTagNames(String tagNames) { this.tagNames = tagNames; }
 }
