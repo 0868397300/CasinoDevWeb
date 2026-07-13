@@ -7,8 +7,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import jakarta.persistence.LockModeType;
 import sopvn.demo.wallet.entity.WalletEntity;
 
 @Repository
@@ -66,6 +68,14 @@ public interface WalletRepository extends JpaRepository<WalletEntity, Long> {
 
     // Dùng nội bộ trong @Transactional methods (session còn mở, lazy OK)
     Optional<WalletEntity> findByUserId(Long userId);
+
+    /**
+     * Khóa dòng ví trong transaction tạo lệnh rút. Điều này ngăn hai request
+     * đồng thời cùng vượt số dư hoặc vượt giới hạn lượt rút trong ngày.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT w FROM WalletEntity w WHERE w.user.id = :userId")
+    Optional<WalletEntity> findByUserIdForUpdate(@Param("userId") Long userId);
     
  
     

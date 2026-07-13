@@ -1737,11 +1737,11 @@
 
 									<div class="bank-field bank-field--full">
 										<label>Số tài khoản</label> <input type="text"
-											name="bankAccountNo" inputmode="numeric" maxlength="50"
-											th:value="${withdrawVm.bankAccountNo}"
-											placeholder="Nhập số tài khoản nhận tiền"> <small>Số
-											tài khoản nên nhập đúng như app ngân hàng. Không nhập số thẻ
-											ATM.</small>
+                                                id="bankAccountNoInput" name="bankAccountNo" inputmode="numeric"
+                                                pattern="[0-9]{6,30}" minlength="6" maxlength="30" autocomplete="off" required
+                                                th:value="${withdrawVm.bankAccountNo}"
+                                                placeholder="Chỉ nhập số tài khoản"> <small>Chỉ được nhập
+                                                từ 6 đến 30 chữ số. Không nhập chữ, khoảng trắng, dấu gạch hoặc số thẻ ATM.</small>
 									</div>
 
 									<button class="bank-submit-btn" type="submit"
@@ -1772,8 +1772,13 @@
 
 									<div class="bank-check-item"
 										th:classappend="${withdrawVm.wageringCompleted} ? ' is-ok' : ' is-bad'">
-										<span></span> <b>Đã đủ cược theo khuyến mãi</b>
+										<span></span> <b>Đã đủ cược tiền nạp và khuyến mãi</b>
 									</div>
+
+                                        <div class="bank-check-item"
+                                            th:classappend="${withdrawVm.remainingWithdrawCount > 0} ? ' is-ok' : ' is-bad'">
+                                            <span></span> <b th:text="${'Còn ' + withdrawVm.remainingWithdrawCount + '/' + withdrawVm.dailyWithdrawLimit + ' lượt rút hôm nay (' + withdrawVm.vipCode + ')'}">Còn lượt rút hôm nay</b>
+                                        </div>
 								</div>
 							</div>
 
@@ -1797,6 +1802,16 @@
 											th:text="${withdrawVm.pendingWithdrawCount}">0</b>
 									</div>
 
+                                        <div>
+                                            <span>Lượt rút hôm nay</span> <b
+                                                th:text="${withdrawVm.todayWithdrawCount + '/' + withdrawVm.dailyWithdrawLimit + ' (' + withdrawVm.vipCode + ')'}">0/3</b>
+                                        </div>
+
+                                        <div>
+                                            <span>Cược tiền nạp còn thiếu</span> <b
+                                                th:text="${#numbers.formatInteger(withdrawVm.depositRemainingWager,0,'COMMA') + ' CHIP'}">0 CHIP</b>
+                                        </div>
+
 									<div>
 										<span>Còn thiếu cược</span> <b
 											th:text="${#numbers.formatInteger(withdrawVm.remainingWager,0,'COMMA') + ' CHIP'}">0
@@ -1812,6 +1827,7 @@
               const bankNameInput = document.getElementById('bankNameInput');
               const accountNameInput = document.getElementById('bankAccountNameInput');
               const accountNamePreview = document.getElementById('bankAccountNamePreview');
+              const accountNoInput = document.getElementById('bankAccountNoInput');
               const bankForm = accountNameInput ? accountNameInput.closest('form') : null;
 
               function toBankAccountName(value) {
@@ -1845,6 +1861,17 @@
                 });
               }
 
+              if (accountNoInput) {
+                const keepDigitsOnly = function () {
+                  accountNoInput.value = String(accountNoInput.value || '').replace(/\D/g, '').slice(0, 30);
+                };
+                accountNoInput.addEventListener('input', keepDigitsOnly);
+                accountNoInput.addEventListener('paste', function () {
+                  window.setTimeout(keepDigitsOnly, 0);
+                });
+                keepDigitsOnly();
+              }
+
               if (accountNameInput) {
                 accountNameInput.addEventListener('input', updateAccountNamePreview);
                 accountNameInput.addEventListener('blur', function () {
@@ -1856,6 +1883,9 @@
 
                 if (bankForm) {
                   bankForm.addEventListener('submit', function () {
+                    if (accountNoInput) {
+                      accountNoInput.value = String(accountNoInput.value || '').replace(/\D/g, '').slice(0, 30);
+                    }
                     if (!accountNameInput.readOnly) {
                       accountNameInput.value = toBankAccountName(accountNameInput.value);
                     }
@@ -1879,7 +1909,7 @@
 								<div class="withdraw-compact-balance">
 									<span>Số dư khả dụng</span>
 									<strong th:text="${#numbers.formatInteger(withdrawVm.availableBalance,0,'COMMA') + ' CHIP'}">0 CHIP</strong>
-									<small>1 CHIP = 1.000đ</small>
+                                        <small th:text="${'1 CHIP = 1.000đ • ' + withdrawVm.vipCode + ' • còn ' + withdrawVm.remainingWithdrawCount + '/' + withdrawVm.dailyWithdrawLimit + ' lượt hôm nay'}">1 CHIP = 1.000đ</small>
 								</div>
 							</div>
 
@@ -1892,8 +1922,8 @@
 									<div><b>Cài mật khẩu rút 6 số</b><small>Thiết lập một lần trước khi tạo lệnh rút.</small></div>
 								</div>
 								<form method="post" th:action="@{/me/withdraw/password}" class="withdraw-compact-password-form">
-									<label><span>Mật khẩu rút mới</span><input type="password" name="newPassword" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="••••••" required></label>
-									<label><span>Nhập lại mật khẩu</span><input type="password" name="confirmPassword" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="••••••" required></label>
+									<label><span>Mật khẩu rút mới</span><input type="password" name="newPassword" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="new-password" data-six-digit-only="true" placeholder="••••••" required></label>
+									<label><span>Nhập lại mật khẩu</span><input type="password" name="confirmPassword" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="new-password" data-six-digit-only="true" placeholder="••••••" required></label>
 									<button type="submit">Cài mật khẩu rút</button>
 								</form>
 							</div>
@@ -1925,7 +1955,7 @@
 										</div>
 										<div class="withdraw-compact-amount-row">
 											<input id="withdrawAmountChip" type="number" name="amountChip" min="100" max="999999" step="1" placeholder="Nhập số CHIP cần rút" required
-												th:attr="min=${withdrawVm.minWithdrawAmount},max=${withdrawVm.maxWithdrawAmount},data-min=${withdrawVm.minWithdrawAmount},data-max=${withdrawVm.maxWithdrawAmount},data-effective-max=${withdrawVm.effectiveMaxWithdrawAmount},data-available=${withdrawVm.availableBalance},data-bank-linked=${withdrawVm.bankLinked},data-wager-ok=${withdrawVm.wageringCompleted},data-pwd-ok=${withdrawVm.withdrawPasswordSet},data-pending=${withdrawVm.pendingWithdrawCount},data-threshold=${largeWithdrawThreshold}">
+												th:attr="min=${withdrawVm.minWithdrawAmount},max=${withdrawVm.maxWithdrawAmount},data-min=${withdrawVm.minWithdrawAmount},data-max=${withdrawVm.maxWithdrawAmount},data-effective-max=${withdrawVm.effectiveMaxWithdrawAmount},data-available=${withdrawVm.availableBalance},data-bank-linked=${withdrawVm.bankLinked},data-wager-ok=${withdrawVm.wageringCompleted},data-pwd-ok=${withdrawVm.withdrawPasswordSet},data-pending=${withdrawVm.pendingWithdrawCount},data-daily-remaining=${withdrawVm.remainingWithdrawCount},data-daily-limit=${withdrawVm.dailyWithdrawLimit},data-threshold=${largeWithdrawThreshold}">
 											<span>CHIP</span>
 											<button id="withdrawAllButton" type="button">Tất cả</button>
 										</div>
@@ -1948,9 +1978,9 @@
 											<span class="withdraw-compact-step">3</span>
 											<div><b>Xác nhận bảo mật</b><small>Nhập mật khẩu rút 6 số của bạn.</small></div>
 										</div>
-										<label class="withdraw-compact-pin"><span>Mật khẩu rút</span><input type="password" name="withdrawPassword" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="••••••" required></label>
+										<label class="withdraw-compact-pin"><span>Mật khẩu rút</span><input type="password" name="withdrawPassword" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="off" data-six-digit-only="true" aria-label="Mật khẩu rút gồm 6 chữ số" placeholder="••••••" required></label>
 										<div class="withdraw-compact-otp">
-											<label><span>OTP Email khi rút lớn</span><input type="text" name="otpCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Nhập OTP nếu được yêu cầu"></label>
+											<label><span>OTP Email khi rút lớn</span><input type="text" name="otpCode" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" data-six-digit-only="true" aria-label="OTP Email gồm 6 chữ số" placeholder="Nhập OTP 6 số nếu được yêu cầu"></label>
 											<button id="withdrawSendOtpButton" type="submit" th:formaction="@{/me/withdraw/send-otp}" formmethod="post" formnovalidate>Gửi OTP</button>
 										</div>
 										<small id="withdrawOtpHint" class="withdraw-compact-hint" th:text="${'OTP chỉ bắt buộc khi rút từ ' + #numbers.formatInteger(largeWithdrawThreshold,0,'COMMA') + ' CHIP.'}">OTP chỉ bắt buộc khi rút lớn.</small>
@@ -1963,7 +1993,7 @@
 
 									<div class="withdraw-compact-state" id="withdrawSummaryState">Nhập số CHIP để kiểm tra điều kiện rút.</div>
 									<button id="withdrawSubmitButton" class="withdraw-compact-submit" type="submit"
-										th:disabled="${!withdrawVm.wageringCompleted || withdrawVm.pendingWithdrawCount > 0}">Xác nhận rút tiền</button>
+										th:disabled="${!withdrawVm.wageringCompleted || withdrawVm.pendingWithdrawCount > 0 || withdrawVm.remainingWithdrawCount <= 0}">Xác nhận rút tiền</button>
 								</form>
 
 								<aside class="withdraw-compact-summary">
@@ -1972,10 +2002,13 @@
 									<div><span>Tiền dự kiến nhận</span><b id="withdrawSummaryVndAside">0đ</b></div>
 									<div><span>Số dư đang giữ</span><b th:text="${#numbers.formatInteger(withdrawVm.heldBalance,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
 									<div><span>Lệnh đang chờ</span><b th:text="${withdrawVm.pendingWithdrawCount}">0</b></div>
-									<div><span>Còn thiếu cược</span><b th:text="${#numbers.formatInteger(withdrawVm.remainingWager,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
-									<div class="withdraw-compact-summary-status" th:classappend="${withdrawVm.wageringCompleted && withdrawVm.pendingWithdrawCount == 0} ? ' is-ok' : ' is-blocked'">
+                                        <div><span>Lượt rút hôm nay</span><b th:text="${withdrawVm.todayWithdrawCount + '/' + withdrawVm.dailyWithdrawLimit + ' • ' + withdrawVm.vipCode}">0/3</b></div>
+                                        <div><span>Cược tiền nạp còn thiếu</span><b th:text="${#numbers.formatInteger(withdrawVm.depositRemainingWager,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
+                                        <div><span>Cược khuyến mãi còn thiếu</span><b th:text="${#numbers.formatInteger(withdrawVm.promotionRemainingWager,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
+                                        <div><span>Tổng còn thiếu cược</span><b th:text="${#numbers.formatInteger(withdrawVm.remainingWager,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
+									<div class="withdraw-compact-summary-status" th:classappend="${withdrawVm.wageringCompleted && withdrawVm.pendingWithdrawCount == 0 && withdrawVm.remainingWithdrawCount > 0} ? ' is-ok' : ' is-blocked'">
 										<span>Trạng thái</span>
-										<b th:text="${!withdrawVm.wageringCompleted ? 'Chưa đủ cược' : (withdrawVm.pendingWithdrawCount > 0 ? 'Có lệnh đang chờ' : 'Có thể rút')}">Có thể rút</b>
+										<b th:text="${!withdrawVm.wageringCompleted ? 'Chưa đủ cược' : (withdrawVm.pendingWithdrawCount > 0 ? 'Có lệnh đang chờ' : (withdrawVm.remainingWithdrawCount <= 0 ? 'Hết lượt rút hôm nay' : 'Có thể rút'))}">Có thể rút</b>
 									</div>
 									<p>Hệ thống giữ CHIP ngay khi tạo lệnh. Admin sẽ duyệt và cập nhật trạng thái sau.</p>
 								</aside>
@@ -1984,9 +2017,9 @@
 							<details th:if="${withdrawVm.withdrawPasswordSet}" class="withdraw-compact-change-password">
 								<summary>Đổi mật khẩu rút</summary>
 								<form method="post" th:action="@{/me/withdraw/password}">
-									<input type="password" name="currentPassword" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Mật khẩu hiện tại" required>
-									<input type="password" name="newPassword" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Mật khẩu mới" required>
-									<input type="password" name="confirmPassword" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Nhập lại mật khẩu mới" required>
+									<input type="password" name="currentPassword" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="current-password" data-six-digit-only="true" placeholder="Mật khẩu hiện tại" required>
+									<input type="password" name="newPassword" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="new-password" data-six-digit-only="true" placeholder="Mật khẩu mới" required>
+									<input type="password" name="confirmPassword" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="new-password" data-six-digit-only="true" placeholder="Nhập lại mật khẩu mới" required>
 									<button type="submit">Lưu mật khẩu mới</button>
 								</form>
 							</details>
@@ -4213,6 +4246,8 @@
       var wagerOk = readBoolAttr('data-wager-ok');
       var pwdOk = readBoolAttr('data-pwd-ok');
       var pending = readIntAttr('data-pending');
+      var dailyRemaining = readIntAttr('data-daily-remaining');
+      var dailyLimit = readIntAttr('data-daily-limit');
       var threshold = readIntAttr('data-threshold');
       var converted = amount * 1000;
 
@@ -4233,9 +4268,11 @@
         } else if (!pwdOk) {
           state = 'Chưa cài mật khẩu rút.';
         } else if (!wagerOk) {
-          state = 'Chưa đủ cược theo điều kiện khuyến mãi.';
+          state = 'Chưa đủ cược cho tiền nạp hoặc khuyến mãi.';
         } else if (pending > 0) {
           state = 'Bạn đang có lệnh rút chờ xử lý.';
+        } else if (dailyRemaining <= 0) {
+          state = 'Bạn đã dùng hết ' + fmtNumber(dailyLimit) + ' lượt rút hôm nay.';
         } else if (amount > available) {
           state = 'Số CHIP rút vượt quá số dư khả dụng.';
         } else {
@@ -4278,6 +4315,24 @@
 
     amountInput.addEventListener('input', syncState);
     syncState();
+  });
+
+  // Mật khẩu rút và OTP chỉ nhận tối đa 6 chữ số, kể cả khi dán nội dung.
+  document.querySelectorAll('input[data-six-digit-only="true"]').forEach(function (input) {
+    function keepOnlySixDigits() {
+      var digits = String(input.value || '').replace(/\D/g, '').slice(0, 6);
+      if (input.value !== digits) input.value = digits;
+    }
+
+    input.addEventListener('beforeinput', function (event) {
+      if (event.inputType === 'insertText' && event.data && /\D/.test(event.data)) {
+        event.preventDefault();
+      }
+    });
+    input.addEventListener('input', keepOnlySixDigits);
+    input.addEventListener('paste', function () {
+      window.setTimeout(keepOnlySixDigits, 0);
+    });
   });
   		</script>
 

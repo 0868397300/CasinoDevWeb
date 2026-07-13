@@ -28,9 +28,12 @@ import sopvn.demo.wallet.repository.WalletRepository;
 
 import java.sql.Timestamp;
 import java.text.Normalizer;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 public class WithdrawClientService {
@@ -40,6 +43,9 @@ public class WithdrawClientService {
 
     private static final int MAX_WITHDRAW_FAILED_ATTEMPTS = 5;
     private static final int WITHDRAW_LOCK_MINUTES = 15;
+    private static final int BASE_DAILY_WITHDRAW_LIMIT = 3;
+    private static final int MAX_DAILY_WITHDRAW_LIMIT = 15;
+    private static final Pattern VIP_LEVEL_PATTERN = Pattern.compile("^VIP\\s*(\\d+)$", Pattern.CASE_INSENSITIVE);
 
     private final UserRepository userRepository;
     private final UserCredentialsRepository userCredentialsRepository;
@@ -50,6 +56,7 @@ public class WithdrawClientService {
     private final WalletLedgerEntryRepository walletLedgerEntryRepository;
     private final PromotionClaimRepository promotionClaimRepository;
     private final SupportNotificationService supportNotificationService;
+    private final DepositWagerRequirementService depositWagerRequirementService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @PersistenceContext(unitName = "core")
@@ -66,7 +73,8 @@ public class WithdrawClientService {
                                  WalletHoldRepository walletHoldRepository,
                                  WalletLedgerEntryRepository walletLedgerEntryRepository,
                                  PromotionClaimRepository promotionClaimRepository,
-                                 SupportNotificationService supportNotificationService) {
+                                 SupportNotificationService supportNotificationService,
+                                 DepositWagerRequirementService depositWagerRequirementService) {
         this.userRepository = userRepository;
         this.userCredentialsRepository = userCredentialsRepository;
         this.walletRepository = walletRepository;
@@ -76,6 +84,7 @@ public class WithdrawClientService {
         this.walletLedgerEntryRepository = walletLedgerEntryRepository;
         this.promotionClaimRepository = promotionClaimRepository;
         this.supportNotificationService = supportNotificationService;
+        this.depositWagerRequirementService = depositWagerRequirementService;
     }
 
     @Transactional
@@ -108,11 +117,25 @@ public class WithdrawClientService {
         vm.maxWithdrawAmount = MAX_WITHDRAW_AMOUNT_CHIP;
         vm.effectiveMaxWithdrawAmount = Math.min(vm.availableBalance, MAX_WITHDRAW_AMOUNT_CHIP);
 
-        long[] wager = summarizeWager(userId);
-        vm.totalRequiredWager = wager[0];
-        vm.totalCurrentWager = wager[1];
-        vm.remainingWager = Math.max(0L, vm.totalRequiredWager - vm.totalCurrentWager);
-        vm.wageringCompleted = vm.remainingWager <= 0L;
+        DailyWithdrawQuota quota = calculateDailyWithdrawQuota(userId);
+        vm.vipCode = quota.vipCode();
+        vm.vipLevel = quota.vipLevel();
+        vm.dailyWithdrawLimit = quota.limit();
+        vm.todayWithdrawCount = quota.used();
+        vm.remainingWithdrawCount = quota.remaining();
+        vm.dailyWithdrawLimitReached = quota.remaining() <= 0L;
+
+        CombinedWagerProgress wager = calculateCombinedWagerProgress(userId);
+        vm.depositRequiredWager = wager.deposit().required();
+        vm.depositCurrentWager = wager.deposit().current();
+        vm.depositRemainingWager = wager.deposit().remaining();
+        vm.promotionRequiredWager = wager.promotionRequired();
+        vm.promotionCurrentWager = wager.promotionCurrent();
+        vm.promotionRemainingWager = wager.promotionRemaining();
+        vm.totalRequiredWager = wager.totalRequired();
+        vm.totalCurrentWager = wager.totalCurrent();
+        vm.remainingWager = wager.totalRemaining();
+        vm.wageringCompleted = wager.completed();
         return vm;
     }
 
@@ -133,6 +156,9 @@ public class WithdrawClientService {
         }
         if (normalizedAccountNo == null) {
             throw new IllegalArgumentException("Bạn chưa nhập số tài khoản ngân hàng.");
+        }
+        if (!normalizedAccountNo.matches("\\d{6,30}")) {
+            throw new IllegalArgumentException("Số tài khoản chỉ được nhập từ 6 đến 30 chữ số, không có chữ, khoảng trắng hoặc ký tự đặc biệt.");
         }
 
         LocalDateTime now = LocalDateTime.now();
@@ -208,7 +234,8 @@ public class WithdrawClientService {
                                       String withdrawPassword,
                                       String note) {
         UserEntity user = getUser(userId);
-        WalletEntity wallet = walletRepository.findByUserId(userId)
+        // Khóa dòng ví để hai tab/request đồng thời không thể vượt hạn mức ngày hoặc số dư.
+        WalletEntity wallet = walletRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new IllegalStateException("Không tìm thấy ví của người dùng."));
 
         if (!hasLinkedBank(user)) {
@@ -221,11 +248,13 @@ public class WithdrawClientService {
             throw new IllegalArgumentException("Bạn đang có lệnh rút chờ xử lý. Hoàn tất lệnh hiện tại rồi mới tạo lệnh mới.");
         }
 
+        DailyWithdrawQuota quota = calculateDailyWithdrawQuota(userId);
+        ensureDailyWithdrawAvailable(quota);
+
         refreshWagerProgress(userId);
-        long[] wager = summarizeWager(userId);
-        long remainingWager = Math.max(0L, wager[0] - wager[1]);
-        if (remainingWager > 0L) {
-            throw new IllegalArgumentException("Bạn chưa đủ cược để rút. Còn thiếu " + remainingWager + " CHIP cược hợp lệ.");
+        CombinedWagerProgress wager = calculateCombinedWagerProgress(userId);
+        if (!wager.completed()) {
+            throw new IllegalArgumentException(buildWagerBlockedMessage(wager));
         }
 
         WithdrawPasswordVerificationResult verification = verifyWithdrawPassword(userId, withdrawPassword);
@@ -291,6 +320,37 @@ public class WithdrawClientService {
         );
 
         return request.getId();
+    }
+
+    /**
+     * Kiểm tra trước khi gửi/tiêu thụ OTP. createWithdrawRequest vẫn kiểm tra lại
+     * trong transaction có khóa để đây không trở thành điểm có thể lách luật.
+     */
+    @Transactional
+    public void validateWithdrawPreconditions(long userId, Long amountChip) {
+        validateWithdrawAmount(amountChip);
+        UserEntity user = getUser(userId);
+        if (!hasLinkedBank(user)) {
+            throw new IllegalArgumentException("Bạn phải liên kết ngân hàng trước khi rút.");
+        }
+        if (countOpenWithdrawRequests(userId) > 0L) {
+            throw new IllegalArgumentException("Bạn đang có lệnh rút chờ xử lý. Hoàn tất lệnh hiện tại rồi mới tạo lệnh mới.");
+        }
+
+        DailyWithdrawQuota quota = calculateDailyWithdrawQuota(userId);
+        ensureDailyWithdrawAvailable(quota);
+
+        refreshWagerProgress(userId);
+        CombinedWagerProgress wager = calculateCombinedWagerProgress(userId);
+        if (!wager.completed()) {
+            throw new IllegalArgumentException(buildWagerBlockedMessage(wager));
+        }
+
+        WalletEntity wallet = walletRepository.findByUserId(userId)
+                .orElseThrow(() -> new IllegalStateException("Không tìm thấy ví của người dùng."));
+        if (nvl(wallet.getAvailableBalance()) < (amountChip == null ? 0L : amountChip)) {
+            throw new IllegalArgumentException("Số dư khả dụng không đủ để tạo lệnh rút.");
+        }
     }
 
     @Transactional(readOnly = true)
@@ -360,7 +420,10 @@ public class WithdrawClientService {
         }
 
         String normalizedPassword = normalize(withdrawPassword);
-        if (normalizedPassword == null || !passwordEncoder.matches(normalizedPassword, hash)) {
+        if (normalizedPassword == null || !normalizedPassword.matches("\\d{6}")) {
+            return new WithdrawPasswordVerificationResult(false, "Mật khẩu rút phải đúng 6 chữ số.");
+        }
+        if (!passwordEncoder.matches(normalizedPassword, hash)) {
             int failed = (credentials.getWithdrawFailedAttempts() == null ? 0 : credentials.getWithdrawFailedAttempts()) + 1;
             if (failed >= MAX_WITHDRAW_FAILED_ATTEMPTS) {
                 credentials.setWithdrawFailedAttempts(0);
@@ -380,6 +443,115 @@ public class WithdrawClientService {
         credentials.setWithdrawLockedUntil(null);
         userCredentialsRepository.save(credentials);
         return new WithdrawPasswordVerificationResult(true, "OK");
+    }
+
+    private CombinedWagerProgress calculateCombinedWagerProgress(long userId) {
+        DepositWagerRequirementService.WagerProgress deposit = depositWagerRequirementService.calculate(userId);
+        long[] promotion = summarizeWager(userId);
+        long promotionRequired = promotion[0];
+        long promotionCurrent = promotion[1];
+        long promotionRemaining = Math.max(0L, promotionRequired - promotionCurrent);
+
+        long totalRequired = safeAdd(deposit.required(), promotionRequired);
+        long totalCurrent = safeAdd(deposit.current(), promotionCurrent);
+        long totalRemaining = safeAdd(deposit.remaining(), promotionRemaining);
+        return new CombinedWagerProgress(
+                deposit,
+                promotionRequired,
+                promotionCurrent,
+                promotionRemaining,
+                totalRequired,
+                totalCurrent,
+                totalRemaining,
+                totalRemaining <= 0L
+        );
+    }
+
+    private String buildWagerBlockedMessage(CombinedWagerProgress wager) {
+        StringBuilder message = new StringBuilder("Bạn chưa đủ doanh số cược để rút.");
+        if (wager.deposit().remaining() > 0L) {
+            message.append(" Tiền nạp còn thiếu ")
+                    .append(formatChip(wager.deposit().remaining()))
+                    .append(" CHIP cược 1x.");
+        }
+        if (wager.promotionRemaining() > 0L) {
+            message.append(" Khuyến mãi còn thiếu ")
+                    .append(formatChip(wager.promotionRemaining()))
+                    .append(" CHIP cược.");
+        }
+        return message.toString();
+    }
+
+    private DailyWithdrawQuota calculateDailyWithdrawQuota(long userId) {
+        String vipCode = getVipCode(userId);
+        int vipLevel = parseVipLevel(vipCode);
+        int limit = Math.min(MAX_DAILY_WITHDRAW_LIMIT, BASE_DAILY_WITHDRAW_LIMIT + Math.max(0, vipLevel));
+
+        LocalDate today = LocalDate.now();
+        LocalDateTime start = today.atStartOfDay();
+        LocalDateTime end = today.plusDays(1).atStartOfDay();
+        Object value = coreEm.createNativeQuery("""
+                SELECT COUNT(1)
+                FROM payment.withdraw_requests
+                WHERE user_id = ?
+                  AND created_at >= ?
+                  AND created_at < ?
+                """)
+                .setParameter(1, userId)
+                .setParameter(2, Timestamp.valueOf(start))
+                .setParameter(3, Timestamp.valueOf(end))
+                .getSingleResult();
+        long used = value == null ? 0L : ((Number) value).longValue();
+        long remaining = Math.max(0L, (long) limit - used);
+        return new DailyWithdrawQuota(vipCode, vipLevel, limit, used, remaining);
+    }
+
+    private void ensureDailyWithdrawAvailable(DailyWithdrawQuota quota) {
+        if (quota.remaining() <= 0L) {
+            throw new IllegalArgumentException(
+                    "Bạn đã dùng hết " + quota.limit() + " lượt rút hôm nay ("
+                            + quota.vipCode() + "). Hạn mức sẽ được làm mới vào ngày mai."
+            );
+        }
+    }
+
+    private String getVipCode(long userId) {
+        try {
+            Object value = coreEm.createNativeQuery("""
+                    SELECT TOP 1 vt.code
+                    FROM promo.user_vip uv
+                    JOIN promo.vip_tiers vt ON vt.id = uv.vip_tier_id
+                    WHERE uv.user_id = ?
+                    """)
+                    .setParameter(1, userId)
+                    .getSingleResult();
+            String code = value == null ? null : String.valueOf(value).trim();
+            return code == null || code.isBlank() ? "VIP0" : code.toUpperCase(Locale.ROOT);
+        } catch (NoResultException ex) {
+            return "VIP0";
+        }
+    }
+
+    private int parseVipLevel(String vipCode) {
+        if (vipCode == null) {
+            return 0;
+        }
+        Matcher matcher = VIP_LEVEL_PATTERN.matcher(vipCode.trim());
+        if (!matcher.matches()) {
+            return 0;
+        }
+        try {
+            return Math.max(0, Integer.parseInt(matcher.group(1)));
+        } catch (NumberFormatException ex) {
+            return 0;
+        }
+    }
+
+    private long safeAdd(long left, long right) {
+        if (right > 0L && left > Long.MAX_VALUE - right) {
+            return Long.MAX_VALUE;
+        }
+        return left + right;
     }
 
     private long countOpenWithdrawRequests(long userId) {
@@ -427,7 +599,8 @@ public class WithdrawClientService {
         return user != null
                 && notBlank(user.getBankAccountName())
                 && notBlank(user.getBankName())
-                && notBlank(user.getBankAccountNo());
+                && notBlank(user.getBankAccountNo())
+                && user.getBankAccountNo().matches("\\d{6,30}");
     }
 
     private String buildBankSummary(UserEntity user) {
@@ -517,5 +690,22 @@ public class WithdrawClientService {
             return ts.toLocalDateTime();
         }
         return null;
+    }
+
+    private record DailyWithdrawQuota(String vipCode,
+                                      int vipLevel,
+                                      int limit,
+                                      long used,
+                                      long remaining) {
+    }
+
+    private record CombinedWagerProgress(DepositWagerRequirementService.WagerProgress deposit,
+                                         long promotionRequired,
+                                         long promotionCurrent,
+                                         long promotionRemaining,
+                                         long totalRequired,
+                                         long totalCurrent,
+                                         long totalRemaining,
+                                         boolean completed) {
     }
 }

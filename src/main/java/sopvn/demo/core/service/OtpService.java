@@ -106,17 +106,17 @@ public class OtpService {
         String code = otpCode == null ? "" : otpCode.trim();
 
         if (!code.matches("\\d{6}")) {
-            throw new IllegalArgumentException("Vui lòng nhập mật khẩu 6 số.");
+            throw new IllegalArgumentException("OTP phải đúng 6 chữ số.");
         }
 
         LocalDateTime now = LocalDateTime.now();
 
         OtpRequestEntity entity = otpRequestRepository
                 .findTopByUser_IdAndChannelAndConsumedAtIsNullAndExpiresAtAfterOrderByCreatedAtDesc(userId, channel, now)
-                .orElseThrow(() -> new IllegalArgumentException("Mật khẩu không tồn tại hoặc đã hết hạn. Vui lòng gửi lại mật khẩu khác."));
+                .orElseThrow(() -> new IllegalArgumentException("OTP không tồn tại hoặc đã hết hạn. Vui lòng gửi lại OTP mới."));
 
         if (!passwordEncoder.matches(code, entity.getOtpHash())) {
-            throw new IllegalArgumentException("Mật khẩu không đúng.");
+            throw new IllegalArgumentException("OTP không đúng.");
         }
 
         entity.setConsumedAt(now);
