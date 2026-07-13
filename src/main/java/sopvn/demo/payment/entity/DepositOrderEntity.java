@@ -158,7 +158,7 @@ public class DepositOrderEntity {
 
     @Column(name = "status",nullable = false, length = 20)
     @ColumnDefault("'PENDING'")
-    private String status; // PENDING, SUCCESS
+    private String status; // PENDING, SUCCESS, FAILED, EXPIRED
 
     @Column(name = "gateway",nullable = false, length = 30)
     @ColumnDefault("'VNPAY_SANDBOX'")

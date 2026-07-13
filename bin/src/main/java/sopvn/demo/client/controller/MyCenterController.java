@@ -5,22 +5,26 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.client.service.AccountSecurityService;
 import sopvn.demo.client.service.ActiveSessionRegistry;
 import sopvn.demo.client.service.BetHistoryService;
+import sopvn.demo.client.service.LeaderboardRewardService;
 import sopvn.demo.client.service.MyCenterService;
 import sopvn.demo.client.service.SecurityHistoryService;
 import sopvn.demo.client.service.TransactionHistoryService;
 import sopvn.demo.client.service.UserDeviceService;
+import sopvn.demo.client.service.UserFavoriteGameService;
 import sopvn.demo.client.service.VipCenterService;
 import sopvn.demo.core.service.OtpService;
 import sopvn.demo.payment.service.WithdrawClientService;
 import sopvn.demo.promo.service.PromotionPageService;
-import sopvn.demo.client.service.UserFavoriteGameService;
+import sopvn.demo.support.service.SupportCenterService;
 
 import java.util.List;
 import java.util.UUID;
@@ -40,6 +44,8 @@ public class MyCenterController {
     private final OtpService otpService;
     private final AccountSecurityService accountSecurityService;
     private final UserFavoriteGameService userFavoriteGameService;
+    private final SupportCenterService supportCenterService;
+    private final LeaderboardRewardService leaderboardRewardService;
 
     public MyCenterController(MyCenterService myCenterService,
                               BetHistoryService betHistoryService,
@@ -52,7 +58,9 @@ public class MyCenterController {
                               ActiveSessionRegistry activeSessionRegistry,
                               OtpService otpService,
                               AccountSecurityService accountSecurityService,
-                              UserFavoriteGameService userFavoriteGameService) {
+                              UserFavoriteGameService userFavoriteGameService,
+                              SupportCenterService supportCenterService,
+                              LeaderboardRewardService leaderboardRewardService) {
         this.myCenterService = myCenterService;
         this.betHistoryService = betHistoryService;
         this.vipCenterService = vipCenterService;
@@ -65,30 +73,20 @@ public class MyCenterController {
         this.otpService = otpService;
         this.accountSecurityService = accountSecurityService;
         this.userFavoriteGameService = userFavoriteGameService;
+        this.supportCenterService = supportCenterService;
+        this.leaderboardRewardService = leaderboardRewardService;
     }
 
     @GetMapping("/me/center")
     public String myCenter(HttpSession session, Model model) {
-        Long uid = AuthSession.getUserId(session);
-
-        if (uid == null) {
-            return "redirect:/auth/login";
-        }
-
-        model.addAttribute("pageTitle", "Trung Tâm Của Tôi");
-        model.addAttribute("contentTemplate", "client/pages/me-center");
-        model.addAttribute("contentFragment", "content");
-        model.addAttribute("mcSection", "account");
-        model.addAttribute("mc", myCenterService.build(uid));
-
-        return "client/layout";
+        return render(session, model, "account");
     }
 
     @GetMapping("/me/favorites")
     public String favorites(HttpSession session, Model model) {
         return render(session, model, "favorites");
     }
-    
+
     @GetMapping("/me/password")
     public String password(HttpSession session, Model model) {
         return render(session, model, "password");
@@ -415,7 +413,6 @@ public class MyCenterController {
                        @RequestParam(name = "q", required = false) String q,
                        @RequestParam(name = "page", required = false, defaultValue = "1") Integer page,
                        @RequestParam(name = "size", required = false, defaultValue = "20") Integer size) {
-
         model.addAttribute("bh_cat", cat);
         model.addAttribute("bh_range", range);
         model.addAttribute("bh_from", from);
@@ -462,6 +459,29 @@ public class MyCenterController {
         return render(session, model, "rewards");
     }
 
+    @PostMapping("/me/rewards/leaderboard/claim")
+    public String claimLeaderboardReward(HttpSession session,
+                                         @RequestParam("progressId") Long progressId,
+                                         RedirectAttributes redirectAttributes) {
+        Long uid = AuthSession.getUserId(session);
+
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+
+        try {
+            String message = leaderboardRewardService.claimLeaderboardReward(uid, progressId == null ? 0L : progressId);
+            redirectAttributes.addFlashAttribute("rewardMessage", message);
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute(
+                    "rewardError",
+                    ex.getMessage() == null ? "Không nhận được thưởng BXH." : ex.getMessage()
+            );
+        }
+
+        return "redirect:/me/rewards";
+    }
+
     @GetMapping("/me/referral")
     public String referral(HttpSession session, Model model) {
         return render(session, model, "referral");
@@ -470,6 +490,109 @@ public class MyCenterController {
     @GetMapping("/me/mailbox")
     public String mailbox(HttpSession session, Model model) {
         return render(session, model, "mailbox");
+    }
+
+    @PostMapping("/me/mailbox/{notificationId}/read")
+    public String markNotificationRead(HttpSession session,
+                                       @PathVariable Long notificationId) {
+        Long uid = AuthSession.getUserId(session);
+
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+
+        supportCenterService.markNotificationRead(uid, notificationId);
+        return "redirect:/me/mailbox";
+    }
+
+    @PostMapping("/me/mailbox/read-all")
+    public String markAllNotificationsRead(HttpSession session) {
+        Long uid = AuthSession.getUserId(session);
+
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+
+        supportCenterService.markAllNotificationsRead(uid);
+        return "redirect:/me/mailbox";
+    }
+
+    @GetMapping("/me/support/faqs")
+    public String supportFaqs(HttpSession session,
+                              Model model,
+                              @RequestParam(name = "category", required = false) String category) {
+        model.addAttribute("support_faq_category", category);
+        return render(session, model, "support-faqs");
+    }
+
+    @GetMapping("/me/support/tickets")
+    public String supportTickets(HttpSession session, Model model) {
+        return render(session, model, "support-tickets");
+    }
+
+    @PostMapping("/me/support/tickets/create")
+    public String createSupportTicket(HttpSession session,
+                                      RedirectAttributes ra,
+                                      @RequestParam(required = false) String category,
+                                      @RequestParam(required = false) String subject,
+                                      @RequestParam(required = false) String message,
+                                      @RequestParam(required = false) MultipartFile file) {
+        Long uid = AuthSession.getUserId(session);
+
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+
+        try {
+            Long ticketId = supportCenterService.createTicket(uid, category, subject, message, file);
+            ra.addFlashAttribute("supportSuccess", "Đã gửi yêu cầu hỗ trợ #" + ticketId + ".");
+            return "redirect:/me/support/tickets/" + ticketId;
+        } catch (Exception ex) {
+            ra.addFlashAttribute("supportError", ex.getMessage());
+            return "redirect:/me/support/tickets";
+        }
+    }
+
+    @GetMapping("/me/support/tickets/{ticketId}")
+    public String supportTicketDetail(HttpSession session,
+                                      Model model,
+                                      RedirectAttributes ra,
+                                      @PathVariable Long ticketId) {
+        Long uid = AuthSession.getUserId(session);
+
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+
+        try {
+            model.addAttribute("support_ticket_id", ticketId);
+            return render(session, model, "support-ticket-detail");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("supportError", ex.getMessage());
+            return "redirect:/me/support/tickets";
+        }
+    }
+
+    @PostMapping("/me/support/tickets/{ticketId}/message")
+    public String addSupportTicketMessage(HttpSession session,
+                                          RedirectAttributes ra,
+                                          @PathVariable Long ticketId,
+                                          @RequestParam(required = false) String message,
+                                          @RequestParam(required = false) MultipartFile file) {
+        Long uid = AuthSession.getUserId(session);
+
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+
+        try {
+            supportCenterService.addUserMessage(uid, ticketId, message, file);
+            ra.addFlashAttribute("supportSuccess", "Đã gửi phản hồi.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("supportError", ex.getMessage());
+        }
+
+        return "redirect:/me/support/tickets/" + ticketId;
     }
 
     @GetMapping("/me/cashback")
@@ -499,52 +622,75 @@ public class MyCenterController {
             model.addAttribute("vip", vipCenterService.build(uid));
         }
 
-        if ("deposit".equals(section)
-                || "rewards".equals(section)
+        if ("rewards".equals(section)
                 || "cashback".equals(section)
                 || "referral".equals(section)) {
             model.addAttribute("promoCards", promotionPageService.getActivePromotionCards());
         }
 
+        if ("rewards".equals(section)) {
+            model.addAttribute("promoClaimProgress", promotionPageService.getClaimProgress(uid));
+            model.addAttribute("missionCenter", promotionPageService.getMissionCenter(uid));
+            model.addAttribute("leaderboardRewards", leaderboardRewardService.findUserLeaderboardRewards(uid));
+        }
+
         if ("deposit".equals(section)) {
             model.addAttribute("depositPackages", promotionPageService.getActiveDepositPackages());
+            model.addAttribute("promoCards", promotionPageService.getDepositPromotionCards(uid));
         }
 
         if ("deposit".equals(section) || "withdraw".equals(section) || "bank".equals(section)) {
             model.addAttribute("withdrawVm", withdrawClientService.build(uid));
         }
-        
+
         if ("favorites".equals(section)) {
             model.addAttribute("favorites", userFavoriteGameService.build(uid));
         }
 
         if ("transactions".equals(section)) {
-            model.addAttribute("tx", transactionHistoryService.build(
-                    uid,
-                    (String) model.getAttribute("tx_tab"),
-                    (String) model.getAttribute("tx_range"),
-                    (String) model.getAttribute("tx_from"),
-                    (String) model.getAttribute("tx_to"),
-                    (String) model.getAttribute("tx_status"),
-                    (String) model.getAttribute("tx_q")
-            ));
+            String tab = (String) model.getAttribute("tx_tab");
+            String range = (String) model.getAttribute("tx_range");
+            String from = (String) model.getAttribute("tx_from");
+            String to = (String) model.getAttribute("tx_to");
+            String status = (String) model.getAttribute("tx_status");
+            String q = (String) model.getAttribute("tx_q");
+
+            model.addAttribute("tx", transactionHistoryService.build(uid, tab, range, from, to, status, q));
         }
 
         if ("security".equals(section)) {
-            model.addAttribute("security", securityHistoryService.build(
-                    uid,
-                    (String) model.getAttribute("sec_type"),
-                    (String) model.getAttribute("sec_q"),
-                    (Integer) model.getAttribute("sec_page"),
-                    (Integer) model.getAttribute("sec_size")
-            ));
+            String type = (String) model.getAttribute("sec_type");
+            String q = (String) model.getAttribute("sec_q");
+            Integer page = (Integer) model.getAttribute("sec_page");
+            Integer size = (Integer) model.getAttribute("sec_size");
+
+            model.addAttribute("security", securityHistoryService.build(uid, type, q, page, size));
         }
 
         if ("devices".equals(section)) {
-            model.addAttribute("devices", userDeviceService.build(
-                    uid,
-                    (HttpServletRequest) model.getAttribute("device_request")
-            ));
+            HttpServletRequest request = (HttpServletRequest) model.getAttribute("device_request");
+            model.addAttribute("devices", userDeviceService.build(uid, request));
+        }
+
+        if ("mailbox".equals(section)) {
+            model.addAttribute("mailbox", supportCenterService.buildMailbox(uid));
+        }
+
+        if ("support-faqs".equals(section)) {
+            String category = (String) model.getAttribute("support_faq_category");
+            model.addAttribute("supportFaqs", supportCenterService.buildFaqPage(category));
+        }
+
+        if ("support-tickets".equals(section)) {
+            model.addAttribute("supportTickets", supportCenterService.buildTickets(uid));
+        }
+
+        if ("support-ticket-detail".equals(section)) {
+            Object ticketIdObj = model.getAttribute("support_ticket_id");
+
+            if (ticketIdObj instanceof Long ticketId) {
+                model.addAttribute("supportTicketDetail", supportCenterService.buildTicketDetail(uid, ticketId));
+            }
         }
 
         return "client/layout";

@@ -53,13 +53,29 @@ public class VnPayController {
         model.addAttribute("contentTemplate", "client/pages/payment-result");
         model.addAttribute("contentFragment", "content");
         model.addAttribute("paymentResult", result);
+        model.addAttribute("paymentOrder", result.order());
         model.addAttribute("paymentTxnRef", params.get("vnp_TxnRef"));
         model.addAttribute("paymentAmount", params.get("vnp_Amount"));
         model.addAttribute("paymentBankCode", params.get("vnp_BankCode"));
         model.addAttribute("paymentTxnNo", params.get("vnp_TransactionNo"));
-        model.addAttribute("paymentStatusText", result.success() && result.signatureValid()
-                ? "Giao dịch đã được xác thực thành công."
-                : (result.signatureValid() ? "Giao dịch chưa thành công." : "Chữ ký không hợp lệ."));
+        String orderStatus = result.order() == null || result.order().getStatus() == null
+                ? "UNKNOWN"
+                : result.order().getStatus().toUpperCase();
+        String statusText;
+        if (!result.signatureValid()) {
+            statusText = "Chữ ký phản hồi không hợp lệ. Hệ thống không thay đổi trạng thái đơn và không cộng CHIP.";
+        } else if (!result.amountMatched()) {
+            statusText = "Số tiền VNPAY trả về không khớp với đơn nạp. Hệ thống chưa cộng CHIP và cần đối soát.";
+        } else {
+            statusText = switch (orderStatus) {
+                case "SUCCESS" -> "VNPAY đã xác nhận thành công và hệ thống đã cộng CHIP vào ví.";
+                case "FAILED" -> "Giao dịch không thành công hoặc đã bị hủy. Hệ thống không cộng CHIP.";
+                case "EXPIRED" -> "Đơn nạp đã hết thời gian thanh toán 15 phút.";
+                case "PENDING" -> "Đơn đang chờ VNPAY xác nhận. Vui lòng kiểm tra lại lịch sử giao dịch sau ít phút.";
+                default -> "Chưa xác định được trạng thái đơn nạp.";
+            };
+        }
+        model.addAttribute("paymentStatusText", statusText);
         return "client/layout";
     }
 

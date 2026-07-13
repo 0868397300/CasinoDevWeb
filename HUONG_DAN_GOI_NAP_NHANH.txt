@@ -1,0 +1,27 @@
+CHỈNH GÓI NẠP NHANH - 13/07/2026
+
+1. Nếu bạn đang dùng database hiện tại:
+   - Mở SQL Server Management Studio.
+   - Chạy file: db/deposit_packages_quick_ui_patch_20260713.sql
+
+2. Nếu bạn muốn tạo lại toàn bộ database từ đầu:
+   - Chạy file: db/CasinoSimPlatform_Core_FullDATA_room_members_presence_quick_deposit.sql
+
+3. Chạy project Spring Boot và mở:
+   http://localhost:8080/me/deposit
+
+Đã chỉnh:
+- Lưới gói nạp nhanh đẹp, responsive.
+- Có gói phổ biến, trạng thái đã chọn và tổng CHIP nhận.
+- Chọn gói sẽ tự điền số tiền và packageId.
+- Nhập tiền tùy ý vẫn hoạt động.
+- Chuẩn dữ liệu: chip_amount là CHIP gốc, bonus_chip là CHIP thưởng.
+- Tỷ giá: 1 CHIP = 1.000 VND.
+
+Các gói mẫu:
+- 50.000đ  = 50 CHIP
+- 100.000đ = 100 CHIP
+- 200.000đ = 200 + 10 CHIP
+- 500.000đ = 500 + 35 CHIP
+- 1.000.000đ = 1.000 + 100 CHIP
+- 2.000.000đ = 2.000 + 250 CHIP

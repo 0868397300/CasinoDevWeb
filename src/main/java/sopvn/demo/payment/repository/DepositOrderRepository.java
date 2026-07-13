@@ -3,23 +3,23 @@ package sopvn.demo.payment.repository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import sopvn.demo.payment.entity.DepositOrderEntity;
+
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface DepositOrderRepository extends JpaRepository<DepositOrderEntity, Long> {
 
     /**
-     * FIX: JOIN FETCH d.user để load user trong cùng 1 query.
-     * Nếu dùng JOIN thường, user bị lazy → LazyInitializationException khi Thymeleaf
-     * render order.user.username sau khi Hibernate session đã đóng.
-     *
-     * countQuery riêng là BẮT BUỘC khi dùng JOIN FETCH với Page —
-     * Spring Data không thể tự tạo COUNT query từ FETCH join.
+     * JOIN FETCH các quan hệ được hiển thị trên dashboard để tránh lỗi lazy load.
+     * countQuery tách riêng vì Spring Data không thể tự tạo COUNT từ FETCH JOIN.
      */
     @Query(value = "SELECT d FROM DepositOrderEntity d " +
                    "JOIN FETCH d.user u " +
@@ -55,27 +55,52 @@ public interface DepositOrderRepository extends JpaRepository<DepositOrderEntity
     boolean existsByDepositPackage_Id(Long packageId);
 
     Optional<DepositOrderEntity> findByOrderCode(String orderCode);
-    java.util.List<DepositOrderEntity> findAllByUser_IdOrderByCreatedAtDesc(Long userId);
-    
-    
-    
-    
-    
-    
-    
-    
+
     @Query("""
-			select coalesce(sum(d.amount), 0)
-			from DepositOrderEntity d 
-			where d.user.id = :userId
-			and d.status = 'SUCCESS'
-		
-			""")
-		BigDecimal getTotalDepositoryByUserId(@Param("userId") Long userId) ; 
-    
-    
-    
-    
-    
-    
+            SELECT d
+            FROM DepositOrderEntity d
+            JOIN FETCH d.user u
+            LEFT JOIN FETCH d.depositPackage dp
+            LEFT JOIN FETCH d.selectedPromotion sp
+            WHERE d.orderCode = :orderCode
+            """)
+    Optional<DepositOrderEntity> findDetailedByOrderCode(@Param("orderCode") String orderCode);
+
+    /**
+     * Lịch sử nạp của một người chơi, nạp luôn gói và khuyến mãi đã chọn để render chi tiết.
+     */
+    @Query("""
+            SELECT DISTINCT d
+            FROM DepositOrderEntity d
+            LEFT JOIN FETCH d.depositPackage dp
+            LEFT JOIN FETCH d.selectedPromotion sp
+            WHERE d.user.id = :userId
+            ORDER BY d.createdAt DESC, d.id DESC
+            """)
+    List<DepositOrderEntity> findHistoryByUserId(@Param("userId") Long userId);
+
+    /**
+     * Đơn VNPAY chỉ có hiệu lực 15 phút. completed_at được dùng làm thời điểm kết thúc
+     * cho cả SUCCESS, FAILED và EXPIRED.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE DepositOrderEntity d
+               SET d.status = 'EXPIRED',
+                   d.completedAt = :expiredAt
+             WHERE d.status = 'PENDING'
+               AND d.createdAt < :cutoff
+               AND (:userId IS NULL OR d.user.id = :userId)
+            """)
+    int expireStalePendingOrders(@Param("userId") Long userId,
+                                 @Param("cutoff") LocalDateTime cutoff,
+                                 @Param("expiredAt") LocalDateTime expiredAt);
+
+    @Query("""
+            SELECT COALESCE(SUM(d.amount), 0)
+            FROM DepositOrderEntity d
+            WHERE d.user.id = :userId
+              AND d.status = 'SUCCESS'
+            """)
+    BigDecimal getTotalDepositoryByUserId(@Param("userId") Long userId);
 }

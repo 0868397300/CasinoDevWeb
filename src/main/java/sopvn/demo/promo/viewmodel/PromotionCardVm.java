@@ -20,6 +20,15 @@ public class PromotionCardVm {
 
     public boolean activeNow;
 
+    // Metadata used by the deposit page to preview and validate a promotion.
+    public String ruleType;
+    public long minAmount;
+    public long bonusChip;
+    public long bonusPercent;
+    public long maxBonusChip;
+    public boolean availableForUser = true;
+    public String availabilityText = "Có thể chọn";
+
     public LocalDateTime startAt;
     public LocalDateTime endAt;
 }

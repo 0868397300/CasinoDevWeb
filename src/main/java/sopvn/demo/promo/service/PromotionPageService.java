@@ -39,6 +39,7 @@ public class PromotionPageService {
     private final PromotionClaimRepository promotionClaimRepository;
     private final MissionRepository missionRepository;
     private final MissionProgressRepository missionProgressRepository;
+    private final PromotionRewardService promotionRewardService;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -47,13 +48,15 @@ public class PromotionPageService {
                                 DepositPackageRepository depositPackageRepository,
                                 PromotionClaimRepository promotionClaimRepository,
                                 MissionRepository missionRepository,
-                                MissionProgressRepository missionProgressRepository) {
+                                MissionProgressRepository missionProgressRepository,
+                                PromotionRewardService promotionRewardService) {
         this.promotionRepository = promotionRepository;
         this.promotionRuleRepository = promotionRuleRepository;
         this.depositPackageRepository = depositPackageRepository;
         this.promotionClaimRepository = promotionClaimRepository;
         this.missionRepository = missionRepository;
         this.missionProgressRepository = missionProgressRepository;
+        this.promotionRewardService = promotionRewardService;
     }
 
     @Transactional(readOnly = true)
@@ -67,6 +70,27 @@ public class PromotionPageService {
 
         for (PromotionEntity promotion : promotions) {
             cards.add(toCard(promotion));
+        }
+
+        return cards;
+    }
+
+    @Transactional(readOnly = true)
+    public List<PromotionCardVm> getDepositPromotionCards(Long userId) {
+        List<PromotionEntity> promotions = promotionRepository.findActiveNow();
+        List<PromotionCardVm> cards = new ArrayList<>();
+
+        if (promotions == null || promotions.isEmpty()) {
+            return cards;
+        }
+
+        for (PromotionEntity promotion : promotions) {
+            PromotionCardVm card = toCard(promotion);
+            PromotionRewardService.PromotionAvailability availability =
+                    promotionRewardService.getPromotionAvailability(userId, promotion.getId());
+            card.availableForUser = availability.eligible();
+            card.availabilityText = availability.message();
+            cards.add(card);
         }
 
         return cards;
@@ -203,6 +227,15 @@ public class PromotionPageService {
         vm.rewardText = rewardText(firstRule);
         vm.conditionText = conditionText(firstRule);
         vm.accentClass = accentClass(firstRule);
+
+        if (firstRule != null) {
+            vm.ruleType = safeText(firstRule.getRuleType(), "UNKNOWN");
+            vm.minAmount = readLong(firstRule.getParamsJson(), "minAmount",
+                    readLong(firstRule.getParamsJson(), "minDeposit", 0L));
+            vm.bonusChip = readLong(firstRule.getParamsJson(), "bonusChip", 0L);
+            vm.bonusPercent = readLong(firstRule.getParamsJson(), "bonusPercent", 0L);
+            vm.maxBonusChip = readLong(firstRule.getParamsJson(), "maxBonusChip", 0L);
+        }
 
         return vm;
     }
@@ -467,7 +500,8 @@ public class PromotionPageService {
 
         return switch (rule.getRuleType()) {
             case "FIRST_DEPOSIT" -> "Nạp đầu";
-            case "DAILY_FIRST_DEPOSIT" -> "Mỗi ngày";
+            case "DAILY_FIRST_DEPOSIT", "DAILY_RELOAD_DEPOSIT" -> "Mỗi ngày";
+            case "RELOAD_DEPOSIT" -> "Nạp lại";
             case "WEEKEND_DEPOSIT" -> "Cuối tuần";
             case "DEPOSIT_AMOUNT" -> "Nạp lớn";
             default -> "Ưu đãi";
@@ -481,7 +515,7 @@ public class PromotionPageService {
 
         return switch (rule.getRuleType()) {
             case "FIRST_DEPOSIT" -> "is-gold";
-            case "DAILY_FIRST_DEPOSIT" -> "is-green";
+            case "DAILY_FIRST_DEPOSIT", "DAILY_RELOAD_DEPOSIT", "RELOAD_DEPOSIT" -> "is-green";
             case "WEEKEND_DEPOSIT" -> "is-red";
             case "DEPOSIT_AMOUNT" -> "is-purple";
             default -> "is-green";
@@ -493,8 +527,14 @@ public class PromotionPageService {
             return "Ưu đãi đang mở";
         }
 
-        long bonusChip = readLong(rule.getParamsJson(), "bonusChip", 0L);
+        long bonusPercent = readLong(rule.getParamsJson(), "bonusPercent", 0L);
+        long maxBonusChip = readLong(rule.getParamsJson(), "maxBonusChip", 0L);
+        if (bonusPercent > 0) {
+            String text = "Thưởng thêm " + bonusPercent + "% CHIP";
+            return maxBonusChip > 0 ? text + " • tối đa " + formatNumber(maxBonusChip) + " CHIP" : text;
+        }
 
+        long bonusChip = readLong(rule.getParamsJson(), "bonusChip", 0L);
         if (bonusChip <= 0) {
             return "Ưu đãi đang mở";
         }
@@ -511,8 +551,10 @@ public class PromotionPageService {
         String amount = minAmount > 0 ? "Nạp từ " + formatNumber(minAmount) + "đ" : "Có điều kiện riêng";
 
         return switch (rule.getRuleType()) {
-            case "FIRST_DEPOSIT" -> amount + " • áp dụng lần nạp đầu tiên của tài khoản";
+            case "FIRST_DEPOSIT" -> amount + " • chỉ áp dụng lần nạp đầu tiên của tài khoản";
             case "DAILY_FIRST_DEPOSIT" -> amount + " • áp dụng đơn nạp đầu tiên trong ngày";
+            case "RELOAD_DEPOSIT" -> amount + " • tài khoản phải từng nạp thành công";
+            case "DAILY_RELOAD_DEPOSIT" -> amount + " • nạp lại, đơn đầu tiên trong ngày";
             case "WEEKEND_DEPOSIT" -> amount + " • áp dụng vào thứ Bảy, Chủ nhật";
             case "DEPOSIT_AMOUNT" -> amount + " • áp dụng khi đạt mốc nạp yêu cầu";
             default -> amount;
@@ -754,6 +796,8 @@ public class PromotionPageService {
         ex.ruleTypeLabel = ruleTypeLabel(ex.ruleType);
         ex.minAmount = readLong(rule.getParamsJson(), "minAmount", 0L);
         ex.bonusChip = readLong(rule.getParamsJson(), "bonusChip", 0L);
+        long bonusPercent = readLong(rule.getParamsJson(), "bonusPercent", 0L);
+        long maxBonusChip = readLong(rule.getParamsJson(), "maxBonusChip", 0L);
         ex.maxClaimsPerUser = rule.getMaxClaimsPerUser();
         ex.userClaimedCount = 0L;
         ex.eligible = true;
@@ -766,10 +810,16 @@ public class PromotionPageService {
             ex.conditions.add("Không yêu cầu số tiền nạp tối thiểu trong params_json.");
         }
 
-        if (ex.bonusChip != null && ex.bonusChip > 0) {
+        if (bonusPercent > 0) {
+            String percentText = "Thưởng " + bonusPercent + "% trên CHIP quy đổi gốc";
+            if (maxBonusChip > 0) {
+                percentText += ", tối đa " + formatNumber(maxBonusChip) + " CHIP";
+            }
+            ex.conditions.add(percentText + ".");
+        } else if (ex.bonusChip != null && ex.bonusChip > 0) {
             ex.conditions.add("Thưởng dự kiến: " + formatNumber(ex.bonusChip) + " CHIP.");
         } else {
-            ex.conditions.add("Rule chưa cấu hình bonusChip hoặc bonusChip = 0.");
+            ex.conditions.add("Rule chưa cấu hình mức thưởng hợp lệ.");
         }
 
         if (ex.maxClaimsPerUser != null && ex.maxClaimsPerUser > 0) {
@@ -833,6 +883,11 @@ public class PromotionPageService {
                 ex.conditions.add("Chỉ áp dụng cho đơn nạp đầu tiên trong ngày.");
                 ex.conditions.add("Nếu hôm nay đã có một đơn nạp thành công trước đó thì đơn sau không được tính.");
             }
+            case "RELOAD_DEPOSIT" -> ex.conditions.add("Tài khoản phải có ít nhất một đơn nạp thành công trước đó.");
+            case "DAILY_RELOAD_DEPOSIT" -> {
+                ex.conditions.add("Tài khoản phải có lịch sử nạp thành công trước đó.");
+                ex.conditions.add("Chỉ áp dụng cho đơn nạp thành công đầu tiên trong ngày.");
+            }
             case "WEEKEND_DEPOSIT" -> {
                 ex.conditions.add("Chỉ áp dụng cho giao dịch hợp lệ vào thứ Bảy hoặc Chủ nhật.");
                 ex.conditions.add("Nếu nạp từ thứ Hai đến thứ Sáu thì không đủ điều kiện nhận.");
@@ -848,6 +903,8 @@ public class PromotionPageService {
         switch (type) {
             case "FIRST_DEPOSIT" -> ex.tips.add("Muốn nhận ưu đãi này, tài khoản phải chưa từng có đơn nạp thành công nào trước đó.");
             case "DAILY_FIRST_DEPOSIT" -> ex.tips.add("Nên chọn promo này cho đơn nạp đầu tiên trong ngày để tránh bị chặn.");
+            case "RELOAD_DEPOSIT" -> ex.tips.add("Ưu đãi này không áp dụng cho tài khoản chưa từng nạp.");
+            case "DAILY_RELOAD_DEPOSIT" -> ex.tips.add("Mỗi ngày chỉ nên dùng cho đơn nạp lại đầu tiên.");
             case "WEEKEND_DEPOSIT" -> ex.tips.add("Chỉ nên chọn promo này vào thứ Bảy hoặc Chủ nhật.");
             case "DEPOSIT_AMOUNT" -> ex.tips.add("Hãy nhập số tiền nạp bằng hoặc lớn hơn số tiền tối thiểu.");
             default -> ex.tips.add("Đọc kỹ điều kiện trước khi tạo đơn nạp.");
@@ -866,6 +923,8 @@ public class PromotionPageService {
         return switch (ruleType.toUpperCase(Locale.ROOT)) {
             case "FIRST_DEPOSIT" -> "Nạp đầu tiên";
             case "DAILY_FIRST_DEPOSIT" -> "Nạp đầu tiên trong ngày";
+            case "RELOAD_DEPOSIT" -> "Nạp lại";
+            case "DAILY_RELOAD_DEPOSIT" -> "Nạp lại đầu tiên trong ngày";
             case "WEEKEND_DEPOSIT" -> "Nạp cuối tuần";
             case "DEPOSIT_AMOUNT" -> "Nạp theo mốc tiền";
             default -> ruleType;

@@ -403,6 +403,8 @@
                            class="btn-premium" th:classappend="${currentStatus == 'SUCCESS'} ? 'btn-premium-primary' : 'btn-premium-outline'" style="height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; border-radius: 8px !important;">Success</a>
                         <a th:href="@{/admin/payments/deposits(status='FAILED', keyword=${keyword}, packageId=${selectedPackageId}, promotionId=${selectedPromotionId})}"
                            class="btn-premium" th:classappend="${currentStatus == 'FAILED'} ? 'btn-premium-primary' : 'btn-premium-outline'" style="height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; border-radius: 8px !important;">Failed</a>
+                        <a th:href="@{/admin/payments/deposits(status='EXPIRED', keyword=${keyword}, packageId=${selectedPackageId}, promotionId=${selectedPromotionId})}"
+                           class="btn-premium" th:classappend="${currentStatus == 'EXPIRED'} ? 'btn-premium-primary' : 'btn-premium-outline'" style="height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; border-radius: 8px !important;">Expired</a>
                     </div>
                 </div>
             </div>
@@ -453,6 +455,7 @@
                                 <span th:if="${order.status == 'SUCCESS'}" class="badge-pill-modern badge-success-modern">SUCCESS</span>
                                 <span th:if="${order.status == 'PENDING'}" class="badge-pill-modern badge-warning-modern">PENDING</span>
                                 <span th:if="${order.status == 'FAILED'}"  class="badge-pill-modern badge-danger-modern">FAILED</span>
+                                <span th:if="${order.status == 'EXPIRED'}" class="badge-pill-modern" style="background:#ede9fe;color:#6d28d9;border:1px solid #ddd6fe;">EXPIRED</span>
                             </td>
                             <td class="text-center">
                                 <div class="d-flex justify-content-center align-items-center" style="gap: 6px;">
@@ -480,7 +483,7 @@
                                     </button>
 
                                     <!-- Sync Button -->
-                                    <form th:if="${order.status == 'PENDING'}"
+                                    <form th:if="${order.status == 'PENDING' or order.status == 'EXPIRED'}"
                                           th:action="@{/admin/payments/deposits/{id}/sync(id=${order.id})}"
                                           method="post" class="m-0">
                                         <button type="submit" class="btn-premium btn-premium-outline" 
@@ -555,6 +558,9 @@
                         <div class="col-6 mt-2 text-right" style="padding-right: 0; width: 50%; display: flex; flex-direction: column; align-items: flex-end;">
                             <span class="text-muted small d-block font-weight-bold text-uppercase" style="letter-spacing: 0.5px; font-size: 10px; margin-bottom: 4px;">Gateway</span>
                             <span id="modalGateway" class="badge badge-secondary py-1 px-2 font-weight-bold" style="font-size: 11px;"></span>
+                        </div>
+                        <div class="col-12 mt-3" style="padding-left:0;padding-right:0;width:100%;">
+                            <div id="modalStatusDescription" style="padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;color:#475569;font-size:12px;line-height:1.5;"></div>
                         </div>
                     </div>
                 </div>
@@ -691,9 +697,26 @@
 
                 // Dynamic status badge styling
                 var badgeClass = 'badge-warning-modern';
-                if (status === 'SUCCESS') badgeClass = 'badge-success-modern';
-                if (status === 'FAILED') badgeClass = 'badge-danger-modern';
+                var statusDescription = 'Order has been created and is waiting for VNPAY confirmation. It will expire after 15 minutes.';
+                if (status === 'SUCCESS') {
+                    badgeClass = 'badge-success-modern';
+                    statusDescription = 'VNPAY confirmed the payment. completed_at has been recorded and chips were credited to the player wallet.';
+                }
+                if (status === 'FAILED') {
+                    badgeClass = 'badge-danger-modern';
+                    statusDescription = 'VNPAY returned a failed/cancelled result. No chips were credited to the player wallet.';
+                }
+                if (status === 'EXPIRED') {
+                    badgeClass = '';
+                    statusDescription = 'The order stayed PENDING for more than 15 minutes, so it was closed as EXPIRED. No chips were credited.';
+                }
                 $('#modalStatus').removeClass().addClass('badge-pill-modern ' + badgeClass).text(status);
+                if (status === 'EXPIRED') {
+                    $('#modalStatus').css({background:'#ede9fe', color:'#6d28d9', border:'1px solid #ddd6fe'});
+                } else {
+                    $('#modalStatus').css({background:'', color:'', border:''});
+                }
+                $('#modalStatusDescription').text(statusDescription);
 
                 openModal('orderDetailModal');
             });

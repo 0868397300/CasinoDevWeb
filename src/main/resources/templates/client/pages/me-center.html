@@ -970,183 +970,137 @@
 					</div>
 
 					<!-- Section: DEPOSIT -->
-					<div th:if="${mcSection=='deposit'}"
-						class="me-card me-card--promo-lobby deposit-page">
-						<div class="deposit-head">
+					<div th:if="${mcSection=='deposit'}" class="me-card deposit-6623-page">
+						<div class="deposit-6623-head">
 							<div>
-								<div class="promo-lobby-hero__tag">NẠP TIỀN</div>
-								<div class="deposit-head__title">Khu nạp tiền chuẩn giao
-									diện web casino</div>
-
+								<span class="deposit-6623-kicker">VNPAY SANDBOX</span>
+								<h2>Nạp Tiền</h2>
+								<p>Chọn phương thức, gói nạp và ưu đãi phù hợp trước khi chuyển sang VNPAY.</p>
 							</div>
-							<div class="deposit-head__stats">
-								<div class="deposit-stat">
-									<span>Ví hiện tại</span> <strong
-										th:text="${#numbers.formatInteger(mc.chipBalance,0,'COMMA') + ' CHIP'}">0
-										CHIP</strong>
-								</div>
-								<div class="deposit-stat">
-									<span>Tỷ giá mặc định</span> <strong>1 CHIP = 1.000đ</strong>
-								</div>
-								<a class="btn btn-success deposit-head__cta"
-									th:href="@{/promotions}">Xem khuyến mãi</a>
+							<div class="deposit-6623-balance">
+								<span>Số dư hiện tại</span>
+								<strong th:text="${#numbers.formatInteger(mc.chipBalance,0,'COMMA') + ' CHIP'}">0 CHIP</strong>
 							</div>
 						</div>
 
-						<div th:if="${depositError != null}"
-							class="deposit-alert deposit-alert--error"
-							th:text="${depositError}">Lỗi</div>
-						<div th:if="${withdrawVm != null && !withdrawVm.bankLinked}"
-							class="deposit-alert deposit-alert--warn">
-							Bạn nên liên kết ngân hàng trước để luồng nạp và rút hiển thị
-							đúng tài khoản nhận tiền. <a th:href="@{/me/withdraw}">Đi tới
-								khu rút tiền</a>
+						<div th:if="${depositError != null}" class="deposit-alert deposit-alert--error" th:text="${depositError}">Lỗi</div>
+						<div th:if="${withdrawVm != null && !withdrawVm.bankLinked}" class="deposit-alert deposit-alert--warn">
+							Bạn cần liên kết ngân hàng trước khi tạo đơn nạp. <a th:href="@{/me/bank}">Liên kết ngay</a>
 						</div>
 
-						<form class="deposit-checkout deposit-shell" method="post"
-							th:action="@{/me/deposit/vnpay/create}">
-							<div class="deposit-shell__main">
-								<div class="deposit-stage">
-									<div class="deposit-stage__title">1. Chọn phương thức
-										thanh toán</div>
-									<div class="deposit-stage__sub">Chỉ 1 phương thức được
-										gửi sang VNPAY. Mặc định ưu tiên QR vì thao tác nhanh nhất.</div>
-									<div class="deposit-methods deposit-methods--wide">
-										<label class="deposit-method is-active"
-											data-method-label="QR VNPAY"> <input type="radio"
-											name="bankCode" value="VNPAYQR" checked> <span
-											class="deposit-method__name">QR</span> <span
-											class="deposit-method__meta">Quét mã VNPAYQR</span> <small>Phù
-												hợp mobile và internet banking</small>
-										</label> <label class="deposit-method" data-method-label="ATM nội địa">
-											<input type="radio" name="bankCode" value="VNBANK"> <span
-											class="deposit-method__name">BANKING</span> <span
-											class="deposit-method__meta">ATM / tài khoản nội địa</span> <small>Chọn
-												ngân hàng nội địa trên cổng thanh toán</small>
-										</label> <label class="deposit-method" data-method-label="Thẻ quốc tế">
+						<div class="deposit-6623-tabs">
+							<button type="button" class="deposit-6623-tab is-active">💳 Nạp tiền trực tuyến</button>
+							<a class="deposit-6623-tab" th:href="@{/promotions}">🎁 Ưu đãi nạp tiền</a>
+						</div>
+
+						<form id="depositCheckoutForm" class="deposit-6623-layout" method="post" th:action="@{/me/deposit/vnpay/create}">
+							<div class="deposit-6623-main">
+								<section class="deposit-6623-section">
+									<div class="deposit-6623-section__head">
+										<div><span class="deposit-6623-step">1</span><h3>Phương thức thanh toán</h3></div>
+										<small>Chỉ chọn một phương thức</small>
+									</div>
+									<div class="deposit-6623-methods">
+										<label class="deposit-6623-method is-active" data-method-label="QR VNPAY">
+											<input type="radio" name="bankCode" value="VNPAYQR" checked>
+											<span class="deposit-6623-method__icon">▣</span>
+											<span><b>VNPAY QR</b><small>Quét mã nhanh</small></span>
+											<em>Khuyên dùng</em>
+										</label>
+										<label class="deposit-6623-method" data-method-label="Ngân hàng nội địa">
+											<input type="radio" name="bankCode" value="VNBANK">
+											<span class="deposit-6623-method__icon">🏦</span>
+											<span><b>Ngân hàng</b><small>ATM / tài khoản nội địa</small></span>
+										</label>
+										<label class="deposit-6623-method" data-method-label="Thẻ quốc tế">
 											<input type="radio" name="bankCode" value="INTCARD">
-											<span class="deposit-method__name">THẺ QT</span> <span
-											class="deposit-method__meta">Visa / Master / JCB</span> <small>Dùng
-												cho thẻ quốc tế đã mở thanh toán online</small>
-										</label> <label class="deposit-method"
-											data-method-label="Tự chọn tại cổng"> <input
-											type="radio" name="bankCode" value=""> <span
-											class="deposit-method__name">TỰ CHỌN</span> <span
-											class="deposit-method__meta">Chọn lại ở VNPAY</span> <small>Phù
-												hợp khi muốn xem thêm nhiều ngân hàng</small>
+											<span class="deposit-6623-method__icon">💳</span>
+											<span><b>Thẻ quốc tế</b><small>Visa / Master / JCB</small></span>
+										</label>
+										<label class="deposit-6623-method" data-method-label="Tự chọn tại VNPAY">
+											<input type="radio" name="bankCode" value="">
+											<span class="deposit-6623-method__icon">⋯</span>
+											<span><b>Tự chọn</b><small>Xem thêm tại VNPAY</small></span>
 										</label>
 									</div>
-								</div>
+								</section>
 
-								<div class="deposit-stage">
-									<div class="deposit-stage__title">2. Chọn gói nạp</div>
-									<div class="deposit-stage__sub">Hiển thị rõ tiền nạp, số
-										CHIP quy đổi gốc và phần thưởng gói nạp để không bị nhìn nhầm
-										như giao diện cũ.</div>
-									<div class="deposit-pack-grid deposit-pack-grid--real">
-										<button type="button" class="deposit-pack"
-											th:each="pkg : ${depositPackages}"
+								<section class="deposit-6623-section">
+									<div class="deposit-6623-section__head">
+										<div><span class="deposit-6623-step">2</span><h3>Số tiền nạp</h3></div>
+										<small>1 CHIP = 1.000đ</small>
+									</div>
+
+									<div class="deposit-6623-packages">
+										<button type="button" class="deposit-6623-package" th:each="pkg : ${depositPackages}"
 											th:attr="data-package-id=${pkg.id},data-amount=${pkg.priceAmount},data-chip=${pkg.chipAmount},data-bonus=${pkg.bonusChip},data-label=${pkg.name}">
-											<div class="deposit-pack__top">
-												<strong
-													th:text="${#numbers.formatDecimal(pkg.priceAmount,0,'COMMA',0,'POINT') + 'đ'}">100,000đ</strong>
-												<span class="deposit-pack__badge" th:text="${pkg.name}">Gói
-													100K</span>
-											</div>
-											<div class="deposit-pack__mid">
-												<span
-													th:text="${#numbers.formatInteger((pkg.chipAmount != null ? pkg.chipAmount : 0) - (pkg.bonusChip != null ? pkg.bonusChip : 0),0,'COMMA') + ' CHIP'}">100
-													CHIP</span> <span
-													th:text="${(pkg.bonusChip != null ? pkg.bonusChip : 0) > 0 ? '+' + #numbers.formatInteger(pkg.bonusChip,0,'COMMA') + ' CHIP thưởng' : 'Không có thưởng gói'}">+0
-													CHIP thưởng</span>
-											</div>
-											<div class="deposit-pack__bot"
-												th:text="${'Tổng nhận ' + #numbers.formatInteger(pkg.chipAmount,0,'COMMA') + ' CHIP'}">Tổng
-												nhận 100 CHIP</div>
+											<strong th:text="${#numbers.formatDecimal(pkg.priceAmount,0,'COMMA',0,'POINT') + 'đ'}">100.000đ</strong>
+											<span th:text="${'Nhận ' + #numbers.formatInteger((pkg.chipAmount != null ? pkg.chipAmount : 0) + (pkg.bonusChip != null ? pkg.bonusChip : 0),0,'COMMA') + ' CHIP'}">Nhận 100 CHIP</span>
+											<em th:if="${pkg.bonusChip != null && pkg.bonusChip > 0}" th:text="${'+' + #numbers.formatInteger(pkg.bonusChip,0,'COMMA')}">+10</em>
 										</button>
 									</div>
 
-									<div class="deposit-custom mt-3">
-										<label for="depositAmount">Hoặc nhập số tiền tùy ý</label> <input
-											id="depositAmount" name="amount" type="number" min="50000"
-											max="300000000" step="1000"
-											placeholder="Nhập từ 50.000đ đến 300.000.000đ"> <input
-											type="hidden" name="packageId" id="depositPackageId">
-										<div class="deposit-custom__hint">Nếu không trùng gói
-											nạp, hệ thống sẽ tạm tính theo tỷ lệ gốc 1 CHIP = 1.000đ và
-											không cộng thưởng gói.</div>
+									<div class="deposit-6623-input-wrap">
+										<span class="deposit-6623-input-icon">◎</span>
+										<input id="depositAmount" name="amount" type="number" min="50000" max="300000000" step="1000" placeholder="Tối thiểu 50.000đ - Tối đa 300.000.000đ" autocomplete="off">
+										<b>VND</b>
 									</div>
-								</div>
-							</div>
+									<input type="hidden" name="packageId" id="depositPackageId">
+									<div class="deposit-6623-rate">
+										<span>Tỷ giá hối đoái</span>
+										<strong>1 CHIP = 1.000đ</strong>
+									</div>
+								</section>
 
-							<div class="deposit-shell__side">
-								<div class="deposit-stage deposit-stage--promo">
-									<div class="deposit-stage__title">3. Chọn khuyến mãi</div>
-									<div class="deposit-stage__sub">Chỉ hiển thị các chương
-										trình đang mở. Bạn có thể bỏ qua nếu chỉ muốn nạp thường.</div>
-									<div class="deposit-promo-list">
-										<label class="deposit-promo is-none is-active"
-											data-promo-name="Không chọn khuyến mãi"
-											data-promo-reward="Chỉ nhận quy đổi gốc và thưởng gói nếu có">
+								<section class="deposit-6623-section deposit-6623-promo-section">
+									<div class="deposit-6623-section__head">
+										<div><span class="deposit-6623-step">3</span><h3>Chọn khuyến mãi</h3></div>
+										<small>Chỉ áp dụng một ưu đãi</small>
+									</div>
+
+									<div class="deposit-6623-promos">
+										<label class="deposit-6623-promo is-active" data-promo-name="Không dùng khuyến mãi" data-min-amount="0" data-bonus-chip="0" data-bonus-percent="0" data-max-bonus="0" data-account-eligible="true">
 											<input type="radio" name="promotionId" value="" checked>
-											<span class="deposit-promo__name">Không chọn khuyến
-												mãi</span> <strong>Không cộng thưởng promo</strong> <small>Chỉ
-												nhận quy đổi gốc / gói nạp</small>
-										</label> <label class="deposit-promo" th:each="p : ${promoCards}"
-											th:attr="data-promo-name=${p.name},data-promo-reward=${p.rewardText}">
-											<input type="radio" name="promotionId" th:value="${p.id}">
-											<span class="deposit-promo__name" th:text="${p.name}">Khuyến
-												mãi</span> <strong th:text="${p.rewardText}">Thưởng</strong> <small
-											th:text="${p.conditionText}">Điều kiện</small>
+											<span class="deposit-6623-promo__check"></span>
+											<span class="deposit-6623-promo__body"><b>Không dùng khuyến mãi</b><strong>Chỉ nhận CHIP gốc và thưởng gói</strong><small>Không phát sinh điều kiện cược từ promo</small></span>
+											<em class="deposit-6623-promo__status is-ok">Mặc định</em>
+										</label>
+
+										<label class="deposit-6623-promo" th:each="p : ${promoCards}"
+											th:classappend="${!p.availableForUser} ? ' is-disabled'"
+											th:attr="data-promo-name=${p.name},data-min-amount=${p.minAmount},data-bonus-chip=${p.bonusChip},data-bonus-percent=${p.bonusPercent},data-max-bonus=${p.maxBonusChip},data-account-eligible=${p.availableForUser},data-account-message=${p.availabilityText}">
+											<input type="radio" name="promotionId" th:value="${p.id}" th:disabled="${!p.availableForUser}">
+											<span class="deposit-6623-promo__check"></span>
+											<span class="deposit-6623-promo__body">
+												<b th:text="${p.name}">Tên khuyến mãi</b>
+												<strong th:text="${p.rewardText}">Thưởng thêm</strong>
+												<small th:text="${p.conditionText}">Điều kiện</small>
+											</span>
+											<em class="deposit-6623-promo__status" th:classappend="${p.availableForUser} ? ' is-wait' : ' is-lock'" th:text="${p.availableForUser ? 'Chờ số tiền' : 'Không khả dụng'}">Chờ số tiền</em>
 										</label>
 									</div>
-								</div>
-
-								<div class="deposit-stage deposit-stage--summary">
-									<div class="deposit-stage__title">4. Tóm tắt đơn nạp</div>
-									<div class="deposit-summary deposit-summary--live">
-										<div class="deposit-summary__row">
-											<span>Phương thức</span><b id="depositSummaryMethod">QR
-												VNPAY</b>
-										</div>
-										<div class="deposit-summary__row">
-											<span>Gói đang chọn</span><b id="depositSummaryPackage">Chưa
-												chọn</b>
-										</div>
-										<div class="deposit-summary__row">
-											<span>Số tiền nạp</span><b id="depositSummaryAmount">0đ</b>
-										</div>
-										<div class="deposit-summary__row">
-											<span>Quy đổi gốc</span><b id="depositSummaryBaseChip">0
-												CHIP</b>
-										</div>
-										<div class="deposit-summary__row">
-											<span>Thưởng gói</span><b id="depositSummaryBonus">0 CHIP</b>
-										</div>
-										<div class="deposit-summary__row">
-											<span>Khuyến mãi đã chọn</span><b id="depositSummaryPromo">Không
-												chọn khuyến mãi</b>
-										</div>
-										<div
-											class="deposit-summary__row deposit-summary__row--highlight">
-											<span>Thực nhận dự kiến</span><b id="depositSummaryReceive">0
-												CHIP</b>
-										</div>
-									</div>
-
-									<div class="deposit-note deposit-note--panel">
-										<div class="deposit-note__item">Sau khi bấm nạp, hệ
-											thống tạo đơn trước rồi mới chuyển qua VNPAY.</div>
-										<div class="deposit-note__item">PIN/OTP bạn nhập nằm ở
-											cổng thanh toán ngân hàng, không nhập trong web game.</div>
-										<div class="deposit-note__item">Return/IPN thành công
-											thì hệ thống mới cộng CHIP và khuyến mãi.</div>
-									</div>
-
-									<button class="btn btn-warning btn-lg deposit-submit"
-										type="submit">Tiếp tục qua cổng thanh toán</button>
-								</div>
+									<div id="depositPromoHint" class="deposit-6623-promo-hint">Hệ thống sẽ tự kiểm tra điều kiện trước khi tạo đơn.</div>
+								</section>
 							</div>
+
+							<aside class="deposit-6623-summary">
+								<div class="deposit-6623-summary__title">Tóm tắt đơn nạp</div>
+								<div class="deposit-6623-summary__rows">
+									<div><span>Phương thức</span><b id="depositSummaryMethod">QR VNPAY</b></div>
+									<div><span>Gói nạp</span><b id="depositSummaryPackage">Chưa chọn</b></div>
+									<div><span>Số tiền</span><b id="depositSummaryAmount">0đ</b></div>
+									<div><span>CHIP quy đổi</span><b id="depositSummaryBaseChip">0 CHIP</b></div>
+									<div><span>Thưởng gói</span><b id="depositSummaryPackageBonus">0 CHIP</b></div>
+									<div><span>Khuyến mãi</span><b id="depositSummaryPromo">Không dùng</b></div>
+									<div><span>Thưởng khuyến mãi</span><b id="depositSummaryPromoBonus">0 CHIP</b></div>
+								</div>
+								<div class="deposit-6623-total">
+									<span>Thực nhận dự kiến</span>
+									<strong id="depositSummaryReceive">0 CHIP</strong>
+								</div>
+								<button id="depositSubmitButton" class="deposit-6623-submit" type="submit" disabled>Nạp tiền ngay</button>
+								<p class="deposit-6623-secure">🔒 Đơn được tạo trước, CHIP chỉ cộng sau khi VNPAY xác nhận thành công.</p>
+							</aside>
 						</form>
 					</div>
 
@@ -2929,115 +2883,127 @@
 					</div>
 
 					<!-- Section: TRANSACTIONS -->
-					<div th:if="${mcSection=='transactions'}"
-						class="me-card me-card--tx">
+					<div th:if="${mcSection=='transactions'}" class="me-card me-card--tx">
 						<div class="tx-shell">
 							<div class="tx-tabs">
-								<a class="tx-tab"
-									th:classappend="${tx.tab == 'all'} ? ' is-active'"
-									th:href="@{/me/transactions(tab='all',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}">Tất
-									cả</a> <a class="tx-tab"
-									th:classappend="${tx.tab == 'deposit'} ? ' is-active'"
-									th:href="@{/me/transactions(tab='deposit',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}">Nạp
-									tiền</a> <a class="tx-tab"
-									th:classappend="${tx.tab == 'withdraw'} ? ' is-active'"
-									th:href="@{/me/transactions(tab='withdraw',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}">Rút
-									tiền</a> <a class="tx-tab"
-									th:classappend="${tx.tab == 'refund'} ? ' is-active'"
-									th:href="@{/me/transactions(tab='refund',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}">Hoàn
-									trả</a>
+								<a class="tx-tab" th:classappend="${tx.tab == 'all'} ? ' is-active'"
+									th:href="@{/me/transactions(tab='all',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}">Tất cả</a>
+								<a class="tx-tab" th:classappend="${tx.tab == 'deposit'} ? ' is-active'"
+									th:href="@{/me/transactions(tab='deposit',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}">Nạp tiền</a>
+								<a class="tx-tab" th:classappend="${tx.tab == 'withdraw'} ? ' is-active'"
+									th:href="@{/me/transactions(tab='withdraw',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}">Rút tiền</a>
+								<a class="tx-tab" th:classappend="${tx.tab == 'refund'} ? ' is-active'"
+									th:href="@{/me/transactions(tab='refund',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}">Hoàn trả</a>
 							</div>
-							<form class="tx-filters" method="get"
-								th:action="@{/me/transactions}">
+
+							<div class="tx-deposit-overview" th:if="${tx.tab == 'all' || tx.tab == 'deposit'}">
+								<div class="tx-overview-card is-success"><span>Thành công</span><b th:text="${tx.summary.depositSuccessCount}">0</b></div>
+								<div class="tx-overview-card is-pending"><span>Chờ thanh toán</span><b th:text="${tx.summary.depositPendingCount}">0</b></div>
+								<div class="tx-overview-card is-failed"><span>Thất bại</span><b th:text="${tx.summary.depositFailedCount}">0</b></div>
+								<div class="tx-overview-card is-expired"><span>Hết hạn</span><b th:text="${tx.summary.depositExpiredCount}">0</b></div>
+							</div>
+
+							<form class="tx-filters" method="get" th:action="@{/me/transactions}">
 								<input type="hidden" name="tab" th:value="${tx.tab}">
 								<div class="tx-range-row">
-									<label class="tx-pill"><input type="radio" name="range"
-										value="today" th:checked="${tx.range == 'today'}"><span>Hôm
-											nay</span></label> <label class="tx-pill"><input type="radio"
-										name="range" value="yesterday"
-										th:checked="${tx.range == 'yesterday'}"><span>Hôm
-											qua</span></label> <label class="tx-pill"><input type="radio"
-										name="range" value="7days" th:checked="${tx.range == '7days'}"><span>7
-											ngày</span></label> <label class="tx-pill tx-pill--date"><input
-										type="radio" name="range" value="custom"
-										th:checked="${tx.range == 'custom'}"><span>Từ</span></label> <input
-										class="tx-date" type="date" name="from" th:value="${tx.from}">
-									<span class="tx-range-sep">đến</span> <input class="tx-date"
-										type="date" name="to" th:value="${tx.to}">
+									<label class="tx-pill"><input type="radio" name="range" value="today" th:checked="${tx.range == 'today'}"><span>Hôm nay</span></label>
+									<label class="tx-pill"><input type="radio" name="range" value="yesterday" th:checked="${tx.range == 'yesterday'}"><span>Hôm qua</span></label>
+									<label class="tx-pill"><input type="radio" name="range" value="7days" th:checked="${tx.range == '7days'}"><span>7 ngày</span></label>
+									<label class="tx-pill tx-pill--date"><input type="radio" name="range" value="custom" th:checked="${tx.range == 'custom'}"><span>Từ ngày</span></label>
+									<input class="tx-date" type="date" name="from" th:value="${tx.from}">
+									<span class="tx-range-sep">đến</span>
+									<input class="tx-date" type="date" name="to" th:value="${tx.to}">
 								</div>
 								<div class="tx-search-row">
 									<div class="tx-filter-box">
-										<label>Trạng thái:</label> <select name="status"
-											class="form-select">
-											<option th:each="opt : ${tx.statusOptions}"
-												th:value="${opt.value}" th:text="${opt.label}"
-												th:selected="${tx.status == opt.value}">Tất cả</option>
+										<label>Trạng thái:</label>
+										<select name="status" class="form-select">
+											<option th:each="opt : ${tx.statusOptions}" th:value="${opt.value}" th:text="${opt.label}" th:selected="${tx.status == opt.value}">Tất cả</option>
 										</select>
 									</div>
 									<div class="tx-filter-box tx-filter-box--grow">
-										<label>Tìm kiếm:</label> <input class="form-control"
-											type="text" name="q" th:value="${tx.q}"
-											placeholder="Mã lệnh / ngân hàng / nội dung">
+										<label>Tìm kiếm:</label>
+										<input class="form-control" type="text" name="q" th:value="${tx.q}" placeholder="Mã đơn / VNPAY / ngân hàng / khuyến mãi">
 									</div>
 									<button class="tx-search-btn" type="submit">Tìm</button>
 								</div>
 							</form>
+
 							<div class="tx-table-wrap">
 								<div class="tx-table-head">
-									<div>Thời gian</div>
-									<div>Loại</div>
-									<div>Trạng thái</div>
-									<div>Số tiền</div>
-									<div>Thông tin giao dịch</div>
+									<div>Thời gian</div><div>Loại</div><div>Trạng thái</div><div>Số tiền</div><div>Thông tin giao dịch</div>
 								</div>
 								<div class="tx-list" th:if="${!#lists.isEmpty(tx.rows)}">
-									<div class="tx-row" th:each="r : ${tx.rows}">
-										<div class="tx-col tx-col--time">
-											<div class="tx-time"
-												th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'yyyy-MM-dd') : '-'}">2026-04-03</div>
-											<div class="tx-time-sub"
-												th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'HH:mm:ss') : '-'}">17:58:09</div>
+									<div class="tx-entry" th:each="r : ${tx.rows}">
+										<div class="tx-row">
+											<div class="tx-col tx-col--time">
+												<div class="tx-time" th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'yyyy-MM-dd') : '-'}">2026-04-03</div>
+												<div class="tx-time-sub" th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'HH:mm:ss') : '-'}">17:58:09</div>
+											</div>
+											<div class="tx-col tx-col--type">
+												<span class="tx-type-badge" th:classappend="' is-' + ${r.type}"><span th:text="${r.iconText}">N</span></span>
+												<div class="tx-type-text" th:text="${r.typeLabel}">Nạp tiền</div>
+											</div>
+											<div class="tx-col"><span class="tx-status" th:classappend="' ' + ${r.statusClass}" th:text="${r.statusLabel}">Chờ thanh toán</span></div>
+											<div class="tx-col tx-col--amount" th:text="${r.amountDisplay}">0đ</div>
+											<div class="tx-col tx-col--info">
+												<div class="tx-info-title" th:text="${r.refNo}">REF</div>
+												<div class="tx-info-sub" th:text="${r.subtitle}">Nội dung</div>
+												<button th:if="${r.type == 'deposit'}" type="button" class="tx-detail-toggle"
+													th:attr="data-target=|tx-deposit-detail-${r.orderId}|" aria-expanded="false">
+													<span>Xem trạng thái chi tiết</span><b>⌄</b>
+												</button>
+											</div>
 										</div>
-										<div class="tx-col tx-col--type">
-											<span class="tx-type-badge"
-												th:classappend="' is-' + ${r.type}"><span
-												th:text="${r.iconText}">N</span></span>
-											<div class="tx-type-text" th:text="${r.typeLabel}">Nạp
-												tiền</div>
-										</div>
-										<div class="tx-col">
-											<span class="tx-status"
-												th:classappend="' ' + ${r.statusClass}"
-												th:text="${r.statusLabel}">Chờ thanh toán</span>
-										</div>
-										<div class="tx-col tx-col--amount"
-											th:text="${r.amountDisplay}">0đ</div>
-										<div class="tx-col tx-col--info">
-											<div class="tx-info-title" th:text="${r.refNo}">REF</div>
-											<div class="tx-info-sub" th:text="${r.subtitle}">Nội
-												dung</div>
+
+										<div th:if="${r.type == 'deposit'}" class="tx-deposit-detail" th:id="|tx-deposit-detail-${r.orderId}|" hidden>
+											<div class="tx-detail-status" th:classappend="' ' + ${r.statusClass}">
+												<div><span>Trạng thái hiện tại</span><strong th:text="${r.statusLabel}">Nạp thành công</strong></div>
+												<p th:text="${r.statusDescription}">Mô tả trạng thái</p>
+											</div>
+
+											<div class="tx-deposit-timeline">
+												<div class="tx-timeline-step is-done"><i>1</i><div><b>Đã tạo đơn</b><span th:text="${r.createdAt != null ? #temporals.format(r.createdAt,'dd/MM/yyyy HH:mm:ss') : '-'}">-</span></div></div>
+												<div class="tx-timeline-line"></div>
+												<div class="tx-timeline-step" th:classappend="' ' + ${r.paymentStepClass}"><i>2</i><div><b>VNPAY xác nhận</b><span th:text="${r.completedAt != null ? #temporals.format(r.completedAt,'dd/MM/yyyy HH:mm:ss') : 'Đang chờ phản hồi'}">-</span></div></div>
+												<div class="tx-timeline-line"></div>
+												<div class="tx-timeline-step" th:classappend="' ' + ${r.walletStepClass}"><i>3</i><div><b>Cộng CHIP vào ví</b><span th:text="${r.status == 'SUCCESS' ? 'Đã hoàn tất' : 'Chưa thực hiện'}">-</span></div></div>
+											</div>
+
+											<div class="tx-detail-grid">
+												<div><span>Mã đơn</span><b th:text="${r.refNo}">DEP...</b></div>
+												<div><span>Cổng thanh toán</span><b th:text="${r.gateway}">VNPAY</b></div>
+												<div><span>Ngân hàng</span><b th:text="${r.bankCode}">NCB</b></div>
+												<div><span>Mã giao dịch VNPAY</span><b th:text="${r.gatewayTransactionNo}">-</b></div>
+												<div><span>Thời gian thanh toán</span><b th:text="${r.payDate != null ? #temporals.format(r.payDate,'dd/MM/yyyy HH:mm:ss') : 'Chưa có'}">-</b></div>
+												<div><span>Thời gian kết thúc</span><b th:text="${r.completedAt != null ? #temporals.format(r.completedAt,'dd/MM/yyyy HH:mm:ss') : 'Chưa kết thúc'}">-</b></div>
+												<div><span>Gói nạp</span><b th:text="${r.packageName + ' (' + r.packageCode + ')'}">Gói nạp</b></div>
+												<div><span>Khuyến mãi đã chọn</span><b th:text="${r.promotionName + ' (' + r.promotionCode + ')'}">Không chọn</b></div>
+											</div>
+
+											<div class="tx-chip-breakdown">
+												<div><span>CHIP gốc</span><b th:text="${#numbers.formatInteger(r.baseChip,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
+												<div><span>Thưởng gói</span><b th:text="${#numbers.formatInteger(r.packageBonusChip,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
+												<div><span>Thưởng khuyến mãi</span><b th:text="${r.promotionBonusChip != null ? #numbers.formatInteger(r.promotionBonusChip,0,'COMMA') + ' CHIP' : (r.status == 'PENDING' ? 'Chờ giao dịch thành công' : '0 CHIP')}">0 CHIP</b></div>
+												<div class="is-total"><span>CHIP đã nhận</span><b th:text="${r.status == 'SUCCESS' ? #numbers.formatInteger(r.totalReceivedChip,0,'COMMA') + ' CHIP' : 'Chưa cộng CHIP'}">0 CHIP</b></div>
+											</div>
 										</div>
 									</div>
 								</div>
-								<div class="tx-empty" th:if="${#lists.isEmpty(tx.rows)}">Không
-									có dữ liệu giao dịch theo bộ lọc hiện tại.</div>
+
+								<div class="tx-empty" th:if="${#lists.isEmpty(tx.rows)}">Không có dữ liệu giao dịch theo bộ lọc hiện tại.</div>
 								<div class="tx-summary">
 									<div class="tx-summary__title">Tổng cộng</div>
 									<div class="tx-summary__stats">
-										<span>Số dòng <b th:text="${tx.summary.count}">0</b></span> <span>Nạp
-											<b
-											th:text="${#numbers.formatInteger(tx.summary.depositVnd,0,'COMMA') + 'đ'}">0đ</b>
-										</span> <span>Rút <b
-											th:text="${#numbers.formatInteger(tx.summary.withdrawChip,0,'COMMA') + ' CHIP'}">0
-												CHIP</b></span> <span>Hoàn <b
-											th:text="${#numbers.formatInteger(tx.summary.refundChip,0,'COMMA') + ' CHIP'}">0
-												CHIP</b></span>
+										<span>Số dòng <b th:text="${tx.summary.count}">0</b></span>
+										<span>Nạp thành công <b th:text="${#numbers.formatInteger(tx.summary.depositVnd,0,'COMMA') + 'đ'}">0đ</b></span>
+										<span>Rút <b th:text="${#numbers.formatInteger(tx.summary.withdrawChip,0,'COMMA') + ' CHIP'}">0 CHIP</b></span>
+										<span>Hoàn <b th:text="${#numbers.formatInteger(tx.summary.refundChip,0,'COMMA') + ' CHIP'}">0 CHIP</b></span>
 									</div>
 								</div>
 							</div>
 						</div>
 					</div>
-
 
 					<!-- Section: SECURITY HISTORY -->
 					<div th:if="${mcSection=='security'}"
@@ -3983,86 +3949,172 @@
 
 		<script th:if="${mcSection=='deposit'}">
   document.addEventListener('DOMContentLoaded', function () {
-    var packButtons = document.querySelectorAll('.deposit-pack');
+    var form = document.getElementById('depositCheckoutForm');
+    var packButtons = Array.prototype.slice.call(document.querySelectorAll('.deposit-6623-package'));
     var amountInput = document.getElementById('depositAmount');
     var packageInput = document.getElementById('depositPackageId');
-    var methodCards = document.querySelectorAll('.deposit-method');
-    var promoCards = document.querySelectorAll('.deposit-promo');
+    var methodCards = Array.prototype.slice.call(document.querySelectorAll('.deposit-6623-method'));
+    var promoCards = Array.prototype.slice.call(document.querySelectorAll('.deposit-6623-promo'));
+    var promoHint = document.getElementById('depositPromoHint');
+    var submitButton = document.getElementById('depositSubmitButton');
+
     var methodText = document.getElementById('depositSummaryMethod');
     var packageText = document.getElementById('depositSummaryPackage');
     var amountText = document.getElementById('depositSummaryAmount');
     var baseChipText = document.getElementById('depositSummaryBaseChip');
-    var bonusText = document.getElementById('depositSummaryBonus');
+    var packageBonusText = document.getElementById('depositSummaryPackageBonus');
     var promoText = document.getElementById('depositSummaryPromo');
+    var promoBonusText = document.getElementById('depositSummaryPromoBonus');
     var receiveText = document.getElementById('depositSummaryReceive');
 
+    function numberValue(value) {
+      var raw = String(value == null ? '0' : value).trim();
+      if (/^-?\d+(?:\.\d+)?$/.test(raw)) {
+        return Math.floor(parseFloat(raw)) || 0;
+      }
+      return parseInt(raw.replace(/[^0-9-]/g, ''), 10) || 0;
+    }
+
     function fmtNumber(value) {
-      return new Intl.NumberFormat('vi-VN').format(value || 0);
+      return new Intl.NumberFormat('vi-VN').format(Math.max(0, value || 0));
     }
 
     function fmtMoney(value) {
-      return fmtNumber(value || 0) + 'đ';
-    }
-
-    function activePackageButton() {
-      return document.querySelector('.deposit-pack.is-active');
-    }
-
-    function activeMethodCard() {
-      return document.querySelector('.deposit-method.is-active');
-    }
-
-    function activePromoCard() {
-      return document.querySelector('.deposit-promo.is-active');
+      return fmtNumber(value) + 'đ';
     }
 
     function readAmount() {
-      return parseInt(amountInput && amountInput.value ? amountInput.value : '0', 10) || 0;
+      return numberValue(amountInput ? amountInput.value : 0);
+    }
+
+    function activePackage() {
+      return document.querySelector('.deposit-6623-package.is-active');
+    }
+
+    function activeMethod() {
+      return document.querySelector('.deposit-6623-method.is-active');
+    }
+
+    function activePromo() {
+      return document.querySelector('.deposit-6623-promo.is-active');
+    }
+
+    function selectNoPromo() {
+      var none = promoCards.length ? promoCards[0] : null;
+      promoCards.forEach(function (card) { card.classList.remove('is-active'); });
+      if (none) {
+        var input = none.querySelector('input[type="radio"]');
+        if (input) input.checked = true;
+        none.classList.add('is-active');
+      }
+    }
+
+    function updatePromoEligibility(amount) {
+      promoCards.forEach(function (card, index) {
+        if (index === 0) return;
+
+        var input = card.querySelector('input[type="radio"]');
+        var status = card.querySelector('.deposit-6623-promo__status');
+        var accountEligible = card.getAttribute('data-account-eligible') === 'true';
+        var minAmount = numberValue(card.getAttribute('data-min-amount'));
+        var amountEligible = amount > 0 && amount >= minAmount;
+        var eligible = accountEligible && amountEligible;
+
+        card.classList.toggle('is-amount-blocked', accountEligible && !amountEligible);
+        card.classList.toggle('is-disabled', !accountEligible);
+
+        if (input) input.disabled = !accountEligible;
+        if (status) {
+          status.classList.remove('is-ok', 'is-wait', 'is-lock');
+          if (!accountEligible) {
+            status.textContent = 'Không khả dụng';
+            status.classList.add('is-lock');
+          } else if (!amountEligible) {
+            status.textContent = amount > 0 ? ('Cần ≥ ' + fmtMoney(minAmount)) : 'Chờ số tiền';
+            status.classList.add('is-wait');
+          } else {
+            status.textContent = 'Đủ điều kiện';
+            status.classList.add('is-ok');
+          }
+        }
+
+        if (!eligible && input && input.checked) {
+          selectNoPromo();
+        }
+      });
+    }
+
+    function promoBonusFor(card, baseChip, amount) {
+      if (!card || card === promoCards[0]) return 0;
+      var accountEligible = card.getAttribute('data-account-eligible') === 'true';
+      var minAmount = numberValue(card.getAttribute('data-min-amount'));
+      if (!accountEligible || amount < minAmount) return 0;
+
+      var fixed = numberValue(card.getAttribute('data-bonus-chip'));
+      if (fixed > 0) return fixed;
+
+      var percent = numberValue(card.getAttribute('data-bonus-percent'));
+      var maxBonus = numberValue(card.getAttribute('data-max-bonus'));
+      var calculated = percent > 0 ? Math.floor(baseChip * percent / 100) : 0;
+      return maxBonus > 0 ? Math.min(calculated, maxBonus) : calculated;
     }
 
     function syncSummary() {
       var amount = readAmount();
-      var activePack = activePackageButton();
-      var activeMethod = activeMethodCard();
-      var activePromo = activePromoCard();
+      var activePack = activePackage();
+      var method = activeMethod();
       var baseChip = 0;
-      var bonusChip = 0;
-      var totalChip = 0;
-      var packageLabel = 'Chưa chọn';
+      var packageBonus = 0;
+      var packageLabel = 'Tự nhập';
 
       if (activePack) {
-        var packageChip = parseInt(activePack.getAttribute('data-chip') || '0', 10) || 0;
-        bonusChip = parseInt(activePack.getAttribute('data-bonus') || '0', 10) || 0;
-        baseChip = Math.max(0, packageChip - bonusChip);
-        totalChip = packageChip;
+        baseChip = numberValue(activePack.getAttribute('data-chip'));
+        packageBonus = numberValue(activePack.getAttribute('data-bonus'));
         packageLabel = activePack.getAttribute('data-label') || 'Gói nạp';
       } else if (amount > 0) {
         baseChip = Math.floor(amount / 1000);
-        totalChip = baseChip;
-        packageLabel = 'Tự nhập';
+      } else {
+        packageLabel = 'Chưa chọn';
       }
 
-      if (methodText && activeMethod) {
-        methodText.textContent = activeMethod.getAttribute('data-method-label') || 'QR VNPAY';
-      }
+      updatePromoEligibility(amount);
+      var promo = activePromo();
+      var promoBonus = promoBonusFor(promo, baseChip, amount);
+      var totalChip = baseChip + packageBonus + promoBonus;
+      var validAmount = amount >= 50000 && amount <= 300000000;
+
+      if (methodText) methodText.textContent = method ? (method.getAttribute('data-method-label') || 'QR VNPAY') : 'QR VNPAY';
       if (packageText) packageText.textContent = packageLabel;
       if (amountText) amountText.textContent = fmtMoney(amount);
       if (baseChipText) baseChipText.textContent = fmtNumber(baseChip) + ' CHIP';
-      if (bonusText) bonusText.textContent = fmtNumber(bonusChip) + ' CHIP';
+      if (packageBonusText) packageBonusText.textContent = fmtNumber(packageBonus) + ' CHIP';
+      if (promoText) promoText.textContent = promo ? (promo.getAttribute('data-promo-name') || 'Không dùng') : 'Không dùng';
+      if (promoBonusText) promoBonusText.textContent = fmtNumber(promoBonus) + ' CHIP';
       if (receiveText) receiveText.textContent = fmtNumber(totalChip) + ' CHIP';
-      if (promoText && activePromo) {
-        var promoName = activePromo.getAttribute('data-promo-name') || 'Không chọn khuyến mãi';
-        var promoReward = activePromo.getAttribute('data-promo-reward') || '';
-        promoText.textContent = promoReward ? (promoName + ' • ' + promoReward) : promoName;
+
+      if (amountInput) amountInput.classList.toggle('is-invalid', amount > 0 && !validAmount);
+      if (submitButton) {
+        submitButton.disabled = !validAmount;
+        submitButton.textContent = validAmount ? ('Nạp ' + fmtMoney(amount) + ' ngay') : 'Nạp tiền ngay';
+      }
+
+      if (promoHint) {
+        if (!validAmount && amount > 0) {
+          promoHint.textContent = 'Số tiền hợp lệ từ 50.000đ đến 300.000.000đ.';
+        } else if (promo && promo !== promoCards[0]) {
+          promoHint.textContent = 'Ưu đãi được kiểm tra lại trên máy chủ trước khi chuyển sang VNPAY.';
+        } else {
+          promoHint.textContent = 'Bạn có thể nạp thường hoặc chọn một ưu đãi đang đủ điều kiện.';
+        }
       }
     }
 
-    packButtons.forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        packButtons.forEach(function (x) { x.classList.remove('is-active'); });
-        btn.classList.add('is-active');
-        if (amountInput) amountInput.value = parseInt(btn.getAttribute('data-amount') || '0', 10) || 0;
-        if (packageInput) packageInput.value = btn.getAttribute('data-package-id') || '';
+    packButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        packButtons.forEach(function (item) { item.classList.remove('is-active'); });
+        button.classList.add('is-active');
+        if (amountInput) amountInput.value = numberValue(button.getAttribute('data-amount'));
+        if (packageInput) packageInput.value = button.getAttribute('data-package-id') || '';
         syncSummary();
       });
     });
@@ -4070,18 +4122,13 @@
     if (amountInput) {
       amountInput.addEventListener('input', function () {
         var amount = readAmount();
-        var matched = false;
-        packButtons.forEach(function (btn) {
-          var same = (parseInt(btn.getAttribute('data-amount') || '0', 10) || 0) === amount;
-          btn.classList.toggle('is-active', same);
-          if (same) {
-            if (packageInput) packageInput.value = btn.getAttribute('data-package-id') || '';
-            matched = true;
-          }
+        var matched = null;
+        packButtons.forEach(function (button) {
+          var same = numberValue(button.getAttribute('data-amount')) === amount;
+          button.classList.toggle('is-active', same);
+          if (same) matched = button;
         });
-        if (!matched && packageInput) {
-          packageInput.value = '';
-        }
+        if (packageInput) packageInput.value = matched ? (matched.getAttribute('data-package-id') || '') : '';
         syncSummary();
       });
     }
@@ -4090,7 +4137,7 @@
       var input = card.querySelector('input[type="radio"]');
       if (!input) return;
       input.addEventListener('change', function () {
-        methodCards.forEach(function (x) { x.classList.remove('is-active'); });
+        methodCards.forEach(function (item) { item.classList.remove('is-active'); });
         if (input.checked) card.classList.add('is-active');
         syncSummary();
       });
@@ -4100,13 +4147,72 @@
       var input = card.querySelector('input[type="radio"]');
       if (!input) return;
       input.addEventListener('change', function () {
-        promoCards.forEach(function (x) { x.classList.remove('is-active'); });
+        promoCards.forEach(function (item) { item.classList.remove('is-active'); });
         if (input.checked) card.classList.add('is-active');
         syncSummary();
       });
     });
 
-    syncSummary();
+    if (form) {
+      form.addEventListener('submit', function (event) {
+        var amount = readAmount();
+        if (amount < 50000 || amount > 300000000) {
+          event.preventDefault();
+          if (amountInput) amountInput.focus();
+          syncSummary();
+        }
+      });
+    }
+
+    var defaultPack = packButtons.find(function (button) {
+      return numberValue(button.getAttribute('data-amount')) === 100000;
+    }) || packButtons[0];
+
+    if (defaultPack) {
+      defaultPack.click();
+    } else {
+      syncSummary();
+    }
+  });
+  </script>
+
+
+		<script th:if="${mcSection=='transactions'}">
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.tx-detail-toggle').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var targetId = button.getAttribute('data-target');
+        var detail = targetId ? document.getElementById(targetId) : null;
+        if (!detail) return;
+
+        var willOpen = detail.hasAttribute('hidden');
+        document.querySelectorAll('.tx-deposit-detail:not([hidden])').forEach(function (opened) {
+          if (opened !== detail) opened.setAttribute('hidden', 'hidden');
+        });
+        document.querySelectorAll('.tx-detail-toggle.is-open').forEach(function (openedButton) {
+          if (openedButton !== button) {
+            openedButton.classList.remove('is-open');
+            openedButton.setAttribute('aria-expanded', 'false');
+            var label = openedButton.querySelector('span');
+            if (label) label.textContent = 'Xem trạng thái chi tiết';
+          }
+        });
+
+        if (willOpen) {
+          detail.removeAttribute('hidden');
+          button.classList.add('is-open');
+          button.setAttribute('aria-expanded', 'true');
+          var openLabel = button.querySelector('span');
+          if (openLabel) openLabel.textContent = 'Thu gọn chi tiết';
+        } else {
+          detail.setAttribute('hidden', 'hidden');
+          button.classList.remove('is-open');
+          button.setAttribute('aria-expanded', 'false');
+          var closeLabel = button.querySelector('span');
+          if (closeLabel) closeLabel.textContent = 'Xem trạng thái chi tiết';
+        }
+      });
+    });
   });
   </script>
 

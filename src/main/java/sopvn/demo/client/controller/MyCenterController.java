@@ -22,6 +22,7 @@ import sopvn.demo.client.service.UserDeviceService;
 import sopvn.demo.client.service.UserFavoriteGameService;
 import sopvn.demo.client.service.VipCenterService;
 import sopvn.demo.core.service.OtpService;
+import sopvn.demo.payment.service.DepositOrderLifecycleService;
 import sopvn.demo.payment.service.WithdrawClientService;
 import sopvn.demo.promo.service.PromotionPageService;
 import sopvn.demo.support.service.SupportCenterService;
@@ -46,6 +47,7 @@ public class MyCenterController {
     private final UserFavoriteGameService userFavoriteGameService;
     private final SupportCenterService supportCenterService;
     private final LeaderboardRewardService leaderboardRewardService;
+    private final DepositOrderLifecycleService depositOrderLifecycleService;
 
     public MyCenterController(MyCenterService myCenterService,
                               BetHistoryService betHistoryService,
@@ -60,7 +62,8 @@ public class MyCenterController {
                               AccountSecurityService accountSecurityService,
                               UserFavoriteGameService userFavoriteGameService,
                               SupportCenterService supportCenterService,
-                              LeaderboardRewardService leaderboardRewardService) {
+                              LeaderboardRewardService leaderboardRewardService,
+                              DepositOrderLifecycleService depositOrderLifecycleService) {
         this.myCenterService = myCenterService;
         this.betHistoryService = betHistoryService;
         this.vipCenterService = vipCenterService;
@@ -75,6 +78,7 @@ public class MyCenterController {
         this.userFavoriteGameService = userFavoriteGameService;
         this.supportCenterService = supportCenterService;
         this.leaderboardRewardService = leaderboardRewardService;
+        this.depositOrderLifecycleService = depositOrderLifecycleService;
     }
 
     @GetMapping("/me/center")
@@ -607,6 +611,9 @@ public class MyCenterController {
             return "redirect:/auth/login";
         }
 
+        // Đóng các đơn nạp VNPAY đã chờ quá 15 phút trước khi tính badge/tổng quan My Center.
+        depositOrderLifecycleService.expireStalePendingOrdersForUser(uid);
+
         model.addAttribute("pageTitle", "Trung Tâm Của Tôi");
         model.addAttribute("contentTemplate", "client/pages/me-center");
         model.addAttribute("contentFragment", "content");
@@ -622,8 +629,7 @@ public class MyCenterController {
             model.addAttribute("vip", vipCenterService.build(uid));
         }
 
-        if ("deposit".equals(section)
-                || "rewards".equals(section)
+        if ("rewards".equals(section)
                 || "cashback".equals(section)
                 || "referral".equals(section)) {
             model.addAttribute("promoCards", promotionPageService.getActivePromotionCards());
@@ -637,6 +643,7 @@ public class MyCenterController {
 
         if ("deposit".equals(section)) {
             model.addAttribute("depositPackages", promotionPageService.getActiveDepositPackages());
+            model.addAttribute("promoCards", promotionPageService.getDepositPromotionCards(uid));
         }
 
         if ("deposit".equals(section) || "withdraw".equals(section) || "bank".equals(section)) {
