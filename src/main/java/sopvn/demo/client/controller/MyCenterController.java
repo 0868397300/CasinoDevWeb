@@ -472,13 +472,17 @@ public class MyCenterController {
                                @RequestParam(name = "from", required = false) String from,
                                @RequestParam(name = "to", required = false) String to,
                                @RequestParam(name = "status", required = false, defaultValue = "ALL") String status,
-                               @RequestParam(name = "q", required = false) String q) {
+                               @RequestParam(name = "q", required = false) String q,
+                               @RequestParam(name = "page", required = false, defaultValue = "1") Integer page,
+                               @RequestParam(name = "size", required = false, defaultValue = "20") Integer size) {
         model.addAttribute("tx_tab", tab);
         model.addAttribute("tx_range", range);
         model.addAttribute("tx_from", from);
         model.addAttribute("tx_to", to);
         model.addAttribute("tx_status", status);
         model.addAttribute("tx_q", q);
+        model.addAttribute("tx_page", page == null ? 1 : page);
+        model.addAttribute("tx_size", size == null ? 20 : size);
 
         return render(session, model, "transactions");
     }
@@ -676,7 +680,7 @@ public class MyCenterController {
             model.addAttribute("promoCards", promotionPageService.getDepositPromotionCards(uid));
         }
 
-        if ("deposit".equals(section) || "withdraw".equals(section) || "bank".equals(section)) {
+        if ("account".equals(section) || "deposit".equals(section) || "withdraw".equals(section) || "bank".equals(section)) {
             model.addAttribute("withdrawVm", withdrawClientService.build(uid));
         }
 
@@ -691,8 +695,10 @@ public class MyCenterController {
             String to = (String) model.getAttribute("tx_to");
             String status = (String) model.getAttribute("tx_status");
             String q = (String) model.getAttribute("tx_q");
+            Integer page = (Integer) model.getAttribute("tx_page");
+            Integer size = (Integer) model.getAttribute("tx_size");
 
-            model.addAttribute("tx", transactionHistoryService.build(uid, tab, range, from, to, status, q));
+            model.addAttribute("tx", transactionHistoryService.build(uid, tab, range, from, to, status, q, page, size));
         }
 
         if ("security".equals(section)) {

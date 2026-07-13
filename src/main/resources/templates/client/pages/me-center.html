@@ -94,115 +94,52 @@
 				<!-- Main -->
 				<div class="me-main">
 					<!-- Section: account/dashboard -->
-					<div th:if="${mcSection=='account'}" class="me-grid">
-						<div class="me-card me-card--profile">
-							<div class="me-profile">
-								<div class="me-avatar"
-									th:text="${#strings.toUpperCase(#strings.substring(mc.username,0,1))}">U</div>
-								<div class="me-profile__info">
-									<a class="me-profile__vip me-vip-link" th:href="@{/me/vip}"
-										th:text="${mc.vipName != null ? mc.vipName : 'VIP'}">VIP</a>
-									<div class="me-profile__sub"
-										th:text="${mc.vipPoints != null ? 'Điểm VIP: ' + mc.vipPoints : ''}"></div>
-								</div>
-							</div>
-
-							<div class="me-userline">
-								<div class="me-user" th:text="${mc.username}">username</div>
-								<div class="me-balance">
-									<div class="me-balance__label">CHIP</div>
-									<div class="me-balance__val"
-										th:text="${#numbers.formatInteger(mc.chipBalance,0,'COMMA')}">0</div>
-								</div>
-							</div>
-
-							<div class="me-mini">
-								<div class="me-mini__row">
-									<div class="me-mini__dot">💧</div>
-									<div class="me-mini__text">
-										<div>
-											<b th:text="${mc.pendingDepositCount}">0</b> đang được xử lý
-											nạp tiền
-										</div>
-									</div>
-								</div>
-								<div class="me-mini__row">
-									<div class="me-mini__dot">💸</div>
-									<div class="me-mini__text">
-										<div>
-											<b th:text="${mc.pendingWithdrawCount}">0</b> đang được xử lý
-											rút tiền
-										</div>
-									</div>
-								</div>
-								<div class="me-mini__hr"></div>
-								<div class="me-mini__meta">
-									<div>
-										<span class="me-mini__k">Thời gian đăng nhập lần trước:</span>
-										<span th:text="${mc.lastLoginAt}">-</span>
-									</div>
-									<div>
-										<span class="me-mini__k">IP đăng nhập lần trước:</span> <span
-											th:text="${mc.lastLoginIp}">-</span>
+					<div th:if="${mcSection=='account'}" class="account-center-section">
+						<section class="account-hero">
+							<div class="account-identity">
+								<div class="account-avatar" th:text="${#strings.toUpperCase(#strings.substring(mc.username,0,1))}">U</div>
+								<div class="account-identity__body">
+									<div class="account-eyebrow">Tài khoản của tôi</div>
+									<h1 th:text="${mc.username}">username</h1>
+									<div class="account-meta">
+										<a class="account-vip" th:href="@{/me/vip}" th:text="${mc.vipName != null ? mc.vipName : 'Thành viên'}">VIP</a>
+										<span th:text="${mc.vipPoints != null ? #numbers.formatInteger(mc.vipPoints,0,'COMMA') + ' điểm VIP' : '0 điểm VIP'}">0 điểm VIP</span>
+										<span th:if="${mc.createdAt != null}" th:text="${'Tham gia ' + #temporals.format(mc.createdAt,'dd/MM/yyyy')}">Tham gia</span>
 									</div>
 								</div>
 							</div>
-						</div>
+							<div class="account-hero__actions">
+								<a class="account-action account-action--primary" th:href="@{/me/deposit}"><span>＋</span>Nạp tiền</a>
+								<a class="account-action" th:href="@{/me/withdraw}"><span>↗</span>Rút tiền</a>
+							</div>
+						</section>
 
-						<div class="me-card me-card--score">
-							<div class="me-score">
-								<div class="me-score__title">Đánh giá an toàn</div>
-								<div class="me-score__big">Trung</div>
-								<div class="me-score__sub">(Demo) Bạn có thể thay bằng
-									logic thật sau</div>
-								<div class="me-score__line">
-									Số điểm là <b>62</b> điểm
-								</div>
-							</div>
-							<div class="me-score__suggest">Cách cài đặt được đề nghị</div>
-							<div class="me-score__actions">
-								<a th:href="@{/me/vip}" class="me-pill">Xem VIP</a> <a
-									th:href="@{/me/withdraw}" class="me-pill">Cài đặt rút tiền</a>
-							</div>
-						</div>
+						<section class="account-balance-grid">
+							<div class="account-balance-card account-balance-card--main"><span>Số dư khả dụng</span><strong th:text="${#numbers.formatInteger(mc.availableBalance,0,'COMMA')}">0</strong><small>CHIP có thể sử dụng ngay</small></div>
+							<div class="account-balance-card"><span>Đang giữ</span><strong th:text="${#numbers.formatInteger(mc.heldBalance,0,'COMMA')}">0</strong><small>CHIP trong lệnh đang xử lý</small></div>
+							<div class="account-balance-card"><span>Tổng số dư</span><strong th:text="${#numbers.formatInteger(mc.totalBalance,0,'COMMA')}">0</strong><small>Khả dụng + đang giữ</small></div>
+							<div class="account-balance-card"><span>Đang xử lý</span><strong th:text="${mc.pendingDepositCount + mc.pendingWithdrawCount}">0</strong><small th:text="${mc.pendingDepositCount + ' nạp • ' + mc.pendingWithdrawCount + ' rút'}">0 nạp • 0 rút</small></div>
+						</section>
 
-						<div class="me-card me-card--tasks">
-							<div class="me-task">
-								<div class="me-task__ico">✓</div>
-								<div class="me-task__body">
-									<div class="me-task__t">Thông tin của tôi</div>
-									<div class="me-task__d">Điền vào hồ sơ để tăng mức độ bảo
-										mật tài khoản.</div>
+						<div class="account-content-grid">
+							<section class="account-panel">
+								<div class="account-panel__head"><div><span class="account-panel__eyebrow">Bảo mật & thanh toán</span><h2>Trạng thái tài khoản</h2></div><a th:href="@{/me/security}">Xem lịch sử</a></div>
+								<div class="account-check-list">
+									<a class="account-check" th:classappend="${withdrawVm.bankLinked} ? ' is-complete'" th:href="@{/me/bank}"><i th:text="${withdrawVm.bankLinked ? '✓' : '!'}">!</i><div><b>Liên kết ngân hàng</b><span th:text="${withdrawVm.bankLinked ? 'Đã sẵn sàng nhận tiền rút' : 'Chưa có tài khoản nhận tiền'}">Chưa liên kết</span></div><em>›</em></a>
+									<a class="account-check" th:classappend="${withdrawVm.withdrawPasswordSet} ? ' is-complete'" th:href="@{/me/withdraw}"><i th:text="${withdrawVm.withdrawPasswordSet ? '✓' : '!'}">!</i><div><b>Mật khẩu rút tiền</b><span th:text="${withdrawVm.withdrawPasswordSet ? 'Đã thiết lập lớp bảo vệ lệnh rút' : 'Cần thiết lập trước khi rút tiền'}">Chưa thiết lập</span></div><em>›</em></a>
+									<a class="account-check is-complete" th:href="@{/me/password}"><i>✓</i><div><b>Mật khẩu đăng nhập</b><span>Đang được bảo vệ, nên đổi định kỳ</span></div><em>›</em></a>
 								</div>
-							</div>
-							<div class="me-task">
-								<div class="me-task__ico">✓</div>
-								<div class="me-task__body">
-									<div class="me-task__t">Mật khẩu đăng nhập</div>
-									<div class="me-task__d">Khuyến nghị kết hợp chữ cái và số
-										để tăng độ bảo mật.</div>
+							</section>
+							<section class="account-panel">
+								<div class="account-panel__head"><div><span class="account-panel__eyebrow">Hoạt động gần nhất</span><h2>Phiên đăng nhập</h2></div><a th:href="@{/me/devices}">Quản lý thiết bị</a></div>
+								<div class="account-login-card"><div><span>Thời gian đăng nhập gần nhất</span><b th:text="${mc.lastLoginAt != null ? #temporals.format(mc.lastLoginAt,'dd/MM/yyyy HH:mm:ss') : 'Chưa có dữ liệu'}">-</b></div><div><span>Địa chỉ IP gần nhất</span><b th:text="${mc.lastLoginIp != null ? mc.lastLoginIp : 'Chưa có dữ liệu'}">-</b></div></div>
+								<div class="account-shortcuts">
+									<a th:href="@{/me/bets}"><span>🧾</span><b>Lịch sử cược</b><small>Kiểm tra kết quả</small></a>
+									<a th:href="@{/me/transactions}"><span>📜</span><b>Giao dịch</b><small>Nạp, rút, hoàn</small></a>
+									<a th:href="@{/me/vip}"><span>⭐</span><b>Trung tâm VIP</b><small>Điểm & quyền lợi</small></a>
+									<a th:href="@{/me/support/tickets}"><span>🎧</span><b>Hỗ trợ</b><small>Gửi yêu cầu</small></a>
 								</div>
-							</div>
-							<div class="me-task">
-								<div class="me-task__ico">✓</div>
-								<div class="me-task__body">
-									<div class="me-task__t">Thêm thẻ ngân hàng</div>
-									<div class="me-task__d">Sử dụng thẻ ngân hàng chính chủ
-										để nạp và rút tiền.</div>
-								</div>
-							</div>
-							<div class="me-task">
-								<div class="me-task__ico">✓</div>
-								<div class="me-task__body">
-									<div class="me-task__t">Mật khẩu rút tiền</div>
-									<div class="me-task__d">Cài đặt mật khẩu rút tiền để an
-										toàn hơn.</div>
-								</div>
-							</div>
-
-							<form th:action="@{/auth/logout}" method="post" class="me-logout">
-								<button type="submit" class="me-logout__btn">Đăng xuất</button>
-							</form>
+							</section>
 						</div>
 					</div>
 
@@ -711,12 +648,17 @@
 								</div>
 							</div>
 
-							<div class="bet-pagination" th:if="${bh_totalPages > 1}">
-								<a class="bet-page-btn" th:classappend="${!bh_hasPrev} ? ' is-disabled'"
-									th:href="${bh_hasPrev} ? @{/me/bets(cat=${bh_cat},range=${bh_range},from=${bh_from},to=${bh_to},provider=${bh_provider},q=${bh_q},page=${bh_page - 1},size=${bh_size})} : '#'"><span>‹</span> Trước</a>
-								<div class="bet-page-info">Trang <b th:text="${bh_page}">1</b> / <b th:text="${bh_totalPages}">1</b></div>
-								<a class="bet-page-btn" th:classappend="${!bh_hasNext} ? ' is-disabled'"
-									th:href="${bh_hasNext} ? @{/me/bets(cat=${bh_cat},range=${bh_range},from=${bh_from},to=${bh_to},provider=${bh_provider},q=${bh_q},page=${bh_page + 1},size=${bh_size})} : '#'">Sau <span>›</span></a>
+							<div class="history-pagination" th:if="${bh_totalRows > 0}">
+								<div class="history-pagination__meta">Hiển thị <b th:text="${bh_fromRow}">1</b>–<b th:text="${bh_toRow}">20</b> trong <b th:text="${bh_totalRows}">0</b> dòng</div>
+								<div class="history-pagination__controls" th:if="${bh_totalPages > 1}">
+									<a class="history-page-btn history-page-btn--arrow" th:classappend="${!bh_hasPrev} ? ' is-disabled'" th:href="${bh_hasPrev} ? @{/me/bets(cat=${bh_cat},range=${bh_range},from=${bh_from},to=${bh_to},provider=${bh_provider},q=${bh_q},page=${bh_page - 1},size=${bh_size})} : '#'">‹</a>
+									<a class="history-page-btn" th:each="p : ${#numbers.sequence(bh_pageStart,bh_pageEnd)}" th:classappend="${p == bh_page} ? ' is-active'" th:text="${p}" th:href="@{/me/bets(cat=${bh_cat},range=${bh_range},from=${bh_from},to=${bh_to},provider=${bh_provider},q=${bh_q},page=${p},size=${bh_size})}">1</a>
+									<a class="history-page-btn history-page-btn--arrow" th:classappend="${!bh_hasNext} ? ' is-disabled'" th:href="${bh_hasNext} ? @{/me/bets(cat=${bh_cat},range=${bh_range},from=${bh_from},to=${bh_to},provider=${bh_provider},q=${bh_q},page=${bh_page + 1},size=${bh_size})} : '#'">›</a>
+								</div>
+								<form class="history-page-size" method="get" th:action="@{/me/bets}">
+									<input type="hidden" name="cat" th:value="${bh_cat}"><input type="hidden" name="range" th:value="${bh_range}"><input type="hidden" name="from" th:value="${bh_from}"><input type="hidden" name="to" th:value="${bh_to}"><input type="hidden" name="provider" th:value="${bh_provider}"><input type="hidden" name="q" th:value="${bh_q}">
+									<label>Số dòng <select name="size" onchange="this.form.submit()"><option value="10" th:selected="${bh_size==10}">10</option><option value="20" th:selected="${bh_size==20}">20</option><option value="50" th:selected="${bh_size==50}">50</option></select></label>
+								</form>
 							</div>
 						</div>
 					</div>
@@ -1134,7 +1076,7 @@
 
 
 					<!-- Section: BANK -->
-					<div th:if="${mcSection=='bank'}" class="bank-center-section">
+					<div th:if="${mcSection=='bank'}" class="me-card me-card--bank bank-center-section">
 						<style>
 .bank-center-section {
 	color: #fff
@@ -2847,20 +2789,20 @@
 									<h2 class="tx-head__title">Lịch sử giao dịch</h2>
 									<p class="tx-head__sub">Theo dõi nhanh các lệnh nạp, rút và hoàn trả của bạn.</p>
 								</div>
-								<a class="tx-refresh" th:href="@{/me/transactions(tab=${tx.tab},range=${tx.range},from=${tx.from},to=${tx.to},status=${tx.status},q=${tx.q})}">
+								<a class="tx-refresh" th:href="@{/me/transactions(tab=${tx.tab},range=${tx.range},from=${tx.from},to=${tx.to},status=${tx.status},q=${tx.q},page=${tx.page},size=${tx.size})}">
 									<span>↻</span> Làm mới
 								</a>
 							</div>
 
 							<div class="tx-tabs" role="tablist" aria-label="Loại giao dịch">
 								<a class="tx-tab" th:classappend="${tx.tab == 'all'} ? ' is-active'"
-									th:href="@{/me/transactions(tab='all',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}"><span>▦</span>Tất cả</a>
+									th:href="@{/me/transactions(tab='all',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q},size=${tx.size})}"><span>▦</span>Tất cả</a>
 								<a class="tx-tab" th:classappend="${tx.tab == 'deposit'} ? ' is-active'"
-									th:href="@{/me/transactions(tab='deposit',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}"><span>↓</span>Nạp tiền</a>
+									th:href="@{/me/transactions(tab='deposit',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q},size=${tx.size})}"><span>↓</span>Nạp tiền</a>
 								<a class="tx-tab" th:classappend="${tx.tab == 'withdraw'} ? ' is-active'"
-									th:href="@{/me/transactions(tab='withdraw',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}"><span>↑</span>Rút tiền</a>
+									th:href="@{/me/transactions(tab='withdraw',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q},size=${tx.size})}"><span>↑</span>Rút tiền</a>
 								<a class="tx-tab" th:classappend="${tx.tab == 'refund'} ? ' is-active'"
-									th:href="@{/me/transactions(tab='refund',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}"><span>↩</span>Hoàn trả</a>
+									th:href="@{/me/transactions(tab='refund',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q},size=${tx.size})}"><span>↩</span>Hoàn trả</a>
 							</div>
 
 							<div class="tx-deposit-overview" th:if="${tx.tab == 'all' || tx.tab == 'deposit'}">
@@ -2872,6 +2814,7 @@
 
 							<form class="tx-filters" method="get" th:action="@{/me/transactions}">
 								<input type="hidden" name="tab" th:value="${tx.tab}">
+								<input type="hidden" name="size" th:value="${tx.size}">
 								<div class="tx-filter-top">
 									<div class="tx-range-row">
 										<label class="tx-pill"><input type="radio" name="range" value="today" th:checked="${tx.range == 'today'}"><span>Hôm nay</span></label>
@@ -2902,7 +2845,7 @@
 									</div>
 									<div class="tx-filter-actions">
 										<button class="tx-search-btn" type="submit">Tìm kiếm</button>
-										<a class="tx-reset-btn" th:href="@{/me/transactions(tab=${tx.tab})}">Đặt lại</a>
+										<a class="tx-reset-btn" th:href="@{/me/transactions(tab=${tx.tab},size=${tx.size})}">Đặt lại</a>
 									</div>
 								</div>
 							</form>
@@ -2982,6 +2925,18 @@
 										<span>Hoàn <b th:text="${#numbers.formatInteger(tx.summary.refundChip,0,'COMMA') + ' CHIP'}">0 CHIP</b></span>
 									</div>
 								</div>
+							</div>
+							<div class="history-pagination" th:if="${tx.totalRows > 0}">
+								<div class="history-pagination__meta">Hiển thị <b th:text="${tx.fromRow}">1</b>–<b th:text="${tx.toRow}">20</b> trong <b th:text="${tx.totalRows}">0</b> giao dịch</div>
+								<div class="history-pagination__controls" th:if="${tx.totalPages > 1}">
+									<a class="history-page-btn history-page-btn--arrow" th:classappend="${!tx.hasPrev} ? ' is-disabled'" th:href="${tx.hasPrev} ? @{/me/transactions(tab=${tx.tab},range=${tx.range},from=${tx.from},to=${tx.to},status=${tx.status},q=${tx.q},page=${tx.page - 1},size=${tx.size})} : '#'">‹</a>
+									<a class="history-page-btn" th:each="p : ${#numbers.sequence(tx.pageStart,tx.pageEnd)}" th:classappend="${p == tx.page} ? ' is-active'" th:text="${p}" th:href="@{/me/transactions(tab=${tx.tab},range=${tx.range},from=${tx.from},to=${tx.to},status=${tx.status},q=${tx.q},page=${p},size=${tx.size})}">1</a>
+									<a class="history-page-btn history-page-btn--arrow" th:classappend="${!tx.hasNext} ? ' is-disabled'" th:href="${tx.hasNext} ? @{/me/transactions(tab=${tx.tab},range=${tx.range},from=${tx.from},to=${tx.to},status=${tx.status},q=${tx.q},page=${tx.page + 1},size=${tx.size})} : '#'">›</a>
+								</div>
+								<form class="history-page-size" method="get" th:action="@{/me/transactions}">
+									<input type="hidden" name="tab" th:value="${tx.tab}"><input type="hidden" name="range" th:value="${tx.range}"><input type="hidden" name="from" th:value="${tx.from}"><input type="hidden" name="to" th:value="${tx.to}"><input type="hidden" name="status" th:value="${tx.status}"><input type="hidden" name="q" th:value="${tx.q}">
+									<label>Số dòng <select name="size" onchange="this.form.submit()"><option value="10" th:selected="${tx.size==10}">10</option><option value="20" th:selected="${tx.size==20}">20</option><option value="50" th:selected="${tx.size==50}">50</option></select></label>
+								</form>
 							</div>
 						</div>
 					</div>

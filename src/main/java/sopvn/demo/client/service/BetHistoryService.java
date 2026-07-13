@@ -84,6 +84,10 @@ public class BetHistoryService {
         model.addAttribute("bh_totalPages", totalPages);
         model.addAttribute("bh_hasPrev", page > 1);
         model.addAttribute("bh_hasNext", page < totalPages);
+        model.addAttribute("bh_pageStart", Math.max(1, page - 2));
+        model.addAttribute("bh_pageEnd", Math.min(totalPages, page + 2));
+        model.addAttribute("bh_fromRow", totalRows == 0 ? 0 : offset + 1L);
+        model.addAttribute("bh_toRow", Math.min(totalRows, offset + rows.size()));
     }
 
     private DateRange resolveDateRange(String range, String fromStr, String toStr) {

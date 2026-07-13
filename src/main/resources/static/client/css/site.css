@@ -9382,3 +9382,406 @@ body.lobby-modal-open{ overflow:hidden; }
     grid-template-columns: 1fr;
   }
 }
+
+/* =========================================================
+   MY CENTER 2026 | Account, bank and shared pagination
+   ========================================================= */
+.account-center-section{
+  display:grid;
+  gap:14px;
+  color:#fff;
+}
+.account-hero{
+  position:relative;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:22px;
+  padding:24px;
+  border:1px solid rgba(255,209,111,.15);
+  border-radius:24px;
+  background:
+    radial-gradient(460px 220px at 8% 0%,rgba(255,185,57,.14),transparent 65%),
+    radial-gradient(380px 210px at 98% 10%,rgba(229,64,64,.10),transparent 62%),
+    linear-gradient(145deg,rgba(27,25,22,.99),rgba(10,10,10,.99));
+  box-shadow:0 20px 54px rgba(0,0,0,.24);
+}
+.account-hero::after{
+  content:"";
+  position:absolute;
+  width:260px;
+  height:260px;
+  right:-120px;
+  bottom:-160px;
+  border:38px solid rgba(255,215,121,.045);
+  border-radius:50%;
+  pointer-events:none;
+}
+.account-identity{
+  position:relative;
+  z-index:1;
+  min-width:0;
+  display:flex;
+  align-items:center;
+  gap:16px;
+}
+.account-avatar{
+  flex:0 0 68px;
+  width:68px;
+  height:68px;
+  display:grid;
+  place-items:center;
+  border:1px solid rgba(255,220,139,.34);
+  border-radius:20px;
+  background:linear-gradient(145deg,#ffcc67,#c58d23);
+  color:#241704;
+  font-size:29px;
+  font-weight:1000;
+  box-shadow:0 14px 30px rgba(190,129,23,.20);
+}
+.account-identity__body{min-width:0;}
+.account-eyebrow,
+.account-panel__eyebrow{
+  color:#f3bf59;
+  font-size:10px;
+  font-weight:950;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+}
+.account-identity h1{
+  margin:4px 0 8px;
+  overflow:hidden;
+  color:#fff5dc;
+  font-size:27px;
+  line-height:1.1;
+  font-weight:1000;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.account-meta{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:7px;
+}
+.account-meta > span,
+.account-vip{
+  min-height:27px;
+  display:inline-flex;
+  align-items:center;
+  padding:0 9px;
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:999px;
+  background:rgba(255,255,255,.035);
+  color:rgba(246,238,217,.66);
+  font-size:11px;
+  font-weight:850;
+  text-decoration:none;
+}
+.account-vip{
+  border-color:rgba(255,199,78,.22);
+  background:rgba(255,192,55,.10);
+  color:#ffd978;
+}
+.account-hero__actions{
+  position:relative;
+  z-index:1;
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  gap:9px;
+}
+.account-action{
+  min-height:42px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  padding:0 15px;
+  border:1px solid rgba(255,255,255,.10);
+  border-radius:13px;
+  background:rgba(255,255,255,.045);
+  color:#f6ead0;
+  font-size:13px;
+  font-weight:950;
+  text-decoration:none;
+}
+.account-action:hover{color:#fff;border-color:rgba(255,205,94,.28);background:rgba(255,205,94,.08);}
+.account-action--primary{
+  border-color:rgba(255,190,54,.36);
+  background:linear-gradient(135deg,#f3b83d,#d9911d);
+  color:#281800;
+  box-shadow:0 12px 24px rgba(213,146,26,.18);
+}
+.account-action--primary:hover{color:#1f1300;filter:brightness(1.05);}
+.account-balance-grid{
+  display:grid;
+  grid-template-columns:1.25fr repeat(3,minmax(0,1fr));
+  gap:10px;
+}
+.account-balance-card{
+  min-width:0;
+  min-height:116px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  padding:17px;
+  border:1px solid rgba(255,255,255,.075);
+  border-radius:19px;
+  background:linear-gradient(145deg,rgba(26,26,26,.96),rgba(14,14,14,.98));
+  box-shadow:0 12px 30px rgba(0,0,0,.14);
+}
+.account-balance-card--main{
+  border-color:rgba(255,199,74,.18);
+  background:
+    radial-gradient(220px 100px at 0 0,rgba(255,191,56,.11),transparent 72%),
+    linear-gradient(145deg,rgba(31,28,20,.99),rgba(14,13,11,.99));
+}
+.account-balance-card > span{
+  color:rgba(244,237,218,.54);
+  font-size:11px;
+  font-weight:900;
+  text-transform:uppercase;
+  letter-spacing:.045em;
+}
+.account-balance-card strong{
+  margin:7px 0 5px;
+  overflow-wrap:anywhere;
+  color:#fff1c7;
+  font-size:25px;
+  line-height:1;
+  font-weight:1000;
+}
+.account-balance-card--main strong{color:#ffd36c;font-size:31px;}
+.account-balance-card small{color:rgba(241,235,218,.48);font-size:11px;font-weight:750;}
+.account-content-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+.account-panel{
+  min-width:0;
+  padding:19px;
+  border:1px solid rgba(255,255,255,.075);
+  border-radius:22px;
+  background:linear-gradient(145deg,rgba(24,24,24,.98),rgba(11,11,11,.99));
+  box-shadow:0 16px 38px rgba(0,0,0,.17);
+}
+.account-panel__head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:14px;
+}
+.account-panel__head h2{margin:4px 0 0;color:#fff2d2;font-size:19px;font-weight:1000;}
+.account-panel__head > a{
+  flex:0 0 auto;
+  color:#e8bd62;
+  font-size:11px;
+  font-weight:900;
+  text-decoration:none;
+}
+.account-panel__head > a:hover{color:#ffe29d;}
+.account-check-list{display:grid;gap:8px;}
+.account-check{
+  display:grid;
+  grid-template-columns:36px minmax(0,1fr) 18px;
+  align-items:center;
+  gap:10px;
+  min-height:63px;
+  padding:10px 11px;
+  border:1px solid rgba(255,112,112,.10);
+  border-radius:15px;
+  background:rgba(104,30,30,.08);
+  color:inherit;
+  text-decoration:none;
+}
+.account-check:hover{border-color:rgba(255,202,92,.20);background:rgba(255,201,79,.045);}
+.account-check i{
+  width:34px;
+  height:34px;
+  display:grid;
+  place-items:center;
+  border-radius:11px;
+  background:rgba(239,82,82,.11);
+  color:#ff9696;
+  font-style:normal;
+  font-weight:1000;
+}
+.account-check.is-complete{border-color:rgba(82,214,129,.11);background:rgba(24,105,58,.075);}
+.account-check.is-complete i{background:rgba(66,205,111,.11);color:#8ee5aa;}
+.account-check div{min-width:0;display:grid;gap:3px;}
+.account-check b{color:#f7ecd0;font-size:13px;font-weight:950;}
+.account-check span{overflow:hidden;color:rgba(239,232,211,.51);font-size:11px;font-weight:750;text-overflow:ellipsis;white-space:nowrap;}
+.account-check em{color:rgba(255,255,255,.28);font-size:20px;font-style:normal;}
+.account-login-card{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin-bottom:10px;
+}
+.account-login-card > div{
+  min-width:0;
+  display:grid;
+  gap:6px;
+  padding:13px;
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:14px;
+  background:rgba(255,255,255,.025);
+}
+.account-login-card span{color:rgba(241,234,213,.48);font-size:10px;font-weight:900;text-transform:uppercase;}
+.account-login-card b{overflow-wrap:anywhere;color:#f9edce;font-size:12px;font-weight:900;}
+.account-shortcuts{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.account-shortcuts a{
+  min-width:0;
+  display:grid;
+  grid-template-columns:34px minmax(0,1fr);
+  grid-template-rows:auto auto;
+  gap:1px 8px;
+  align-items:center;
+  padding:10px;
+  border:1px solid rgba(255,255,255,.065);
+  border-radius:14px;
+  background:rgba(255,255,255,.025);
+  color:inherit;
+  text-decoration:none;
+}
+.account-shortcuts a:hover{border-color:rgba(255,201,79,.18);background:rgba(255,201,79,.04);}
+.account-shortcuts span{grid-row:1 / span 2;width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:rgba(255,255,255,.05);font-size:15px;}
+.account-shortcuts b{overflow:hidden;color:#f7ebcc;font-size:12px;font-weight:950;text-overflow:ellipsis;white-space:nowrap;}
+.account-shortcuts small{overflow:hidden;color:rgba(240,233,211,.45);font-size:10px;font-weight:750;text-overflow:ellipsis;white-space:nowrap;}
+
+/* Shared history pagination */
+.history-pagination{
+  display:grid;
+  grid-template-columns:minmax(180px,1fr) auto minmax(150px,1fr);
+  align-items:center;
+  gap:12px;
+  margin-top:12px;
+  padding:11px 13px;
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:15px;
+  background:rgba(255,255,255,.025);
+}
+.history-pagination__meta{color:rgba(241,233,211,.52);font-size:11px;font-weight:800;}
+.history-pagination__meta b{color:#ffe1a0;font-weight:950;}
+.history-pagination__controls{display:flex;align-items:center;justify-content:center;gap:5px;}
+.history-page-btn{
+  width:34px;
+  height:34px;
+  display:grid;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:10px;
+  background:rgba(255,255,255,.035);
+  color:rgba(245,237,214,.72);
+  font-size:12px;
+  font-weight:950;
+  text-decoration:none;
+}
+.history-page-btn:hover{color:#fff;border-color:rgba(255,199,72,.27);background:rgba(255,199,72,.07);}
+.history-page-btn.is-active{border-color:rgba(255,190,53,.42);background:linear-gradient(135deg,#f2b737,#d98f19);color:#271600;box-shadow:0 8px 18px rgba(209,139,22,.16);}
+.history-page-btn.is-disabled{opacity:.32;pointer-events:none;}
+.history-page-btn--arrow{font-size:18px;}
+.history-page-size{justify-self:end;}
+.history-page-size label{display:flex;align-items:center;gap:7px;color:rgba(241,233,211,.51);font-size:11px;font-weight:850;white-space:nowrap;}
+.history-page-size select{
+  height:34px;
+  min-width:62px;
+  padding:0 9px;
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:10px;
+  outline:none;
+  background:#171717;
+  color:#f7e9c8;
+  font-size:12px;
+  font-weight:900;
+}
+
+/* Bank center aligned with account and history pages */
+.me-center .bank-center-section{
+  padding:14px;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+}
+.me-center .bank-center-section .bank-hero-box{
+  border-color:rgba(255,205,91,.14);
+  background:
+    radial-gradient(circle at 12% 8%,rgba(255,190,54,.16),transparent 35%),
+    radial-gradient(circle at 92% 5%,rgba(225,64,64,.09),transparent 32%),
+    linear-gradient(145deg,rgba(28,26,22,.99),rgba(10,10,10,.99));
+  box-shadow:0 18px 50px rgba(0,0,0,.22);
+}
+.me-center .bank-center-section .bank-hero-tag{color:#f4bf58;}
+.me-center .bank-center-section .bank-hero-title{color:#fff3d3;}
+.me-center .bank-center-section .bank-hero-sub{color:rgba(242,234,211,.60);}
+.me-center .bank-center-section .bank-status-box{border-color:rgba(255,255,255,.08);background:rgba(255,255,255,.035);}
+.me-center .bank-center-section .bank-status-box strong{color:#ffaaa0;}
+.me-center .bank-center-section .bank-status-box.is-linked strong{color:#8fe3aa;}
+.me-center .bank-center-section .bank-panel-box{
+  border-color:rgba(255,255,255,.075);
+  background:linear-gradient(145deg,rgba(24,24,24,.98),rgba(11,11,11,.99));
+  box-shadow:0 16px 38px rgba(0,0,0,.17);
+}
+.me-center .bank-center-section .bank-panel-title{color:#fff1cd;}
+.me-center .bank-center-section .bank-panel-sub{color:rgba(240,233,211,.54);}
+.me-center .bank-center-section .bank-badge{color:#ffd671;background:rgba(255,191,51,.09);border-color:rgba(255,194,57,.20);}
+.me-center .bank-center-section .bank-card-preview{
+  border-color:rgba(255,216,128,.18);
+  background:
+    radial-gradient(circle at 85% 15%,rgba(255,190,49,.30),transparent 31%),
+    radial-gradient(circle at 14% 90%,rgba(176,54,54,.18),transparent 32%),
+    linear-gradient(135deg,#30230d,#11100e 62%,#17120b);
+}
+.me-center .bank-center-section .bank-card-preview-top span,
+.me-center .bank-center-section .bank-name-preview strong{color:#ffd56c;}
+.me-center .bank-center-section .bank-info-row,
+.me-center .bank-center-section .bank-wallet-grid>div,
+.me-center .bank-center-section .bank-check-item{background:rgba(255,255,255,.028);border-color:rgba(255,255,255,.07);}
+.me-center .bank-center-section .bank-field input,
+.me-center .bank-center-section .bank-field select{border-color:rgba(255,255,255,.09);background:rgba(255,255,255,.04);color:#f7ecd0;}
+.me-center .bank-center-section .bank-field input:focus,
+.me-center .bank-center-section .bank-field select:focus{border-color:rgba(255,194,61,.52);box-shadow:0 0 0 4px rgba(255,190,51,.10);}
+.me-center .bank-center-section .bank-name-field{border-color:rgba(255,199,72,.14);background:linear-gradient(145deg,rgba(255,191,48,.045),rgba(255,255,255,.018));}
+.me-center .bank-center-section .bank-name-input-icon{background:linear-gradient(135deg,#ffd878,#d99b2c);color:#291900;}
+.me-center .bank-center-section .bank-name-format-badge{color:#ffd671;background:rgba(255,193,58,.08);border-color:rgba(255,194,57,.18);}
+.me-center .bank-center-section .bank-submit-btn{color:#281800;background:linear-gradient(135deg,#f3be4e,#d78f1d);box-shadow:0 13px 30px rgba(207,136,20,.17);}
+.me-center .bank-center-section .bank-submit-btn:hover{filter:brightness(1.05);}
+.me-center .bank-center-section .bank-name-rule-dot{background:#e8ac3c;box-shadow:0 0 0 4px rgba(232,172,60,.09);}
+
+@media (max-width:1200px){
+  .account-balance-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (max-width:900px){
+  .account-content-grid{grid-template-columns:1fr;}
+  .history-pagination{grid-template-columns:1fr auto;}
+  .history-pagination__controls{grid-column:1 / -1;grid-row:2;}
+}
+@media (max-width:680px){
+  .account-hero{align-items:flex-start;flex-direction:column;padding:17px;border-radius:19px;}
+  .account-avatar{flex-basis:56px;width:56px;height:56px;border-radius:17px;font-size:24px;}
+  .account-identity h1{font-size:22px;}
+  .account-hero__actions{width:100%;}
+  .account-action{flex:1;}
+  .account-balance-grid{grid-template-columns:1fr 1fr;}
+  .account-balance-card{min-height:101px;padding:13px;}
+  .account-balance-card strong{font-size:21px;}
+  .account-balance-card--main strong{font-size:24px;}
+  .account-panel{padding:14px;border-radius:18px;}
+  .account-login-card{grid-template-columns:1fr;}
+  .history-pagination{grid-template-columns:1fr;justify-items:center;text-align:center;}
+  .history-pagination__controls{grid-column:auto;grid-row:auto;flex-wrap:wrap;}
+  .history-page-size{justify-self:center;}
+  .me-center .bank-center-section{padding:8px;}
+}
+@media (max-width:430px){
+  .account-balance-grid,.account-shortcuts{grid-template-columns:1fr;}
+  .account-meta > span:last-child{display:none;}
+}
