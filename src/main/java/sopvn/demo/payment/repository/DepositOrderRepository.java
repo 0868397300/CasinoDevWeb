@@ -30,7 +30,8 @@ public interface DepositOrderRepository extends JpaRepository<DepositOrderEntity
                    "LEFT JOIN FETCH d.selectedPromotion sp " +
                    "WHERE (:keyword IS NULL OR :keyword = '' OR " +
                    "LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-                   "LOWER(d.orderCode) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+                   "LOWER(d.orderCode) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+                   "CAST(d.id AS string) LIKE CONCAT('%', :keyword, '%')) " +
                    "AND (:status IS NULL OR :status = '' OR :status = 'ALL' OR d.status = :status) " +
                    "AND (:packageId IS NULL OR dp.id = :packageId) " +
                    "AND (:promotionId IS NULL OR sp.id = :promotionId)",
@@ -40,7 +41,8 @@ public interface DepositOrderRepository extends JpaRepository<DepositOrderEntity
                         "JOIN d.user u " +
                         "WHERE (:keyword IS NULL OR :keyword = '' OR " +
                         "LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-                        "LOWER(d.orderCode) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+                        "LOWER(d.orderCode) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+                        "CAST(d.id AS string) LIKE CONCAT('%', :keyword, '%')) " +
                         "AND (:status IS NULL OR :status = '' OR :status = 'ALL' OR d.status = :status) " +
                         "AND (:packageId IS NULL OR dp.id = :packageId) " +
                         "AND (:promotionId IS NULL OR sp.id = :promotionId)")

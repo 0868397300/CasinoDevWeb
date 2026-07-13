@@ -54,6 +54,7 @@ public class AdminWalletService {
     @Autowired private UserRepository userRepository;
     @Autowired private WalletHoldRepository walletHoldRepository;
     @Autowired private WalletBalanceSnapshotRepository snapshotRepository;
+    @Autowired private WalletAuditDetailService auditDetailService;
 
     public AdminWalletService() {}
 
@@ -170,6 +171,7 @@ public class AdminWalletService {
     // ─────────────────────────────────────────────
     // 4. Ledger
     // ─────────────────────────────────────────────
+    @Transactional(readOnly = true)
     public Page<WalletLedgerDto> getWalletLedger(Long walletId, Pageable pageable) {
         if (!walletRepository.existsById(walletId)) {
             throw new RuntimeException("Wallet not found #" + walletId);
@@ -181,6 +183,7 @@ public class AdminWalletService {
     // ─────────────────────────────────────────────
     // 5. Holds
     // ─────────────────────────────────────────────
+    @Transactional(readOnly = true)
     public List<WalletHoldDto> getWalletHolds(Long walletId) {
         if (!walletRepository.existsById(walletId)) {
             throw new RuntimeException("Wallet not found #" + walletId);
@@ -189,8 +192,10 @@ public class AdminWalletService {
                 .stream().map(this::mapToHoldDto).collect(Collectors.toList());
     }
 
-    public Page<WalletHoldEntity> getAllHolds(String keyword, String status, String holdType, String refType, Pageable pageable) {
-        return walletHoldRepository.searchHolds(keyword, status, holdType, refType, pageable);
+    @Transactional(readOnly = true)
+    public Page<WalletHoldDto> getAllHolds(String keyword, String status, String holdType, String refType, Pageable pageable) {
+        return walletHoldRepository.searchHolds(keyword, status, holdType, refType, pageable)
+                .map(this::mapToHoldDto);
     }
 
     public Long getTotalHeldAmount() {
@@ -389,6 +394,7 @@ public class AdminWalletService {
                 snapshot.setAsOfDate(asOfDate);
                 snapshot.setAvailableBalance(wallet.getAvailableBalance());
                 snapshot.setHeldBalance(wallet.getHeldBalance());
+                snapshot.setCreatedAt(LocalDateTime.now());
 
                 snapshotRepository.save(snapshot);
             }
@@ -396,6 +402,7 @@ public class AdminWalletService {
         } while (walletPage.hasNext());
     }
 
+    @Transactional(readOnly = true)
     public Page<BalanceSnapshotDto> getAllSnapshots(LocalDate date, Pageable pageable) {
         Page<BalanceSnapshotEntity> page;
         if (date != null) {
@@ -403,25 +410,55 @@ public class AdminWalletService {
         } else {
             page = snapshotRepository.findAllWithUser(pageable);
         }
-        return page.map(snap -> {
-            Long walletId = snap.getWallet().getId();
-            Long snapshotTotal = snap.getAvailableBalance() + snap.getHeldBalance();
-            Long ledgerSum = ledgerRepository.sumAmountByWalletId(walletId);
-            if (ledgerSum == null) ledgerSum = 0L;
-            boolean hasDiscrepancy = !snapshotTotal.equals(ledgerSum);
-            return new BalanceSnapshotDto(
+        return page.map(this::mapSnapshotForReconciliation);
+    }
+
+    private BalanceSnapshotDto mapSnapshotForReconciliation(BalanceSnapshotEntity snap) {
+        Long walletId = snap.getWallet().getId();
+        LocalDateTime cutoff = reconciliationCutoff(snap);
+
+        // Ledger CREDIT/DEBIT đang phản ánh số dư khả dụng, không phải available + held.
+        Long ledgerAvailable = ledgerRepository.sumAmountByWalletIdBefore(walletId, cutoff);
+        if (ledgerAvailable == null) ledgerAvailable = 0L;
+
+        // Đối soát held_balance bằng các hold còn hiệu lực đúng tại thời điểm snapshot.
+        Long activeHoldSum = walletHoldRepository.sumActiveHoldAmountAt(walletId, cutoff);
+        if (activeHoldSum == null) activeHoldSum = 0L;
+
+        long available = snap.getAvailableBalance() == null ? 0L : snap.getAvailableBalance();
+        long held = snap.getHeldBalance() == null ? 0L : snap.getHeldBalance();
+        long availableDiff = available - ledgerAvailable;
+        long heldDiff = held - activeHoldSum;
+        boolean hasDiscrepancy = availableDiff != 0L || heldDiff != 0L;
+
+        return new BalanceSnapshotDto(
                 snap.getId(),
                 walletId,
                 snap.getWallet().getUser().getUsername(),
                 snap.getWallet().getUser().getEmail(),
                 snap.getAsOfDate(),
-                snap.getAvailableBalance(),
-                snap.getHeldBalance(),
+                available,
+                held,
                 snap.getCreatedAt(),
-                ledgerSum,
+                ledgerAvailable,
+                availableDiff,
+                activeHoldSum,
+                heldDiff,
                 hasDiscrepancy
-            );
-        });
+        );
+    }
+
+    private LocalDateTime reconciliationCutoff(BalanceSnapshotEntity snap) {
+        LocalDateTime capturedAt = snap.getCreatedAt();
+        LocalDate asOfDate = snap.getAsOfDate();
+        if (asOfDate != null && capturedAt != null && asOfDate.isBefore(capturedAt.toLocalDate())) {
+            // Snapshot cuối ngày quá khứ: chỉ lấy giao dịch trước 00:00 ngày kế tiếp.
+            return asOfDate.plusDays(1).atStartOfDay();
+        }
+        if (capturedAt != null) {
+            return capturedAt.plusNanos(1);
+        }
+        return (asOfDate != null ? asOfDate.plusDays(1) : LocalDate.now().plusDays(1)).atStartOfDay();
     }
 
     // ─────────────────────────────────────────────
@@ -445,8 +482,9 @@ public class AdminWalletService {
             headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
 
             Row headerRow = sheet.createRow(0);
-            String[] columns = {"ID", "Username", "Email", "Closing Date",
-                    "Available Balance (CHIP)", "Held Balance (CHIP)", "Total Snapshot (CHIP)", "Snapshot Created At", "Ledger Total (CHIP)", "Audit Status"};
+            String[] columns = {"ID", "Username", "Email", "Closing Date", "Snapshot Created At",
+                    "Snapshot Available", "Ledger Available", "Available Difference",
+                    "Snapshot Held", "Active Holds", "Held Difference", "Audit Status"};
             for (int i = 0; i < columns.length; i++) {
                 Cell cell = headerRow.createCell(i);
                 cell.setCellValue(columns[i]);
@@ -471,23 +509,21 @@ public class AdminWalletService {
                                 .setCellValue("⚠ Limit of " + EXPORT_MAX_ROWS + " rows exceeded. Please filter by a specific date.");
                         break;
                     }
-                    Long walletId = snap.getWallet().getId();
-                    Long snapshotTotal = snap.getAvailableBalance() + snap.getHeldBalance();
-                    Long ledgerSum = ledgerRepository.sumAmountByWalletId(walletId);
-                    if (ledgerSum == null) ledgerSum = 0L;
-                    boolean hasDiscrepancy = !snapshotTotal.equals(ledgerSum);
+                    BalanceSnapshotDto audit = mapSnapshotForReconciliation(snap);
 
                     Row row = sheet.createRow(rowNum++);
-                    row.createCell(0).setCellValue(snap.getId());
-                    row.createCell(1).setCellValue(snap.getWallet().getUser().getUsername());
-                    row.createCell(2).setCellValue(snap.getWallet().getUser().getEmail());
-                    row.createCell(3).setCellValue(snap.getAsOfDate().toString());
-                    row.createCell(4).setCellValue(snap.getAvailableBalance());
-                    row.createCell(5).setCellValue(snap.getHeldBalance());
-                    row.createCell(6).setCellValue(snapshotTotal);
-                    row.createCell(7).setCellValue(snap.getCreatedAt() != null ? snap.getCreatedAt().toString() : "");
-                    row.createCell(8).setCellValue(ledgerSum);
-                    row.createCell(9).setCellValue(hasDiscrepancy ? "BALANCE MISMATCH!" : "OK");
+                    row.createCell(0).setCellValue(audit.getId());
+                    row.createCell(1).setCellValue(audit.getUsername());
+                    row.createCell(2).setCellValue(audit.getEmail());
+                    row.createCell(3).setCellValue(audit.getAsOfDate() != null ? audit.getAsOfDate().toString() : "");
+                    row.createCell(4).setCellValue(audit.getCreatedAt() != null ? audit.getCreatedAt().toString() : "");
+                    row.createCell(5).setCellValue(audit.getAvailableBalance());
+                    row.createCell(6).setCellValue(audit.getLedgerSum());
+                    row.createCell(7).setCellValue(audit.getAvailableDifference());
+                    row.createCell(8).setCellValue(audit.getHeldBalance());
+                    row.createCell(9).setCellValue(audit.getActiveHoldSum());
+                    row.createCell(10).setCellValue(audit.getHeldDifference());
+                    row.createCell(11).setCellValue(Boolean.TRUE.equals(audit.getHasDiscrepancy()) ? "MISMATCH" : "OK");
                 }
 
                 if (rowNum > EXPORT_MAX_ROWS) break;
@@ -526,7 +562,7 @@ public class AdminWalletService {
 
             Row headerRow = sheet.createRow(0);
             String[] columns = {"Time", "Transaction Type", "Direction", "Amount (CHIP)",
-                    "Ref Type", "Ref ID", "Idempotency Key"};
+                    "Detailed Description", "Reference", "Reference Detail", "Idempotency Key"};
             for (int i = 0; i < columns.length; i++) {
                 Cell cell = headerRow.createCell(i);
                 cell.setCellValue(columns[i]);
@@ -546,14 +582,16 @@ public class AdminWalletService {
                                 .setCellValue("⚠ Limit of " + EXPORT_MAX_ROWS + " rows exceeded.");
                         break;
                     }
+                    WalletLedgerDto detail = mapToLedgerDto(item);
                     Row row = sheet.createRow(rowNum++);
                     row.createCell(0).setCellValue(item.getCreatedAt() != null ? item.getCreatedAt().toString() : "");
-                    row.createCell(1).setCellValue(item.getType());
-                    row.createCell(2).setCellValue(item.getDirection());
+                    row.createCell(1).setCellValue(detail.getTypeLabel());
+                    row.createCell(2).setCellValue(detail.getDirectionLabel());
                     row.createCell(3).setCellValue(item.getAmount() != null ? item.getAmount() : 0L);
-                    row.createCell(4).setCellValue(item.getRefType() != null ? item.getRefType() : "");
-                    row.createCell(5).setCellValue(item.getRefId() != null ? item.getRefId().toString() : "");
-                    row.createCell(6).setCellValue(item.getIdempotencyKey() != null ? item.getIdempotencyKey() : "");
+                    row.createCell(4).setCellValue(detail.getDescription());
+                    row.createCell(5).setCellValue(detail.getReferenceLabel());
+                    row.createCell(6).setCellValue(detail.getReferenceDetail());
+                    row.createCell(7).setCellValue(item.getIdempotencyKey() != null ? item.getIdempotencyKey() : "");
                 }
 
                 if (rowNum > EXPORT_MAX_ROWS) break;
@@ -586,7 +624,7 @@ public class AdminWalletService {
 
             Row headerRow = sheet.createRow(0);
             String[] columns = {"Time", "Player", "Email", "Transaction Type", "Direction", "Amount (CHIP)",
-                    "Ref Type", "Ref ID", "Idempotency Key"};
+                    "Detailed Description", "Reference", "Reference Detail", "Idempotency Key"};
             for (int i = 0; i < columns.length; i++) {
                 Cell cell = headerRow.createCell(i);
                 cell.setCellValue(columns[i]);
@@ -613,16 +651,18 @@ public class AdminWalletService {
                                 .setCellValue("⚠ Limit of " + EXPORT_MAX_ROWS + " rows exceeded.");
                         break;
                     }
+                    WalletLedgerDto detail = mapToLedgerDto(item);
                     Row row = sheet.createRow(rowNum++);
                     row.createCell(0).setCellValue(item.getCreatedAt() != null ? item.getCreatedAt().toString() : "");
                     row.createCell(1).setCellValue(item.getWallet().getUser().getUsername());
                     row.createCell(2).setCellValue(item.getWallet().getUser().getEmail());
-                    row.createCell(3).setCellValue(item.getType());
-                    row.createCell(4).setCellValue(item.getDirection());
+                    row.createCell(3).setCellValue(detail.getTypeLabel());
+                    row.createCell(4).setCellValue(detail.getDirectionLabel());
                     row.createCell(5).setCellValue(item.getAmount() != null ? item.getAmount() : 0L);
-                    row.createCell(6).setCellValue(item.getRefType() != null ? item.getRefType() : "");
-                    row.createCell(7).setCellValue(item.getRefId() != null ? item.getRefId().toString() : "");
-                    row.createCell(8).setCellValue(item.getIdempotencyKey() != null ? item.getIdempotencyKey() : "");
+                    row.createCell(6).setCellValue(detail.getDescription());
+                    row.createCell(7).setCellValue(detail.getReferenceLabel());
+                    row.createCell(8).setCellValue(detail.getReferenceDetail());
+                    row.createCell(9).setCellValue(item.getIdempotencyKey() != null ? item.getIdempotencyKey() : "");
                 }
 
                 if (rowNum > EXPORT_MAX_ROWS) break;
@@ -662,12 +702,27 @@ public class AdminWalletService {
         dto.setRefType(e.getRefType());
         dto.setRefId(e.getRefId());
         dto.setCreatedAt(e.getCreatedAt());
+        dto.setIdempotencyKey(e.getIdempotencyKey());
+        if (e.getWallet() != null && e.getWallet().getUser() != null) {
+            dto.setUserId(e.getWallet().getUser().getId());
+            dto.setUsername(e.getWallet().getUser().getUsername());
+            dto.setEmail(e.getWallet().getUser().getEmail());
+        }
+        auditDetailService.enrichLedger(dto, e);
         return dto;
     }
 
     private WalletHoldDto mapToHoldDto(WalletHoldEntity e) {
         WalletHoldDto dto = new WalletHoldDto();
         dto.setId(e.getId());
+        if (e.getWallet() != null) {
+            dto.setWalletId(e.getWallet().getId());
+            if (e.getWallet().getUser() != null) {
+                dto.setUserId(e.getWallet().getUser().getId());
+                dto.setUsername(e.getWallet().getUser().getUsername());
+                dto.setEmail(e.getWallet().getUser().getEmail());
+            }
+        }
         dto.setHoldType(e.getHoldType());
         dto.setAmount(e.getAmount());
         dto.setStatus(e.getStatus());
@@ -675,6 +730,7 @@ public class AdminWalletService {
         dto.setRefId(e.getRefId());
         dto.setCreatedAt(e.getCreatedAt());
         dto.setReleasedAt(e.getReleasedAt());
+        auditDetailService.enrichHold(dto, e);
         return dto;
     }
 }

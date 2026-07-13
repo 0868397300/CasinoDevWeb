@@ -19,10 +19,14 @@ public interface WithdrawRequestRepository extends JpaRepository<WithdrawRequest
      * countQuery riêng là BẮT BUỘC khi dùng JOIN FETCH với Page.
      */
     @Query(value = "SELECT w FROM WithdrawRequestEntity w JOIN FETCH w.user u WHERE " +
-                   "(:keyword IS NULL OR :keyword = '' OR LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+                   "(:keyword IS NULL OR :keyword = '' OR LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+                   "CAST(w.id AS string) LIKE CONCAT('%', :keyword, '%') OR " +
+                   "LOWER(COALESCE(w.bankAccountNo, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
                    "AND (:status IS NULL OR :status = '' OR :status = 'ALL' OR w.status = :status)",
            countQuery = "SELECT COUNT(w) FROM WithdrawRequestEntity w JOIN w.user u WHERE " +
-                        "(:keyword IS NULL OR :keyword = '' OR LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+                        "(:keyword IS NULL OR :keyword = '' OR LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+                        "CAST(w.id AS string) LIKE CONCAT('%', :keyword, '%') OR " +
+                        "LOWER(COALESCE(w.bankAccountNo, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
                         "AND (:status IS NULL OR :status = '' OR :status = 'ALL' OR w.status = :status)")
     Page<WithdrawRequestEntity> searchWithdraws(@Param("keyword") String keyword,
                                                 @Param("status") String status,
