@@ -28,8 +28,7 @@
 								lý ngân hàng</span>
 						</a> <a class="me-nav__item"
 							th:classappend="${mcSection=='bets'} ? ' is-active'"
-							th:href="@{/me/bets}"> <span class="me-nav__ico">🧾</span> <span>Lịch
-								Sử Đặt Cược</span>
+							th:href="@{/me/bets}"> <span class="me-nav__ico">🧾</span> <span>Lịch sử đặt cược</span>
 						</a> <a class="me-nav__item"
 							th:classappend="${mcSection=='favorites'} ? ' is-active'"
 							th:href="@{/me/favorites}"> <span class="me-nav__ico">❤️</span>
@@ -569,129 +568,158 @@
 
 					<!-- Section: BET HISTORY -->
 					<div th:if="${mcSection=='bets'}" class="me-card me-card--bets">
-						<div class="bets-head">
-							<div class="bets-tabs">
-								<a class="bets-tab"
-									th:classappend="${bh_cat==null or #strings.isEmpty(bh_cat)} ? ' is-active'"
-									th:href="@{/me/bets(range=${bh_range}, from=${bh_from}, to=${bh_to}, provider=${bh_provider}, q=${bh_q})}">Tất
-									cả</a> <a class="bets-tab" th:each="c : ${betCategories}"
-									th:classappend="${bh_cat!=null and #strings.equalsIgnoreCase(bh_cat, c.code)} ? ' is-active'"
-									th:href="@{/me/bets(cat=${c.code}, range=${bh_range}, from=${bh_from}, to=${bh_to}, provider=${bh_provider}, q=${bh_q})}"
-									th:text="${c.name}">Category</a>
+						<div class="bet-shell">
+							<div class="bet-head">
+								<div>
+									<div class="bet-head__eyebrow">Trung tâm tài khoản</div>
+									<h2 class="bet-head__title">Lịch sử đặt cược</h2>
+									<p class="bet-head__sub">Kiểm tra tiền cược, trả thưởng và lời/lỗ theo từng trò chơi.</p>
+								</div>
+								<a class="bet-refresh"
+									th:href="@{/me/bets(cat=${bh_cat},range=${bh_range},from=${bh_from},to=${bh_to},provider=${bh_provider},q=${bh_q},page=${bh_page},size=${bh_size})}">
+									<span>↻</span> Làm mới
+								</a>
 							</div>
-							<a class="bets-chip" th:href="@{/me/bets}">Danh sách doanh
-								thu bị loại trừ</a>
-						</div>
 
-						<form class="bets-filters" method="get" th:action="@{/me/bets}">
-							<input type="hidden" name="cat" th:value="${bh_cat}" /> <label
-								class="bf-opt"> <input type="radio" name="range"
-								value="today" th:checked="${bh_range=='today'}" /> <span>Hôm
-									nay</span>
-							</label> <label class="bf-opt"> <input type="radio" name="range"
-								value="yesterday" th:checked="${bh_range=='yesterday'}" /> <span>Hôm
-									qua</span>
-							</label> <label class="bf-opt"> <input type="radio" name="range"
-								value="7d" th:checked="${bh_range=='7d'}" /> <span>7
-									ngày</span>
-							</label> <label class="bf-opt bf-opt--custom"> <input
-								type="radio" name="range" value="custom"
-								th:checked="${bh_range=='custom'}" /> <span>Từ</span> <input
-								class="bf-date" type="date" name="from" th:value="${bh_from}" />
-								<span>đến</span> <input class="bf-date" type="date" name="to"
-								th:value="${bh_to}" />
-							</label>
-
-							<div class="bf-right">
-								<label class="bf-label">Nhà cung ứng:</label> <select
-									class="bf-select" name="provider">
-									<option value="" th:selected="${bh_provider==null}">Tất
-										cả</option>
-									<option th:each="p : ${betProviders}" th:value="${p.id}"
-										th:selected="${bh_provider!=null && bh_provider==p.id}"
-										th:text="${p.name}">Provider</option>
-								</select> <input class="bf-search" type="text" name="q"
-									placeholder="Tên trò chơi / mã" th:value="${bh_q}" />
-								<button class="bf-btn" type="submit">Tìm</button>
+							<div class="bet-nav-row">
+								<div class="bet-tabs" role="tablist" aria-label="Nhóm trò chơi">
+									<a class="bet-tab"
+										th:classappend="${bh_cat==null or #strings.isEmpty(bh_cat)} ? ' is-active'"
+										th:href="@{/me/bets(range=${bh_range},from=${bh_from},to=${bh_to},provider=${bh_provider},q=${bh_q},size=${bh_size})}">
+										<span>▦</span>Tất cả
+									</a>
+									<a class="bet-tab" th:each="c : ${betCategories}"
+										th:classappend="${bh_cat!=null and #strings.equalsIgnoreCase(bh_cat, c.code)} ? ' is-active'"
+										th:href="@{/me/bets(cat=${c.code},range=${bh_range},from=${bh_from},to=${bh_to},provider=${bh_provider},q=${bh_q},size=${bh_size})}"
+										th:text="${c.name}">Category</a>
+								</div>
+								<a class="bet-excluded" th:href="@{/me/bets}">
+									<span>≡</span> Doanh thu bị loại trừ
+								</a>
 							</div>
-						</form>
 
-						<div class="bets-table-wrap">
-							<table class="bets-table">
-								<thead>
-									<tr>
-										<th class="col-time">Thời gian</th>
-										<th class="col-money">Cược</th>
-										<th class="col-money">Trả thưởng</th>
-										<th class="col-money">Lời / lỗ</th>
-										<th class="col-money">Hợp lệ</th>
-										<th>Thông tin trò chơi</th>
-									</tr>
-								</thead>
-								<tbody>
-									<tr
-										th:if="${betHistoryRows == null || #lists.isEmpty(betHistoryRows)}">
-										<td colspan="6" class="bets-empty">Không tìm thấy dữ liệu
-											phù hợp</td>
-									</tr>
-									<tr th:each="r : ${betHistoryRows}">
-										<td th:text="${r.placedAt}">-</td>
-										<td
-											th:text="${#numbers.formatInteger(r.totalStake,0,'COMMA')}">0</td>
-										<td th:text="${#numbers.formatInteger(r.payout,0,'COMMA')}">0</td>
-										<td th:classappend="${r.profit>=0}? ' is-win' : ' is-lose'"
-											th:text="${#numbers.formatInteger(r.profit,0,'COMMA')}">0</td>
-										<td
-											th:text="${#numbers.formatInteger(r.validStake,0,'COMMA')}">0</td>
-										<td class="bets-game">
-											<div class="bets-game__name" th:text="${r.gameName}">Game</div>
-											<div class="bets-game__meta">
-												<span class="bets-game__code" th:text="${r.gameCode}">CODE</span>
-												<span class="bets-game__dot">•</span> <span
-													class="bets-game__provider" th:text="${r.providerName}">Provider</span>
-												<span class="bets-game__dot">•</span> <span
-													class="bets-game__id" th:text="'Bet#' + ${r.betId}">Bet#0</span>
-												<span class="bets-game__dot">•</span> <span
-													class="bets-game__round" th:text="'Vòng ' + ${r.roundNo}">Vòng
-													0</span> <span class="bets-game__dot">•</span> <span
-													class="bets-game__status" th:text="${r.betStatus}">PLACED</span>
+							<div class="bet-overview">
+								<div class="bet-overview-card is-stake">
+									<i>◈</i><span>Tổng cược</span>
+									<b th:text="${#numbers.formatInteger(bh_totalStake,0,'COMMA')}">0</b>
+								</div>
+								<div class="bet-overview-card is-payout">
+									<i>↗</i><span>Trả thưởng</span>
+									<b th:text="${#numbers.formatInteger(bh_totalPayout,0,'COMMA')}">0</b>
+								</div>
+								<div class="bet-overview-card is-profit"
+									th:classappend="${bh_totalProfit>=0} ? ' is-positive' : ' is-negative'">
+									<i>±</i><span>Lời / lỗ</span>
+									<b th:text="${(bh_totalProfit > 0 ? '+' : '') + #numbers.formatInteger(bh_totalProfit,0,'COMMA')}">0</b>
+								</div>
+								<div class="bet-overview-card is-count">
+									<i>≣</i><span>Số dòng</span>
+									<b th:text="${bh_rowCount}">0</b>
+								</div>
+							</div>
+
+							<form class="bet-filters" method="get" th:action="@{/me/bets}">
+								<input type="hidden" name="cat" th:value="${bh_cat}">
+								<input type="hidden" name="size" th:value="${bh_size}">
+
+								<div class="bet-filter-top">
+									<div class="bet-range-row">
+										<label class="bet-pill"><input type="radio" name="range" value="today" th:checked="${bh_range=='today'}"><span>Hôm nay</span></label>
+										<label class="bet-pill"><input type="radio" name="range" value="yesterday" th:checked="${bh_range=='yesterday'}"><span>Hôm qua</span></label>
+										<label class="bet-pill"><input type="radio" name="range" value="7d" th:checked="${bh_range=='7d'}"><span>7 ngày</span></label>
+										<label class="bet-pill"><input type="radio" name="range" value="custom" th:checked="${bh_range=='custom'}"><span>Tùy chọn</span></label>
+									</div>
+									<div class="bet-date-range">
+										<label><span>Từ ngày</span><input class="bet-date" type="date" name="from" th:value="${bh_from}"></label>
+										<span class="bet-range-sep">→</span>
+										<label><span>Đến ngày</span><input class="bet-date" type="date" name="to" th:value="${bh_to}"></label>
+									</div>
+								</div>
+
+								<div class="bet-search-row">
+									<div class="bet-filter-box">
+										<label>Nhà cung ứng</label>
+										<select class="form-select" name="provider">
+											<option value="" th:selected="${bh_provider==null}">Tất cả</option>
+											<option th:each="p : ${betProviders}" th:value="${p.id}"
+												th:selected="${bh_provider!=null && bh_provider==p.id}"
+												th:text="${p.name}">Provider</option>
+										</select>
+									</div>
+									<div class="bet-filter-box bet-filter-box--grow">
+										<label>Tìm kiếm trò chơi</label>
+										<div class="bet-search-input">
+											<span>⌕</span>
+											<input class="form-control" type="text" name="q" th:value="${bh_q}" placeholder="Tên trò chơi, mã game, nhà cung ứng...">
+										</div>
+									</div>
+									<div class="bet-filter-actions">
+										<button class="bet-search-btn" type="submit">Tìm kiếm</button>
+										<a class="bet-reset-btn" th:href="@{/me/bets(cat=${bh_cat},size=${bh_size})}">Đặt lại</a>
+									</div>
+								</div>
+							</form>
+
+							<div class="bet-table-wrap">
+								<div class="bet-table-head">
+									<div>Thời gian</div><div>Cược</div><div>Trả thưởng</div><div>Lời / lỗ</div><div>Hợp lệ</div><div>Thông tin trò chơi</div>
+								</div>
+
+								<div class="bet-empty" th:if="${betHistoryRows == null || #lists.isEmpty(betHistoryRows)}">
+									<div class="bet-empty__icon">⌁</div>
+									<b>Chưa có dữ liệu đặt cược</b>
+									<span>Hãy đổi khoảng thời gian hoặc điều kiện tìm kiếm.</span>
+								</div>
+
+								<div class="bet-list" th:if="${betHistoryRows != null && !#lists.isEmpty(betHistoryRows)}">
+									<div class="bet-entry" th:each="r : ${betHistoryRows}">
+										<div class="bet-row">
+											<div class="bet-col bet-col--time" data-label="Thời gian">
+												<div class="bet-time" th:text="${r.placedAt != null ? #temporals.format(r.placedAt,'dd/MM/yyyy') : '-'}">13/07/2026</div>
+												<div class="bet-time-sub" th:text="${r.placedAt != null ? #temporals.format(r.placedAt,'HH:mm:ss') : '-'}">22:29:29</div>
 											</div>
-										</td>
-									</tr>
-								</tbody>
-							</table>
-						</div>
+											<div class="bet-col bet-col--money" data-label="Cược" th:text="${#numbers.formatInteger(r.totalStake,0,'COMMA')}">0</div>
+											<div class="bet-col bet-col--money" data-label="Trả thưởng" th:text="${#numbers.formatInteger(r.payout,0,'COMMA')}">0</div>
+											<div class="bet-col bet-col--money bet-col--profit" data-label="Lời / lỗ"
+												th:classappend="${r.profit>=0} ? ' is-win' : ' is-lose'"
+												th:text="${(r.profit > 0 ? '+' : '') + #numbers.formatInteger(r.profit,0,'COMMA')}">0</div>
+											<div class="bet-col bet-col--money" data-label="Hợp lệ" th:text="${#numbers.formatInteger(r.validStake,0,'COMMA')}">0</div>
+											<div class="bet-col bet-col--game" data-label="Thông tin trò chơi">
+												<div class="bet-game-name" th:text="${r.gameName}">Tên trò chơi</div>
+												<div class="bet-game-tags">
+													<span th:text="${r.gameCode}">GAME_CODE</span>
+													<span th:text="${r.providerName}">Nhà cung ứng</span>
+												</div>
+												<div class="bet-game-meta">
+													<span th:text="'Bet#' + ${r.betId}">Bet#0</span><i>•</i>
+													<span th:text="'Vòng ' + ${r.roundNo}">Vòng 0</span><i>•</i>
+													<span class="bet-status" th:text="${r.betStatus}">PLACED</span>
+												</div>
+											</div>
+										</div>
+									</div>
+								</div>
 
-						<div class="bets-summary"
-							th:if="${betHistoryRows != null && !#lists.isEmpty(betHistoryRows)}">
-							<div class="bets-summary__label">Tổng cộng</div>
-							<div class="bets-summary__nums">
-								<div class="bs-num">
-									<span class="bs-num__k">Cược</span><span class="bs-num__v"
-										th:text="${#numbers.formatInteger(bh_totalStake,0,'COMMA')}">0</span>
+								<div class="bet-summary" th:if="${betHistoryRows != null && !#lists.isEmpty(betHistoryRows)}">
+									<div class="bet-summary__title">Tổng cộng <b th:text="${bh_rowCount + ' dòng'}">0 dòng</b></div>
+									<div class="bet-summary__stats">
+										<span>Cược <b th:text="${#numbers.formatInteger(bh_totalStake,0,'COMMA')}">0</b></span>
+										<span>Trả thưởng <b th:text="${#numbers.formatInteger(bh_totalPayout,0,'COMMA')}">0</b></span>
+										<span>Lời / lỗ <b th:classappend="${bh_totalProfit>=0} ? ' is-win' : ' is-lose'" th:text="${(bh_totalProfit > 0 ? '+' : '') + #numbers.formatInteger(bh_totalProfit,0,'COMMA')}">0</b></span>
+										<span>Hợp lệ <b th:text="${#numbers.formatInteger(bh_totalValidStake,0,'COMMA')}">0</b></span>
+									</div>
 								</div>
-								<div class="bs-num">
-									<span class="bs-num__k">Trả thưởng</span><span
-										class="bs-num__v"
-										th:text="${#numbers.formatInteger(bh_totalPayout,0,'COMMA')}">0</span>
-								</div>
-								<div class="bs-num">
-									<span class="bs-num__k">Lời/Lỗ</span><span class="bs-num__v"
-										th:classappend="${bh_totalProfit>=0}? ' is-win' : ' is-lose'"
-										th:text="${#numbers.formatInteger(bh_totalProfit,0,'COMMA')}">0</span>
-								</div>
-								<div class="bs-num">
-									<span class="bs-num__k">Hợp lệ</span><span class="bs-num__v"
-										th:text="${#numbers.formatInteger(bh_totalValidStake,0,'COMMA')}">0</span>
-								</div>
-								<div class="bs-num">
-									<span class="bs-num__k">Số dòng</span><span class="bs-num__v"
-										th:text="${bh_rowCount}">0</span>
-								</div>
+							</div>
+
+							<div class="bet-pagination" th:if="${bh_totalPages > 1}">
+								<a class="bet-page-btn" th:classappend="${!bh_hasPrev} ? ' is-disabled'"
+									th:href="${bh_hasPrev} ? @{/me/bets(cat=${bh_cat},range=${bh_range},from=${bh_from},to=${bh_to},provider=${bh_provider},q=${bh_q},page=${bh_page - 1},size=${bh_size})} : '#'"><span>‹</span> Trước</a>
+								<div class="bet-page-info">Trang <b th:text="${bh_page}">1</b> / <b th:text="${bh_totalPages}">1</b></div>
+								<a class="bet-page-btn" th:classappend="${!bh_hasNext} ? ' is-disabled'"
+									th:href="${bh_hasNext} ? @{/me/bets(cat=${bh_cat},range=${bh_range},from=${bh_from},to=${bh_to},provider=${bh_provider},q=${bh_q},page=${bh_page + 1},size=${bh_size})} : '#'">Sau <span>›</span></a>
 							</div>
 						</div>
 					</div>
-
 
 					<!-- Section: DEVICES -->
 					<div th:if="${mcSection=='devices'}"
@@ -1002,9 +1030,9 @@
 									</div>
 									<div class="deposit-6623-methods">
 										<label class="deposit-6623-method is-active" data-method-label="QR VNPAY">
-											<input type="radio" name="bankCode" value="VNPAYQR" checked>
+											<input type="radio" name="bankCode" value="AUTO" checked>
 											<span class="deposit-6623-method__icon">▣</span>
-											<span><b>VNPAY QR</b><small>Quét mã nhanh</small></span>
+											<span><b>VNPAY QR</b><small>Chọn QR/ngân hàng tại VNPAY</small></span>
 											<em>Khuyên dùng</em>
 										</label>
 										<label class="deposit-6623-method" data-method-label="Ngân hàng nội địa">
@@ -1018,7 +1046,7 @@
 											<span><b>Thẻ quốc tế</b><small>Visa / Master / JCB</small></span>
 										</label>
 										<label class="deposit-6623-method" data-method-label="Tự chọn tại VNPAY">
-											<input type="radio" name="bankCode" value="">
+											<input type="radio" name="bankCode" value="AUTO">
 											<span class="deposit-6623-method__icon">⋯</span>
 											<span><b>Tự chọn</b><small>Xem thêm tại VNPAY</small></span>
 										</label>
@@ -2883,115 +2911,152 @@
 					</div>
 
 					<!-- Section: TRANSACTIONS -->
-					<div th:if="${mcSection=='transactions'}"
-						class="me-card me-card--tx">
+					<div th:if="${mcSection=='transactions'}" class="me-card me-card--tx">
 						<div class="tx-shell">
-							<div class="tx-tabs">
-								<a class="tx-tab"
-									th:classappend="${tx.tab == 'all'} ? ' is-active'"
-									th:href="@{/me/transactions(tab='all',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}">Tất
-									cả</a> <a class="tx-tab"
-									th:classappend="${tx.tab == 'deposit'} ? ' is-active'"
-									th:href="@{/me/transactions(tab='deposit',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}">Nạp
-									tiền</a> <a class="tx-tab"
-									th:classappend="${tx.tab == 'withdraw'} ? ' is-active'"
-									th:href="@{/me/transactions(tab='withdraw',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}">Rút
-									tiền</a> <a class="tx-tab"
-									th:classappend="${tx.tab == 'refund'} ? ' is-active'"
-									th:href="@{/me/transactions(tab='refund',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}">Hoàn
-									trả</a>
-							</div>
-							<form class="tx-filters" method="get"
-								th:action="@{/me/transactions}">
-								<input type="hidden" name="tab" th:value="${tx.tab}">
-								<div class="tx-range-row">
-									<label class="tx-pill"><input type="radio" name="range"
-										value="today" th:checked="${tx.range == 'today'}"><span>Hôm
-											nay</span></label> <label class="tx-pill"><input type="radio"
-										name="range" value="yesterday"
-										th:checked="${tx.range == 'yesterday'}"><span>Hôm
-											qua</span></label> <label class="tx-pill"><input type="radio"
-										name="range" value="7days" th:checked="${tx.range == '7days'}"><span>7
-											ngày</span></label> <label class="tx-pill tx-pill--date"><input
-										type="radio" name="range" value="custom"
-										th:checked="${tx.range == 'custom'}"><span>Từ</span></label> <input
-										class="tx-date" type="date" name="from" th:value="${tx.from}">
-									<span class="tx-range-sep">đến</span> <input class="tx-date"
-										type="date" name="to" th:value="${tx.to}">
+							<div class="tx-head">
+								<div>
+									<div class="tx-head__eyebrow">Trung tâm tài khoản</div>
+									<h2 class="tx-head__title">Lịch sử giao dịch</h2>
+									<p class="tx-head__sub">Theo dõi nhanh các lệnh nạp, rút và hoàn trả của bạn.</p>
 								</div>
+								<a class="tx-refresh" th:href="@{/me/transactions(tab=${tx.tab},range=${tx.range},from=${tx.from},to=${tx.to},status=${tx.status},q=${tx.q})}">
+									<span>↻</span> Làm mới
+								</a>
+							</div>
+
+							<div class="tx-tabs" role="tablist" aria-label="Loại giao dịch">
+								<a class="tx-tab" th:classappend="${tx.tab == 'all'} ? ' is-active'"
+									th:href="@{/me/transactions(tab='all',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}"><span>▦</span>Tất cả</a>
+								<a class="tx-tab" th:classappend="${tx.tab == 'deposit'} ? ' is-active'"
+									th:href="@{/me/transactions(tab='deposit',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}"><span>↓</span>Nạp tiền</a>
+								<a class="tx-tab" th:classappend="${tx.tab == 'withdraw'} ? ' is-active'"
+									th:href="@{/me/transactions(tab='withdraw',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}"><span>↑</span>Rút tiền</a>
+								<a class="tx-tab" th:classappend="${tx.tab == 'refund'} ? ' is-active'"
+									th:href="@{/me/transactions(tab='refund',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}"><span>↩</span>Hoàn trả</a>
+							</div>
+
+							<div class="tx-deposit-overview" th:if="${tx.tab == 'all' || tx.tab == 'deposit'}">
+								<div class="tx-overview-card is-success"><i></i><span>Thành công</span><b th:text="${tx.summary.depositSuccessCount}">0</b></div>
+								<div class="tx-overview-card is-pending"><i></i><span>Chờ thanh toán</span><b th:text="${tx.summary.depositPendingCount}">0</b></div>
+								<div class="tx-overview-card is-failed"><i></i><span>Thất bại</span><b th:text="${tx.summary.depositFailedCount}">0</b></div>
+								<div class="tx-overview-card is-expired"><i></i><span>Hết hạn</span><b th:text="${tx.summary.depositExpiredCount}">0</b></div>
+							</div>
+
+							<form class="tx-filters" method="get" th:action="@{/me/transactions}">
+								<input type="hidden" name="tab" th:value="${tx.tab}">
+								<div class="tx-filter-top">
+									<div class="tx-range-row">
+										<label class="tx-pill"><input type="radio" name="range" value="today" th:checked="${tx.range == 'today'}"><span>Hôm nay</span></label>
+										<label class="tx-pill"><input type="radio" name="range" value="yesterday" th:checked="${tx.range == 'yesterday'}"><span>Hôm qua</span></label>
+										<label class="tx-pill"><input type="radio" name="range" value="7days" th:checked="${tx.range == '7days'}"><span>7 ngày</span></label>
+										<label class="tx-pill"><input type="radio" name="range" value="custom" th:checked="${tx.range == 'custom'}"><span>Tùy chọn</span></label>
+									</div>
+									<div class="tx-date-range">
+										<label><span>Từ ngày</span><input class="tx-date" type="date" name="from" th:value="${tx.from}"></label>
+										<span class="tx-range-sep">→</span>
+										<label><span>Đến ngày</span><input class="tx-date" type="date" name="to" th:value="${tx.to}"></label>
+									</div>
+								</div>
+
 								<div class="tx-search-row">
-									<div class="tx-filter-box">
-										<label>Trạng thái:</label> <select name="status"
-											class="form-select">
-											<option th:each="opt : ${tx.statusOptions}"
-												th:value="${opt.value}" th:text="${opt.label}"
-												th:selected="${tx.status == opt.value}">Tất cả</option>
+									<div class="tx-filter-box tx-filter-box--status">
+										<label>Trạng thái</label>
+										<select name="status" class="form-select">
+											<option th:each="opt : ${tx.statusOptions}" th:value="${opt.value}" th:text="${opt.label}" th:selected="${tx.status == opt.value}">Tất cả</option>
 										</select>
 									</div>
 									<div class="tx-filter-box tx-filter-box--grow">
-										<label>Tìm kiếm:</label> <input class="form-control"
-											type="text" name="q" th:value="${tx.q}"
-											placeholder="Mã lệnh / ngân hàng / nội dung">
+										<label>Tìm kiếm giao dịch</label>
+										<div class="tx-search-input">
+											<span>⌕</span>
+											<input class="form-control" type="text" name="q" th:value="${tx.q}" placeholder="Mã đơn, VNPAY, ngân hàng, khuyến mãi...">
+										</div>
 									</div>
-									<button class="tx-search-btn" type="submit">Tìm</button>
+									<div class="tx-filter-actions">
+										<button class="tx-search-btn" type="submit">Tìm kiếm</button>
+										<a class="tx-reset-btn" th:href="@{/me/transactions(tab=${tx.tab})}">Đặt lại</a>
+									</div>
 								</div>
 							</form>
+
 							<div class="tx-table-wrap">
 								<div class="tx-table-head">
-									<div>Thời gian</div>
-									<div>Loại</div>
-									<div>Trạng thái</div>
-									<div>Số tiền</div>
-									<div>Thông tin giao dịch</div>
+									<div>Thời gian</div><div>Loại</div><div>Trạng thái</div><div>Số tiền</div><div>Thông tin giao dịch</div>
 								</div>
 								<div class="tx-list" th:if="${!#lists.isEmpty(tx.rows)}">
-									<div class="tx-row" th:each="r : ${tx.rows}">
-										<div class="tx-col tx-col--time">
-											<div class="tx-time"
-												th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'yyyy-MM-dd') : '-'}">2026-04-03</div>
-											<div class="tx-time-sub"
-												th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'HH:mm:ss') : '-'}">17:58:09</div>
+									<div class="tx-entry" th:each="r : ${tx.rows}">
+										<div class="tx-row">
+											<div class="tx-col tx-col--time" data-label="Thời gian">
+												<div class="tx-time" th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'dd/MM/yyyy') : '-'}">13/07/2026</div>
+												<div class="tx-time-sub" th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'HH:mm:ss') : '-'}">22:29:29</div>
+											</div>
+											<div class="tx-col tx-col--type" data-label="Loại">
+												<span class="tx-type-badge" th:classappend="' is-' + ${r.type}"><span th:text="${r.iconText}">N</span></span>
+												<div class="tx-type-text" th:text="${r.typeLabel}">Nạp tiền</div>
+											</div>
+											<div class="tx-col" data-label="Trạng thái"><span class="tx-status" th:classappend="' ' + ${r.statusClass}" th:text="${r.statusLabel}">Chờ thanh toán</span></div>
+											<div class="tx-col tx-col--amount" data-label="Số tiền" th:text="${r.amountDisplay}">0đ</div>
+											<div class="tx-col tx-col--info" data-label="Giao dịch">
+												<div class="tx-info-title" th:text="${r.refNo}">REF</div>
+												<div class="tx-info-sub" th:text="${r.subtitle}">Nội dung</div>
+												<button th:if="${r.type == 'deposit'}" type="button" class="tx-detail-toggle"
+													th:attr="data-target=|tx-deposit-detail-${r.orderId}|" aria-expanded="false">
+													<span>Xem chi tiết</span><b>⌄</b>
+												</button>
+											</div>
 										</div>
-										<div class="tx-col tx-col--type">
-											<span class="tx-type-badge"
-												th:classappend="' is-' + ${r.type}"><span
-												th:text="${r.iconText}">N</span></span>
-											<div class="tx-type-text" th:text="${r.typeLabel}">Nạp
-												tiền</div>
-										</div>
-										<div class="tx-col">
-											<span class="tx-status"
-												th:classappend="' ' + ${r.statusClass}"
-												th:text="${r.statusLabel}">Chờ thanh toán</span>
-										</div>
-										<div class="tx-col tx-col--amount"
-											th:text="${r.amountDisplay}">0đ</div>
-										<div class="tx-col tx-col--info">
-											<div class="tx-info-title" th:text="${r.refNo}">REF</div>
-											<div class="tx-info-sub" th:text="${r.subtitle}">Nội
-												dung</div>
+
+										<div th:if="${r.type == 'deposit'}" class="tx-deposit-detail" th:id="|tx-deposit-detail-${r.orderId}|" hidden>
+											<div class="tx-detail-status" th:classappend="' ' + ${r.statusClass}">
+												<div><span>Trạng thái hiện tại</span><strong th:text="${r.statusLabel}">Nạp thành công</strong></div>
+												<p th:text="${r.statusDescription}">Mô tả trạng thái</p>
+											</div>
+
+											<div class="tx-deposit-timeline">
+												<div class="tx-timeline-step is-done"><i>1</i><div><b>Đã tạo đơn</b><span th:text="${r.createdAt != null ? #temporals.format(r.createdAt,'dd/MM/yyyy HH:mm:ss') : '-'}">-</span></div></div>
+												<div class="tx-timeline-line"></div>
+												<div class="tx-timeline-step" th:classappend="' ' + ${r.paymentStepClass}"><i>2</i><div><b>VNPAY xác nhận</b><span th:text="${r.completedAt != null ? #temporals.format(r.completedAt,'dd/MM/yyyy HH:mm:ss') : 'Đang chờ phản hồi'}">-</span></div></div>
+												<div class="tx-timeline-line"></div>
+												<div class="tx-timeline-step" th:classappend="' ' + ${r.walletStepClass}"><i>3</i><div><b>Cộng CHIP vào ví</b><span th:text="${r.status == 'SUCCESS' ? 'Đã hoàn tất' : 'Chưa thực hiện'}">-</span></div></div>
+											</div>
+
+											<div class="tx-detail-grid">
+												<div><span>Mã đơn</span><b th:text="${r.refNo}">DEP...</b></div>
+												<div><span>Cổng thanh toán</span><b th:text="${r.gateway}">VNPAY</b></div>
+												<div><span>Ngân hàng</span><b th:text="${r.bankCode}">NCB</b></div>
+												<div><span>Mã giao dịch VNPAY</span><b th:text="${r.gatewayTransactionNo}">-</b></div>
+												<div><span>Thời gian thanh toán</span><b th:text="${r.payDate != null ? #temporals.format(r.payDate,'dd/MM/yyyy HH:mm:ss') : 'Chưa có'}">-</b></div>
+												<div><span>Thời gian kết thúc</span><b th:text="${r.completedAt != null ? #temporals.format(r.completedAt,'dd/MM/yyyy HH:mm:ss') : 'Chưa kết thúc'}">-</b></div>
+												<div><span>Gói nạp</span><b th:text="${r.packageName + ' (' + r.packageCode + ')'}">Gói nạp</b></div>
+												<div><span>Khuyến mãi đã chọn</span><b th:text="${r.promotionName + ' (' + r.promotionCode + ')'}">Không chọn</b></div>
+											</div>
+
+											<div class="tx-chip-breakdown">
+												<div><span>CHIP gốc</span><b th:text="${#numbers.formatInteger(r.baseChip,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
+												<div><span>Thưởng gói</span><b th:text="${#numbers.formatInteger(r.packageBonusChip,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
+												<div><span>Thưởng khuyến mãi</span><b th:text="${r.promotionBonusChip != null ? #numbers.formatInteger(r.promotionBonusChip,0,'COMMA') + ' CHIP' : (r.status == 'PENDING' ? 'Chờ giao dịch thành công' : '0 CHIP')}">0 CHIP</b></div>
+												<div class="is-total"><span>CHIP đã nhận</span><b th:text="${r.status == 'SUCCESS' ? #numbers.formatInteger(r.totalReceivedChip,0,'COMMA') + ' CHIP' : 'Chưa cộng CHIP'}">0 CHIP</b></div>
+											</div>
 										</div>
 									</div>
 								</div>
-								<div class="tx-empty" th:if="${#lists.isEmpty(tx.rows)}">Không
-									có dữ liệu giao dịch theo bộ lọc hiện tại.</div>
+
+								<div class="tx-empty" th:if="${#lists.isEmpty(tx.rows)}">
+									<div class="tx-empty__icon">⌁</div>
+									<b>Chưa có giao dịch phù hợp</b>
+									<span>Hãy đổi khoảng thời gian hoặc bộ lọc để kiểm tra lại.</span>
+								</div>
 								<div class="tx-summary">
-									<div class="tx-summary__title">Tổng cộng</div>
+									<div class="tx-summary__title">Tổng hợp <b th:text="${tx.summary.count}">0</b> giao dịch</div>
 									<div class="tx-summary__stats">
-										<span>Số dòng <b th:text="${tx.summary.count}">0</b></span> <span>Nạp
-											<b
-											th:text="${#numbers.formatInteger(tx.summary.depositVnd,0,'COMMA') + 'đ'}">0đ</b>
-										</span> <span>Rút <b
-											th:text="${#numbers.formatInteger(tx.summary.withdrawChip,0,'COMMA') + ' CHIP'}">0
-												CHIP</b></span> <span>Hoàn <b
-											th:text="${#numbers.formatInteger(tx.summary.refundChip,0,'COMMA') + ' CHIP'}">0
-												CHIP</b></span>
+										<span>Nạp thành công <b th:text="${#numbers.formatInteger(tx.summary.depositVnd,0,'COMMA') + 'đ'}">0đ</b></span>
+										<span>Rút <b th:text="${#numbers.formatInteger(tx.summary.withdrawChip,0,'COMMA') + ' CHIP'}">0 CHIP</b></span>
+										<span>Hoàn <b th:text="${#numbers.formatInteger(tx.summary.refundChip,0,'COMMA') + ' CHIP'}">0 CHIP</b></span>
 									</div>
 								</div>
 							</div>
 						</div>
 					</div>
-
 
 					<!-- Section: SECURITY HISTORY -->
 					<div th:if="${mcSection=='security'}"
@@ -4161,6 +4226,64 @@
     } else {
       syncSummary();
     }
+  });
+  </script>
+
+
+		<script th:if="${mcSection=='bets'}">
+  document.addEventListener('DOMContentLoaded', function () {
+    var customRange = document.querySelector('.bet-pill input[name="range"][value="custom"]');
+    document.querySelectorAll('.bet-date').forEach(function (input) {
+      input.addEventListener('change', function () {
+        if (customRange) customRange.checked = true;
+      });
+    });
+  });
+  </script>
+
+		<script th:if="${mcSection=='transactions'}">
+  document.addEventListener('DOMContentLoaded', function () {
+    var customRange = document.querySelector('.tx-pill input[name="range"][value="custom"]');
+    document.querySelectorAll('.tx-date').forEach(function (input) {
+      input.addEventListener('change', function () {
+        if (customRange) customRange.checked = true;
+      });
+    });
+
+    document.querySelectorAll('.tx-detail-toggle').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var targetId = button.getAttribute('data-target');
+        var detail = targetId ? document.getElementById(targetId) : null;
+        if (!detail) return;
+
+        var willOpen = detail.hasAttribute('hidden');
+        document.querySelectorAll('.tx-deposit-detail:not([hidden])').forEach(function (opened) {
+          if (opened !== detail) opened.setAttribute('hidden', 'hidden');
+        });
+        document.querySelectorAll('.tx-detail-toggle.is-open').forEach(function (openedButton) {
+          if (openedButton !== button) {
+            openedButton.classList.remove('is-open');
+            openedButton.setAttribute('aria-expanded', 'false');
+            var label = openedButton.querySelector('span');
+            if (label) label.textContent = 'Xem chi tiết';
+          }
+        });
+
+        if (willOpen) {
+          detail.removeAttribute('hidden');
+          button.classList.add('is-open');
+          button.setAttribute('aria-expanded', 'true');
+          var openLabel = button.querySelector('span');
+          if (openLabel) openLabel.textContent = 'Thu gọn';
+        } else {
+          detail.setAttribute('hidden', 'hidden');
+          button.classList.remove('is-open');
+          button.setAttribute('aria-expanded', 'false');
+          var closeLabel = button.querySelector('span');
+          if (closeLabel) closeLabel.textContent = 'Xem chi tiết';
+        }
+      });
+    });
   });
   </script>
 

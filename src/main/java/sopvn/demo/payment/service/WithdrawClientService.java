@@ -16,7 +16,6 @@ import sopvn.demo.payment.entity.WithdrawRequestEntity;
 import sopvn.demo.payment.repository.WithdrawChannelRepository;
 import sopvn.demo.payment.repository.WithdrawRequestRepository;
 import sopvn.demo.payment.viewmodel.WithdrawCenterVm;
-import sopvn.demo.payment.viewmodel.WithdrawRequestRowVm;
 import sopvn.demo.promo.entity.PromotionClaimEntity;
 import sopvn.demo.promo.repository.PromotionClaimRepository;
 import sopvn.demo.support.service.SupportNotificationService;
@@ -28,13 +27,16 @@ import sopvn.demo.wallet.repository.WalletLedgerEntryRepository;
 import sopvn.demo.wallet.repository.WalletRepository;
 
 import java.sql.Timestamp;
+import java.text.Normalizer;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 @Service
 public class WithdrawClientService {
+
+    public static final long MIN_WITHDRAW_AMOUNT_CHIP = 100L;
+    public static final long MAX_WITHDRAW_AMOUNT_CHIP = 999_999L;
 
     private static final int MAX_WITHDRAW_FAILED_ATTEMPTS = 5;
     private static final int WITHDRAW_LOCK_MINUTES = 15;
@@ -81,6 +83,7 @@ public class WithdrawClientService {
         refreshWagerProgress(userId);
 
         UserEntity user = getUser(userId);
+        normalizeStoredBankAccountName(user);
         UserCredentialsEntity credentials = getCredentials(userId);
         WalletEntity wallet = walletRepository.findByUserId(userId)
                 .orElseThrow(() -> new IllegalStateException("Không tìm thấy ví của người dùng."));
@@ -101,13 +104,15 @@ public class WithdrawClientService {
         vm.availableBalance = nvl(wallet.getAvailableBalance());
         vm.heldBalance = nvl(wallet.getHeldBalance());
         vm.pendingWithdrawCount = countOpenWithdrawRequests(userId);
+        vm.minWithdrawAmount = MIN_WITHDRAW_AMOUNT_CHIP;
+        vm.maxWithdrawAmount = MAX_WITHDRAW_AMOUNT_CHIP;
+        vm.effectiveMaxWithdrawAmount = Math.min(vm.availableBalance, MAX_WITHDRAW_AMOUNT_CHIP);
 
         long[] wager = summarizeWager(userId);
         vm.totalRequiredWager = wager[0];
         vm.totalCurrentWager = wager[1];
         vm.remainingWager = Math.max(0L, vm.totalRequiredWager - vm.totalCurrentWager);
         vm.wageringCompleted = vm.remainingWager <= 0L;
-        vm.recentRequests = loadRecentRequests(userId);
         return vm;
     }
 
@@ -118,7 +123,7 @@ public class WithdrawClientService {
                                String bankName,
                                String bankAccountNo) {
         UserEntity user = getUser(userId);
-        String normalizedName = normalize(bankAccountName);
+        String normalizedName = normalizeBankAccountName(bankAccountName);
         String normalizedBankCode = normalize(bankCode);
         String normalizedBankName = normalize(bankName);
         String normalizedAccountNo = normalize(bankAccountNo);
@@ -138,8 +143,11 @@ public class WithdrawClientService {
             user.setBankAccountName(normalizedName.toUpperCase(Locale.ROOT));
             user.setBankAccountNameLockedAt(now);
         } else {
-            String lockedName = user.getBankAccountName();
-            if (normalizedName != null && !lockedName.equalsIgnoreCase(normalizedName)) {
+            String lockedName = normalizeBankAccountName(user.getBankAccountName());
+            if (!lockedName.equals(user.getBankAccountName())) {
+                user.setBankAccountName(lockedName);
+            }
+            if (normalizedName != null && !lockedName.equals(normalizedName)) {
                 throw new IllegalArgumentException("Tên chủ tài khoản đã khóa từ lần đầu. Bạn chỉ được đổi ngân hàng và số tài khoản.");
             }
         }
@@ -180,6 +188,20 @@ public class WithdrawClientService {
         userCredentialsRepository.save(credentials);
     }
 
+    public void validateWithdrawAmount(Long amountChip) {
+        long amount = amountChip == null ? 0L : amountChip;
+        if (amount < MIN_WITHDRAW_AMOUNT_CHIP) {
+            throw new IllegalArgumentException(
+                    "Số CHIP rút tối thiểu là " + formatChip(MIN_WITHDRAW_AMOUNT_CHIP) + " CHIP."
+            );
+        }
+        if (amount > MAX_WITHDRAW_AMOUNT_CHIP) {
+            throw new IllegalArgumentException(
+                    "Số CHIP rút tối đa mỗi lần là " + formatChip(MAX_WITHDRAW_AMOUNT_CHIP) + " CHIP."
+            );
+        }
+    }
+
     @Transactional
     public Long createWithdrawRequest(long userId,
                                       Long amountChip,
@@ -193,10 +215,8 @@ public class WithdrawClientService {
             throw new IllegalArgumentException("Bạn phải liên kết ngân hàng trước khi nạp hoặc rút.");
         }
 
-        long amount = amountChip == null ? 0L : amountChip;
-        if (amount <= 0L) {
-            throw new IllegalArgumentException("Số chip rút phải lớn hơn 0.");
-        }
+        validateWithdrawAmount(amountChip);
+        long amount = amountChip;
         if (countOpenWithdrawRequests(userId) > 0L) {
             throw new IllegalArgumentException("Bạn đang có lệnh rút chờ xử lý. Hoàn tất lệnh hiện tại rồi mới tạo lệnh mới.");
         }
@@ -271,6 +291,11 @@ public class WithdrawClientService {
         );
 
         return request.getId();
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isBankLinked(long userId) {
+        return hasLinkedBank(getUser(userId));
     }
 
     @Transactional(readOnly = true)
@@ -357,41 +382,6 @@ public class WithdrawClientService {
         return new WithdrawPasswordVerificationResult(true, "OK");
     }
 
-    private List<WithdrawRequestRowVm> loadRecentRequests(long userId) {
-        @SuppressWarnings("unchecked")
-        List<Object[]> rows = coreEm.createNativeQuery("""
-                SELECT TOP 10
-                    id,
-                    amount_chip,
-                    status,
-                    bank_name,
-                    bank_account_no,
-                    bank_account_name,
-                    note,
-                    created_at
-                FROM payment.withdraw_requests
-                WHERE user_id = ?
-                ORDER BY created_at DESC, id DESC
-                """)
-                .setParameter(1, userId)
-                .getResultList();
-
-        List<WithdrawRequestRowVm> out = new ArrayList<>();
-        for (Object[] row : rows) {
-            WithdrawRequestRowVm vm = new WithdrawRequestRowVm();
-            vm.id = row[0] == null ? null : ((Number) row[0]).longValue();
-            vm.amountChip = row[1] == null ? 0L : ((Number) row[1]).longValue();
-            vm.status = row[2] == null ? null : String.valueOf(row[2]);
-            vm.bankName = row[3] == null ? null : String.valueOf(row[3]);
-            vm.bankAccountNo = row[4] == null ? null : String.valueOf(row[4]);
-            vm.bankAccountName = row[5] == null ? null : String.valueOf(row[5]);
-            vm.note = row[6] == null ? null : String.valueOf(row[6]);
-            vm.createdAt = toLocalDateTime(row[7]);
-            out.add(vm);
-        }
-        return out;
-    }
-
     private long countOpenWithdrawRequests(long userId) {
         Object value = coreEm.createNativeQuery("""
                 SELECT COUNT(1)
@@ -447,6 +437,47 @@ public class WithdrawClientService {
         return bankName + " | " + accountNo + " | " + accountName;
     }
 
+
+    private void normalizeStoredBankAccountName(UserEntity user) {
+        if (user == null || !notBlank(user.getBankAccountName())) {
+            return;
+        }
+        try {
+            String currentName = user.getBankAccountName().trim();
+            String asciiName = normalizeBankAccountName(currentName);
+            if (!asciiName.equals(currentName)) {
+                user.setBankAccountName(asciiName);
+                userRepository.save(user);
+            }
+        } catch (IllegalArgumentException ignored) {
+            // Dữ liệu cũ không hợp lệ vẫn được hiển thị để người dùng liên hệ hỗ trợ.
+        }
+    }
+
+    private String normalizeBankAccountName(String value) {
+        String normalized = normalize(value);
+        if (normalized == null) {
+            return null;
+        }
+
+        normalized = normalized
+                .replace('Đ', 'D')
+                .replace('đ', 'd');
+        normalized = Normalizer.normalize(normalized, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "")
+                .replaceAll("\\s+", " ")
+                .trim()
+                .toUpperCase(Locale.ROOT);
+
+        if (normalized.length() < 2 || normalized.length() > 120) {
+            throw new IllegalArgumentException("Tên chủ tài khoản phải có từ 2 đến 120 ký tự.");
+        }
+        if (!normalized.matches("[A-Z]+(?: [A-Z]+)*")) {
+            throw new IllegalArgumentException("Tên chủ tài khoản chỉ được chứa chữ cái và khoảng trắng, không nhập số hoặc ký tự đặc biệt.");
+        }
+        return normalized;
+    }
+
     private String safeNote(String note) {
         String normalized = normalize(note);
         if (normalized == null) {
@@ -465,6 +496,10 @@ public class WithdrawClientService {
 
     private boolean notBlank(String value) {
         return value != null && !value.isBlank();
+    }
+
+    private String formatChip(long value) {
+        return String.format(Locale.US, "%,d", value).replace(',', '.');
     }
 
     private long nvl(Long value) {

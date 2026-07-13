@@ -359,7 +359,10 @@ public class ClientDepositService {
 
         String upper = value.toUpperCase(Locale.ROOT);
         return switch (upper) {
-            case "QR", "VNPAYQR" -> "VNPAYQR";
+            // Tài khoản Sandbox hiện tại không được bật kênh VNPAYQR trực tiếp.
+            // Không gửi vnp_BankCode để VNPAY mở màn hình chọn phương thức/ngân hàng,
+            // vẫn giữ nguyên số tiền của đơn và tránh lỗi "Ngân hàng thanh toán không được hỗ trợ".
+            case "QR", "VNPAYQR" -> null;
             case "BANKING", "VNBANK" -> "VNBANK";
             case "THẺ QT", "THE QT", "INTCARD", "INTERNATIONAL" -> "INTCARD";
             case "AUTO", "TU_CHON", "TUCHON", "MAC_DINH", "DEFAULT" -> null;

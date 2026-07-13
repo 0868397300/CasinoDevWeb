@@ -262,12 +262,28 @@ public class MyCenterController {
     }
 
     @GetMapping("/me/deposit")
-    public String deposit(HttpSession session, Model model) {
+    public String deposit(HttpSession session, Model model, RedirectAttributes ra) {
+        Long uid = AuthSession.getUserId(session);
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+        if (!withdrawClientService.isBankLinked(uid)) {
+            ra.addFlashAttribute("bankNotice", "Bạn cần liên kết tài khoản ngân hàng trước khi nạp tiền.");
+            return "redirect:/me/bank";
+        }
         return render(session, model, "deposit");
     }
 
     @GetMapping("/me/withdraw")
-    public String withdraw(HttpSession session, Model model) {
+    public String withdraw(HttpSession session, Model model, RedirectAttributes ra) {
+        Long uid = AuthSession.getUserId(session);
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+        if (!withdrawClientService.isBankLinked(uid)) {
+            ra.addFlashAttribute("bankNotice", "Bạn cần liên kết tài khoản ngân hàng trước khi rút tiền.");
+            return "redirect:/me/bank";
+        }
         return render(session, model, "withdraw");
     }
 
@@ -287,7 +303,14 @@ public class MyCenterController {
             return "redirect:/auth/login";
         }
 
+        if (!withdrawClientService.isBankLinked(uid)) {
+            ra.addFlashAttribute("bankNotice", "Bạn cần liên kết tài khoản ngân hàng trước khi rút tiền.");
+            return "redirect:/me/bank";
+        }
+
         try {
+            withdrawClientService.validateWithdrawAmount(amountChip);
+
             if (!otpService.isLargeWithdraw(amountChip)) {
                 ra.addFlashAttribute(
                         "withdrawSuccess",
@@ -392,7 +415,14 @@ public class MyCenterController {
             return "redirect:/auth/login";
         }
 
+        if (!withdrawClientService.isBankLinked(uid)) {
+            ra.addFlashAttribute("bankNotice", "Bạn cần liên kết tài khoản ngân hàng trước khi rút tiền.");
+            return "redirect:/me/bank";
+        }
+
         try {
+            withdrawClientService.validateWithdrawAmount(amountChip);
+
             if (otpService.isLargeWithdraw(amountChip)) {
                 otpService.verifyAndConsume(uid, channel, otpCode);
             }
