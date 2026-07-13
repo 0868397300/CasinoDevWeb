@@ -18,9 +18,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.DayOfWeek;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class PromotionRewardService {
@@ -44,6 +44,70 @@ public class PromotionRewardService {
         this.walletLedgerEntryRepository = walletLedgerEntryRepository;
     }
 
+    /**
+     * Lightweight account check used when rendering the deposit page.
+     * Amount rules are checked live in JavaScript and checked again on the server
+     * before a VNPAY order is created.
+     */
+    @Transactional(readOnly = true)
+    public PromotionAvailability getPromotionAvailability(Long userId, Long promotionId) {
+        if (userId == null || promotionId == null) {
+            return new PromotionAvailability(false, "Không xác định được tài khoản hoặc khuyến mãi.");
+        }
+
+        PromotionEntity promotion = promotionRepository.findActiveById(promotionId).orElse(null);
+        if (promotion == null) {
+            return new PromotionAvailability(false, "Khuyến mãi đã hết hạn hoặc đang tắt.");
+        }
+
+        PromotionRuleEntity rule = firstRule(promotionId);
+        if (rule == null) {
+            return new PromotionAvailability(false, "Khuyến mãi chưa được cấu hình điều kiện.");
+        }
+
+        String accountError = accountEligibilityError(userId, promotion, rule, LocalDateTime.now(), null);
+        if (accountError != null) {
+            return new PromotionAvailability(false, accountError);
+        }
+
+        return new PromotionAvailability(true, "Có thể chọn khi số tiền nạp đạt điều kiện.");
+    }
+
+    @Transactional(readOnly = true)
+    public void validateSelectedDepositPromotion(Long userId, Long promotionId, long amountVnd) {
+        if (promotionId == null) {
+            return;
+        }
+        if (userId == null) {
+            throw new IllegalArgumentException("Không xác định được tài khoản nhận khuyến mãi.");
+        }
+
+        PromotionEntity promotion = promotionRepository.findActiveById(promotionId)
+                .orElseThrow(() -> new IllegalArgumentException("Khuyến mãi đã hết hạn hoặc đang tắt."));
+        PromotionRuleEntity rule = firstRule(promotionId);
+        if (rule == null) {
+            throw new IllegalArgumentException("Khuyến mãi chưa được cấu hình điều kiện áp dụng.");
+        }
+
+        long minAmount = readLong(rule.getParamsJson(), "minAmount",
+                readLong(rule.getParamsJson(), "minDeposit", 0L));
+        if (amountVnd < minAmount) {
+            throw new IllegalArgumentException("Khuyến mãi \"" + promotion.getName()
+                    + "\" yêu cầu nạp tối thiểu " + formatMoney(minAmount) + ".");
+        }
+
+        long fixedBonus = readLong(rule.getParamsJson(), "bonusChip", 0L);
+        long percentBonus = readLong(rule.getParamsJson(), "bonusPercent", 0L);
+        if (fixedBonus <= 0L && percentBonus <= 0L) {
+            throw new IllegalArgumentException("Khuyến mãi chưa cấu hình mức thưởng hợp lệ.");
+        }
+
+        String accountError = accountEligibilityError(userId, promotion, rule, LocalDateTime.now(), null);
+        if (accountError != null) {
+            throw new IllegalArgumentException(accountError);
+        }
+    }
+
     @Transactional
     public long applySelectedDepositPromotion(DepositOrderEntity order, WalletEntity wallet, Long promotionId) {
         if (order == null || wallet == null || promotionId == null) {
@@ -62,12 +126,13 @@ public class PromotionRewardService {
         return totalGranted;
     }
 
+    /**
+     * Kept for admin/legacy flows. The client deposit page deliberately does not
+     * call this method when the user selected "Không dùng khuyến mãi".
+     */
     @Transactional
     public long applyDepositPromotions(DepositOrderEntity order, WalletEntity wallet) {
-        if (order == null || wallet == null || order.getUser() == null || order.getId() == null) {
-            return 0L;
-        }
-        if (!"SUCCESS".equalsIgnoreCase(order.getStatus())) {
+        if (order == null || wallet == null) {
             return 0L;
         }
 
@@ -86,8 +151,8 @@ public class PromotionRewardService {
                                  PromotionRuleEntity rule,
                                  DepositOrderEntity order,
                                  WalletEntity wallet) {
-        Long userId = order.getUser().getId();
-        if (userId == null) {
+        Long userId = order.getUser() == null ? null : order.getUser().getId();
+        if (userId == null || order.getId() == null) {
             return 0L;
         }
 
@@ -96,21 +161,31 @@ public class PromotionRewardService {
             return 0L;
         }
 
-        long alreadyClaimed = promotionClaimRepository.countByPromotion_IdAndUser_Id(promotion.getId(), userId);
-        int maxClaims = rule.getMaxClaimsPerUser() == null ? 1 : rule.getMaxClaimsPerUser();
-        if (maxClaims > 0 && alreadyClaimed >= maxClaims) {
-            return 0L;
-        }
-
+        long amount = order.getAmount() == null ? 0L : order.getAmount().longValue();
         long minAmount = readLong(rule.getParamsJson(), "minAmount",
                 readLong(rule.getParamsJson(), "minDeposit", 0L));
-        long bonusChip = readLong(rule.getParamsJson(), "bonusChip", 0L);
-        long amount = order.getAmount() == null ? 0L : order.getAmount().longValue();
-        if (bonusChip <= 0L || amount < minAmount) {
+        if (amount < minAmount) {
             return 0L;
         }
 
-        if (!isEligible(rule.getRuleType(), order)) {
+        String accountError = accountEligibilityError(
+                userId,
+                promotion,
+                rule,
+                order.getCompletedAt() != null ? order.getCompletedAt() : LocalDateTime.now(),
+                order.getId()
+        );
+        if (accountError != null) {
+            return 0L;
+        }
+
+        long bonusChip = calculateBonusChip(rule, order);
+        if (bonusChip <= 0L) {
+            return 0L;
+        }
+
+        String idempotencyKey = "PROMO_DEP_" + promotion.getCode() + "_" + order.getId();
+        if (walletLedgerEntryRepository.existsByIdempotencyKey(idempotencyKey)) {
             return 0L;
         }
 
@@ -124,12 +199,13 @@ public class PromotionRewardService {
         ledger.setAmount(bonusChip);
         ledger.setRefType("PROMOTION");
         ledger.setRefId(promotion.getId());
-        ledger.setIdempotencyKey("PROMO_DEP_" + promotion.getCode() + "_" + order.getId());
+        ledger.setIdempotencyKey(idempotencyKey);
         ledger.setCreatedAt(LocalDateTime.now());
         walletLedgerEntryRepository.save(ledger);
 
         long wagerMultiplier = Math.max(0L, readLong(rule.getParamsJson(), "wagerMultiplier", 0L));
-        long requiredWager = calculateBaseDepositChip(order) * wagerMultiplier;
+        // Wagering is based on the promotional chip, not the original deposit.
+        long requiredWager = bonusChip * wagerMultiplier;
         int expiryDays = (int) Math.max(0L, readLong(rule.getParamsJson(), "expiryDays", 0L));
         LocalDateTime claimAt = LocalDateTime.now();
 
@@ -149,20 +225,70 @@ public class PromotionRewardService {
         return bonusChip;
     }
 
-    private boolean isEligible(String ruleType, DepositOrderEntity order) {
-        if (ruleType == null || ruleType.isBlank()) {
-            return false;
+    private String accountEligibilityError(Long userId,
+                                           PromotionEntity promotion,
+                                           PromotionRuleEntity rule,
+                                           LocalDateTime referenceTime,
+                                           Long currentOrderId) {
+        long alreadyClaimed = promotionClaimRepository.countByPromotion_IdAndUser_Id(promotion.getId(), userId);
+        int maxClaims = rule.getMaxClaimsPerUser() == null ? 1 : rule.getMaxClaimsPerUser();
+        if (maxClaims > 0 && alreadyClaimed >= maxClaims) {
+            return "Bạn đã nhận khuyến mãi \"" + promotion.getName() + "\" đủ " + maxClaims + " lần.";
         }
-        Long userId = order.getUser().getId();
-        long orderId = order.getId();
+
+        String ruleType = rule.getRuleType() == null
+                ? ""
+                : rule.getRuleType().trim().toUpperCase(Locale.ROOT);
+        LocalDateTime time = referenceTime != null ? referenceTime : LocalDateTime.now();
+        long excludeOrderId = currentOrderId == null ? -1L : currentOrderId;
+        long successfulBefore = countSuccessfulDeposits(userId, excludeOrderId);
 
         return switch (ruleType) {
-            case "FIRST_DEPOSIT" -> countSuccessfulDeposits(userId, orderId) == 0L;
-            case "DAILY_FIRST_DEPOSIT" -> countSuccessfulDepositsOnDate(userId, order.getCompletedAt(), orderId) == 0L;
-            case "WEEKEND_DEPOSIT" -> isWeekend(order.getCompletedAt());
-            case "DEPOSIT_AMOUNT", "RELOAD_DEPOSIT" -> true;
-            default -> false;
+            case "FIRST_DEPOSIT" -> successfulBefore == 0L
+                    ? null
+                    : "Khuyến mãi này chỉ dành cho lần nạp đầu tiên của tài khoản.";
+            case "DAILY_FIRST_DEPOSIT" -> countSuccessfulDepositsOnDate(userId, time, excludeOrderId) == 0L
+                    ? null
+                    : "Hôm nay bạn đã có một đơn nạp thành công nên không thể nhận ưu đãi này.";
+            case "RELOAD_DEPOSIT" -> successfulBefore > 0L
+                    ? null
+                    : "Khuyến mãi nạp lại chỉ áp dụng sau khi tài khoản đã từng nạp thành công.";
+            case "DAILY_RELOAD_DEPOSIT" -> {
+                if (successfulBefore <= 0L) {
+                    yield "Khuyến mãi nạp lại chỉ áp dụng sau khi tài khoản đã từng nạp thành công.";
+                }
+                yield countSuccessfulDepositsOnDate(userId, time, excludeOrderId) == 0L
+                        ? null
+                        : "Hôm nay bạn đã dùng đơn nạp lại đầu tiên.";
+            }
+            case "WEEKEND_DEPOSIT" -> isWeekend(time)
+                    ? null
+                    : "Khuyến mãi này chỉ áp dụng vào thứ Bảy và Chủ nhật.";
+            case "DEPOSIT_AMOUNT" -> null;
+            default -> "Loại điều kiện khuyến mãi chưa được hệ thống hỗ trợ.";
         };
+    }
+
+    private long calculateBonusChip(PromotionRuleEntity rule, DepositOrderEntity order) {
+        long fixedBonus = Math.max(0L, readLong(rule.getParamsJson(), "bonusChip", 0L));
+        if (fixedBonus > 0L) {
+            return fixedBonus;
+        }
+
+        long percent = Math.max(0L, readLong(rule.getParamsJson(), "bonusPercent", 0L));
+        if (percent <= 0L) {
+            return 0L;
+        }
+
+        long baseChip = calculateBaseDepositChip(order);
+        long calculated = (baseChip * percent) / 100L;
+        long maxBonus = Math.max(0L, readLong(rule.getParamsJson(), "maxBonusChip", 0L));
+        return maxBonus > 0L ? Math.min(calculated, maxBonus) : calculated;
+    }
+
+    private PromotionRuleEntity firstRule(Long promotionId) {
+        List<PromotionRuleEntity> rules = promotionRuleRepository.findByPromotion_IdOrderByIdAsc(promotionId);
+        return rules == null || rules.isEmpty() ? null : rules.get(0);
     }
 
     private long countSuccessfulDeposits(Long userId, Long currentOrderId) {
@@ -227,7 +353,14 @@ public class PromotionRewardService {
         }
     }
 
+    private String formatMoney(long amount) {
+        return String.format(Locale.US, "%,d", amount).replace(',', '.') + "đ";
+    }
+
     private long nvl(Long value) {
         return value == null ? 0L : value;
+    }
+
+    public record PromotionAvailability(boolean eligible, String message) {
     }
 }

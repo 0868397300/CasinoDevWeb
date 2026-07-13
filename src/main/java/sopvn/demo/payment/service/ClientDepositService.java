@@ -48,6 +48,7 @@ public class ClientDepositService {
     private final PromotionRepository promotionRepository;
     private final PromotionRewardService promotionRewardService;
     private final WithdrawClientService withdrawClientService;
+    private final DepositOrderLifecycleService depositOrderLifecycleService;
 
     public ClientDepositService(DepositOrderRepository depositOrderRepository,
                                 DepositPackageRepository depositPackageRepository,
@@ -58,7 +59,8 @@ public class ClientDepositService {
                                 UserRepository userRepository,
                                 PromotionRepository promotionRepository,
                                 PromotionRewardService promotionRewardService,
-                                WithdrawClientService withdrawClientService) {
+                                WithdrawClientService withdrawClientService,
+                                DepositOrderLifecycleService depositOrderLifecycleService) {
         this.depositOrderRepository = depositOrderRepository;
         this.depositPackageRepository = depositPackageRepository;
         this.depositEventRepository = depositEventRepository;
@@ -69,6 +71,7 @@ public class ClientDepositService {
         this.promotionRepository = promotionRepository;
         this.promotionRewardService = promotionRewardService;
         this.withdrawClientService = withdrawClientService;
+        this.depositOrderLifecycleService = depositOrderLifecycleService;
     }
 
     @Transactional
@@ -95,7 +98,7 @@ public class ClientDepositService {
         }
 
         validateAmount(amount);
-        PromotionEntity selectedPromotion = resolvePromotion(promotionId);
+        PromotionEntity selectedPromotion = resolvePromotion(userId, promotionId, amount);
 
         DepositOrderEntity order = new DepositOrderEntity();
         order.setUser(user);
@@ -107,6 +110,14 @@ public class ClientDepositService {
         order.setGateway("VNPAY_SANDBOX");
         order.setCreatedAt(LocalDateTime.now());
         depositOrderRepository.save(order);
+
+        Map<String, String> createdPayload = new LinkedHashMap<>();
+        createdPayload.put("orderCode", order.getOrderCode());
+        createdPayload.put("amount", amount.toPlainString());
+        createdPayload.put("bankCode", normalizeBankCode(bankCode) == null ? "AUTO" : normalizeBankCode(bankCode));
+        createdPayload.put("packageId", depositPackage == null ? "" : String.valueOf(depositPackage.getId()));
+        createdPayload.put("promotionId", selectedPromotion == null ? "" : String.valueOf(selectedPromotion.getId()));
+        logEvent(order, "ORDER_CREATED", createdPayload, true);
 
         LocalDateTime now = LocalDateTime.now(VN_ZONE);
         String createDate = now.format(VNPAY_DATE);
@@ -145,9 +156,14 @@ public class ClientDepositService {
         CallbackResult result = analyzeCallback(params, config.getSecret());
         logEvent(result.order(), "USER_RETURN", params, result.signatureValid());
 
-        if (result.signatureValid() && result.success() && result.order() != null && "PENDING".equalsIgnoreCase(result.order().getStatus())) {
-            // Fallback cho môi trường local khi IPN chưa public ra Internet.
-            finalizeSuccessfulOrder(result.order(), params);
+        if (result.signatureValid() && result.amountMatched() && result.order() != null) {
+            if (result.success() && depositOrderLifecycleService.mayStillBeConfirmed(result.order().getStatus())) {
+                // Fallback cho môi trường local khi IPN chưa public ra Internet.
+                finalizeSuccessfulOrder(result.order(), params);
+            } else if (!result.success()) {
+                // Local sandbox thường không gọi được IPN, vì vậy phải chốt FAILED ngay ở return URL.
+                markFailedIfPending(result.order(), params);
+            }
         }
         return analyzeCallback(params, config.getSecret());
     }
@@ -175,12 +191,12 @@ public class ClientDepositService {
             return response;
         }
         if (!result.success()) {
-            markFailedIfPending(result.order());
+            markFailedIfPending(result.order(), params);
             response.put("RspCode", "00");
             response.put("Message", "Confirm failure");
             return response;
         }
-        if (!"PENDING".equalsIgnoreCase(result.order().getStatus())) {
+        if (!depositOrderLifecycleService.mayStillBeConfirmed(result.order().getStatus())) {
             response.put("RspCode", "02");
             response.put("Message", "Order already confirmed");
             return response;
@@ -194,7 +210,7 @@ public class ClientDepositService {
 
     private CallbackResult analyzeCallback(Map<String, String> params, String secretKey) {
         String txnRef = trim(params.get("vnp_TxnRef"));
-        DepositOrderEntity order = txnRef == null ? null : depositOrderRepository.findByOrderCode(txnRef).orElse(null);
+        DepositOrderEntity order = txnRef == null ? null : depositOrderRepository.findDetailedByOrderCode(txnRef).orElse(null);
         boolean signatureValid = VnPaySupport.validateSignature(params, secretKey);
         boolean success = "00".equals(params.get("vnp_ResponseCode")) && "00".equals(params.get("vnp_TransactionStatus"));
         boolean amountMatched = false;
@@ -212,7 +228,8 @@ public class ClientDepositService {
     }
 
     private void finalizeSuccessfulOrder(DepositOrderEntity order, Map<String, String> params) {
-        if (!"PENDING".equalsIgnoreCase(order.getStatus())) {
+        // Cho phép callback hợp lệ đến trễ khôi phục một đơn vừa bị đánh dấu EXPIRED.
+        if (!depositOrderLifecycleService.mayStillBeConfirmed(order.getStatus())) {
             return;
         }
 
@@ -244,15 +261,15 @@ public class ClientDepositService {
         order.setPayDate(parseVnPayDate(params.get("vnp_PayDate")));
         depositOrderRepository.save(order);
 
-        long promoChip;
+        long promoChip = 0L;
         if (order.getSelectedPromotion() != null && order.getSelectedPromotion().getId() != null) {
-            promoChip = promotionRewardService.applySelectedDepositPromotion(order, wallet, order.getSelectedPromotion().getId());
-        } else {
-            promoChip = promotionRewardService.applyDepositPromotions(order, wallet);
+            promoChip = promotionRewardService.applySelectedDepositPromotion(
+                    order, wallet, order.getSelectedPromotion().getId());
         }
         if (promoChip > 0L || chipToAdd > 0L) {
             walletRepository.save(wallet);
         }
+        logEvent(order, "STATUS_SUCCESS", params, true);
     }
 
 
@@ -268,12 +285,17 @@ public class ClientDepositService {
         }
     }
 
-    private void markFailedIfPending(DepositOrderEntity order) {
+    private void markFailedIfPending(DepositOrderEntity order, Map<String, String> params) {
         if (order == null || !"PENDING".equalsIgnoreCase(order.getStatus())) {
             return;
         }
         order.setStatus("FAILED");
+        order.setCompletedAt(LocalDateTime.now());
+        order.setBankCode(trim(params.get("vnp_BankCode")));
+        order.setVnpTransactionNo(trim(params.get("vnp_TransactionNo")));
+        order.setPayDate(parseVnPayDate(params.get("vnp_PayDate")));
         depositOrderRepository.save(order);
+        logEvent(order, "STATUS_FAILED", params, true);
     }
 
     private void logEvent(DepositOrderEntity order, String eventType, Map<String, String> params, boolean signatureOk) {
@@ -288,12 +310,17 @@ public class ClientDepositService {
         depositEventRepository.save(event);
     }
 
-    private PromotionEntity resolvePromotion(Long promotionId) {
+    private PromotionEntity resolvePromotion(Long userId, Long promotionId, BigDecimal amount) {
         if (promotionId == null) {
             return null;
         }
-        Optional<PromotionEntity> promotion = promotionRepository.findActiveById(promotionId);
-        return promotion.orElseThrow(() -> new IllegalArgumentException("Khuyến mãi đã hết hạn hoặc không tồn tại."));
+
+        PromotionEntity promotion = promotionRepository.findActiveById(promotionId)
+                .orElseThrow(() -> new IllegalArgumentException("Khuyến mãi đã hết hạn hoặc không tồn tại."));
+
+        promotionRewardService.validateSelectedDepositPromotion(
+                userId, promotionId, amount == null ? 0L : amount.longValue());
+        return promotion;
     }
 
     private PaymentGatewayConfigEntity getSandboxConfig() {

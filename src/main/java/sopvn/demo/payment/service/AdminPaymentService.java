@@ -41,6 +41,7 @@ public class AdminPaymentService {
     @Autowired private PaymentGatewayConfigRepository configRepository;
     @Autowired private PromotionRewardService promotionRewardService;
     @Autowired private SupportNotificationService supportNotificationService;
+    @Autowired private DepositOrderLifecycleService depositOrderLifecycleService;
 
     @PersistenceContext private EntityManager entityManager;
 
@@ -48,11 +49,15 @@ public class AdminPaymentService {
     // MODULE: DEPOSIT (NẠP)
     // ==========================================
 
+    @Transactional
     public Page<DepositOrderEntity> getDeposits(String keyword, String status, Pageable pageable) {
+        depositOrderLifecycleService.expireAllStalePendingOrders();
         return depositRepository.searchDeposits(keyword, status, null, null, pageable);
     }
 
+    @Transactional
     public Page<DepositOrderEntity> getDeposits(String keyword, String status, Long packageId, Long promotionId, Pageable pageable) {
+        depositOrderLifecycleService.expireAllStalePendingOrders();
         return depositRepository.searchDeposits(keyword, status, packageId, promotionId, pageable);
     }
 
@@ -74,8 +79,8 @@ public class AdminPaymentService {
         DepositOrderEntity order = depositRepository.findById(orderId)
                 .orElseThrow(() -> new RuntimeException("Deposit order #" + orderId + " not found"));
 
-        if (!"PENDING".equals(order.getStatus())) {
-            throw new RuntimeException("Only PENDING deposit orders can be synchronized. Current status: " + order.getStatus());
+        if (!"PENDING".equals(order.getStatus()) && !"EXPIRED".equals(order.getStatus())) {
+            throw new RuntimeException("Only PENDING or EXPIRED deposit orders can be synchronized after reconciliation. Current status: " + order.getStatus());
         }
 
         // FIX: Key cố định, idempotent — không dùng currentTimeMillis()
