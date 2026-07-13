@@ -1,0 +1,26 @@
+HƯỚNG DẪN TEST MẬT KHẨU RÚT VÀ OTP CHỈ NHẬP SỐ
+=================================================
+
+1. Chạy lại project và mở:
+   http://localhost:8080/me/withdraw
+
+2. Tại ô "Mật khẩu rút":
+   - Gõ abc, dấu cách, dấu -, ký tự đặc biệt.
+   - Kết quả đúng: các ký tự này không xuất hiện.
+   - Chỉ nhập được số 0-9 và tối đa 6 số.
+
+3. Tại ô "OTP Email khi rút lớn":
+   - Gõ hoặc dán chuỗi: 12ab-34 56.
+   - Kết quả đúng: ô chỉ còn 123456.
+   - Không thể nhập quá 6 số.
+
+4. Thử gửi mật khẩu rút dưới 6 số hoặc gọi request thủ công có chữ:
+   - Kết quả đúng: backend báo "Mật khẩu rút phải đúng 6 chữ số."
+
+5. Thử xác nhận lệnh rút lớn với OTP không đủ 6 số hoặc có chữ:
+   - Kết quả đúng: backend báo "OTP phải đúng 6 chữ số."
+
+LƯU Ý
+- Không thay đổi database.
+- Các ô cài mới và đổi mật khẩu rút cũng đã được áp dụng chỉ nhập 6 chữ số.
+- Sau khi thay project, nhấn Ctrl + F5 để trình duyệt tải lại JavaScript mới.

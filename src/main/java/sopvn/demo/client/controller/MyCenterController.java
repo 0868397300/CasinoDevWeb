@@ -309,7 +309,7 @@ public class MyCenterController {
         }
 
         try {
-            withdrawClientService.validateWithdrawAmount(amountChip);
+            withdrawClientService.validateWithdrawPreconditions(uid, amountChip);
 
             if (!otpService.isLargeWithdraw(amountChip)) {
                 ra.addFlashAttribute(
@@ -421,7 +421,7 @@ public class MyCenterController {
         }
 
         try {
-            withdrawClientService.validateWithdrawAmount(amountChip);
+            withdrawClientService.validateWithdrawPreconditions(uid, amountChip);
 
             if (otpService.isLargeWithdraw(amountChip)) {
                 otpService.verifyAndConsume(uid, channel, otpCode);

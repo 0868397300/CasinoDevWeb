@@ -19,9 +19,24 @@ public class WithdrawCenterVm {
     public long heldBalance;
     public long pendingWithdrawCount;
 
+    public String vipCode;
+    public int vipLevel;
+    public int dailyWithdrawLimit;
+    public long todayWithdrawCount;
+    public long remainingWithdrawCount;
+    public boolean dailyWithdrawLimitReached;
+
     public long minWithdrawAmount;
     public long maxWithdrawAmount;
     public long effectiveMaxWithdrawAmount;
+
+    public long depositRequiredWager;
+    public long depositCurrentWager;
+    public long depositRemainingWager;
+
+    public long promotionRequiredWager;
+    public long promotionCurrentWager;
+    public long promotionRemainingWager;
 
     public long totalRequiredWager;
     public long totalCurrentWager;
