@@ -218,9 +218,10 @@
 									<table class="table premium-table">
 										<thead style="position: sticky; top: 0; z-index: 1;" class="bg-light">
 											<tr>
-												<th>Hold Type</th>
+												<th>Loại giữ</th>
 												<th class="text-right">Amount</th>
-												<th>Reference</th>
+												<th style="min-width:260px;">Lý do</th>
+												<th>Tham chiếu</th>
 												<th class="text-center">Status</th>
 												<th>Created At</th>
 												<th class="text-center">Action</th>
@@ -228,29 +229,30 @@
 										</thead>
 										<tbody>
 											<tr th:each="h : ${holds}">
-												<td th:text="${h.holdType}" class="font-weight-bold text-dark">WITHDRAW</td>
-												<td class="font-weight-bold text-danger text-right"
-													th:text="${#numbers.formatDecimal(h.amount, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></td>
 												<td>
-													<span class="badge badge-dark" th:text="${h.refType}"></span>
-													<span class="small ml-1 font-weight-bold text-primary">#<span th:text="${h.refId}"></span></span>
+													<span class="badge badge-dark" th:text="${h.holdTypeLabel}"></span>
+													<div class="text-muted mt-1" style="font-size:10px;" th:text="${h.holdType}"></div>
+												</td>
+												<td class="font-weight-bold text-danger text-right" th:text="${#numbers.formatDecimal(h.amount, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></td>
+												<td>
+													<div class="font-weight-bold text-dark" th:text="${h.reasonTitle}"></div>
+													<div class="text-muted mt-1" style="font-size:11px;line-height:1.4;" th:text="${h.reasonDetail}"></div>
+												</td>
+												<td>
+													<a th:if="${h.referenceUrl != null}" th:href="${h.referenceUrl}" class="font-weight-bold text-primary small" th:text="${h.referenceLabel}"></a>
+													<span th:if="${h.referenceUrl == null}" class="font-weight-bold small" th:text="${h.referenceLabel}"></span>
 												</td>
 												<td class="text-center">
-													<span th:if="${h.status == 'HELD'}"     class="badge badge-warning">HELD</span>
-													<span th:if="${h.status == 'RELEASED'}" class="badge badge-success">RELEASED</span>
-													<span th:if="${h.status == 'CONSUMED'}" class="badge badge-dark">CONSUMED</span>
+													<span th:if="${h.status == 'HELD'}" class="badge badge-warning" th:text="${h.statusLabel}"></span>
+													<span th:if="${h.status == 'RELEASED'}" class="badge badge-success" th:text="${h.statusLabel}"></span>
+													<span th:if="${h.status == 'CONSUMED'}" class="badge badge-dark" th:text="${h.statusLabel}"></span>
 												</td>
-												<td class="small text-muted" th:text="${#temporals.format(h.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+												<td class="small text-muted" th:text="${h.createdAt != null ? #temporals.format(h.createdAt, 'dd/MM/yyyy HH:mm') : '—'}"></td>
 												<td class="text-center">
-													<button th:if="${h.status == 'HELD' and h.refType != 'WITHDRAW_REQUEST'}"
-														type="button" class="btn-premium btn-premium-outline py-1 px-2 text-danger" style="height: 28px; font-size: 11px; padding: 0 10px !important;"
-														th:onclick="'openReleaseModal(' + ${h.id} + ')'">
-														<i class="material-icons" style="font-size: 14px;">lock_open</i> Release
+													<button th:if="${h.status == 'HELD' and h.refType != 'WITHDRAW_REQUEST'}" type="button" class="btn-premium btn-premium-outline py-1 px-2 text-danger" style="height:28px;font-size:11px;" th:onclick="'openReleaseModal(' + ${h.id} + ')'">
+														<i class="material-icons" style="font-size:14px;">lock_open</i> Release
 													</button>
-													<span th:if="${h.status == 'HELD' and h.refType == 'WITHDRAW_REQUEST'}"
-														class="text-warning small font-weight-bold d-inline-flex align-items-center">
-														<i class="material-icons mr-1" style="font-size: 14px;">hourglass_empty</i> Pending Withdraw
-													</span>
+													<a th:if="${h.status == 'HELD' and h.refType == 'WITHDRAW_REQUEST'}" th:href="${h.referenceUrl}" class="text-warning small font-weight-bold">Xem lệnh rút</a>
 													<span th:if="${h.status == 'RELEASED' or h.status == 'CONSUMED'}" class="text-muted small">Resolved</span>
 												</td>
 											</tr>
@@ -283,57 +285,32 @@
 												<th>Timestamp</th>
 												<th>Type</th>
 												<th class="text-right">Amount</th>
-												<th>Reference</th>
+												<th style="min-width:280px;">Chi tiết biến động</th>
+												<th style="min-width:210px;">Reference</th>
 											</tr>
 										</thead>
 										<tbody>
 											<tr th:if="${ledgerPage == null or ledgerPage.isEmpty()}">
-												<td colspan="4" class="text-center text-muted py-4">No transactions found.</td>
+												<td colspan="5" class="text-center text-muted py-4">No transactions found.</td>
 											</tr>
 											<tr th:each="l : ${ledgerPage.content}">
-												<td class="text-muted small" th:text="${#temporals.format(l.createdAt, 'dd/MM/yyyy HH:mm:ss')}"></td>
+												<td class="text-muted small" th:text="${l.createdAt != null ? #temporals.format(l.createdAt, 'dd/MM/yyyy HH:mm:ss') : '—'}"></td>
 												<td>
-													<span class="badge type-badge-deposit" th:if="${l.type == 'DEPOSIT'}">DEPOSIT</span>
-													<span class="badge type-badge-win" th:if="${l.type == 'WIN'}">WIN</span>
-													<span class="badge type-badge-bet" th:if="${l.type == 'BET'}">BET</span>
-													<span class="badge type-badge-withdraw" th:if="${l.type == 'WITHDRAW_HOLD'}">WITHDRAW</span>
-													<span class="badge type-badge" th:if="${l.type == 'ADMIN_ADJUSTMENT'}">ADMIN</span>
-													<span class="badge type-badge-bonus" th:if="${l.type == 'BONUS'}">BONUS</span>
-													<span class="badge type-badge-withdraw" th:if="${l.type == 'WITHDRAW'}">WITHDRAW</span>
-													<span class="badge type-badge-revoke" th:if="${l.type == 'PROMO_REVOKE'}">REVOKE</span>
-													<span class="badge type-badge" th:if="${l.type != 'DEPOSIT' and l.type != 'WIN' and l.type != 'BET' and l.type != 'WITHDRAW_HOLD' and l.type != 'ADMIN_ADJUSTMENT' and l.type != 'BONUS' and l.type != 'WITHDRAW' and l.type != 'PROMO_REVOKE'}" th:text="${l.type}"></span>
+													<span class="badge type-badge" th:text="${l.typeLabel}"></span>
+													<div class="text-muted mt-1" style="font-size:10px;" th:text="${l.type}"></div>
 												</td>
 												<td class="text-right font-weight-bold">
-													<span th:if="${l.direction == 'CREDIT'}" class="text-success">
-														+<span th:text="${#numbers.formatDecimal(l.amount, 0, 'COMMA', 0, 'POINT')}"></span>
-													</span>
-													<span th:if="${l.direction == 'DEBIT'}" class="text-danger">
-														-<span th:text="${#numbers.formatDecimal(l.amount, 0, 'COMMA', 0, 'POINT')}"></span>
-													</span>
+													<span th:if="${l.direction == 'CREDIT'}" class="text-success">+<span th:text="${#numbers.formatDecimal(l.amount, 0, 'COMMA', 0, 'POINT')}"></span></span>
+													<span th:if="${l.direction == 'DEBIT'}" class="text-danger">-<span th:text="${#numbers.formatDecimal(l.amount, 0, 'COMMA', 0, 'POINT')}"></span></span>
 												</td>
 												<td>
-													<div th:switch="${l.refType}">
-														<span th:case="'DEPOSIT_ORDER'">
-															<span class="ref-badge">DEPOSIT</span>
-															<span class="text-primary font-weight-bold ml-1" th:text="${'#' + l.refId}"></span>
-														</span>
-														<span th:case="'ROUND'">
-															<span class="ref-badge">GAME ROUND</span>
-															<span class="text-primary font-weight-bold ml-1" th:text="${'#' + l.refId}"></span>
-														</span>
-														<span th:case="'WITHDRAW_REQUEST'">
-															<span class="ref-badge">WITHDRAWAL</span>
-															<span class="text-primary font-weight-bold ml-1" th:text="${'#' + l.refId}"></span>
-														</span>
-														<span th:case="'ADMIN_ACTION'">
-															<span class="ref-badge">ADMIN ACTION</span>
-															<span class="text-muted small ml-1">by #<span th:text="${l.refId}"></span></span>
-														</span>
-														<span th:case="*">
-															<span class="ref-badge" th:text="${l.refType}"></span>
-															<span class="ml-1">#<span th:text="${l.refId}"></span></span>
-														</span>
-													</div>
+													<div class="font-weight-bold text-dark" style="font-size:0.82rem;line-height:1.4;" th:text="${l.description}"></div>
+													<div class="text-muted mt-1" style="font-size:11px;" th:text="${l.balanceBucket}"></div>
+												</td>
+												<td>
+													<a th:if="${l.referenceUrl != null}" th:href="${l.referenceUrl}" class="font-weight-bold text-primary small" th:text="${l.referenceLabel}"></a>
+													<span th:if="${l.referenceUrl == null}" class="font-weight-bold small" th:text="${l.referenceLabel}"></span>
+													<div class="text-muted mt-1" style="font-size:11px;line-height:1.4;" th:text="${l.referenceDetail}"></div>
 												</td>
 											</tr>
 										</tbody>

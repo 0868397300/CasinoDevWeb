@@ -27,14 +27,22 @@ public interface WalletHoldRepository extends JpaRepository<WalletHoldEntity, Lo
     @Query(value = "SELECT h FROM WalletHoldEntity h JOIN FETCH h.wallet w JOIN FETCH w.user u WHERE " +
                    "(:keyword IS NULL OR :keyword = '' OR " +
                    "LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-                   "LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+                   "LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+                   "LOWER(h.holdType) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+                   "LOWER(h.refType) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+                   "CAST(h.id AS string) LIKE CONCAT('%', :keyword, '%') OR " +
+                   "CAST(h.refId AS string) LIKE CONCAT('%', :keyword, '%')) " +
                    "AND (:status IS NULL OR :status = '' OR h.status = :status) " +
                    "AND (:holdType IS NULL OR :holdType = '' OR h.holdType = :holdType OR (LOWER(:holdType) LIKE 'withdraw%' AND LOWER(h.holdType) LIKE 'withdraw%')) " +
                    "AND (:refType IS NULL OR :refType = '' OR h.refType = :refType)",
            countQuery = "SELECT COUNT(h) FROM WalletHoldEntity h JOIN h.wallet w JOIN w.user u WHERE " +
                         "(:keyword IS NULL OR :keyword = '' OR " +
                         "LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-                        "LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+                        "LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+                        "LOWER(h.holdType) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+                        "LOWER(h.refType) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+                        "CAST(h.id AS string) LIKE CONCAT('%', :keyword, '%') OR " +
+                        "CAST(h.refId AS string) LIKE CONCAT('%', :keyword, '%')) " +
                         "AND (:status IS NULL OR :status = '' OR h.status = :status) " +
                         "AND (:holdType IS NULL OR :holdType = '' OR h.holdType = :holdType OR (LOWER(:holdType) LIKE 'withdraw%' AND LOWER(h.holdType) LIKE 'withdraw%')) " +
                         "AND (:refType IS NULL OR :refType = '' OR h.refType = :refType)")
@@ -46,6 +54,16 @@ public interface WalletHoldRepository extends JpaRepository<WalletHoldEntity, Lo
 
     @Query("SELECT SUM(h.amount) FROM WalletHoldEntity h WHERE h.status = 'HELD'")
     Long sumTotalActiveHolds();
+
+    /**
+     * Tổng tiền hold còn hiệu lực tại một mốc thời gian. Không chỉ nhìn status hiện tại,
+     * vì đối soát snapshot lịch sử phải dựa trên created_at/released_at của thời điểm đó.
+     */
+    @Query("SELECT COALESCE(SUM(h.amount), 0) FROM WalletHoldEntity h " +
+           "WHERE h.wallet.id = :walletId AND h.createdAt < :cutoff " +
+           "AND (h.releasedAt IS NULL OR h.releasedAt >= :cutoff)")
+    Long sumActiveHoldAmountAt(@Param("walletId") Long walletId,
+                               @Param("cutoff") java.time.LocalDateTime cutoff);
 
     Optional<WalletHoldEntity> findByRefTypeAndRefId(String refType, Long refId);
 }

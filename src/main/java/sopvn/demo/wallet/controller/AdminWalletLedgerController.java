@@ -15,6 +15,7 @@ import sopvn.demo.wallet.dto.WalletLedgerDto;
 import sopvn.demo.wallet.entity.WalletLedgerEntryEntity;
 import sopvn.demo.wallet.repository.WalletLedgerEntryRepository;
 import sopvn.demo.wallet.service.AdminWalletService;
+import sopvn.demo.wallet.service.WalletAuditDetailService;
 
 import java.time.LocalDateTime;
 
@@ -22,13 +23,14 @@ import java.time.LocalDateTime;
 @RequestMapping("/admin/wallets/ledger")
 public class AdminWalletLedgerController {
 
-    private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(AdminWalletLedgerController.class);
-
     @Autowired
     private WalletLedgerEntryRepository walletLedgerEntryRepository;
 
     @Autowired
     private AdminWalletService adminWalletService;
+
+    @Autowired
+    private WalletAuditDetailService walletAuditDetailService;
 
     @Transactional(isolation = Isolation.READ_UNCOMMITTED, readOnly = true)
     @GetMapping
@@ -91,6 +93,7 @@ public class AdminWalletLedgerController {
                 dto.setUsername(entity.getWallet().getUser().getUsername());
                 dto.setEmail(entity.getWallet().getUser().getEmail());
             }
+            walletAuditDetailService.enrichLedger(dto, entity);
             return dto;
         });
 
@@ -103,13 +106,6 @@ public class AdminWalletLedgerController {
         
         model.addAttribute("activeModule", "WALLET");
         model.addAttribute("activeTab", "WALLET_LEDGER");
-
-        logger.info("=== ANTIGRAVITY DEBUG START ===");
-        logger.info("MODEL CLASS: {}", model.getClass().getName());
-        logger.info("MODEL ATTRIBUTES: {}", model.asMap().keySet());
-        logger.info("DEBUG LEDGER PAGE: {}", dtoPage);
-        logger.info("DEBUG LEDGER PAGE CONTENT: {}", (dtoPage != null ? dtoPage.getContent() : "NULL"));
-        logger.info("=== ANTIGRAVITY DEBUG END ===");
 
         return "admin/wallet/admin-wallet-ledger";
     }

@@ -1,0 +1,144 @@
+HOÀN THIỆN 3 TÍNH NĂNG VÍ
+=========================
+
+Project đã xử lý:
+1. wallet.wallet_holds: giải thích rõ tiền bị giữ vì lý do gì.
+2. wallet.wallet_ledger_entries: lịch sử biến động ví có mô tả nghiệp vụ chi tiết.
+3. wallet.balance_snapshots: admin đối soát riêng số dư khả dụng và số dư đang giữ.
+
+QUAN TRỌNG
+----------
+- Database hiện tại đã có đủ bảng/cột.
+- KHÔNG cần chạy ALTER TABLE hoặc thêm cột.
+- Lý do giữ tiền được lấy từ bản ghi tham chiếu:
+  + WITHDRAW_REQUEST -> payment.withdraw_requests
+  + ADMIN_ACTION -> admin.admin_actions
+- Project có file db/wallet_audit_verification_queries.sql chỉ để kiểm tra dữ liệu, không sửa database.
+
+A. CHẠY PROJECT
+---------------
+1. Giải nén ZIP.
+2. Import/mở project trong Spring Tool Suite.
+3. Chuột phải project -> Maven -> Update Project -> chọn Force Update.
+4. Project -> Clean.
+5. Chạy Spring Boot.
+6. Đăng nhập tài khoản admin.
+7. Trình duyệt nhấn Ctrl + F5.
+
+B. TEST GIẢI THÍCH TIỀN BỊ GIỮ
+-------------------------------
+Đường dẫn admin:
+http://localhost:8080/admin/wallets/holds
+
+Cách 1 - Test hold từ lệnh rút:
+1. Đăng nhập tài khoản người chơi có đủ CHIP.
+2. Vào http://localhost:8080/me/withdraw
+3. Tạo một lệnh rút.
+4. Đăng nhập admin và mở /admin/wallets/holds.
+5. Chọn trạng thái HELD.
+
+Kết quả đúng:
+- Có dòng hold loại "Chờ xử lý rút".
+- Cột "Lý do giữ tiền" ghi rõ đang giữ để chờ xử lý lệnh rút.
+- Hiển thị mã lệnh rút, trạng thái, số CHIP, ngân hàng và 4 số cuối tài khoản.
+- Bấm "Xem lệnh rút" mở được trang quản lý lệnh rút đã lọc đúng ID.
+
+Cách 2 - Test admin giữ tiền thủ công:
+1. Tại /admin/wallets/holds bấm tạo Manual Hold.
+2. Chọn user, nhập số CHIP và lý do, ví dụ:
+   "Tạm giữ để kiểm tra giao dịch bất thường"
+3. Lưu.
+
+Kết quả đúng:
+- Hold loại "Admin tạm khóa".
+- Lý do hiển thị đúng nội dung admin vừa nhập.
+- Số dư khả dụng giảm, số dư đang giữ tăng cùng một lượng.
+- Tổng available + held không thay đổi.
+
+Cách 3 - Test giải phóng hold thủ công:
+1. Bấm Release tại hold thủ công.
+2. Nhập lý do giải phóng.
+
+Kết quả đúng:
+- Hold chuyển RELEASED / "Đã hoàn lại".
+- held_balance giảm và available_balance tăng lại.
+- Ledger sinh dòng HOLD_RELEASE_MANUAL với mô tả lý do giải phóng.
+
+C. TEST LỊCH SỬ BIẾN ĐỘNG VÍ CHI TIẾT
+--------------------------------------
+Đường dẫn:
+http://localhost:8080/admin/wallets/ledger
+
+Kiểm tra các loại giao dịch:
+- DEPOSIT: mô tả đơn nạp, mã đơn, gateway, trạng thái và số tiền VND.
+- WITHDRAW_HOLD: giải thích CHIP chuyển từ khả dụng sang đang giữ.
+- WITHDRAW_REFUND: giải thích hoàn tiền do rút lỗi/từ chối.
+- BET: trừ tiền cược.
+- WIN: cộng tiền thắng.
+- BONUS: cộng tiền thưởng.
+- PROMO_REVOKE: thu hồi thưởng.
+- ADMIN_ADJUSTMENT: hiện lý do admin điều chỉnh nếu tìm được admin action tương ứng.
+- HOLD_MANUAL: hiện lý do admin tạm giữ.
+- HOLD_RELEASE_MANUAL: hiện lý do admin giải phóng.
+
+Kết quả đúng cho mỗi dòng:
+- Có nhãn loại giao dịch dễ đọc.
+- Có Cộng/Trừ và số CHIP.
+- Có cột "Chi tiết biến động ví".
+- Có tham chiếu và nội dung của đơn nạp/lệnh rút/hold.
+- Idempotency key vẫn được hiển thị để kiểm tra chống xử lý trùng.
+- Có thể lọc theo type, direction, thời gian và tìm bằng username/email/ref ID.
+- Export Excel chứa cả mô tả chi tiết và tham chiếu.
+
+D. TEST ĐỐI SOÁT BALANCE SNAPSHOT
+---------------------------------
+Đường dẫn:
+http://localhost:8080/admin/wallets/reconciliation
+
+1. Tạo một lệnh rút để có tiền đang HELD nhưng chưa duyệt.
+2. Vào trang đối soát và bấm Take Snapshot.
+3. Kiểm tra dòng của user vừa tạo lệnh rút.
+
+Cách đối soát mới:
+- Available Snapshot so với Ledger Available.
+- Held Snapshot so với Active Holds tại đúng thời điểm snapshot.
+
+Kết quả đúng:
+- Nếu dữ liệu nhất quán, trạng thái là BALANCED ngay cả khi held_balance > 0.
+- Không còn báo lệch giả do lấy available + held so với ledger.
+- Avail Diff = 0.
+- Held Diff = 0.
+- Export Excel có đủ 2 nhóm chênh lệch.
+
+E. TEST PHÁT HIỆN LỆCH THẬT (TÙY CHỌN)
+---------------------------------------
+Chỉ dùng trên database test.
+
+1. Lấy wallet_id cần test:
+SELECT TOP 10 id, user_id, available_balance, held_balance
+FROM wallet.wallets
+ORDER BY id DESC;
+
+2. Ghi lại held_balance hiện tại.
+3. Cố tình tăng held_balance 1 CHIP:
+UPDATE wallet.wallets
+SET held_balance = held_balance + 1
+WHERE id = <WALLET_ID>;
+
+4. Bấm Take Snapshot.
+
+Kết quả đúng:
+- Held Diff = 1.
+- Result = MISMATCH.
+
+5. Khôi phục ngay:
+UPDATE wallet.wallets
+SET held_balance = held_balance - 1
+WHERE id = <WALLET_ID>;
+
+F. KIỂM TRA SQL NHANH
+---------------------
+Mở file:
+db/wallet_audit_verification_queries.sql
+
+File này chỉ SELECT để kiểm tra, không thay đổi cấu trúc hoặc dữ liệu database.

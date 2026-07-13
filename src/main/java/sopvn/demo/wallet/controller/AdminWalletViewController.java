@@ -22,7 +22,7 @@ import java.io.IOException;
 import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.wallet.dto.BalanceAdjustmentRequest;
 import sopvn.demo.wallet.dto.BalanceSnapshotDto;
-import sopvn.demo.wallet.entity.WalletHoldEntity;
+import sopvn.demo.wallet.dto.WalletHoldDto;
 import sopvn.demo.wallet.service.AdminWalletService;
 
 @Controller
@@ -179,7 +179,7 @@ public class AdminWalletViewController {
         String effectiveHoldType = (holdType != null && !holdType.isBlank()) ? holdType.trim() : null;
         String effectiveRefType = (refType != null && !refType.isBlank()) ? refType.trim() : null;
 
-        Page<WalletHoldEntity> holds = adminWalletService.getAllHolds(
+        Page<WalletHoldDto> holds = adminWalletService.getAllHolds(
                 keyword, effectiveStatus, effectiveHoldType, effectiveRefType,
                 PageRequest.of(page, size, Sort.by("createdAt").descending()));
 

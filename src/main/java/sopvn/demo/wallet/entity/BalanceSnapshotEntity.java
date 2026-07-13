@@ -100,6 +100,6 @@ public class BalanceSnapshotEntity {
     private Long heldBalance;
 
     @CreatedDate
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 }

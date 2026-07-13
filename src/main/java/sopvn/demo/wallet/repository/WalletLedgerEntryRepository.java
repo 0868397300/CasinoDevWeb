@@ -18,11 +18,19 @@ public interface WalletLedgerEntryRepository extends JpaRepository<WalletLedgerE
     @Query("SELECT COALESCE(SUM(CASE WHEN le.direction = 'CREDIT' THEN le.amount ELSE -le.amount END), 0) FROM WalletLedgerEntryEntity le WHERE le.wallet.id = :walletId")
     Long sumAmountByWalletId(@Param("walletId") Long walletId);
 
+    /** Ledger net tại đúng thời điểm snapshot. */
+    @Query("SELECT COALESCE(SUM(CASE WHEN le.direction = 'CREDIT' THEN le.amount ELSE -le.amount END), 0) " +
+           "FROM WalletLedgerEntryEntity le WHERE le.wallet.id = :walletId AND le.createdAt < :cutoff")
+    Long sumAmountByWalletIdBefore(@Param("walletId") Long walletId,
+                                   @Param("cutoff") java.time.LocalDateTime cutoff);
+
     // Tìm lịch sử giao dịch của một ví cụ thể (để hiển thị chi tiết ví)
     // Sắp xếp mặc định: Mới nhất lên đầu
     Page<WalletLedgerEntryEntity> findByWalletIdOrderByCreatedAtDesc(Long walletId, Pageable pageable);
 
-    Page<WalletLedgerEntryEntity> findByWalletId(Long walletId, Pageable pageable);
+    @Query(value = "SELECT le FROM WalletLedgerEntryEntity le JOIN FETCH le.wallet w JOIN FETCH w.user u WHERE w.id = :walletId",
+           countQuery = "SELECT COUNT(le) FROM WalletLedgerEntryEntity le WHERE le.wallet.id = :walletId")
+    Page<WalletLedgerEntryEntity> findByWalletId(@Param("walletId") Long walletId, Pageable pageable);
 
     boolean existsByIdempotencyKey(String idempotencyKey);
 
