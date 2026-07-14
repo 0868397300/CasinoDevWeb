@@ -5,6 +5,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import sopvn.demo.game.entity.FishRoomEntity;
+import sopvn.demo.game.entity.GameRoomEntity;
 import sopvn.demo.game.repository.FishRoomRepository;
 
 @Service
@@ -30,18 +31,12 @@ public class FishRoomService {
 			return 0;
 		}
 	}
-	public int delete(long id) {
+	public FishRoomEntity getFishRoomByRoomId(long id) {
 		try {
-			if (!fishRoomRepository.existsById(id)) {
-				return 0;
-			}
-			fishRoomRepository.deleteById(id);
-			return 1;
-		} catch (DataIntegrityViolationException e) {
-			return 2;
+			return fishRoomRepository.findByGameRoomId(id);
 		} catch (Exception e) {
 			e.printStackTrace();
-			return 0;
+			return null;
 		}
 	}
 	public int update(FishRoomEntity item) {

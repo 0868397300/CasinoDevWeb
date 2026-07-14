@@ -1,16 +1,10 @@
 package sopvn.demo.game.service;
-
-import java.time.LocalDateTime;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
-
-import sopvn.demo.game.entity.GameEntity;
 import sopvn.demo.game.entity.GameRoomEntity;
-import sopvn.demo.game.entity.GameTagEntity;
 import sopvn.demo.game.repository.GameRoomRepository;
 
 @Service
@@ -66,7 +60,7 @@ public class GameRoomService {
 			return 0;
 		}
 	}
-	
+
 	public int update(GameRoomEntity item) {
 		try {
 			String code = item.getRoomCode().trim().replaceAll("\\s+", " ");
@@ -96,6 +90,15 @@ public class GameRoomService {
 		} catch (Exception e) {
 			e.printStackTrace();
 			return null;
+		}
+	}
+
+	public boolean checkExistFishRoomConfig(long gameRoomId) {
+		try {
+			return gameRoomRepository.existsFishRoomConfigByGameRoomId(gameRoomId);
+		} catch (Exception e) {
+			e.printStackTrace();
+			return false;
 		}
 	}
 }

@@ -1,23 +1,27 @@
 package sopvn.demo.game.entity;
-
+import java.time.LocalDateTime;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-
-import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "fish_room_configs", schema = "game")
 public class FishRoomEntity {
-	@Id
+
+    @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;
-    @Column(name = "room_id", nullable = false)
-    private Long roomId;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "room_id", nullable = false)
+    private GameRoomEntity gameRoom;
 
     @Column(name = "scene_code", length = 50)
     private String sceneCode;
@@ -27,8 +31,17 @@ public class FishRoomEntity {
 
     @Column(name = "bet_step")
     private Long betStep;
+    @Column(name = "config_json")
+    private String configJson;
+    public String getConfigJson() {
+		return configJson;
+	}
 
-    @Column(name = "min_cannon_level")
+	public void setConfigJson(String configJson) {
+		this.configJson = configJson;
+	}
+
+	@Column(name = "min_cannon_level")
     private Integer minCannonLevel;
 
     @Column(name = "max_cannon_level")
@@ -61,9 +74,6 @@ public class FishRoomEntity {
     @Column(name = "drill_bullet_enabled")
     private Boolean drillBulletEnabled;
 
-    @Column(name = "event_point_rate")
-    private java.math.BigDecimal eventPointRate;
-
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
@@ -73,20 +83,22 @@ public class FishRoomEntity {
     public FishRoomEntity() {
     }
 
+    // Getter & Setter
+
     public Long getId() {
-		return id;
-	}
-
-	public void setId(Long id) {
-		this.id = id;
-	}
-
-	public Long getRoomId() {
-        return roomId;
+        return id;
     }
 
-    public void setRoomId(Long roomId) {
-        this.roomId = roomId;
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public GameRoomEntity getGameRoom() {
+        return gameRoom;
+    }
+
+    public void setGameRoom(GameRoomEntity gameRoom) {
+        this.gameRoom = gameRoom;
     }
 
     public String getSceneCode() {
@@ -136,7 +148,8 @@ public class FishRoomEntity {
     public void setSpeedJackpotUnlockBet(Long speedJackpotUnlockBet) {
         this.speedJackpotUnlockBet = speedJackpotUnlockBet;
     }
-public Long getMegaJackpotUnlockBet() {
+
+    public Long getMegaJackpotUnlockBet() {
         return megaJackpotUnlockBet;
     }
 
@@ -198,14 +211,6 @@ public Long getMegaJackpotUnlockBet() {
 
     public void setDrillBulletEnabled(Boolean drillBulletEnabled) {
         this.drillBulletEnabled = drillBulletEnabled;
-    }
-
-    public java.math.BigDecimal getEventPointRate() {
-        return eventPointRate;
-    }
-
-    public void setEventPointRate(java.math.BigDecimal eventPointRate) {
-        this.eventPointRate = eventPointRate;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
+
+<head>
+<title>Update Fish Room Config</title>
+<link
+	href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
+	rel="stylesheet" />
+<link rel="stylesheet" th:href="@{/admin/css/game/style.css}">
+</head>
+<body>
+	<div layout:fragment="content">
+		<div class="mdc-layout-grid">
+			<div class="mdc-layout-grid__inner">
+
+				<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
+					<div class="mdc-card p-4">
+
+						<div
+							class="d-flex justify-content-between align-items-center mb-4">
+							<h4 class="card-title mb-0">Update Fish Room Config</h4>
+						</div>
+						<div th:if="${message}"
+							th:class="${type == 'success'} ? 'alert-box alert-success' : 'alert-box alert-danger'">
+
+							<span th:text="${message}"></span>
+
+							<button type="button" class="alert-close"
+								onclick="this.parentElement.style.display='none'">
+								&times;</button>
+
+						</div>
+						<form th:action="@{/admin/updateFishRoom}" method="post"
+							enctype="multipart/form-data" th:object="${fishRoomConfig}">
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Room</label>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+										<input type="text" th:field="*{id}">
+										<input type="hidden" th:field="*{gameRoom.id}"> <input
+											type="hidden" name="gameId" th:value="${gameId}"> <input
+											type="hidden" name="source" th:value="${source}"> <input
+											type="text" class="mdc-text-field__input"
+											th:value="${fishRoomConfig.gameRoom.name}" id="Room"
+											name="roomName" readonly>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__notch">
+												<label for="sceneCode" class="mdc-floating-label">
+													Room</label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+							<!-- Code -->
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Scene Code</label>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+
+										<input type="text" class="mdc-text-field__input"
+											id="sceneCode" th:field="*{sceneCode}" required>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__notch">
+												<label for="sceneCode" class="mdc-floating-label">Scene
+													Code</label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Scene Name</label>
+							</div>
+							<!-- Name -->
+							<div class="form-group mb-3">
+
+								<div class="mdc-text-field mdc-text-field--outlined"
+									style="width: 500px;">
+
+									<input type="text" class="mdc-text-field__input" id="sceneName"
+										th:field="*{sceneName}" required>
+
+									<div class="mdc-notched-outline">
+										<div class="mdc-notched-outline__leading"></div>
+
+										<div class="mdc-notched-outline__notch">
+											<label for="sceneName" class="mdc-floating-label">Scene
+												Name</label>
+										</div>
+
+										<div class="mdc-notched-outline__trailing"></div>
+									</div>
+
+								</div>
+
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Bet step</label>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+
+										<input type="number" class="mdc-text-field__input"
+											id="betStep" th:field="*{betStep}" min="1" required>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__notch">
+												<label for="gameCategoryDisplayOrder"
+													class="mdc-floating-label">Bet Step</label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Min cannon level</label>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+
+										<input type="number" class="mdc-text-field__input"
+											id="minCannonLevel" th:field="*{minCannonLevel}" min="1"
+											required>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__notch">
+												<label for="minCannonLevel" class="mdc-floating-label">Min
+													cannon level</label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Max cannon level</label>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+
+										<input type="number" class="mdc-text-field__input"
+											id="maxCannonLevel" th:field="*{maxCannonLevel}" min="1"
+											required>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__notch">
+												<label for="maxCannonLevel" class="mdc-floating-label">Max
+													cannon level</label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Speed jackpot unlock
+									bet</label>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+
+										<input type="number" class="mdc-text-field__input"
+											id="speedJackpotUnlockBet"
+											th:field="*{speedJackpotUnlockBet}" min="1" required>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__notch">
+												<label for="speedJackpot" class="mdc-floating-label">Speed
+													jackpot unlock bet</label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Mega jackpot unlock
+									bet</label>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+
+										<input type="number" class="mdc-text-field__input"
+											id="megaJackpotUnlockBet" th:field="*{megaJackpotUnlockBet}"
+											min="1" required>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__notch">
+												<label for="megaJackpot" class="mdc-floating-label">Mega
+													jackpot unlock bet</label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+							<div class="form-group mb-3">
+								<label class="form-label fw-bold">Lucky jackpot unlock
+									bet</label>
+							</div>
+							<div class="form-group mb-3">
+								<div
+									class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop">
+
+									<div class="mdc-text-field mdc-text-field--outlined"
+										style="width: 500px">
+
+										<input type="number" class="mdc-text-field__input"
+											id="luckyJackpotUnlockBet"
+											th:field="*{luckyJackpotUnlockBet}" min="1" required>
+
+										<div class="mdc-notched-outline">
+											<div class="mdc-notched-outline__leading"></div>
+
+											<div class="mdc-notched-outline__notch">
+												<label for="luckyJackpot" class="mdc-floating-label">Lucky
+													jackpot unlock bet</label>
+											</div>
+
+											<div class="mdc-notched-outline__trailing"></div>
+										</div>
+
+									</div>
+
+								</div>
+							</div>
+							<button type="submit" class="mdc-button mdc-button--outlined">
+								Save</button>
+
+							<a
+								th:href="@{/admin/listGameRoom(gameId=${gameId}, source=${source})}"
+								class="mdc-button mdc-button--outlined"> Back </a>
+						</form>
+					</div>
+				</div>
+
+			</div>
+		</div>
+	</div>
+</body>
+</html>
