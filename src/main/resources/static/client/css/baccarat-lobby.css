@@ -49,3 +49,180 @@
 @media (max-width: 1400px){.bac-lobby__grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width: 992px){.bac-lobby__grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width: 768px){.bac-lobby__hero{height:260px}.bac-lobby__hero-content{padding:28px 16px}.bac-lobby__grid{grid-template-columns:1fr}.bac-table-lobby-card__body{grid-template-columns:36% 64%}}
+
+/* ========================================================================== */
+/* Baccarat lobby responsive presentation 2026-07-15                         */
+/* ========================================================================== */
+.bac-lobby{
+  min-height:100dvh;
+  padding-bottom:36px;
+  background:
+    radial-gradient(circle at 74% 8%,rgba(183,60,82,.18),transparent 30%),
+    radial-gradient(circle at 16% 40%,rgba(197,116,48,.11),transparent 34%),
+    linear-gradient(180deg,#17080d 0%,#080608 48%,#050506 100%);
+}
+.bac-lobby__hero{
+  height:clamp(230px,31vh,350px);
+  min-height:230px;
+  border-bottom:1px solid rgba(255,199,110,.22);
+  box-shadow:0 24px 55px rgba(0,0,0,.32);
+}
+.bac-lobby__hero-bg{
+  background-position:center 36%;
+  filter:saturate(.82) brightness(.58) contrast(1.04);
+  transform:scale(1.01);
+}
+.bac-lobby__hero-overlay{
+  background:
+    linear-gradient(90deg,rgba(8,3,5,.82) 0%,rgba(8,3,5,.35) 48%,rgba(8,3,5,.56) 100%),
+    linear-gradient(180deg,rgba(0,0,0,.08),rgba(7,4,6,.84) 94%);
+}
+.bac-lobby__hero-content{
+  max-width:1460px;
+  height:100%;
+  padding:clamp(28px,4vh,54px) clamp(18px,4vw,58px);
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+}
+.bac-lobby__brand{
+  padding:7px 13px;
+  border-radius:10px;
+  background:rgba(8,5,7,.64);
+  backdrop-filter:blur(9px);
+  color:#ffd5df;
+  border-color:rgba(255,191,108,.4);
+  box-shadow:0 10px 28px rgba(0,0,0,.22);
+}
+.bac-lobby__hero h1{
+  margin:14px 0 8px;
+  font-size:clamp(2rem,3.6vw,3.5rem);
+  letter-spacing:-.035em;
+  line-height:1.05;
+  color:#fff4df;
+  text-shadow:0 12px 36px rgba(0,0,0,.46);
+}
+.bac-lobby__hero p{
+  max-width:720px;
+  margin-bottom:15px;
+  color:#eadbd1;
+  font-size:clamp(.92rem,1.1vw,1.08rem);
+  line-height:1.5;
+}
+.bac-lobby__meta{
+  padding:9px 14px;
+  border-radius:12px;
+  background:rgba(7,6,7,.72);
+  backdrop-filter:blur(10px);
+}
+.bac-lobby__meta strong{font-size:1.22rem}
+.bac-lobby .container-fluid{max-width:1540px}
+.bac-lobby__toolbar{
+  padding:24px 2px 17px;
+  align-items:center;
+}
+.bac-lobby__title{font-size:clamp(1.25rem,1.8vw,1.7rem);color:#fff0d4}
+.bac-lobby__subtitle{font-size:.9rem;color:#bfaea4}
+.bac-pill{
+  min-height:40px;
+  padding:9px 16px;
+  border-radius:11px;
+  background:linear-gradient(180deg,rgba(255,198,96,.16),rgba(255,198,96,.07));
+  cursor:pointer;
+  transition:transform .18s ease,border-color .18s ease,background .18s ease;
+}
+.bac-pill:hover{transform:translateY(-1px);border-color:rgba(255,202,111,.62);background:rgba(255,198,96,.15)}
+.bac-lobby__grid{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:clamp(12px,1.35vw,20px);
+}
+.bac-table-lobby-card{
+  min-width:0;
+  border-radius:18px;
+  background:linear-gradient(145deg,rgba(65,17,27,.98),rgba(16,10,13,.98) 58%,rgba(8,8,10,.99));
+  border-color:rgba(255,190,99,.22);
+  box-shadow:0 18px 44px rgba(0,0,0,.38);
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.bac-table-lobby-card:hover{
+  transform:translateY(-3px);
+  border-color:rgba(255,198,102,.48);
+  box-shadow:0 24px 54px rgba(0,0,0,.46);
+}
+.bac-table-lobby-card__body{
+  min-height:220px;
+  grid-template-columns:minmax(112px,34%) minmax(0,66%);
+}
+.bac-table-lobby-card__photo{
+  width:36%;
+  background-position:center 18%;
+  filter:saturate(.9) contrast(1.02);
+}
+.bac-table-lobby-card__shade{
+  width:44%;
+  background:linear-gradient(90deg,rgba(5,3,4,.08),rgba(15,8,10,.82) 92%,rgba(15,8,10,.96));
+}
+.bac-table-lobby-card__info{padding:14px 11px 14px 14px}
+.bac-table-lobby-card__dealer{font-size:1rem;color:#fff5e4}
+.bac-table-lobby-card__code{color:#ffc974;font-weight:800}
+.bac-table-lobby-card__right{padding:13px 13px 12px 7px;gap:8px}
+.bac-table-lobby-card__title{font-size:.98rem;color:#ffe8bd}
+.bac-table-lobby-card__phase{padding:4px 8px;font-size:.7rem;white-space:nowrap}
+.bac-table-lobby-road-wrap{
+  padding:7px 8px 8px;
+  border-radius:10px;
+  background:#f4f0e9;
+  border-color:rgba(255,255,255,.22);
+  box-shadow:inset 0 0 0 1px rgba(54,45,40,.08);
+}
+.bac-table-lobby-road-title{color:#493c34}
+.bac-table-lobby-road-note{color:#77675c}
+.bac-table-lobby-bigroad{grid-template-rows:repeat(6,16px);min-height:106px;gap:1px}
+.bac-table-lobby-card__stats{font-size:.78rem;gap:8px;color:#dccbc0}
+.bac-table-lobby-card__foot{gap:7px}
+.bac-table-lobby-card__amounts{font-size:.75rem;line-height:1.4}
+.bac-enter-btn{
+  min-width:76px;
+  padding:9px 11px;
+  border-radius:10px;
+  cursor:pointer;
+  transition:transform .18s ease,filter .18s ease;
+}
+.bac-enter-btn:hover{transform:translateY(-1px);filter:brightness(1.07)}
+
+@media (max-width:1280px){
+  .bac-lobby__grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bac-table-lobby-card__body{min-height:218px}
+}
+@media (max-width:760px){
+  .bac-lobby__hero{height:250px}
+  .bac-lobby__hero-content{padding:24px 16px}
+  .bac-lobby__hero h1{font-size:2rem}
+  .bac-lobby__hero p{font-size:.9rem;max-width:92%}
+  .bac-lobby__toolbar{padding:18px 0 13px;align-items:flex-end}
+  .bac-lobby__subtitle{display:none}
+  .bac-lobby__grid{grid-template-columns:1fr;gap:12px}
+  .bac-table-lobby-card__body{min-height:205px;grid-template-columns:118px minmax(0,1fr)}
+  .bac-table-lobby-card__photo{width:122px}
+  .bac-table-lobby-card__shade{width:150px}
+}
+
+/* Baccarat room-loading reliability patch 2026-07-15 */
+.bac-lobby__status{
+  min-height:20px;
+  margin-top:6px;
+  font-size:.82rem;
+  color:#bfaea4;
+}
+.bac-lobby__status.is-success{color:#8ee6b1}
+.bac-lobby__status.is-warning{color:#ffd07a}
+.bac-lobby__status.is-loading{color:#d8c9bd}
+.bac-table-lobby-card--fallback{opacity:.98}
+.bac-table-lobby-bigroad--loading{
+  background:
+    linear-gradient(90deg,rgba(72,103,142,.12),rgba(210,75,75,.12)),
+    repeating-linear-gradient(90deg,transparent 0 18px,rgba(80,72,68,.08) 18px 19px),
+    repeating-linear-gradient(0deg,transparent 0 16px,rgba(80,72,68,.08) 16px 17px);
+}
+.bac-enter-btn:disabled{cursor:not-allowed;filter:grayscale(.8);opacity:.55;transform:none}

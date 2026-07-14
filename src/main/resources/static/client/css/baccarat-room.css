@@ -296,3 +296,312 @@
   .bac-stage-card-slot--player,.bac-stage-card-slot--banker{top:22%}
   .bac-bet-panel{transform:none}
 }
+
+/* ========================================================================== */
+/* Baccarat responsive presentation 2026-07-15                               */
+/* Giữ nguyên toàn bộ id/API/logic; chỉ tái bố trí để vừa màn hình và dễ chơi. */
+/* ========================================================================== */
+
+.bac-room{
+  height:100dvh;
+  min-height:560px;
+  overflow:hidden;
+  background:#070405;
+}
+.bac-room__topbar{
+  height:58px;
+  padding:0 clamp(12px,1.25vw,22px);
+  background:linear-gradient(180deg,rgba(10,8,9,.98),rgba(4,4,5,.98));
+  box-shadow:0 10px 28px rgba(0,0,0,.38);
+}
+.bac-room__logo{
+  font-size:1.72rem;
+  line-height:1;
+  background:linear-gradient(180deg,#ffd4df,#ff7ba2);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  text-shadow:0 0 24px rgba(255,83,136,.18);
+}
+.bac-room__right{gap:8px}
+.bac-room__balance{
+  height:38px;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:0 13px;
+  border-radius:999px;
+  background:rgba(255,255,255,.045);
+  border:1px solid rgba(255,197,113,.17);
+}
+.bac-audio-btn{
+  min-height:38px;
+  padding:7px 11px;
+  border-radius:11px;
+  cursor:pointer;
+}
+.bac-countdown{
+  width:48px;
+  height:48px;
+  font-size:1.45rem;
+  border-width:2px;
+}
+.bac-room__canvas{
+  height:calc(100dvh - 58px);
+  min-height:0;
+  padding:0;
+  overflow:hidden;
+  isolation:isolate;
+}
+.bac-stage-bg{
+  background:
+    radial-gradient(ellipse at 50% 34%,rgba(157,48,62,.26),transparent 38%),
+    radial-gradient(ellipse at 50% 78%,rgba(23,138,111,.22),transparent 34%),
+    repeating-linear-gradient(105deg,rgba(255,255,255,.012) 0 1px,transparent 1px 34px),
+    linear-gradient(180deg,#2a0b12 0%,#12080b 48%,#050405 100%);
+  filter:none;
+  transform:none;
+}
+.bac-stage-overlay{
+  background:
+    radial-gradient(ellipse at 50% 30%,rgba(255,169,101,.13),transparent 38%),
+    linear-gradient(90deg,rgba(0,0,0,.38),transparent 24%,transparent 76%,rgba(0,0,0,.38)),
+    linear-gradient(180deg,rgba(0,0,0,.06),rgba(0,0,0,.28) 62%,rgba(0,0,0,.88));
+}
+.bac-stage-logo{
+  top:2.5%;
+  font-size:clamp(.9rem,1.15vw,1.2rem);
+  letter-spacing:.28em;
+  color:rgba(255,226,182,.36);
+}
+.bac-dealer-stage{
+  position:absolute;
+  z-index:8;
+  left:50%;
+  top:0;
+  width:clamp(260px,27vw,430px);
+  height:clamp(220px,34vh,360px);
+  transform:translateX(-50%);
+  pointer-events:none;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  overflow:hidden;
+}
+.bac-dealer-stage__halo{
+  position:absolute;
+  left:50%;
+  bottom:7%;
+  width:74%;
+  aspect-ratio:1;
+  transform:translateX(-50%);
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(255,191,111,.22),rgba(255,110,88,.07) 48%,transparent 72%);
+  filter:blur(8px);
+}
+.bac-dealer-stage__image{
+  position:relative;
+  height:100%;
+  width:auto;
+  max-width:100%;
+  object-fit:contain;
+  object-position:center bottom;
+  filter:drop-shadow(0 18px 28px rgba(0,0,0,.48)) saturate(.94) contrast(1.02);
+  opacity:.94;
+  border-radius:28px 28px 42px 42px;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);
+}
+.bac-table-felt{
+  width:min(72vw,1120px);
+  bottom:clamp(295px,41.5vh,410px);
+  aspect-ratio:2.65/1;
+  border-radius:48% 48% 16% 16%/72% 72% 16% 16%;
+  background:
+    radial-gradient(ellipse at 50% 46%,rgba(27,145,119,.44),rgba(6,76,69,.89) 54%,rgba(2,29,31,.97) 100%);
+  border:3px solid rgba(222,163,85,.62);
+  box-shadow:inset 0 0 0 13px rgba(0,0,0,.18),inset 0 0 50px rgba(19,204,154,.12),0 30px 80px rgba(0,0,0,.5);
+}
+.bac-room__phase{
+  right:20px;
+  top:72px;
+  padding:8px 14px;
+  border-radius:12px;
+  background:rgba(5,6,8,.78);
+  backdrop-filter:blur(8px);
+}
+.bac-room__speech{
+  top:auto;
+  bottom:clamp(305px,42.5vh,420px);
+  min-width:340px;
+  max-width:min(52vw,650px);
+  padding:9px 18px;
+  border-radius:12px;
+  z-index:17;
+  background:linear-gradient(180deg,rgba(31,129,59,.96),rgba(12,73,31,.96));
+  border:1px solid rgba(153,255,171,.2);
+}
+.bac-shoe-zone{
+  left:clamp(14px,2.7vw,46px);
+  top:78px;
+  width:clamp(220px,18vw,290px);
+  grid-template-columns:62px minmax(0,1fr);
+  gap:10px;
+  padding:10px 12px;
+  border-radius:16px;
+  background:rgba(7,8,10,.78);
+}
+.bac-shoe-stack{width:54px;height:72px}
+.bac-stage-center{
+  top:58px;
+  width:min(70vw,1120px);
+  height:clamp(195px,32vh,300px);
+}
+.bac-side-label{
+  top:10px;
+  font-size:clamp(1rem,1.35vw,1.42rem);
+  letter-spacing:.04em;
+}
+.bac-side-label--player{left:16%}
+.bac-side-label--banker{right:15%}
+.bac-stage-card-slot{
+  min-width:clamp(230px,22vw,350px);
+  min-height:clamp(110px,17vh,152px);
+  gap:clamp(8px,.8vw,14px);
+}
+.bac-stage-card-slot--player{left:8.5%;top:23%}
+.bac-stage-card-slot--banker{right:8.5%;top:23%}
+.bac-play-card,.bac-shoe-fly{
+  width:clamp(68px,5.2vw,92px);
+  height:clamp(96px,7.2vw,128px);
+  border-radius:11px;
+}
+.bac-stage-score{
+  width:44px;
+  height:44px;
+  font-size:1.3rem;
+  bottom:2%;
+}
+.bac-stage-score--player{left:29%}
+.bac-stage-score--banker{right:29%}
+.bac-win-popup{top:17%;z-index:65}
+
+.bac-bottom-wrap{
+  left:10px;
+  right:10px;
+  bottom:8px;
+  height:clamp(298px,40.5vh,395px);
+  padding:0;
+  display:grid;
+  grid-template-columns:minmax(205px,18.5%) minmax(650px,1fr) minmax(230px,21%);
+  gap:10px;
+  align-items:stretch;
+}
+.bac-road-panel,.bac-bet-panel{
+  border-radius:18px;
+  background:linear-gradient(180deg,rgba(15,14,17,.92),rgba(8,8,10,.94));
+  border-color:rgba(255,197,113,.2);
+  box-shadow:0 16px 38px rgba(0,0,0,.44);
+}
+.bac-road-panel{
+  padding:10px;
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+}
+.bac-road-panel__title{font-size:.74rem;margin-bottom:7px}
+.bac-road-grid{flex:1;min-height:0;border-radius:10px;padding:5px}
+.bead-grid{grid-auto-rows:minmax(17px,1fr)}
+.big-grid{grid-template-rows:repeat(6,minmax(16px,1fr));min-height:0}
+.bac-road-panel__note{font-size:.72rem;margin-top:5px;line-height:1.2}
+.bac-road-stats{font-size:.75rem;margin-top:5px}
+.bac-bet-panel{
+  padding:10px 12px 9px;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  min-height:0;
+}
+.bac-bet-panel__top{margin-bottom:7px;align-items:center}
+.bac-bet-panel__title{font-size:clamp(1rem,1.3vw,1.35rem)}
+.bac-bet-panel__sub{font-size:.78rem;margin-top:1px}
+.bac-bet-panel__result,.bac-toggle-roads{padding:6px 9px;font-size:.75rem;border-radius:9px}
+.bac-bets-grid{
+  flex:1;
+  min-height:0;
+  gap:6px;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  grid-template-rows:minmax(54px,.8fr) minmax(75px,1.2fr);
+}
+.bet-area{
+  min-height:0;
+  padding:8px 10px;
+  border-radius:11px;
+}
+.bet-area span{font-size:clamp(.76rem,.85vw,.98rem)}
+.bet-area small{font-size:.68rem}
+.bet-area b{font-size:.75rem}
+.bet-area.main{min-height:0;padding-top:10px}
+.bet-area.main span{font-size:clamp(1.18rem,1.65vw,1.75rem)}
+.bet-area i{right:7px;bottom:5px;width:60px;height:27px}
+.bac-controls{margin-top:7px;flex:0 0 auto}
+.bac-chip-row-wrap{gap:8px}
+.bac-chip-row{gap:6px;flex-wrap:nowrap}
+.chip{width:42px;height:42px;font-size:.75rem;border-width:2px}
+.bac-chip-settings-btn{padding:7px 10px;border-radius:10px;font-size:.75rem}
+.bac-action-row{margin-top:6px;gap:8px;flex-wrap:nowrap}
+.bac-action-note{font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.action-btn{padding:8px 12px;border-radius:9px;font-size:.76rem}
+.bac-status-bar{margin-top:5px;padding:6px 9px;border-radius:8px;font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bac-road-drawer{bottom:calc(clamp(298px,40.5vh,395px) + 16px)}
+
+@media (max-width:1180px){
+  .bac-bottom-wrap{grid-template-columns:1fr;height:clamp(300px,42vh,370px)}
+  .bac-road-panel--left,.bac-road-panel--right{display:none}
+  .bac-stage-center{width:92vw}
+  .bac-table-felt{width:94vw}
+  .bac-shoe-zone{width:215px}
+  .bac-room__speech{bottom:calc(clamp(300px,42vh,370px) + 10px)}
+  .bac-table-felt{bottom:calc(clamp(300px,42vh,370px) - 6px)}
+  .bac-road-drawer{left:10px;right:10px;width:auto;bottom:calc(clamp(300px,42vh,370px) + 14px)}
+}
+
+@media (max-width:820px){
+  .bac-room{min-height:460px}
+  .bac-room__topbar{height:52px;padding:0 8px}
+  .bac-room__user,.bac-back-link{font-size:.72rem}
+  .bac-room__logo{font-size:1.3rem}
+  .bac-room__balance{height:34px;padding:0 8px;font-size:.72rem}
+  .bac-audio-btn{min-height:34px;padding:5px 7px;font-size:.68rem}
+  .bac-countdown{width:40px;height:40px;font-size:1.15rem}
+  .bac-room__canvas{height:calc(100dvh - 52px)}
+  .bac-dealer-stage{height:190px;width:250px}
+  .bac-stage-center{top:42px;height:190px}
+  .bac-stage-card-slot{min-width:200px}
+  .bac-play-card,.bac-shoe-fly{width:56px;height:80px}
+  .bac-shoe-zone{top:55px;width:176px;grid-template-columns:44px 1fr;padding:7px}
+  .bac-shoe-stack{width:40px;height:56px}
+  .bac-room__phase{top:57px;right:8px;font-size:.68rem}
+  .bac-bottom-wrap{left:4px;right:4px;bottom:4px;height:260px}
+  .bac-room__speech{bottom:266px;min-width:240px;font-size:.72rem;padding:6px 10px}
+  .bac-table-felt{bottom:250px}
+  .bac-bet-panel{padding:7px}
+  .bac-bet-panel__top{display:none}
+  .bac-bets-grid{grid-template-rows:50px 69px}
+  .chip{width:36px;height:36px}
+  .bac-action-note{display:none}
+  .bac-status-bar{display:none}
+  .bac-road-drawer{bottom:266px}
+}
+
+@media (max-height:680px) and (min-width:821px){
+  .bac-room{min-height:520px}
+  .bac-bottom-wrap{height:300px}
+  .bac-room__speech{bottom:308px}
+  .bac-table-felt{bottom:292px}
+  .bac-stage-center{top:42px;height:190px}
+  .bac-dealer-stage{height:205px}
+  .bac-play-card,.bac-shoe-fly{width:64px;height:90px}
+  .bac-stage-card-slot{top:20%}
+  .bac-road-drawer{bottom:308px}
+}

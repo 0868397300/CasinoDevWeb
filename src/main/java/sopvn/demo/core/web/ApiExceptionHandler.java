@@ -35,6 +35,14 @@ public class ApiExceptionHandler {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(new ApiError("UNAUTHENTICATED", "Bạn cần đăng nhập để chơi"));
         }
+        if ("SPIN_IN_PROGRESS".equalsIgnoreCase(ex.getMessage())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(new ApiError("SPIN_IN_PROGRESS", "Lượt quay trước vẫn đang được xử lý. Vui lòng chờ kết quả."));
+        }
+        if ("IN_FREE_SPIN".equalsIgnoreCase(ex.getMessage())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(new ApiError("IN_FREE_SPIN", "Đang trong vòng Scatter nên không thể mua thêm."));
+        }
         String msg = ex.getMessage() == null ? "Hệ thống đang bận" : ex.getMessage();
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new ApiError("SERVER_ERROR", msg));

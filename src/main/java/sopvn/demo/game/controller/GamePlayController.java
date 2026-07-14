@@ -72,6 +72,15 @@ public class GamePlayController {
         }
 
         if (game != null && "BACCARAT_01".equalsIgnoreCase(game.code())) {
+            // Render a database-backed room list immediately. The realtime/API layer
+            // will enrich these cards after the page loads, but the lobby never stays blank
+            // when WebSocket or the advanced round snapshot has a temporary error.
+            try {
+                model.addAttribute("baccaratRooms", gameJdbcRepository.listBaccaratRooms("BACCARAT_01"));
+            } catch (Exception ex) {
+                model.addAttribute("baccaratRooms", java.util.List.of());
+                model.addAttribute("baccaratLobbyError", "Không thể tải danh sách bàn Baccarat từ database.");
+            }
             model.addAttribute("contentTemplate", "client/pages/games/baccarat-lobby");
             model.addAttribute("contentFragment", "content");
             return "client/game-layout";
