@@ -8,6 +8,9 @@ import jakarta.persistence.StoredProcedureQuery;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+
 /**
  * Wallet operations using JPA (native SQL + stored procedures).
  *
@@ -38,6 +41,21 @@ public class WalletService {
     public record WalletBalanceBreakdown(long availableBalance, long heldBalance, long totalBalance) {
     }
 
+    /**
+     * Snapshot đầy đủ của đúng một ví CHIP. Mobile và Website cùng đọc từ
+     * wallet.wallets nên số dư luôn dùng chung một nguồn dữ liệu.
+     */
+    public record WalletDetails(
+            long walletId,
+            long userId,
+            String currencyCode,
+            long availableBalance,
+            long heldBalance,
+            long totalBalance,
+            LocalDateTime updatedAt
+    ) {
+    }
+
     @Transactional(readOnly = true)
     public long getAvailableBalance(long walletId) {
         return getBalanceBreakdown(walletId).availableBalance();
@@ -61,6 +79,37 @@ public class WalletService {
         return new WalletBalanceBreakdown(available, held, available + held);
     }
 
+
+    @Transactional(readOnly = true)
+    public WalletDetails getWalletDetails(long walletId) {
+        Object row = em.createNativeQuery("""
+                        SELECT
+                            id,
+                            user_id,
+                            currency_code,
+                            COALESCE(available_balance, 0) AS available_balance,
+                            COALESCE(held_balance, 0) AS held_balance,
+                            updated_at
+                        FROM wallet.wallets
+                        WHERE id = ?
+                        """)
+                .setParameter(1, walletId)
+                .getSingleResult();
+
+        Object[] values = (Object[]) row;
+        long available = toLong(values[3]);
+        long held = toLong(values[4]);
+        return new WalletDetails(
+                toLong(values[0]),
+                toLong(values[1]),
+                values[2] == null ? "CHIP" : values[2].toString(),
+                available,
+                held,
+                available + held,
+                toLocalDateTime(values[5])
+        );
+    }
+
     @Transactional
     public void debit(long walletId, String type, long amount, String refType, long refId, String idempotencyKey) {
         applyLedger(walletId, type, "DEBIT", amount, refType, refId, idempotencyKey);
@@ -73,6 +122,13 @@ public class WalletService {
 
     private long toLong(Object value) {
         return value == null ? 0L : ((Number) value).longValue();
+    }
+
+    private LocalDateTime toLocalDateTime(Object value) {
+        if (value == null) return null;
+        if (value instanceof LocalDateTime localDateTime) return localDateTime;
+        if (value instanceof Timestamp timestamp) return timestamp.toLocalDateTime();
+        throw new IllegalStateException("Unsupported wallet updated_at value: " + value.getClass().getName());
     }
 
     private Long findChipWalletId(long userId) {
