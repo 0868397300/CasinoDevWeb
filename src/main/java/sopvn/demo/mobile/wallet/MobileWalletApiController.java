@@ -6,12 +6,15 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import sopvn.demo.core.service.WalletService;
 import sopvn.demo.mobile.auth.MobileAuthException;
 import sopvn.demo.mobile.auth.MobileAuthService;
 import sopvn.demo.mobile.wallet.dto.MobileWalletResponse;
 import sopvn.demo.mobile.wallet.dto.MobileWalletHoldResponse;
+import sopvn.demo.mobile.wallet.dto.MobileWalletLedgerEntryResponse;
+import sopvn.demo.mobile.wallet.dto.MobileWalletLedgerPageResponse;
 
 import java.util.List;
 import java.util.Map;
@@ -64,6 +67,50 @@ public class MobileWalletApiController {
                 wallet.updatedAt(),
                 holds
         );
+    }
+
+
+    @GetMapping("/ledger")
+    public MobileWalletLedgerPageResponse getMyWalletLedger(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "") String keyword,
+            @RequestParam(defaultValue = "") String direction,
+            @RequestParam(defaultValue = "") String source,
+            @RequestParam(defaultValue = "") String dateFrom,
+            @RequestParam(defaultValue = "") String dateTo
+    ) {
+        MobileAuthService.AccessClaims claims = mobileAuthService.validateAccessToken(authorization);
+        long walletId = walletService.ensureWallet(claims.userId());
+        WalletService.WalletLedgerPage result = walletService.getWalletLedger(walletId, page, size, keyword, direction, source, dateFrom, dateTo);
+        List<MobileWalletLedgerEntryResponse> entries = result.entries().stream()
+                .map(e -> new MobileWalletLedgerEntryResponse(
+                        e.id(), e.type(), typeLabel(e.type()), e.direction(), directionLabel(e.direction()),
+                        e.amount(), e.refType(), refTypeLabel(e.refType()), e.refId(), e.createdAt()))
+                .toList();
+        return new MobileWalletLedgerPageResponse(entries, result.page(), result.size(),
+                result.totalElements(), result.totalPages(), result.last());
+    }
+
+    private String directionLabel(String value) {
+        return "CREDIT".equalsIgnoreCase(value) ? "Tăng" :
+                "DEBIT".equalsIgnoreCase(value) ? "Giảm" : "Biến động";
+    }
+
+    private String typeLabel(String value) {
+        if (value == null) return "Giao dịch ví";
+        return switch (value.trim().toUpperCase()) {
+            case "DEPOSIT", "DEPOSIT_SUCCESS" -> "Nạp chip";
+            case "WITHDRAW", "WITHDRAWAL" -> "Rút chip";
+            case "BET", "WAGER" -> "Đặt cược";
+            case "WIN", "PAYOUT" -> "Thắng cược";
+            case "REFUND" -> "Hoàn chip";
+            case "BONUS", "PROMOTION" -> "Thưởng khuyến mãi";
+            case "ADMIN_ADJUST", "ADJUSTMENT" -> "Điều chỉnh số dư";
+            case "HOLD", "RELEASE_HOLD" -> "Xử lý chip tạm giữ";
+            default -> "Giao dịch ví";
+        };
     }
 
     private String refTypeLabel(String value) {
