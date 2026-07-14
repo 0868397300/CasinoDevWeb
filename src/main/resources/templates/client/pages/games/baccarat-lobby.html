@@ -1,5 +1,5 @@
 <div xmlns:th="http://www.thymeleaf.org" th:fragment="content">
-  <link rel="stylesheet" th:href="@{/client/css/baccarat-lobby.css(v=20260318c)}" />
+  <link rel="stylesheet" th:href="@{/client/css/baccarat-lobby.css(v=20260715roomsfix1)}" />
 
   <section class="bac-lobby" th:attr="data-balance=${chipBalance != null ? chipBalance : 0}">
     <div class="bac-lobby__hero">
@@ -22,15 +22,68 @@
         <div>
           <div class="bac-lobby__title">Bàn Baccarat đang mở</div>
           <div class="bac-lobby__subtitle">Bấm vào từng bàn để vào trong bàn chơi.</div>
+          <div class="bac-lobby__status" id="bacLobbyStatus" aria-live="polite"></div>
         </div>
         <div class="bac-lobby__tools">
           <button class="bac-pill" type="button" id="bacLobbyRefresh">Làm mới</button>
         </div>
       </div>
 
-      <div class="bac-lobby__grid" id="bacLobbyGrid"></div>
+      <!--
+        Database-backed fallback: cards are visible immediately even when the
+        realtime snapshot/API is temporarily unavailable. JavaScript enriches
+        and replaces them as soon as the live table payload arrives.
+      -->
+      <div class="bac-lobby__grid" id="bacLobbyGrid"
+           th:attr="data-has-server-rooms=${baccaratRooms != null and !baccaratRooms.isEmpty()}">
+        <article class="bac-table-lobby-card bac-table-lobby-card--fallback"
+                 th:each="room, roomStat : ${baccaratRooms}">
+          <div class="bac-table-lobby-card__photo"
+               style="background-image:url('/client/img/baccarat/dealer-card-1.jpg')"></div>
+          <div class="bac-table-lobby-card__shade"></div>
+          <div class="bac-table-lobby-card__body">
+            <div class="bac-table-lobby-card__info">
+              <div class="bac-table-lobby-card__code" th:text="${room.roomCode}">T01</div>
+              <div class="bac-table-lobby-card__dealer">AI Dealer</div>
+            </div>
+            <div class="bac-table-lobby-card__right">
+              <div class="bac-table-lobby-card__head">
+                <div>
+                  <div class="bac-table-lobby-card__title" th:text="${room.name}">Classic A</div>
+                  <div class="bac-table-lobby-card__code">Đang đồng bộ ván...</div>
+                </div>
+                <div class="bac-table-lobby-card__phase is-hot">Đang mở</div>
+              </div>
+              <div class="bac-table-lobby-road-wrap">
+                <div class="bac-table-lobby-road-head">
+                  <span class="bac-table-lobby-road-title">Cầu chính • Big Road</span>
+                  <span class="bac-table-lobby-road-note">Đang tải realtime</span>
+                </div>
+                <div class="bac-table-lobby-bigroad bac-table-lobby-bigroad--loading"></div>
+              </div>
+              <div class="bac-table-lobby-card__stats">
+                <span>Trạng thái <b th:text="${room.status}">ACTIVE</b></span>
+                <span>Sức chứa <b th:text="${room.maxPlayers}">200</b></span>
+              </div>
+              <div class="bac-table-lobby-card__foot">
+                <div class="bac-table-lobby-card__amounts">
+                  <span><b th:text="${#numbers.formatInteger(room.minBet,0,'COMMA')}">10</b> - <b th:text="${#numbers.formatInteger(room.maxBet,0,'COMMA')}">5,000</b> chip</span>
+                  <span>Dữ liệu phòng lấy trực tiếp từ database</span>
+                </div>
+                <button class="bac-enter-btn" th:attr="data-room=${room.roomCode}" type="button">Vào bàn</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <div class="bac-lobby-empty"
+             th:if="${baccaratRooms == null or baccaratRooms.isEmpty()}"
+             th:text="${baccaratLobbyError != null ? baccaratLobbyError : 'Chưa có bàn Baccarat ACTIVE trong game.game_rooms.'}">
+          Chưa có bàn Baccarat ACTIVE trong game.game_rooms.
+        </div>
+      </div>
     </div>
   </section>
 
-  <script th:src="@{/client/js/games/baccarat-lobby.js(v=20260318c)}"></script>
+  <script th:src="@{/client/js/games/baccarat-lobby.js(v=20260715roomsfix1)}"></script>
 </div>

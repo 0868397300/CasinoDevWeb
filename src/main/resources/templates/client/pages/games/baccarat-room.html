@@ -1,5 +1,5 @@
 <div xmlns:th="http://www.thymeleaf.org" th:fragment="content">
-  <link rel="stylesheet" th:href="@{/client/css/baccarat-room.css(v=20260320popup1)}" />
+  <link rel="stylesheet" th:href="@{/client/css/baccarat-room.css(v=20260715responsive2)}" />
 
   <section class="bac-room"
            th:attr="data-room=${roomCode != null ? roomCode : 'T01'},data-balance=${chipBalance != null ? chipBalance : 0},data-user=${userId != null ? userId : 0}">
@@ -29,6 +29,10 @@
       <div class="bac-stage-bg"></div>
       <div class="bac-stage-overlay"></div>
       <div class="bac-stage-logo">SEXY BACCARAT</div>
+      <div class="bac-dealer-stage" aria-hidden="true">
+        <div class="bac-dealer-stage__halo"></div>
+        <img class="bac-dealer-stage__image" th:src="@{/client/img/baccarat/dealer-main.png}" alt="" />
+      </div>
       <div class="bac-table-felt"></div>
 
       <div class="bac-room__phase" id="bacPhaseText">BETTING</div>
@@ -212,5 +216,5 @@
 
   <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
-  <script th:src="@{/client/js/games/baccarat-room.js(v=20260601rulesodds1)}"></script>
+  <script th:src="@{/client/js/games/baccarat-room.js(v=20260715responsive2)}"></script>
 </div>
