@@ -191,7 +191,7 @@ public class WalletAuditDetailService {
 
     private String holdTypeLabel(String type) {
         return switch (upper(type)) {
-            case "WITHDRAW", "WITHDRAWAL" -> "Chờ xử lý rút";
+            case "WITHDRAW", "WITHDRAWAL", "WITHDRAW_REQUEST", "WITHDRAW_ORDER" -> "Giữ cho lệnh rút tiền";
             case "MANUAL_HOLD" -> "Admin tạm khóa";
             case "BET", "BET_HOLD" -> "Chờ kết quả cược";
             case "DISPUTE" -> "Đang tranh chấp";
@@ -201,9 +201,12 @@ public class WalletAuditDetailService {
 
     private String holdStatusLabel(String status) {
         return switch (upper(status)) {
-            case "HELD" -> "Đang giữ";
+            case "ACTIVE", "HELD" -> "Đang giữ";
+            case "PENDING" -> "Đang xử lý";
             case "RELEASED" -> "Đã hoàn lại";
-            case "CONSUMED" -> "Đã sử dụng/chi trả";
+            case "CONSUMED" -> "Đã dùng để chi trả";
+            case "CANCELLED" -> "Đã hủy";
+            case "EXPIRED" -> "Đã hết hạn";
             default -> safe(status);
         };
     }
@@ -236,14 +239,14 @@ public class WalletAuditDetailService {
     private String referenceLabel(String refType, Long refId) {
         String label = switch (upper(refType)) {
             case "DEPOSIT_ORDER" -> "Đơn nạp";
-            case "WITHDRAW_REQUEST" -> "Lệnh rút";
+            case "WITHDRAW_REQUEST", "WITHDRAW_ORDER" -> "Lệnh rút tiền";
             case "WALLET_HOLD" -> "Khoản giữ tiền";
             case "ADMIN_ACTION" -> "Thao tác admin";
             case "GAME_ROUND", "ROUND" -> "Ván game";
             case "PROMOTION", "PROMO_REWARD", "USER_PROMOTION" -> "Khuyến mãi";
             default -> safe(refType);
         };
-        return label + (refId != null ? " #" + refId : "");
+        return label;
     }
 
     private String referenceUrl(String refType, Long refId) {

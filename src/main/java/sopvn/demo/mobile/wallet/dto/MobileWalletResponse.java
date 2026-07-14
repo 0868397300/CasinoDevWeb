@@ -1,6 +1,7 @@
 package sopvn.demo.mobile.wallet.dto;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public record MobileWalletResponse(
         long walletId,
@@ -10,6 +11,7 @@ public record MobileWalletResponse(
         long heldBalance,
         long totalBalance,
         String status,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        List<MobileWalletHoldResponse> holds
 ) {
 }

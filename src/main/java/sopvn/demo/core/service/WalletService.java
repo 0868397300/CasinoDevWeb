@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Wallet operations using JPA (native SQL + stored procedures).
@@ -45,6 +46,18 @@ public class WalletService {
      * Snapshot đầy đủ của đúng một ví CHIP. Mobile và Website cùng đọc từ
      * wallet.wallets nên số dư luôn dùng chung một nguồn dữ liệu.
      */
+    public record WalletHoldDetails(
+            long id,
+            String holdType,
+            long amount,
+            String status,
+            String refType,
+            long refId,
+            LocalDateTime createdAt,
+            LocalDateTime releasedAt
+    ) {
+    }
+
     public record WalletDetails(
             long walletId,
             long userId,
@@ -108,6 +121,32 @@ public class WalletService {
                 available + held,
                 toLocalDateTime(values[5])
         );
+    }
+
+
+    @Transactional(readOnly = true)
+    public List<WalletHoldDetails> getWalletHolds(long walletId) {
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = em.createNativeQuery("""
+                        SELECT id, hold_type, amount, status, ref_type, ref_id, created_at, released_at
+                        FROM wallet.wallet_holds
+                        WHERE wallet_id = ?
+                        ORDER BY CASE WHEN status IN (N'ACTIVE', N'HELD', N'PENDING') THEN 0 ELSE 1 END,
+                                 created_at DESC, id DESC
+                        """)
+                .setParameter(1, walletId)
+                .getResultList();
+
+        return rows.stream().map(values -> new WalletHoldDetails(
+                toLong(values[0]),
+                values[1] == null ? "OTHER" : values[1].toString(),
+                toLong(values[2]),
+                values[3] == null ? "UNKNOWN" : values[3].toString(),
+                values[4] == null ? "UNKNOWN" : values[4].toString(),
+                toLong(values[5]),
+                toLocalDateTime(values[6]),
+                toLocalDateTime(values[7])
+        )).toList();
     }
 
     @Transactional
