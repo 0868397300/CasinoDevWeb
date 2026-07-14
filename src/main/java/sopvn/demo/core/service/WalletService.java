@@ -58,6 +58,17 @@ public class WalletService {
     ) {
     }
 
+
+    public record WalletLedgerDetails(
+            long id, String type, String direction, long amount,
+            String refType, long refId, LocalDateTime createdAt
+    ) {}
+
+    public record WalletLedgerPage(
+            List<WalletLedgerDetails> entries, int page, int size,
+            long totalElements, int totalPages, boolean last
+    ) {}
+
     public record WalletDetails(
             long walletId,
             long userId,
@@ -147,6 +158,80 @@ public class WalletService {
                 toLocalDateTime(values[6]),
                 toLocalDateTime(values[7])
         )).toList();
+    }
+
+
+    @Transactional(readOnly = true)
+    public WalletLedgerPage getWalletLedger(long walletId, int requestedPage, int requestedSize,
+                                             String keyword, String direction, String source,
+                                             String dateFrom, String dateTo) {
+        int page = Math.max(requestedPage, 0);
+        int size = Math.min(Math.max(requestedSize, 1), 50);
+        String q = keyword == null ? "" : keyword.trim().toUpperCase();
+        String dir = direction == null ? "" : direction.trim().toUpperCase();
+        String src = source == null ? "" : source.trim().toUpperCase();
+        String from = dateFrom == null ? "" : dateFrom.trim();
+        String to = dateTo == null ? "" : dateTo.trim();
+
+        String where = """
+                WHERE wallet_id = :walletId
+                  AND (:direction = '' OR direction = :direction)
+                  AND (:dateFrom = '' OR CONVERT(date, created_at) >= TRY_CONVERT(date, :dateFrom))
+                  AND (:dateTo = '' OR CONVERT(date, created_at) <= TRY_CONVERT(date, :dateTo))
+                  AND (:source = ''
+                       OR (:source = 'DEPOSIT' AND (type LIKE '%DEPOSIT%' OR ref_type LIKE '%DEPOSIT%'))
+                       OR (:source = 'WITHDRAW' AND (type LIKE '%WITHDRAW%' OR ref_type LIKE '%WITHDRAW%'))
+                       OR (:source = 'GAME' AND (type IN ('BET','WAGER','WIN','PAYOUT','REFUND') OR ref_type IN ('GAME_ROUND','ROUND','BET','BET_ORDER')))
+                       OR (:source = 'PROMOTION' AND (type IN ('BONUS','PROMOTION') OR ref_type LIKE '%PROMO%'))
+                       OR (:source = 'OTHER' AND NOT (
+                            type LIKE '%DEPOSIT%' OR ref_type LIKE '%DEPOSIT%' OR
+                            type LIKE '%WITHDRAW%' OR ref_type LIKE '%WITHDRAW%' OR
+                            type IN ('BET','WAGER','WIN','PAYOUT','REFUND','BONUS','PROMOTION') OR
+                            ref_type IN ('GAME_ROUND','ROUND','BET','BET_ORDER') OR ref_type LIKE '%PROMO%')))
+                  AND (:keyword = ''
+                       OR UPPER(type) LIKE '%' + :keyword + '%'
+                       OR UPPER(direction) LIKE '%' + :keyword + '%'
+                       OR UPPER(ref_type) LIKE '%' + :keyword + '%'
+                       OR CAST(amount AS varchar(30)) LIKE '%' + :keyword + '%'
+                       OR CAST(ref_id AS varchar(30)) LIKE '%' + :keyword + '%'
+                       OR (:keyword IN ('NAP','NẠP','NAP CHIP','NẠP CHIP') AND (type LIKE '%DEPOSIT%' OR ref_type LIKE '%DEPOSIT%'))
+                       OR (:keyword IN ('RUT','RÚT','RUT CHIP','RÚT CHIP') AND (type LIKE '%WITHDRAW%' OR ref_type LIKE '%WITHDRAW%'))
+                       OR (:keyword IN ('THANG','THẮNG','THANG CUOC','THẮNG CƯỢC') AND type IN ('WIN','PAYOUT'))
+                       OR (:keyword IN ('CUOC','CƯỢC','DAT CUOC','ĐẶT CƯỢC') AND type IN ('BET','WAGER')))
+                """;
+
+        var countQuery = em.createNativeQuery("SELECT COUNT(*) FROM wallet.wallet_ledger_entries " + where)
+                .setParameter("walletId", walletId)
+                .setParameter("direction", dir)
+                .setParameter("source", src)
+                .setParameter("dateFrom", from)
+                .setParameter("dateTo", to)
+                .setParameter("keyword", q);
+        long total = toLong(countQuery.getSingleResult());
+
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = em.createNativeQuery("""
+                SELECT id, type, direction, amount, ref_type, ref_id, created_at
+                FROM wallet.wallet_ledger_entries
+                """ + where + " ORDER BY created_at DESC, id DESC OFFSET :offset ROWS FETCH NEXT :size ROWS ONLY")
+                .setParameter("walletId", walletId)
+                .setParameter("direction", dir)
+                .setParameter("source", src)
+                .setParameter("dateFrom", from)
+                .setParameter("dateTo", to)
+                .setParameter("keyword", q)
+                .setParameter("offset", page * size)
+                .setParameter("size", size)
+                .getResultList();
+
+        List<WalletLedgerDetails> entries = rows.stream().map(v -> new WalletLedgerDetails(
+                toLong(v[0]), v[1] == null ? "OTHER" : v[1].toString(),
+                v[2] == null ? "UNKNOWN" : v[2].toString(), toLong(v[3]),
+                v[4] == null ? "UNKNOWN" : v[4].toString(), toLong(v[5]),
+                toLocalDateTime(v[6])
+        )).toList();
+        int totalPages = total == 0 ? 0 : (int) Math.ceil((double) total / size);
+        return new WalletLedgerPage(entries, page, size, total, totalPages, page + 1 >= totalPages);
     }
 
     @Transactional
