@@ -1,104 +1,739 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-      layout:decorate="~{admin/layout/master}"> <head>
-    <title>Dashboard</title>
+      layout:decorate="~{admin/layout/master}">
+<head>
+    <title>Admin Dashboard</title>
+    <style>
+        /* Glassmorphic Blur Effect for Placeholders */
+        .placeholder-blur-container {
+            position: relative;
+            min-height: 100%;
+        }
+        .placeholder-blur-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            color: #1e293b;
+            text-align: center;
+            padding: 20px;
+            border-radius: 16px;
+        }
+        .placeholder-blur-overlay .badge {
+            background: #6200EE;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 99px;
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 12px rgba(98, 0, 238, 0.2);
+        }
+        .placeholder-blur-overlay .title {
+            font-size: 16px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+        .placeholder-blur-overlay .subtitle {
+            font-size: 12px;
+            color: #475569;
+            font-weight: 500;
+        }
+        
+        /* Stats cards custom style adjustments */
+        .info-card .card-inner {
+            position: relative;
+            z-index: 1;
+        }
+        .info-card .card-icon-wrapper {
+            position: absolute;
+            right: 15px;
+            bottom: 15px;
+            opacity: 0.15;
+            transition: all 0.3s;
+        }
+        .info-card:hover .card-icon-wrapper {
+            transform: scale(1.1) rotate(-5deg);
+            opacity: 0.25;
+        }
+
+        /* Operational indicators style */
+        .op-indicator-card {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px 20px !important;
+            border-radius: 12px !important;
+            background: rgba(255, 255, 255, 0.8) !important;
+            border: 1px solid rgba(255, 255, 255, 0.5) !important;
+        }
+        .op-icon-box {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+        .op-icon-box--warning {
+            background: rgba(251, 191, 36, 0.15);
+            color: #d97706;
+        }
+        .op-icon-box--info {
+            background: rgba(59, 130, 246, 0.15);
+            color: #2563eb;
+        }
+        .op-icon-box--danger {
+            background: rgba(239, 68, 68, 0.15);
+            color: #dc2626;
+        }
+        .op-icon-box--success {
+            background: rgba(16, 185, 129, 0.15);
+            color: #059669;
+        }
+        .op-info {
+            display: flex;
+            flex-direction: column;
+        }
+        .op-value {
+            font-size: 20px;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.2;
+        }
+        .op-label {
+            font-size: 12px;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .dashboard-section-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #1e293b;
+            margin: 24px 0 16px 0;
+            padding-left: 10px;
+            border-left: 4px solid #6200EE;
+        }
+        
+        .table-title-area {
+            padding: 20px 24px 10px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .table-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #1e293b;
+            margin: 0;
+        }
+        
+        /* Badges status mapping */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border-radius: 99px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .status-badge--success {
+            background: rgba(16, 185, 129, 0.12);
+            color: #059669;
+        }
+        .status-badge--danger {
+            background: rgba(239, 68, 68, 0.12);
+            color: #dc2626;
+        }
+        .status-badge--warning {
+            background: rgba(251, 191, 36, 0.12);
+            color: #d97706;
+        }
+        .status-badge--info {
+            background: rgba(59, 130, 246, 0.12);
+            color: #2563eb;
+        }
+    </style>
 </head>
 
 <body>
     <div layout:fragment="content">
         
-        <div class="mdc-layout-grid">
+        <!-- SECTION 1: MAIN FINANCIAL STATS -->
+        <div class="dashboard-section-title">Financial & Wallet Metrics</div>
+        <div class="mdc-layout-grid" style="padding-top: 0;">
             <div class="mdc-layout-grid__inner">
                 
-                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-4-tablet">
+                <!-- Card 1: Total Deposit (REAL) -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-2-desktop mdc-layout-grid__cell--span-4-tablet">
                     <div class="mdc-card info-card info-card--success">
                         <div class="card-inner">
-                            <h5 class="card-title">Tổng Nạp (Chip)</h5>
-                            <h5 class="font-weight-light pb-2 mb-1 border-bottom">1,250,000</h5>
-                            <p class="tx-12 text-muted">Tăng 48% so với hôm qua</p>
+                            <h5 class="card-title text-muted" style="font-size: 12px; font-weight: 600;">TOTAL DEPOSITS (VND)</h5>
+                            <h4 class="font-weight-black pb-2 mb-1 border-bottom" style="font-size: 20px; color: #0f172a;"
+                                th:text="${totalDeposit != null ? #numbers.formatDecimal(totalDeposit, 1, 'COMMA', 0, 'POINT') : '0'}">0</h4>
+                            <p class="tx-11 text-success font-weight-bold" style="margin: 4px 0 0 0;">Successful payments</p>
                             <div class="card-icon-wrapper">
-                                <i class="material-icons">attach_money</i>
+                                <i class="material-icons" style="font-size: 40px; color: var(--success);">add_circle</i>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-4-tablet">
+                <!-- Card 2: Total Withdraw (REAL) -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-2-desktop mdc-layout-grid__cell--span-4-tablet">
                     <div class="mdc-card info-card info-card--danger">
                         <div class="card-inner">
-                            <h5 class="card-title">Tổng Rút (Chip)</h5>
-                            <h5 class="font-weight-light pb-2 mb-1 border-bottom">850,000</h5>
-                            <p class="tx-12 text-muted">Chiếm 68% doanh thu</p>
+                            <h5 class="card-title text-muted" style="font-size: 12px; font-weight: 600;">TOTAL WITHDRAWALS (CHIPS)</h5>
+                            <h4 class="font-weight-black pb-2 mb-1 border-bottom" style="font-size: 20px; color: #0f172a;"
+                                th:text="${totalWithdraw != null ? #numbers.formatInteger(totalWithdraw, 1, 'COMMA') : '0'}">0</h4>
+                            <p class="tx-11 text-danger font-weight-bold" style="margin: 4px 0 0 0;">Successful payouts</p>
                             <div class="card-icon-wrapper">
-                                <i class="material-icons">money_off</i>
+                                <i class="material-icons" style="font-size: 40px; color: var(--danger);">remove_circle</i>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-4-tablet">
+                <!-- Card 3: Available balance (REAL) -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-2-desktop mdc-layout-grid__cell--span-4-tablet">
                     <div class="mdc-card info-card info-card--primary">
                         <div class="card-inner">
-                            <h5 class="card-title">User Đăng Ký</h5>
-                            <h5 class="font-weight-light pb-2 mb-1 border-bottom">345</h5>
-                            <p class="tx-12 text-muted">87 user active hôm nay</p>
+                            <h5 class="card-title text-muted" style="font-size: 12px; font-weight: 600;">AVAILABLE BALANCE (CHIPS)</h5>
+                            <h4 class="font-weight-black pb-2 mb-1 border-bottom" style="font-size: 20px; color: #0f172a;"
+                                th:text="${totalAvailableBalance != null ? #numbers.formatInteger(totalAvailableBalance, 1, 'COMMA') : '0'}">0</h4>
+                            <p class="tx-11 text-primary font-weight-bold" style="margin: 4px 0 0 0;">System-wide available balance</p>
                             <div class="card-icon-wrapper">
-                                <i class="material-icons">person_add</i>
+                                <i class="material-icons" style="font-size: 40px; color: var(--primary);">account_balance_wallet</i>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-4-tablet">
+                <!-- Card 4: Held balance (REAL) -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-2-desktop mdc-layout-grid__cell--span-4-tablet">
+                    <div class="mdc-card info-card info-card--warning">
+                        <div class="card-inner">
+                            <h5 class="card-title text-muted" style="font-size: 12px; font-weight: 600;">HELD BALANCE (CHIPS)</h5>
+                            <h4 class="font-weight-black pb-2 mb-1 border-bottom" style="font-size: 20px; color: #0f172a;"
+                                th:text="${totalHeldBalance != null ? #numbers.formatInteger(totalHeldBalance, 1, 'COMMA') : '0'}">0</h4>
+                            <p class="tx-11 text-warning font-weight-bold" style="margin: 4px 0 0 0;">Held balance / Active bets</p>
+                            <div class="card-icon-wrapper">
+                                <i class="material-icons" style="font-size: 40px; color: var(--warning);">lock</i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 5: Promo granted (REAL) -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-2-desktop mdc-layout-grid__cell--span-4-tablet">
                     <div class="mdc-card info-card info-card--info">
                         <div class="card-inner">
-                            <h5 class="card-title">Game Revenue</h5>
-                            <h5 class="font-weight-light pb-2 mb-1 border-bottom">450,000</h5>
-                            <p class="tx-12 text-muted">Game hot: Tài Xỉu</p>
+                            <h5 class="card-title text-muted" style="font-size: 12px; font-weight: 600;">PROMO GRANTED (CHIPS)</h5>
+                            <h4 class="font-weight-black pb-2 mb-1 border-bottom" style="font-size: 20px; color: #0f172a;"
+                                th:text="${totalPromoGranted != null ? #numbers.formatInteger(totalPromoGranted, 1, 'COMMA') : '0'}">0</h4>
+                            <p class="tx-11 text-info font-weight-bold" style="margin: 4px 0 0 0;">Total reward chips granted</p>
                             <div class="card-icon-wrapper">
-                                <i class="material-icons">videogame_asset</i>
+                                <i class="material-icons" style="font-size: 40px; color: var(--info);">card_giftcard</i>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-8">
-                    <div class="mdc-card">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <h4 class="card-title mb-2 mb-sm-0">Biểu đồ dòng tiền (Revenue)</h4>
-                        </div>
-                        <div class="chart-container mt-4">
-                            <canvas id="revenue-chart" height="260"></canvas>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-4 mdc-layout-grid__cell--span-8-tablet">
-                    <div class="mdc-card">
-                        <div class="d-flex d-lg-block d-xl-flex justify-content-between">
-                            <div>
-                                <h4 class="card-title">Thống kê Đơn hàng</h4>
-                                <h6 class="card-sub-title">Tổng 58 đơn nạp chờ duyệt</h6>
+                <!-- Card 6: Registered Users (REAL - Switched from Placeholder to Real-time Query) -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-2-desktop mdc-layout-grid__cell--span-4-tablet">
+                    <div class="mdc-card info-card info-card--primary">
+                        <div class="card-inner">
+                            <h5 class="card-title text-muted" style="font-size: 12px; font-weight: 600;">REGISTERED USERS</h5>
+                            <h4 class="font-weight-black pb-2 mb-1 border-bottom" style="font-size: 20px; color: #0f172a;"
+                                th:text="${totalUsers != null ? #numbers.formatInteger(totalUsers, 1, 'COMMA') : '0'}">0</h4>
+                            <p class="tx-11 text-primary font-weight-bold" style="margin: 4px 0 0 0;">Total registered members</p>
+                            <div class="card-icon-wrapper">
+                                <i class="material-icons" style="font-size: 40px; color: var(--primary);">people</i>
                             </div>
-                        </div>
-                        <div class="chart-container mt-4">
-                            <canvas id="chart-sales" height="260"></canvas>
                         </div>
                     </div>
                 </div>
                 
             </div>
         </div>
+
+        <!-- SECTION 2: OPERATIONAL & RISK INDICATORS -->
+        <div class="dashboard-section-title">Operations & Monitoring Status</div>
+        <div class="mdc-layout-grid" style="padding-top: 0;">
+            <div class="mdc-layout-grid__inner">
+                
+                <!-- Indicator 1: Pending Withdrawals -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-4-tablet">
+                    <div class="mdc-card op-indicator-card">
+                        <div class="op-icon-box op-icon-box--warning">
+                            <i class="material-icons">hourglass_empty</i>
+                        </div>
+                        <div class="op-info">
+                            <span class="op-value" th:text="${pendingWithdrawCount}">0</span>
+                            <span class="op-label">Pending Payouts</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Indicator 2: Open Tickets -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-4-tablet">
+                    <div class="mdc-card op-indicator-card">
+                        <div class="op-icon-box op-icon-box--info">
+                            <i class="material-icons">support_agent</i>
+                        </div>
+                        <div class="op-info">
+                            <span class="op-value" th:text="${openTicketsCount}">0</span>
+                            <span class="op-label">Open Support Tickets</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Indicator 3: Open Risk Cases -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-4-tablet">
+                    <div class="mdc-card op-indicator-card">
+                        <div class="op-icon-box op-icon-box--danger">
+                            <i class="material-icons">gavel</i>
+                        </div>
+                        <div class="op-info">
+                            <span class="op-value" th:text="${openRiskCasesCount}">0</span>
+                            <span class="op-label">Open Risk Cases</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Indicator 4: Audit Logs Today -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-4-tablet">
+                    <div class="mdc-card op-indicator-card">
+                        <div class="op-icon-box op-icon-box--success">
+                            <i class="material-icons">track_changes</i>
+                        </div>
+                        <div class="op-info">
+                            <span class="op-value" th:text="${todayAuditLogCount}">0</span>
+                            <span class="op-label">Audit Logs Today</span>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+        </div>
+
+        <!-- SECTION 3: CHARTS -->
+        <div class="dashboard-section-title">Revenue & Cashflow Charts</div>
+        <div class="mdc-layout-grid" style="padding-top: 0;">
+            <div class="mdc-layout-grid__inner">
+                
+                <!-- Chart 1: Cashflow (REAL) -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop mdc-layout-grid__cell--span-12-tablet">
+                    <div class="mdc-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h4 class="card-title mb-2" style="font-size: 15px; font-weight: 800; color: #1e293b;">Deposits vs Withdrawals (7 Days)</h4>
+                        </div>
+                        <div class="chart-container mt-4">
+                            <canvas id="cashflow-chart" height="240"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Promo Granted (REAL) -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-6-tablet">
+                    <div class="mdc-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h4 class="card-title mb-2" style="font-size: 15px; font-weight: 800; color: #1e293b;">Promo Chips Granted (7 Days)</h4>
+                        </div>
+                        <div class="chart-container mt-4">
+                            <canvas id="promo-chart" height="240"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart 3: Game Revenue (Game - PLACEHOLDER) -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-6-tablet">
+                    <div class="mdc-card placeholder-blur-container" style="min-height: 280px;">
+                        <div class="placeholder-blur-overlay">
+                            <span class="badge">Coming Soon</span>
+                            <span class="title">Game Revenue</span>
+                            <span class="subtitle">Awaiting Game History sync</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h4 class="card-title mb-2" style="font-size: 15px; font-weight: 800; color: #1e293b;">Game Revenue Chart (7 Days)</h4>
+                        </div>
+                        <div class="chart-container mt-4" style="opacity: 0.1;">
+                            <canvas id="game-placeholder-chart" height="240"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+        </div>
+
+        <!-- SECTION 4: DATA TABLES -->
+        <div class="dashboard-section-title">Detailed Data Tables</div>
+        <div class="mdc-layout-grid" style="padding-top: 0;">
+            <div class="mdc-layout-grid__inner">
+                
+                <!-- Table 1: Top 5 VIP Wallets -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop mdc-layout-grid__cell--span-12-tablet">
+                    <div class="mdc-card p-0">
+                        <div class="table-title-area">
+                            <h5 class="table-title">Top 5 VIP Wallets (Highest Balance)</h5>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table" style="margin-bottom: 0;">
+                                <thead>
+                                    <tr>
+                                        <th class="text-left">Username</th>
+                                        <th class="text-left">Email</th>
+                                        <th class="text-right">Available Balance</th>
+                                        <th class="text-right">Held Balance</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="w : ${top5Wallets}">
+                                        <td class="text-left font-weight-bold" th:text="${w.user != null ? w.user.username : 'Unknown'}">User</td>
+                                        <td class="text-left" th:text="${w.user != null ? w.user.email : 'Unknown'}">Email</td>
+                                        <td class="text-right text-primary font-weight-bold" th:text="${#numbers.formatInteger(w.availableBalance, 1, 'COMMA')} + ' chip'">0 chip</td>
+                                        <td class="text-right text-muted" th:text="${#numbers.formatInteger(w.heldBalance, 1, 'COMMA')} + ' chip'">0 chip</td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(top5Wallets)}">
+                                        <td colspan="4" class="text-center text-muted">No wallet data available.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table 2: Latest 5 Deposits -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop mdc-layout-grid__cell--span-12-tablet">
+                    <div class="mdc-card p-0">
+                        <div class="table-title-area">
+                            <h5 class="table-title">Latest 5 Deposits</h5>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table" style="margin-bottom: 0;">
+                                <thead>
+                                    <tr>
+                                        <th class="text-left">Date</th>
+                                        <th class="text-left">Order Code</th>
+                                        <th class="text-left">Gateway</th>
+                                        <th class="text-right">Amount</th>
+                                        <th class="text-center">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="d : ${top5Deposits}">
+                                        <td class="text-left text-muted" th:text="${#temporals.format(d.createdAt, 'dd/MM HH:mm')}">Time</td>
+                                        <td class="text-left font-weight-bold" th:text="${d.orderCode}">Code</td>
+                                        <td class="text-left" th:text="${d.gateway}">Gateway</td>
+                                        <td class="text-right text-success font-weight-bold" th:text="${#numbers.formatDecimal(d.amount, 1, 'COMMA', 0, 'POINT')} + ' VND'">0 VND</td>
+                                        <td class="text-center">
+                                            <span class="status-badge" 
+                                                  th:classappend="${d.status == 'SUCCESS' ? 'status-badge--success' : (d.status == 'FAILED' ? 'status-badge--danger' : 'status-badge--warning')}"
+                                                  th:text="${d.status}">Status</span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(top5Deposits)}">
+                                        <td colspan="5" class="text-center text-muted">No deposits found.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table 3: Latest 5 Withdrawals -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop mdc-layout-grid__cell--span-12-tablet">
+                    <div class="mdc-card p-0">
+                        <div class="table-title-area">
+                            <h5 class="table-title">Latest 5 Withdrawals</h5>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table" style="margin-bottom: 0;">
+                                <thead>
+                                    <tr>
+                                        <th class="text-left">Date</th>
+                                        <th class="text-left">Player</th>
+                                        <th class="text-right">Chips Requested</th>
+                                        <th class="text-center">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="w : ${top5Withdraws}">
+                                        <td class="text-left text-muted" th:text="${#temporals.format(w.createdAt, 'dd/MM HH:mm')}">Time</td>
+                                        <td class="text-left font-weight-bold" th:text="${w.user != null ? w.user.username : 'Unknown'}">User</td>
+                                        <td class="text-right text-danger font-weight-bold" th:text="${#numbers.formatInteger(w.amountChip, 1, 'COMMA')} + ' chip'">0 chip</td>
+                                        <td class="text-center">
+                                            <span class="status-badge" 
+                                                  th:classappend="${w.status == 'PAID' ? 'status-badge--success' : (w.status == 'REJECTED' ? 'status-badge--danger' : 'status-badge--warning')}"
+                                                  th:text="${w.status}">Status</span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(top5Withdraws)}">
+                                        <td colspan="4" class="text-center text-muted">No withdrawal requests found.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table 4: Latest 5 Claims -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-6-desktop mdc-layout-grid__cell--span-12-tablet">
+                    <div class="mdc-card p-0">
+                        <div class="table-title-area">
+                            <h5 class="table-title">Latest 5 Promotion Claims</h5>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table" style="margin-bottom: 0;">
+                                <thead>
+                                    <tr>
+                                        <th class="text-left">Promotion Name</th>
+                                        <th class="text-left">Player</th>
+                                        <th class="text-right">Granted Chips</th>
+                                        <th class="text-center">Wagering Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="c : ${top5Claims}">
+                                        <td class="text-left font-weight-bold" th:text="${c.promotion != null ? c.promotion.name : 'Promotion'}">Promo</td>
+                                        <td class="text-left" th:text="${c.user != null ? c.user.username : 'Unknown'}">User</td>
+                                        <td class="text-right text-info font-weight-bold" th:text="${#numbers.formatInteger(c.grantedChip, 1, 'COMMA')} + ' chip'">0 chip</td>
+                                        <td class="text-center">
+                                            <span class="status-badge" 
+                                                  th:classappend="${c.wageringStatus == 'COMPLETED' ? 'status-badge--success' : (c.wageringStatus == 'LOCKED' || c.wageringStatus == 'PENDING_WAGER' ? 'status-badge--warning' : 'status-badge--info')}"
+                                                  th:text="${c.wageringStatus}">Status</span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(top5Claims)}">
+                                        <td colspan="4" class="text-center text-muted">No promotion claims found.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table 5: Latest 5 Audit Logs -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+                    <div class="mdc-card p-0">
+                        <div class="table-title-area">
+                            <h5 class="table-title">Latest 5 Admin & Audit Actions</h5>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table" style="margin-bottom: 0;">
+                                <thead>
+                                    <tr>
+                                        <th class="text-left">Date</th>
+                                        <th class="text-left">Actor</th>
+                                        <th class="text-left">Role</th>
+                                        <th class="text-left">Action</th>
+                                        <th class="text-left">Target Object</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="a : ${top5AuditLogs}">
+                                        <td class="text-left text-muted" th:text="${#temporals.format(a.createdAt, 'dd/MM/yyyy HH:mm:ss')}">Time</td>
+                                        <td class="text-left font-weight-bold" th:text="${a.actor != null ? a.actor.username : 'System'}">Actor</td>
+                                        <td class="text-left text-primary font-weight-bold" th:text="${a.actorRole}">Role</td>
+                                        <td class="text-left font-weight-bold" th:text="${a.action}">Action</td>
+                                        <td class="text-left" th:text="${a.targetType} + ' (ID: ' + ${a.targetId} + ')'">Target</td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(top5AuditLogs)}">
+                                        <td colspan="5" class="text-center text-muted">No recent audit activity found.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table 6: Game Performance (Game - PLACEHOLDER) -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+                    <div class="mdc-card p-0 placeholder-blur-container" style="min-height: 250px;">
+                        <div class="placeholder-blur-overlay">
+                            <span class="badge">Coming Soon</span>
+                            <span class="title">Game Performance Table</span>
+                            <span class="subtitle">Awaiting stakes data integration from Game Engine</span>
+                        </div>
+                        <div class="table-title-area">
+                            <h5 class="table-title">Game Performance (STAKES vs PAYOUTS)</h5>
+                        </div>
+                        <div class="table-responsive" style="opacity: 0.1;">
+                            <table class="table" style="margin-bottom: 0;">
+                                <thead>
+                                    <tr>
+                                        <th class="text-left">Game Name</th>
+                                        <th class="text-right">Total Stakes</th>
+                                        <th class="text-right">Total Payouts</th>
+                                        <th class="text-right">Net Revenue</th>
+                                        <th class="text-center">House Edge (Margin)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="text-left font-weight-bold">Hilo</td>
+                                        <td class="text-right">1,500,000 chip</td>
+                                        <td class="text-right">1,458,000 chip</td>
+                                        <td class="text-right text-success">+42,000 chip</td>
+                                        <td class="text-center">2.8%</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-left font-weight-bold">Plinko</td>
+                                        <td class="text-right">800,000 chip</td>
+                                        <td class="text-right">784,000 chip</td>
+                                        <td class="text-right text-success">+16,000 chip</td>
+                                        <td class="text-center">2.0%</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+        </div>
+
     </div>
 
     <th:block layout:fragment="script">
-        <script>
-            // Code JS khởi tạo biểu đồ (nếu cần custom thêm)
-            // Hiện tại dashboard.js của template đã tự handle việc vẽ chart dựa trên ID canvas
+        <!-- Script to initialize charts using dynamic data -->
+        <script th:inline="javascript">
+            /*<![CDATA[*/
             $(document).ready(function() {
-                console.log("Dashboard loaded!");
+                // Lấy dữ liệu thật được truyền từ Spring Controller
+                const labels = /*[[${chartLabels}]]*/ [];
+                const deposits = /*[[${dailyDeposits}]]*/ [];
+                const withdraws = /*[[${dailyWithdraws}]]*/ [];
+                const promos = /*[[${dailyPromos}]]*/ [];
+
+                // 1. Khởi tạo Biểu đồ Nạp vs Rút (Dạng Line)
+                const cashflowCtx = document.getElementById('cashflow-chart').getContext('2d');
+                new Chart(cashflowCtx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'Total Deposits (VND)',
+                                data: deposits,
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16, 185, 129, 0.08)',
+                                borderWidth: 3,
+                                fill: true,
+                                lineTension: 0.3
+                            },
+                            {
+                                label: 'Total Withdrawals (Chips)',
+                                data: withdraws,
+                                borderColor: '#ef4444',
+                                backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                                borderWidth: 3,
+                                fill: true,
+                                lineTension: 0.3
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                boxWidth: 12,
+                                fontFamily: 'Inter'
+                            }
+                        },
+                        scales: {
+                            yAxes: [{
+                                ticks: {
+                                    beginAtZero: true,
+                                    fontFamily: 'Inter',
+                                    callback: function(value) {
+                                        return value.toLocaleString();
+                                    }
+                                }
+                            }],
+                            xAxes: [{
+                                ticks: {
+                                    fontFamily: 'Inter'
+                                }
+                            }]
+                        },
+                        tooltips: {
+                            callbacks: {
+                                label: function(tooltipItem, data) {
+                                    let label = data.datasets[tooltipItem.datasetIndex].label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    label += parseFloat(tooltipItem.yLabel).toLocaleString();
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                });
+
+                // 2. Khởi tạo Biểu đồ Cột Khuyến Mãi Đã Phát (Bar)
+                const promoCtx = document.getElementById('promo-chart').getContext('2d');
+                new Chart(promoCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Promo Chips',
+                            data: promos,
+                            backgroundColor: 'rgba(59, 130, 246, 0.75)',
+                            borderColor: '#3b82f6',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        legend: {
+                            display: false
+                        },
+                        scales: {
+                            yAxes: [{
+                                ticks: {
+                                    beginAtZero: true,
+                                    fontFamily: 'Inter',
+                                    callback: function(value) {
+                                        return value.toLocaleString();
+                                    }
+                                }
+                            }],
+                            xAxes: [{
+                                ticks: {
+                                    fontFamily: 'Inter'
+                                }
+                            }]
+                        },
+                        tooltips: {
+                            callbacks: {
+                                label: function(tooltipItem, data) {
+                                    return 'Granted: ' + parseFloat(tooltipItem.yLabel).toLocaleString() + ' chips';
+                                }
+                            }
+                        }
+                    }
+                });
             });
+            /*]]>*/
         </script>
     </th:block>
 </body>

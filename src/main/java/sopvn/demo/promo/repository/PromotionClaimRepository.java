@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import sopvn.demo.promo.entity.PromotionClaimEntity;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -45,6 +46,15 @@ public interface PromotionClaimRepository extends JpaRepository<PromotionClaimEn
                                             @Param("promotionId") Long promotionId,
                                             @Param("wageringStatus") String wageringStatus,
                                             Pageable pageable);
+
+    @Query("SELECT COALESCE(SUM(c.grantedChip), 0) FROM PromotionClaimEntity c")
+    Long sumTotalChipGranted();
+
+    @Query("SELECT COALESCE(SUM(c.grantedChip), 0) FROM PromotionClaimEntity c WHERE c.claimAt BETWEEN :start AND :end")
+    Long sumGrantedChipByClaimAtBetween(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    @Query("SELECT c FROM PromotionClaimEntity c JOIN FETCH c.user u JOIN FETCH c.promotion p ORDER BY c.claimAt DESC")
+    List<PromotionClaimEntity> findTop5Claims(Pageable pageable);
 
     @Query(value = """
             SELECT ISNULL(SUM(granted_chip), 0)

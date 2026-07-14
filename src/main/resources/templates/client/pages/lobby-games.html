@@ -82,7 +82,8 @@
             </div>
             <div class="lobby-page-card__info">
               <span th:text="${g.code}">CODE</span>
-              <span th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">Cược</span>
+              <span th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}" style="margin-right: auto; margin-left: 10px; color: #94a3b8; font-weight: 600;">Cược</span>
+              <a class="lobby-page-card__detail-link" th:href="@{'/games/' + ${g.code} + '/detail'}" style="color: #ffd76a; text-decoration: none; font-weight: 700; font-size: 12px;">Chi tiết →</a>
             </div>
           </div>
         </article>

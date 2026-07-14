@@ -1,6 +1,7 @@
 package sopvn.demo.wallet.repository;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -51,6 +52,9 @@ public interface WalletRepository extends JpaRepository<WalletEntity, Long> {
 
     @Query("SELECT SUM(w.heldBalance) FROM WalletEntity w")
     Long sumTotalHeld();
+
+    @Query("SELECT w FROM WalletEntity w JOIN FETCH w.user u ORDER BY w.availableBalance DESC")
+    List<WalletEntity> findTop5Wallets(Pageable pageable);
 
     /**
      * FIX: JOIN FETCH user để mapToDto() có thể đọc w.getUser().* sau khi session đóng.

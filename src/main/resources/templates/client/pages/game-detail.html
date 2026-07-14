@@ -1,0 +1,487 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="content" class="game-detail-wrapper"
+     th:with="gb=${game.bannerUrl},gbp=${(gb != null and gb != '' and gb != 'noimage.png') ? ((#strings.startsWith(gb,'http') or #strings.startsWith(gb,'/')) ? gb : '/client/img/' + gb) : null},
+              pb=${game.providerBannerUrl},pbp=${(pb != null and pb != '' and pb != 'noimage.png') ? ((#strings.startsWith(pb,'http') or #strings.startsWith(pb,'/')) ? pb : '/client/img/providers/' + pb) : '/client/img/providers/internal-banner.jpg'},
+              cb=${game.categoryBannerUrl},cbp=${(cb != null and cb != '' and cb != 'noimage.png') ? ((#strings.startsWith(cb,'http') or #strings.startsWith(cb,'/')) ? cb : '/client/img/banner/' + cb) : '/client/img/banner/default.jpg'},
+              bannerImg=${gbp != null ? gbp : (pbp != null ? pbp : cbp)}">
+
+  <style>
+    .game-detail-wrapper {
+      background-color: #080b11;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      padding-bottom: 60px;
+    }
+
+    .gd-hero {
+      position: relative;
+      background-size: cover;
+      background-position: center;
+      min-height: 380px;
+      display: flex;
+      align-items: flex-end;
+      padding: 40px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .gd-hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(8, 11, 17, 0.4) 0%, rgba(8, 11, 17, 0.95) 100%);
+      z-index: 1;
+    }
+
+    .gd-hero-container {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+    }
+
+    .gd-back-link {
+      display: inline-flex;
+      align-items: center;
+      color: #94a3b8;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 20px;
+      transition: color 0.2s;
+    }
+
+    .gd-back-link:hover {
+      color: #f8fafc;
+    }
+
+    .gd-main-grid {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 40px;
+      align-items: flex-end;
+    }
+
+    .gd-thumb-card {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background-color: #0f172a;
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gd-thumb-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .gd-info-panel h1 {
+      font-size: 40px;
+      font-weight: 800;
+      color: #ffffff;
+      margin: 0 0 15px 0;
+      text-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .gd-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .gd-tag {
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .gd-tag-category {
+      background-color: rgba(59, 130, 246, 0.2);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .gd-tag-provider {
+      background-color: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .gd-tag-status {
+      background-color: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .gd-specs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .gd-spec-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 15px;
+    }
+
+    .gd-spec-label {
+      font-size: 12px;
+      color: #94a3b8;
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .gd-spec-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+
+    .gd-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+
+    .gd-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 32px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 16px;
+      text-decoration: none;
+      transition: all 0.2s;
+      cursor: pointer;
+      border: none;
+    }
+
+    .gd-btn-play {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      box-shadow: 0 10px 20px rgba(16, 185, 129, 0.3);
+    }
+
+    .gd-btn-play:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px rgba(16, 185, 129, 0.4);
+      background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+      color: #ffffff;
+    }
+
+    .gd-btn-demo {
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .gd-btn-demo:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+
+    .gd-btn-fav {
+      background: rgba(255, 255, 255, 0.06);
+      color: #94a3b8;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 20px;
+      padding: 10px 18px;
+    }
+
+    .gd-btn-fav:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ef4444;
+    }
+
+    .gd-btn-fav.is-favorited {
+      color: #ef4444;
+      background: rgba(239, 68, 68, 0.1);
+      border-color: rgba(239, 68, 68, 0.2);
+    }
+
+    .gd-body-section {
+      padding: 50px 0;
+    }
+
+    .gd-section-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 25px;
+      position: relative;
+      padding-left: 15px;
+    }
+
+    .gd-section-title::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 4px;
+      bottom: 4px;
+      width: 4px;
+      background: #10b981;
+      border-radius: 2px;
+    }
+
+    .gd-category-info-box {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.5) 0%, rgba(15, 23, 42, 0.5) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      padding: 25px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 40px;
+    }
+
+    .gd-category-icon-wrap {
+      width: 60px;
+      height: 60px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    .gd-category-icon-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .gd-category-desc h3 {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 5px 0;
+      color: #f1f5f9;
+    }
+
+    .gd-category-desc p {
+      margin: 0;
+      color: #94a3b8;
+      font-size: 14px;
+    }
+
+    .gd-screenshots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+      margin-bottom: 40px;
+    }
+
+    .gd-screenshot-card {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      aspect-ratio: 16/9;
+      background: #0f172a;
+    }
+
+    .gd-screenshot-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.3s;
+    }
+
+    .gd-screenshot-card img:hover {
+      transform: scale(1.05);
+    }
+
+    /* Related Games Grid */
+    .gd-related-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .gd-related-card {
+      background: rgba(30, 41, 59, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      overflow: hidden;
+      text-decoration: none;
+      color: inherit;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .gd-related-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      color: inherit;
+    }
+
+    .gd-related-thumb {
+      aspect-ratio: 16/10;
+      background-size: cover;
+      background-position: center;
+      position: relative;
+    }
+
+    .gd-related-body {
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+    }
+
+    .gd-related-name {
+      font-weight: 700;
+      color: #f1f5f9;
+      font-size: 15px;
+      margin-bottom: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .gd-related-meta {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: auto;
+    }
+
+    @media (max-width: 768px) {
+      .gd-main-grid {
+        grid-template-columns: 1fr;
+        gap: 25px;
+        text-align: center;
+      }
+
+      .gd-thumb-card {
+        max-width: 220px;
+        margin: 0 auto;
+      }
+
+      .gd-tags {
+        justify-content: center;
+      }
+
+      .gd-actions {
+        justify-content: center;
+      }
+
+      .gd-related-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+
+  <!-- Banner Section -->
+  <section class="gd-hero" th:style="'background-image: linear-gradient(180deg, rgba(8, 11, 17, 0.4) 0%, rgba(8, 11, 17, 0.95) 100%), url(' + ${bannerImg} + ')'">
+    <div class="container-xxl gd-hero-container">
+      <a class="gd-back-link" th:href="@{/}">← Về trang chủ</a>
+
+      <div class="gd-main-grid">
+        <!-- Thumbnail -->
+        <div class="gd-thumb-card" th:with="t=${game.thumbnailUrl},tp=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : '/client/img/games/default.jpg'}">
+          <img class="gd-thumb-img" th:src="${tp}" th:alt="${game.name}" />
+        </div>
+
+        <!-- Info -->
+        <div class="gd-info-panel">
+          <div class="gd-tags">
+            <span class="gd-tag gd-tag-category" th:text="${game.categoryName}">Category</span>
+            <span class="gd-tag gd-tag-provider" th:text="${game.providerName}">Provider</span>
+            <span class="gd-tag gd-tag-status" th:text="${game.status}">Status</span>
+          </div>
+
+          <h1 th:text="${game.name}">Tên Game</h1>
+
+          <!-- Specs Info Grid -->
+          <div class="gd-specs-grid">
+            <div class="gd-spec-item">
+              <div class="gd-spec-label">Mức cược tối thiểu</div>
+              <div class="gd-spec-value" th:text="${game.minBet != null && game.minBet > 0 ? #numbers.formatInteger(game.minBet, 0, 'COMMA') + ' chip' : 'Linh hoạt'}">Min Bet</div>
+            </div>
+            <div class="gd-spec-item">
+              <div class="gd-spec-label">Mức cược tối đa</div>
+              <div class="gd-spec-value" th:text="${game.maxBet != null && game.maxBet > 0 ? #numbers.formatInteger(game.maxBet, 0, 'COMMA') + ' chip' : 'Linh hoạt'}">Max Bet</div>
+            </div>
+            <div class="gd-spec-item" th:with="rtpVal=${(game.code == 'HILO_DT_01' ? '97.2%' : (game.code == 'PLINKO_DT_01' ? '98.0%' : (game.code == 'MINES_DT_01' ? '97.0%' : (game.code == 'JEWEL_DT_01' ? '96.8%' : '96.5%'))))}">
+              <div class="gd-spec-label">Tỷ lệ hoàn trả (RTP)</div>
+              <div class="gd-spec-value" th:text="${rtpVal}">97.5%</div>
+            </div>
+            <div class="gd-spec-item">
+              <div class="gd-spec-label">Độ biến động</div>
+              <div class="gd-spec-value">Trung bình - Cao</div>
+            </div>
+          </div>
+
+          <!-- Play Actions -->
+          <div class="gd-actions">
+            <a class="gd-btn gd-btn-play" th:href="${game.getPlayUrl()}">Chơi ngay</a>
+            <a class="gd-btn gd-btn-demo" th:if="${game.hasDemo}" th:href="${game.getPlayUrl()}">Chơi thử</a>
+
+            <!-- Toggle Favorite button: uses existing site.js global handler via data-favorite-game-id -->
+            <button type="button" class="gd-btn gd-btn-fav favorite-heart"
+                    th:classappend="${game.isFavorited == true ? 'is-favorited' : ''}"
+                    th:attr="data-favorite-game-id=${game.id}"
+                    th:text="${game.isFavorited == true ? '♥' : '♡'}"
+                    th:aria-pressed="${game.isFavorited == true ? 'true' : 'false'}"
+                    aria-label="Yêu thích game">♡</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Body Content -->
+  <section class="gd-body-section">
+    <div class="container-xxl">
+      <!-- Related tables banner info -->
+      <div class="gd-category-info-box">
+        <div class="gd-category-icon-wrap" th:with="ci=${game.categoryIconUrl},cip=${(ci != null and ci != '') ? ((#strings.startsWith(ci,'http') or #strings.startsWith(ci,'/')) ? ci : '/client/img/categories/' + ci) : '/client/img/categories/default.png'}">
+          <img th:src="${cip}" alt="Category Icon" />
+        </div>
+        <div class="gd-category-desc">
+          <h3 th:text="${game.categoryName}">Danh mục</h3>
+          <p>Thuộc danh mục game chính thức của hệ thống GamingHub. Trò chơi tuân thủ các quy tắc công bằng RNG tuyệt đối.</p>
+        </div>
+      </div>
+
+      <!-- Screenshots Gallery -->
+      <div th:if="${game.screenshots != null && !#lists.isEmpty(game.screenshots)}">
+        <h2 class="gd-section-title">Hình ảnh trong game</h2>
+        <div class="gd-screenshots-grid">
+          <div class="gd-screenshot-card" th:each="s : ${game.screenshots}" th:with="sp=${(#strings.startsWith(s,'http') or #strings.startsWith(s,'/')) ? s : '/uploads/screenshots/' + s}">
+            <img th:src="${sp}" alt="Game Screenshot" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Related Games -->
+      <div th:if="${game.relatedGames != null && !#lists.isEmpty(game.relatedGames)}">
+        <h2 class="gd-section-title">Các game tương tự</h2>
+        <div class="gd-related-grid">
+          <a class="gd-related-card" th:each="rg : ${game.relatedGames}" th:href="@{'/games/' + ${rg.code} + '/detail'}"
+             th:with="t=${rg.thumbnailUrl},tp=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : '/client/img/games/default.jpg'}">
+            <div class="gd-related-thumb" th:style="'background-image: url(' + ${tp} + ')'"></div>
+            <div class="gd-related-body">
+              <div class="gd-related-name" th:text="${rg.name}">Tên game</div>
+              <div class="gd-related-meta" th:text="${rg.providerName}">Sảnh sòng</div>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

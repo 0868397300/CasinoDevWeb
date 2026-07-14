@@ -424,7 +424,10 @@
         + '<div class="lobby-game-card__name" title="' + name.replace(/"/g, '&quot;') + '">' + name + '</div>'
         + '<div class="lobby-game-card__meta"><span>' + safeText(g.categoryName, state.categoryName) + '</span><span>•</span><span>' + safeText(g.providerName, state.providerName) + '</span></div>'
         + '<div class="lobby-game-card__info"><span>' + code + '</span><span>' + betText + '</span>' + demoBadge + '</div>'
-        + '<a class="lobby-game-card__play" href="' + playUrl(g) + '" target="_blank" rel="noopener noreferrer">Chơi ngay</a>'
+        + '<div style="display:flex; gap:8px; margin-top:12px;">'
+        + '<a class="lobby-game-card__play" href="' + playUrl(g) + '" target="_blank" rel="noopener noreferrer" style="flex:1; margin:0; min-height:34px; border-radius:10px; font-size:12px;">Chơi ngay</a>'
+        + '<a class="lobby-game-card__detail" href="/games/' + encodeURIComponent(code) + '/detail" style="flex:1; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.06); border:1px solid rgba(255,220,120,0.15); color:#ffd76a; border-radius:10px; font-size:12px; font-weight:1000; text-decoration:none; min-height:34px;">Chi tiết</a>'
+        + '</div>'
         + '</div></article>';
     }).join('');
   }

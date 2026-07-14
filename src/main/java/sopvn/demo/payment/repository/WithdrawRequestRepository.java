@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import sopvn.demo.payment.entity.WithdrawRequestEntity;
+import java.time.LocalDateTime;
+import java.util.List;
 
 @Repository
 public interface WithdrawRequestRepository extends JpaRepository<WithdrawRequestEntity, Long> {
@@ -33,6 +35,16 @@ public interface WithdrawRequestRepository extends JpaRepository<WithdrawRequest
                                                 Pageable pageable);
 
     Long countByStatus(String status);
+
+    @Query("SELECT COALESCE(SUM(w.amountChip), 0) FROM WithdrawRequestEntity w WHERE w.status = 'PAID'")
+    Long sumTotalWithdrawChips();
+
+    @Query("SELECT COALESCE(SUM(w.amountChip), 0) FROM WithdrawRequestEntity w WHERE w.status = :status AND w.decidedAt BETWEEN :start AND :end")
+    Long sumAmountChipByStatusAndDecidedAtBetween(@Param("status") String status, @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    @Query("SELECT w FROM WithdrawRequestEntity w JOIN FETCH w.user u ORDER BY w.createdAt DESC")
+    List<WithdrawRequestEntity> findTop5Withdraws(Pageable pageable);
+
     java.util.List<WithdrawRequestEntity> findAllByUser_IdOrderByCreatedAtDesc(Long userId);
     
     

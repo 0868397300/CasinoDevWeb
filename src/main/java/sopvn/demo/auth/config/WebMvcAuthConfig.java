@@ -37,7 +37,8 @@ public class WebMvcAuthConfig implements WebMvcConfigurer {
                         "/client/**",
                         "/admin/**",
                         "/assets/**",
-                        "/favicon.ico"
+                        "/favicon.ico",
+                        "/games/*/detail"
                 );
 
         registry.addInterceptor(adminRequiredInterceptor)

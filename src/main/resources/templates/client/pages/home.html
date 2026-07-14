@@ -1,4 +1,28 @@
 <div xmlns:th="http://www.thymeleaf.org" th:fragment="content" class="home-landing">
+  <style>
+    .game-card-detail-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 220, 120, 0.15);
+      color: #ffd76a;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-left: auto;
+      text-decoration: none;
+    }
+    .game-card-detail-btn:hover {
+      background: rgba(250, 204, 21, 0.2);
+      border-color: #ffd76a;
+      color: #ffffff;
+      transform: scale(1.05);
+    }
+  </style>
 
   <section class="home-hero home-promo-hero section-shell reveal-up">
     <div class="container-xxl">
@@ -155,6 +179,7 @@
             </div>
             <div class="home-game-card__facts">
               <span class="game-info-pill" th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">10 - 10,000 chip</span>
+              <span class="game-card-detail-btn" th:data-code="${g.code}" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='/games/' + this.getAttribute('data-code') + '/detail';">Chi tiết</span>
             </div>
           </div>
         </a>
@@ -282,7 +307,8 @@
                 </div>
                 <div class="home-game-card__facts">
                   <span class="game-info-pill" th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">10 - 10,000 chip</span>
-                    </div>
+                  <span class="game-card-detail-btn" th:data-code="${g.code}" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='/games/' + this.getAttribute('data-code') + '/detail';">Chi tiết</span>
+                </div>
               </div>
             </a>
 
@@ -311,10 +337,13 @@
                         th:attr="data-favorite-game-id=${g.id},aria-label=${'Yêu thích ' + g.name}"
                         aria-pressed="false">♡</button>
                 <span class="home-compact-item__name" th:text="${g.name}">Game</span>
-                <span class="home-compact-item__meta">
-                  <span th:text="${g.categoryName}">Category</span>
-                  <span> • </span>
-                  <span th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">10 - 10,000 chip</span>
+                <span class="home-compact-item__meta" style="display: flex; align-items: center; width: 100%; justify-content: space-between;">
+                  <span>
+                    <span th:text="${g.categoryName}">Category</span>
+                    <span> • </span>
+                    <span th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">10 - 10,000 chip</span>
+                  </span>
+                  <span class="game-card-detail-btn" style="padding: 2px 8px; font-size: 10px; margin-left: 10px; flex-shrink: 0;" th:data-code="${g.code}" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='/games/' + this.getAttribute('data-code') + '/detail';">Chi tiết</span>
                 </span>
               </a>
 
@@ -390,11 +419,14 @@
                   </span>
                   <span class="home-spotlight-game__body">
                     <span class="home-spotlight-game__name" th:text="${g.name}">Game</span>
-                    <span class="home-spotlight-game__meta">
-                      <span th:text="${g.providerName}">Provider</span>
-                      <span> • </span>
-                      <span th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">10 - 10,000 chip</span>
-                        </span>
+                    <span class="home-spotlight-game__meta" style="display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 4px;">
+                      <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                        <span th:text="${g.providerName}">Provider</span>
+                        <span> • </span>
+                        <span th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">10 - 10,000 chip</span>
+                      </span>
+                      <span class="game-card-detail-btn" style="margin-left: 10px; flex-shrink: 0; padding: 3px 8px; font-size: 10px;" th:data-code="${g.code}" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='/games/' + this.getAttribute('data-code') + '/detail';">Chi tiết</span>
+                    </span>
                   </span>
                 </a>
                 <div class="empty-state" th:if="${s.featuredGames == null || #lists.isEmpty(s.featuredGames)}">

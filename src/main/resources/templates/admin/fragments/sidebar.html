@@ -257,7 +257,8 @@
           </div>
           
           <div class="mdc-list-item mdc-drawer-item">
-             <a class="mdc-drawer-link" href="/logout">
+             <form id="adminLogoutForm" th:action="@{/auth/logout}" method="post" style="display: none;"></form>
+             <a class="mdc-drawer-link" href="javascript:void(0)" onclick="document.getElementById('adminLogoutForm').submit();">
               <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">exit_to_app</i>
               Logout
             </a>

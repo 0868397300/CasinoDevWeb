@@ -29,7 +29,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
                         "/wallet/**",
                         "/gamedt/**",
                         "/api/gamedt/**"
-                );
+                )
+                .excludePathPatterns("/games/*/detail");
 
         registry.addInterceptor(recentGameTrackingInterceptor)
                 .addPathPatterns("/games/**", "/gamedt/**")

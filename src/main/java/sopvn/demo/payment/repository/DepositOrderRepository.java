@@ -57,6 +57,15 @@ public interface DepositOrderRepository extends JpaRepository<DepositOrderEntity
     @Query(value = "SELECT SUM(amount) FROM payment.deposit_orders WHERE status = 'SUCCESS' AND CAST(completed_at AS DATE) = CAST(GETDATE() AS DATE)", nativeQuery = true)
     BigDecimal sumTotalDepositToday();
 
+    @Query("SELECT COALESCE(SUM(d.amount), 0) FROM DepositOrderEntity d WHERE d.status = 'SUCCESS'")
+    BigDecimal sumTotalDepositAmount();
+
+    @Query("SELECT COALESCE(SUM(d.amount), 0) FROM DepositOrderEntity d WHERE d.status = :status AND d.completedAt BETWEEN :start AND :end")
+    BigDecimal sumAmountByStatusAndCompletedAtBetween(@Param("status") String status, @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    @Query("SELECT d FROM DepositOrderEntity d JOIN FETCH d.user u ORDER BY d.createdAt DESC")
+    List<DepositOrderEntity> findTop5Deposits(Pageable pageable);
+
     boolean existsByDepositPackage_Id(Long packageId);
 
     Optional<DepositOrderEntity> findByOrderCode(String orderCode);
