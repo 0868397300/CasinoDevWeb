@@ -11,12 +11,8 @@ public record SlotsSpinResponse(
         long jackpotPool,
         boolean jackpotHit,
         long jackpotWin,
-        int freeSpinsBefore,
-        boolean wasInFreeSpins,
         int freeSpinsAwarded,
         int freeSpinsRemaining,
-        boolean freeSpinsTriggered,
-        boolean freeSpinsRetriggered,
         List<Map<String, Object>> steps,
         Map<String, Object> ruleConfig
 ) {}

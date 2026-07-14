@@ -239,16 +239,11 @@ public class BaccaratAiService {
     public void tick() {
         loadRooms();
         for (RoomRuntime runtime : runtimes.values()) {
-            try {
-                synchronized (runtime.lock) {
-                    ensureRound(runtime);
-                    advanceRoom(runtime);
-                    RoomState snapshot = getRoomStateSnapshot(runtime.roomCode, null);
-                    realtimePublisher.publishBaccaratRoom(runtime.roomCode, snapshot);
-                }
-            } catch (Exception ex) {
-                // A single room must never stop the scheduler or hide every other table.
-                // The next tick will retry after the transient database/state error.
+            synchronized (runtime.lock) {
+                ensureRound(runtime);
+                advanceRoom(runtime);
+                RoomState snapshot = getRoomStateSnapshot(runtime.roomCode, null);
+                realtimePublisher.publishBaccaratRoom(runtime.roomCode, snapshot);
             }
         }
         realtimePublisher.publishBaccaratTables(listTablesSnapshot());
@@ -259,19 +254,13 @@ public class BaccaratAiService {
         List<TableSummary> out = new ArrayList<>();
         for (RoomRuntime runtime : runtimes.values()) {
             synchronized (runtime.lock) {
-                try {
-                    ensureRound(runtime);
-                    advanceRoom(runtime);
-                    RoomState snapshot = getRoomStateSnapshot(runtime.roomCode, null);
-                    realtimePublisher.publishBaccaratRoom(runtime.roomCode, snapshot);
-                    Map<String, Long> totals = repo.sumRoundSelectionTotals(runtime.currentRoundId);
-                    int totalPlayers = repo.countPlayersInRound(runtime.currentRoundId);
-                    out.add(toSummary(runtime, totals, totalPlayers));
-                } catch (Exception ex) {
-                    // Keep the lobby usable even if history/round aggregation is temporarily
-                    // unavailable. Room entry and the next realtime refresh can still recover.
-                    out.add(toBasicSummary(runtime));
-                }
+                ensureRound(runtime);
+                advanceRoom(runtime);
+                RoomState snapshot = getRoomStateSnapshot(runtime.roomCode, null);
+                realtimePublisher.publishBaccaratRoom(runtime.roomCode, snapshot);
+                Map<String, Long> totals = repo.sumRoundSelectionTotals(runtime.currentRoundId);
+                int totalPlayers = repo.countPlayersInRound(runtime.currentRoundId);
+                out.add(toSummary(runtime, totals, totalPlayers));
             }
         }
         out.sort(Comparator.comparing(TableSummary::roomCode));
@@ -494,16 +483,12 @@ public class BaccaratAiService {
     }
 
     private void loadRooms() {
-        // The room table is the source of truth for the Baccarat lobby. Do not
-        // suppress all rooms just because the catalog cache is warming up.
-
-        List<GameJdbcRepository.BaccaratRoomRow> rows;
-        try {
-            rows = repo.listBaccaratRooms(GAME_CODE);
-        } catch (Exception ex) {
-            // Preserve the last known runtimes and retry on the next request/tick.
+        GameInfo game = getBaccaratGame();
+        if (game == null) {
             return;
         }
+
+        List<GameJdbcRepository.BaccaratRoomRow> rows = repo.listBaccaratRooms(GAME_CODE);
 
         Set<String> activeCodes = rows.stream()
                 .map(GameJdbcRepository.BaccaratRoomRow::roomCode)
@@ -913,36 +898,6 @@ public class BaccaratAiService {
             case "P_DRAGON", "B_DRAGON" -> new BigDecimal("31.000000");
             default -> BigDecimal.ONE;
         };
-    }
-
-
-    private TableSummary toBasicSummary(RoomRuntime runtime) {
-        boolean roomFull = false;
-        boolean active = "ACTIVE".equalsIgnoreCase(runtime.status);
-        return new TableSummary(
-                runtime.roomCode,
-                runtime.roomName,
-                runtime.dealerName,
-                runtime.minBet,
-                runtime.maxBet,
-                runtime.maxPlayers,
-                runtime.status,
-                roomFull,
-                active,
-                runtime.phase.name(),
-                runtime.currentRoundNo,
-                secondsLeft(runtime),
-                "--",
-                runtime.shoe.size(),
-                runtime.shufflePending,
-                0L,
-                0,
-                List.of(),
-                0,
-                0,
-                0,
-                runtime.rulePayload
-        );
     }
 
     private TableSummary toSummary(RoomRuntime runtime, Map<String, Long> totals, int totalPlayers) {

@@ -227,18 +227,11 @@ public class MobileMahjongSlotsApiController {
     public ResponseEntity<Map<String, Object>> handleConflict(
             IllegalStateException ex
     ) {
-        String code = ex.getMessage() == null ? "CONFLICT" : ex.getMessage();
-        String message = switch (code) {
-            case "SPIN_IN_PROGRESS" -> "Lượt quay trước vẫn đang được xử lý. Vui lòng chờ kết quả.";
-            case "IN_FREE_SPIN" -> "Đang trong vòng Scatter nên không thể mua thêm.";
-            default -> code;
-        };
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
                 .body(Map.of(
                         "status", 409,
-                        "code", code,
-                        "message", message
+                        "message", ex.getMessage()
                 ));
     }
 

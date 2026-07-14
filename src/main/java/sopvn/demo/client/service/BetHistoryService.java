@@ -116,8 +116,11 @@ public class BetHistoryService {
         }
 
         DateRange dr = new DateRange();
-        dr.from = fromDate.atStartOfDay();
-        dr.toExclusive = toDate.plusDays(1).atStartOfDay();
+        java.time.ZoneId vietnam = java.time.ZoneId.of("Asia/Ho_Chi_Minh");
+        dr.from = fromDate.atStartOfDay(vietnam)
+                .withZoneSameInstant(java.time.ZoneOffset.UTC).toLocalDateTime();
+        dr.toExclusive = toDate.plusDays(1).atStartOfDay(vietnam)
+                .withZoneSameInstant(java.time.ZoneOffset.UTC).toLocalDateTime();
         return dr;
     }
 
