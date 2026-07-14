@@ -11,7 +11,9 @@ import sopvn.demo.core.service.WalletService;
 import sopvn.demo.mobile.auth.MobileAuthException;
 import sopvn.demo.mobile.auth.MobileAuthService;
 import sopvn.demo.mobile.wallet.dto.MobileWalletResponse;
+import sopvn.demo.mobile.wallet.dto.MobileWalletHoldResponse;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -43,6 +45,13 @@ public class MobileWalletApiController {
         MobileAuthService.AccessClaims claims = mobileAuthService.validateAccessToken(authorization);
         long walletId = walletService.ensureWallet(claims.userId());
         WalletService.WalletDetails wallet = walletService.getWalletDetails(walletId);
+        List<MobileWalletHoldResponse> holds = walletService.getWalletHolds(walletId).stream()
+                .map(hold -> new MobileWalletHoldResponse(
+                        hold.id(), hold.holdType(), hold.amount(), hold.status(),
+                        hold.refType(), refTypeLabel(hold.refType()), reasonLabel(hold.holdType()),
+                        statusLabel(hold.status()), hold.refId(), hold.createdAt(), hold.releasedAt()
+                ))
+                .toList();
 
         return new MobileWalletResponse(
                 wallet.walletId(),
@@ -52,8 +61,45 @@ public class MobileWalletApiController {
                 wallet.heldBalance(),
                 wallet.totalBalance(),
                 "ACTIVE",
-                wallet.updatedAt()
+                wallet.updatedAt(),
+                holds
         );
+    }
+
+    private String refTypeLabel(String value) {
+        if (value == null) return "Tham chiếu";
+        return switch (value.trim().toUpperCase()) {
+            case "WITHDRAW_REQUEST", "WITHDRAW_ORDER" -> "Lệnh rút tiền";
+            case "DEPOSIT_ORDER" -> "Đơn nạp";
+            case "BET", "BET_ORDER" -> "Lệnh cược";
+            case "GAME_ROUND", "ROUND" -> "Ván game";
+            case "PROMOTION", "PROMO_REWARD", "USER_PROMOTION" -> "Khuyến mãi";
+            case "WALLET_HOLD" -> "Khoản giữ chip";
+            default -> "Tham chiếu";
+        };
+    }
+
+    private String reasonLabel(String value) {
+        if (value == null) return "Khoản chip tạm giữ";
+        return switch (value.trim().toUpperCase()) {
+            case "BET" -> "Giữ cho lệnh cược";
+            case "WITHDRAW", "WITHDRAWAL", "WITHDRAW_REQUEST", "WITHDRAW_ORDER" -> "Giữ cho lệnh rút tiền";
+            case "PROMOTION", "BONUS" -> "Giữ theo điều kiện khuyến mãi";
+            case "ORDER", "PAYMENT" -> "Giữ cho giao dịch thanh toán";
+            default -> "Khoản chip tạm giữ";
+        };
+    }
+
+    private String statusLabel(String value) {
+        if (value == null) return "Không xác định";
+        return switch (value.trim().toUpperCase()) {
+            case "ACTIVE", "HELD" -> "Đang giữ";
+            case "PENDING" -> "Đang xử lý";
+            case "RELEASED" -> "Đã hoàn lại";
+            case "CONSUMED" -> "Đã dùng để chi trả";
+            case "CANCELLED" -> "Đã hủy";
+            default -> "Không xác định";
+        };
     }
 
     @ExceptionHandler(MobileAuthException.class)

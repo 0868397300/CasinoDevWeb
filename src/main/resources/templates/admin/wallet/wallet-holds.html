@@ -143,15 +143,15 @@
 								<div style="width: 150px;">
 									<select name="holdType" class="form-control" style="height: 38px; padding: 6px 12px; border-radius: 8px;">
 										<option value="">All Hold Types</option>
-										<option value="WITHDRAW" th:selected="${holdType == 'WITHDRAW' or holdType == 'WITHDRAWAL'}">Withdraw</option>
-										<option value="MANUAL_HOLD" th:selected="${holdType == 'MANUAL_HOLD'}">Manual Hold</option>
+										<option value="WITHDRAW" th:selected="${holdType == 'WITHDRAW' or holdType == 'WITHDRAWAL'}">Rút tiền</option>
+										<option value="MANUAL_HOLD" th:selected="${holdType == 'MANUAL_HOLD'}">Admin tạm giữ</option>
 									</select>
 								</div>
 								<div style="width: 150px;">
 									<select name="refType" class="form-control" style="height: 38px; padding: 6px 12px; border-radius: 8px;">
 										<option value="">All References</option>
-										<option value="WITHDRAW_REQUEST" th:selected="${refType == 'WITHDRAW_REQUEST'}">Withdraw Request</option>
-										<option value="ADMIN_ACTION" th:selected="${refType == 'ADMIN_ACTION'}">Admin Action</option>
+										<option value="WITHDRAW_REQUEST" th:selected="${refType == 'WITHDRAW_REQUEST'}">Lệnh rút tiền</option>
+										<option value="ADMIN_ACTION" th:selected="${refType == 'ADMIN_ACTION'}">Thao tác quản trị</option>
 									</select>
 								</div>
 								<button type="submit" class="btn-premium btn-premium-primary" title="Search">
@@ -237,14 +237,13 @@
 										<td>
 											<a th:if="${hold.referenceUrl != null}" th:href="${hold.referenceUrl}" class="font-weight-bold text-primary small" th:text="${hold.referenceLabel}"></a>
 											<span th:if="${hold.referenceUrl == null}" class="font-weight-bold text-dark small" th:text="${hold.referenceLabel}"></span>
-											<div class="text-muted" style="font-size:10px;" th:text="${hold.refType}"></div>
 										</td>
 										<td class="text-center">
 											<button th:if="${hold.status == 'HELD' and hold.refType != 'WITHDRAW_REQUEST'}" type="button" class="btn-premium btn-premium-outline text-danger" style="height:28px;font-size:0.78rem;padding:0 8px;" th:onclick="'openReleaseModal(' + ${hold.id} + ')'">
-												<i class="material-icons" style="font-size:14px;">lock_open</i>Release
+												<i class="material-icons" style="font-size:14px;">lock_open</i> Giải phóng
 											</button>
 											<a th:if="${hold.status == 'HELD' and hold.refType == 'WITHDRAW_REQUEST'}" th:href="${hold.referenceUrl}" class="badge badge-warning" style="font-size:0.7rem;text-decoration:none;">Xem lệnh rút</a>
-											<span th:if="${hold.status == 'RELEASED' or hold.status == 'CONSUMED'}" class="text-muted small">Resolved</span>
+											<span th:if="${hold.status == 'RELEASED' or hold.status == 'CONSUMED'}" class="text-muted small">Đã xử lý</span>
 										</td>
 									</tr>
 								</tbody>

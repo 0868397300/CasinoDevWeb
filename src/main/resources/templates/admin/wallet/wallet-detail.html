@@ -231,7 +231,7 @@
 											<tr th:each="h : ${holds}">
 												<td>
 													<span class="badge badge-dark" th:text="${h.holdTypeLabel}"></span>
-													<div class="text-muted mt-1" style="font-size:10px;" th:text="${h.holdType}"></div>
+													<div class="text-muted mt-1" style="font-size:10px;" th:text="${h.referenceLabel}"></div>
 												</td>
 												<td class="font-weight-bold text-danger text-right" th:text="${#numbers.formatDecimal(h.amount, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></td>
 												<td>
@@ -253,7 +253,7 @@
 														<i class="material-icons" style="font-size:14px;">lock_open</i> Release
 													</button>
 													<a th:if="${h.status == 'HELD' and h.refType == 'WITHDRAW_REQUEST'}" th:href="${h.referenceUrl}" class="text-warning small font-weight-bold">Xem lệnh rút</a>
-													<span th:if="${h.status == 'RELEASED' or h.status == 'CONSUMED'}" class="text-muted small">Resolved</span>
+													<span th:if="${h.status == 'RELEASED' or h.status == 'CONSUMED'}" class="text-muted small">Đã xử lý</span>
 												</td>
 											</tr>
 										</tbody>
