@@ -4,10 +4,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sopvn.demo.core.entity.OtpRequestEntity;
-import sopvn.demo.core.entity.UserCredentialsEntity;
 import sopvn.demo.core.entity.UserEntity;
 import sopvn.demo.core.repository.OtpRequestRepository;
-import sopvn.demo.core.repository.UserCredentialsRepository;
 import sopvn.demo.core.repository.UserRepository;
 
 import java.security.SecureRandom;
@@ -31,15 +29,12 @@ public class OtpService {
     private final OtpDeliveryService otpDeliveryService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final SecureRandom random = new SecureRandom();
-    private final UserCredentialsRepository userCredentialsRepository ; 
 
     public OtpService(OtpRequestRepository otpRequestRepository,
                       UserRepository userRepository,
-                      UserCredentialsRepository userCredentialsRepository , 
                       OtpDeliveryService otpDeliveryService) {
         this.otpRequestRepository = otpRequestRepository;
         this.userRepository = userRepository;
-        this.userCredentialsRepository = userCredentialsRepository ; 
         this.otpDeliveryService = otpDeliveryService;
     }
 
@@ -59,24 +54,11 @@ public class OtpService {
         otpRequestRepository.consumePending(userId, channel, now);
 
         String otp = generateOtp();
-        
-        UserCredentialsEntity credentials = userCredentialsRepository
-        		.findById(user.getId())
-        		.orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin đăng nhập")); 
-        
-        
-        
-        credentials.setPasswordHash(passwordEncoder.encode(otp)); ; 
-        credentials.setPasswordChangedAt(LocalDateTime.now());
-        
-        
-        userCredentialsRepository.save(credentials) ; 
-        
-        
+
         OtpRequestEntity entity = new OtpRequestEntity();
         entity.setUser(user);
         entity.setChannel(channel);
-        entity.setOtpHash(passwordEncoder.encode(otp));
+        entity.setOtpHash(passwordEncoder.encode(otpToken(purpose, otp)));
         entity.setExpiresAt(now.plusMinutes(OTP_EXPIRE_MINUTES));
         entity.setConsumedAt(null);
         entity.setCreatedAt(now);
@@ -94,7 +76,7 @@ public class OtpService {
     }
 
     @Transactional
-    public void verifyAndConsume(Long userId, String preferredChannel, String otpCode) {
+    public void verifyAndConsume(Long userId, String preferredChannel, String otpCode, String purpose) {
         if (userId == null) {
             throw new IllegalArgumentException("Bạn chưa đăng nhập.");
         }
@@ -115,8 +97,8 @@ public class OtpService {
                 .findTopByUser_IdAndChannelAndConsumedAtIsNullAndExpiresAtAfterOrderByCreatedAtDesc(userId, channel, now)
                 .orElseThrow(() -> new IllegalArgumentException("OTP không tồn tại hoặc đã hết hạn. Vui lòng gửi lại OTP mới."));
 
-        if (!passwordEncoder.matches(code, entity.getOtpHash())) {
-            throw new IllegalArgumentException("OTP không đúng.");
+        if (!passwordEncoder.matches(otpToken(purpose, code), entity.getOtpHash())) {
+            throw new IllegalArgumentException("OTP không đúng hoặc không thuộc đúng thao tác/số tiền rút này.");
         }
 
         entity.setConsumedAt(now);
@@ -125,6 +107,18 @@ public class OtpService {
 
     public boolean isLargeWithdraw(Long amountChip) {
         return amountChip != null && amountChip >= LARGE_WITHDRAW_THRESHOLD_CHIP;
+    }
+
+    public static String withdrawPurpose(Long amountChip) {
+        long normalizedAmount = amountChip == null ? 0L : Math.max(0L, amountChip);
+        return PURPOSE_WITHDRAW + ":" + normalizedAmount;
+    }
+
+    private String otpToken(String purpose, String otpCode) {
+        String purposeKey = purpose == null || purpose.isBlank()
+                ? "GENERAL"
+                : purpose.trim().toUpperCase();
+        return purposeKey + ":" + otpCode;
     }
 
     private String resolveChannel(UserEntity user, String preferredChannel) {
@@ -160,6 +154,11 @@ public class OtpService {
 
         if (PURPOSE_PASSWORD.equals(p)) {
             return "Đổi mật khẩu đăng nhập";
+        }
+
+        if (p.startsWith(PURPOSE_WITHDRAW + ":")) {
+            String amount = p.substring((PURPOSE_WITHDRAW + ":").length());
+            return "Xác nhận rút " + amount + " CHIP";
         }
 
         if (PURPOSE_WITHDRAW.equals(p)) {

@@ -1,5 +1,7 @@
 package sopvn.demo.client.service;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Service;
 import sopvn.demo.client.viewmodel.TransactionHistoryVm;
 import sopvn.demo.payment.entity.DepositOrderEntity;
@@ -10,6 +12,7 @@ import sopvn.demo.payment.repository.WithdrawRequestRepository;
 import sopvn.demo.payment.service.DepositOrderLifecycleService;
 import sopvn.demo.promo.entity.PromotionClaimEntity;
 import sopvn.demo.promo.repository.PromotionClaimRepository;
+import sopvn.demo.payment.service.WagerRequirementService;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -34,15 +37,21 @@ public class TransactionHistoryService {
     private final WithdrawRequestRepository withdrawRequestRepository;
     private final PromotionClaimRepository promotionClaimRepository;
     private final DepositOrderLifecycleService depositOrderLifecycleService;
+    private final WagerRequirementService wagerRequirementService;
+
+    @PersistenceContext(unitName = "core")
+    private EntityManager coreEm;
 
     public TransactionHistoryService(DepositOrderRepository depositOrderRepository,
                                      WithdrawRequestRepository withdrawRequestRepository,
                                      PromotionClaimRepository promotionClaimRepository,
-                                     DepositOrderLifecycleService depositOrderLifecycleService) {
+                                     DepositOrderLifecycleService depositOrderLifecycleService,
+                                     WagerRequirementService wagerRequirementService) {
         this.depositOrderRepository = depositOrderRepository;
         this.withdrawRequestRepository = withdrawRequestRepository;
         this.promotionClaimRepository = promotionClaimRepository;
         this.depositOrderLifecycleService = depositOrderLifecycleService;
+        this.wagerRequirementService = wagerRequirementService;
     }
 
     public TransactionHistoryVm build(Long uid,
@@ -55,6 +64,7 @@ public class TransactionHistoryService {
                                       Integer requestedPage,
                                       Integer requestedSize) {
         depositOrderLifecycleService.expireStalePendingOrdersForUser(uid);
+        wagerRequirementService.refreshAndSummarize(uid == null ? 0L : uid);
 
         TransactionHistoryVm vm = new TransactionHistoryVm();
         vm.setTab(normalizeTab(tab));
@@ -108,6 +118,18 @@ public class TransactionHistoryService {
                     continue;
                 }
                 rows.add(toRefundRow(withdraw));
+            }
+        }
+
+        if ("all".equals(vm.getTab()) || "refund".equals(vm.getTab())) {
+            for (PromotionClaimEntity claim : promotionClaimRepository.findProgressByUserId(uid)) {
+                if (!WagerRequirementService.REF_CASHBACK_GAME.equalsIgnoreCase(claim.getRefType())
+                        || !within(claim.getClaimAt(), fromAt, toAt)
+                        || !matchCashbackStatus(claim, statusFilter)
+                        || !matchCashbackKeyword(claim, keyword)) {
+                    continue;
+                }
+                rows.add(toCashbackRow(claim));
             }
         }
 
@@ -229,9 +251,11 @@ public class TransactionHistoryService {
             options.add(new TransactionHistoryVm.FilterOption("REJECTED", "Từ chối rút"));
         }
         if ("refund".equals(tab)) {
-            options.add(new TransactionHistoryVm.FilterOption("REJECTED", "Hoàn do từ chối"));
-            options.add(new TransactionHistoryVm.FilterOption("FAILED", "Hoàn do lỗi"));
-            options.add(new TransactionHistoryVm.FilterOption("CANCELLED", "Hoàn do hủy"));
+            options.add(new TransactionHistoryVm.FilterOption("LOCKED", "Hoàn trả đang cần cược"));
+            options.add(new TransactionHistoryVm.FilterOption("COMPLETED", "Hoàn trả đã đủ cược"));
+            options.add(new TransactionHistoryVm.FilterOption("REJECTED", "Hoàn do từ chối rút"));
+            options.add(new TransactionHistoryVm.FilterOption("FAILED", "Hoàn do lỗi rút"));
+            options.add(new TransactionHistoryVm.FilterOption("CANCELLED", "Hoàn do hủy rút"));
         }
         return options;
     }
@@ -435,6 +459,57 @@ public class TransactionHistoryService {
         row.setMetaRight("Hoàn");
         row.setCreatedAt(withdraw.getCreatedAt());
         return row;
+    }
+
+    private TransactionHistoryVm.Row toCashbackRow(PromotionClaimEntity claim) {
+        TransactionHistoryVm.Row row = new TransactionHistoryVm.Row();
+        String gameName = resolveGameName(claim.getRefId());
+        long required = claim.getRequiredWager() == null ? 0L : claim.getRequiredWager();
+        long current = claim.getCurrentWager() == null ? 0L : Math.min(claim.getCurrentWager(), required);
+        long remaining = Math.max(0L, required - current);
+        row.setType("refund");
+        row.setTypeLabel("Hoàn trả game");
+        row.setIconText("H");
+        row.setStatus(claim.getWageringStatus());
+        row.setStatusLabel(remaining <= 0L ? "Đã đủ cược hoàn trả" : "Cần cược thêm " + formatLong(remaining) + " CHIP");
+        row.setStatusClass(remaining <= 0L ? "is-success" : "is-refund");
+        row.setRefNo("CB-" + claim.getId());
+        row.setSubtitle(gameName + " • Chỉ cược tại đúng game này mới được tính");
+        row.setAmountChip(claim.getGrantedChip());
+        row.setAmountDisplay("+" + formatLong(claim.getGrantedChip()) + " CHIP");
+        row.setMetaRight("Hoàn trả");
+        row.setCreatedAt(claim.getClaimAt());
+        return row;
+    }
+
+    private boolean matchCashbackStatus(PromotionClaimEntity claim, String filter) {
+        return filter == null || filter.isBlank() || "ALL".equalsIgnoreCase(filter)
+                || filter.equalsIgnoreCase(claim.getWageringStatus());
+    }
+
+    private boolean matchCashbackKeyword(PromotionClaimEntity claim, String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return true;
+        }
+        String promoName = claim.getPromotion() == null ? "" : nullSafe(claim.getPromotion().getName());
+        String promoCode = claim.getPromotion() == null ? "" : nullSafe(claim.getPromotion().getCode());
+        String gameName = resolveGameName(claim.getRefId());
+        String haystack = (promoName + " " + promoCode + " " + gameName + " " + claim.getId()).toLowerCase(Locale.ROOT);
+        return haystack.contains(keyword);
+    }
+
+    private String resolveGameName(Long gameId) {
+        if (gameId == null) {
+            return "Game không xác định";
+        }
+        try {
+            Object value = coreEm.createNativeQuery("SELECT TOP 1 name FROM game.games WHERE id = ?")
+                    .setParameter(1, gameId)
+                    .getSingleResult();
+            return value == null ? "Game #" + gameId : String.valueOf(value);
+        } catch (Exception ex) {
+            return "Game #" + gameId;
+        }
     }
 
     private String buildWithdrawSubtitle(WithdrawRequestEntity withdraw) {

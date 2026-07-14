@@ -1,8 +1,11 @@
 package sopvn.demo.promo.service;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sopvn.demo.payment.entity.DepositPackageEntity;
+import sopvn.demo.payment.service.WagerRequirementService;
 import sopvn.demo.payment.repository.DepositPackageRepository;
 import sopvn.demo.promo.entity.MissionEntity;
 import sopvn.demo.promo.entity.MissionProgressEntity;
@@ -40,6 +43,10 @@ public class PromotionPageService {
     private final MissionRepository missionRepository;
     private final MissionProgressRepository missionProgressRepository;
     private final PromotionRewardService promotionRewardService;
+    private final WagerRequirementService wagerRequirementService;
+
+    @PersistenceContext(unitName = "core")
+    private EntityManager coreEm;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -49,7 +56,8 @@ public class PromotionPageService {
                                 PromotionClaimRepository promotionClaimRepository,
                                 MissionRepository missionRepository,
                                 MissionProgressRepository missionProgressRepository,
-                                PromotionRewardService promotionRewardService) {
+                                PromotionRewardService promotionRewardService,
+                                WagerRequirementService wagerRequirementService) {
         this.promotionRepository = promotionRepository;
         this.promotionRuleRepository = promotionRuleRepository;
         this.depositPackageRepository = depositPackageRepository;
@@ -57,6 +65,7 @@ public class PromotionPageService {
         this.missionRepository = missionRepository;
         this.missionProgressRepository = missionProgressRepository;
         this.promotionRewardService = promotionRewardService;
+        this.wagerRequirementService = wagerRequirementService;
     }
 
     @Transactional(readOnly = true)
@@ -85,6 +94,9 @@ public class PromotionPageService {
         }
 
         for (PromotionEntity promotion : promotions) {
+            if (CashbackRewardService.isCashbackPromotion(promotion)) {
+                continue;
+            }
             PromotionCardVm card = toCard(promotion);
             PromotionRewardService.PromotionAvailability availability =
                     promotionRewardService.getPromotionAvailability(userId, promotion.getId());
@@ -123,8 +135,9 @@ public class PromotionPageService {
         return packages == null ? Collections.emptyList() : packages;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public PromotionClaimProgressPageVm getClaimProgress(Long userId) {
+        wagerRequirementService.refreshAndSummarize(userId == null ? 0L : userId);
         PromotionClaimProgressPageVm page = new PromotionClaimProgressPageVm();
 
         List<PromotionClaimEntity> claims = promotionClaimRepository.findProgressByUserId(userId);
@@ -227,6 +240,12 @@ public class PromotionPageService {
         vm.rewardText = rewardText(firstRule);
         vm.conditionText = conditionText(firstRule);
         vm.accentClass = accentClass(firstRule);
+        if (CashbackRewardService.isCashbackPromotion(promotion)) {
+            vm.badge = "Hoàn trả";
+            vm.rewardText = "Hoàn trả 1% tổng cược theo game";
+            vm.conditionText = "Đạt tổng cược tối thiểu theo từng game; nhận 1% tổng cược tại mục Hoàn trả";
+            vm.accentClass = "is-red";
+        }
 
         if (firstRule != null) {
             vm.ruleType = safeText(firstRule.getRuleType(), "UNKNOWN");
@@ -282,6 +301,13 @@ public class PromotionPageService {
 
         vm.claimAt = claim.getClaimAt();
         vm.expiresAt = claim.getExpiresAt();
+        vm.refType = claim.getRefType();
+        vm.refId = claim.getRefId();
+        if (WagerRequirementService.REF_CASHBACK_GAME.equalsIgnoreCase(vm.refType)) {
+            vm.scopeText = "Chỉ cược tại " + resolveGameName(vm.refId) + " mới được tính";
+        } else {
+            vm.scopeText = "Cược tại game nào cũng được tính";
+        }
 
         vm.grantedChip = safeLong(claim.getGrantedChip());
         vm.requiredWager = safeLong(claim.getRequiredWager());
@@ -750,6 +776,20 @@ public class PromotionPageService {
         }
     }
 
+    private String resolveGameName(Long gameId) {
+        if (gameId == null) {
+            return "game đã nhận hoàn trả";
+        }
+        try {
+            Object value = coreEm.createNativeQuery("SELECT TOP 1 name FROM game.games WHERE id = ?")
+                    .setParameter(1, gameId)
+                    .getSingleResult();
+            return value == null ? "Game #" + gameId : String.valueOf(value);
+        } catch (Exception ex) {
+            return "Game #" + gameId;
+        }
+    }
+
     private Long safeLong(Long value) {
         return value == null ? 0L : value;
     }
@@ -946,6 +986,9 @@ public class PromotionPageService {
         public String promotionName;
         public LocalDateTime claimAt;
         public LocalDateTime expiresAt;
+        public String refType;
+        public Long refId;
+        public String scopeText;
         public Long grantedChip;
         public Long requiredWager;
         public Long currentWager;

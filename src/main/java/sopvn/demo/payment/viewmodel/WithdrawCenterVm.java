@@ -1,6 +1,8 @@
 package sopvn.demo.payment.viewmodel;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import sopvn.demo.payment.service.WagerRequirementService;
 
 public class WithdrawCenterVm {
     public boolean bankLinked;
@@ -38,9 +40,16 @@ public class WithdrawCenterVm {
     public long promotionCurrentWager;
     public long promotionRemainingWager;
 
+    public long cashbackRequiredWager;
+    public long cashbackCurrentWager;
+    public long cashbackRemainingWager;
+    public List<WagerRequirementService.GameWagerDetail> cashbackWagerDetails = List.of();
+
     public long totalRequiredWager;
     public long totalCurrentWager;
     public long remainingWager;
     public boolean wageringCompleted;
+    public boolean wagerHistoryAvailable;
+    public String wagerBlockedMessage;
 
 }

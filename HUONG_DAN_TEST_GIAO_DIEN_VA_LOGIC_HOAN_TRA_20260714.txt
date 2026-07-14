@@ -1,0 +1,109 @@
+HƯỚNG DẪN TEST GIAO DIỆN VÀ LOGIC HOÀN TRẢ THEO GAME
+======================================================
+
+Bản này KHÔNG thêm bảng, KHÔNG thêm cột và KHÔNG ALTER DATABASE.
+
+A. KIỂM TRA GIAO DIỆN
+---------------------
+1. Tắt Spring Boot đang chạy.
+2. Trong STS: Maven > Update Project > chọn Force Update.
+3. Project > Clean.
+4. Chạy lại Spring Boot.
+5. Mở: http://localhost:8080/me/cashback
+6. Nhấn Ctrl + F5.
+
+Kết quả đúng khi chưa có cược:
+- Thẻ hoàn trả màu vàng-đen, không còn thẻ xám nhạt.
+- Bên phải có 4 ô: cược tối thiểu, thua ròng tối thiểu, lượt nhận và cược mở khóa.
+- Phía dưới hiện khung trống đẹp với nút "Chơi game ngay".
+- Ba tab Đang làm / Đã nhận / Đã hoàn thành hiển thị dạng pill.
+
+B. TEST TẠO NHIỆM VỤ
+--------------------
+1. Chọn MỘT game để test, ví dụ Tài Xỉu.
+2. Đặt cược trong tuần hiện tại.
+3. Chờ ván kết thúc và cược chuyển sang trạng thái SETTLED.
+4. Tổng cược của riêng game đó phải đạt tối thiểu theo màn hình (mặc định 200,000 CHIP/game).
+5. Thua ròng của riêng game đó phải đạt tối thiểu theo màn hình (mặc định 50,000 CHIP).
+6. Mở lại /me/cashback và Ctrl + F5.
+
+Kết quả đúng:
+- Game xuất hiện ở tab "Đang làm".
+- Nếu chưa đủ, card ghi rõ còn phải cược thêm hoặc còn phải thua ròng thêm bao nhiêu.
+- Thanh tiến độ tăng theo tổng cược SETTLED của đúng game.
+- Khi đủ cả hai điều kiện, trạng thái đổi thành "Có thể nhận" và nút "Nhận ngay" được bật.
+
+C. TEST NHẬN HOÀN TRẢ
+---------------------
+1. Khi nút "Nhận ngay" sáng, ghi lại số dư ví.
+2. Bấm "Nhận ngay" một lần.
+3. Sau khi nhận, kiểm tra số dư và tab "Đã nhận".
+
+Kết quả đúng:
+- Ví được cộng đúng số CHIP hoàn trả.
+- Có thông báo nhận thành công.
+- Nhiệm vụ chuyển từ "Đang làm" sang "Đã nhận".
+- Nút nhận không còn xuất hiện cho cùng game trong cùng kỳ.
+- Mở hai tab và bấm gần đồng thời cũng chỉ được cộng một lần.
+
+D. TEST KHÓA RÚT SAU KHI NHẬN
+-----------------------------
+Ví dụ nhận 3,000 CHIP hoàn trả từ game Tài Xỉu và hệ số cược lại là 1x.
+
+1. Sau khi nhận, chưa cược thêm và vào:
+   http://localhost:8080/me/withdraw
+2. Thử gửi OTP hoặc xác nhận rút.
+
+Kết quả đúng:
+- Hệ thống chặn rút.
+- Thông báo nêu rõ còn phải cược thêm 3,000 CHIP.
+- Thông báo nêu đúng tên game Tài Xỉu.
+
+E. TEST CƯỢC SAI GAME KHÔNG ĐƯỢC TÍNH
+-------------------------------------
+1. Đã nhận hoàn trả từ Tài Xỉu.
+2. Sang một game khác, ví dụ Baccarat, cược đủ 3,000 CHIP và chờ SETTLED.
+3. Mở lại /me/cashback và /me/withdraw.
+
+Kết quả đúng:
+- Tiến độ mở khóa của Tài Xỉu không tăng.
+- Rút tiền vẫn bị chặn.
+- Hệ thống vẫn báo cần cược tại đúng Tài Xỉu.
+
+F. TEST CƯỢC ĐÚNG GAME
+----------------------
+1. Quay lại đúng game đã nhận hoàn trả, ví dụ Tài Xỉu.
+2. Cược đủ số còn thiếu và chờ SETTLED.
+3. Mở lại /me/cashback.
+
+Kết quả đúng:
+- Thanh tiến độ mở khóa tăng.
+- Khi đủ, nhiệm vụ chuyển sang tab "Đã hoàn thành".
+- Trạng thái là "Đã đủ cược".
+- Nếu không còn nghĩa vụ cược tiền nạp, bonus hoặc hoàn trả khác thì rút tiền được phép.
+
+G. TEST DỮ LIỆU BẰNG SQL (CHỈ SELECT)
+-------------------------------------
+Dùng file:
+  db/cashback_game_verification_queries.sql
+
+- Phần Core chạy trong CasinoSimPlatform_Core.
+- Phần History chạy trong CasinoSimPlatform_History.
+- Đổi @UserId thành ID tài khoản đang test.
+
+Kết quả cần kiểm tra:
+- promotion_claims có ref_type = CASHBACK_GAME.
+- ref_id là đúng game đã nhận hoàn trả.
+- required_wager bằng tiền hoàn trả x hệ số cược lại.
+- ledger type = CASHBACK, direction = CREDIT.
+- Mỗi promotion_claim chỉ có đúng một ledger cộng tiền.
+- Cược tính nhiệm vụ phải có status = SETTLED và nằm trong tuần hiện tại.
+
+H. LƯU Ý KHI TEST KHÔNG THẤY NHIỆM VỤ
+-------------------------------------
+- Cược chưa SETTLED thì chưa được tính.
+- Cược ngoài tuần hiện tại không được tính.
+- Tổng cược và thua ròng được tính RIÊNG từng game, không cộng nhiều game lại.
+- History Database không kết nối được thì hệ thống khóa nhận để tránh cộng sai.
+- Đã nhận game đó trong kỳ thì không được nhận lần hai.
+- Đã dùng hết số lượt nhận trong kỳ thì nút nhận bị khóa.

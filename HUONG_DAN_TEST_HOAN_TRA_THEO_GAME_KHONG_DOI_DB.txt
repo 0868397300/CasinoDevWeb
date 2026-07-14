@@ -1,0 +1,188 @@
+HƯỚNG DẪN TEST HOÀN TRẢ THEO GAME - KHÔNG THAY ĐỔI CẤU TRÚC DATABASE
+=======================================================================
+
+1. PHẠM VI ĐÃ LÀM
+-----------------
+- Không CREATE TABLE.
+- Không ALTER TABLE.
+- Không thêm cột.
+- Tận dụng các bảng hiện có:
+  + promo.promotions
+  + promo.promotion_rules
+  + promo.promotion_claims
+  + wallet.wallets
+  + wallet.wallet_ledger_entries
+  + game.bets, game.bet_items, game.game_rounds trong History DB
+
+Khi người chơi nhận hoàn trả, hệ thống chỉ INSERT dữ liệu nghiệp vụ bình thường vào
+promotion_claims và wallet_ledger_entries; đây không phải thay đổi cấu trúc database.
+
+2. CẤU HÌNH HIỆN TẠI ĐƯỢC ĐỌC TỪ DATABASE
+------------------------------------------
+Project dùng chương trình đang có:
+- Code: WEEKEND_REBATE_5
+- Tên: Hoàn trả cuối tuần 5%
+- Tỷ lệ hoàn: 5% thua ròng
+- Tổng cược tối thiểu: 200.000 CHIP cho từng game
+- Thua ròng tối thiểu: 50.000 CHIP cho từng game
+- Hoàn trả tối đa: 30.000 CHIP cho từng game
+- Số lượt nhận tối đa: 4 game trong một tuần
+- Doanh số sau khi nhận: 1x số CHIP hoàn trả
+- Kỳ tính: từ 00:00 thứ Hai đến trước 00:00 thứ Hai tuần kế tiếp
+
+Giải thích cách tận dụng rule hiện có mà không sửa database:
+- minAmount = tổng cược tối thiểu theo game
+- bonusChip = mức hoàn trả tối đa theo game
+- số 5 trong code WEEKEND_REBATE_5 = tỷ lệ hoàn 5%
+- minLoss mặc định = 25% tổng cược tối thiểu = 50.000 CHIP
+- wagerMultiplier mặc định = 1x
+
+3. LOGIC CHỐNG LÁCH
+-------------------
+- Chỉ game.bets có status = SETTLED mới được tính.
+- Tính riêng từng game theo game_rounds.game_id.
+- Thua ròng = tổng total_stake - tổng payout; nếu âm thì lấy 0.
+- Mỗi game chỉ nhận một lần trong một kỳ tuần.
+- Tối đa 4 game được nhận trong một kỳ tuần.
+- Backend tính lại điều kiện tại thời điểm bấm nhận, không tin dữ liệu hiển thị trên trình duyệt.
+- Khóa dòng ví khi nhận để hai tab không thể nhận trùng cùng lúc.
+- Mỗi khoản hoàn trả có idempotency key CASHBACK_CLAIM_<claimId> để tránh cộng ví hai lần.
+- Cược trước thời điểm nhận hoàn trả không được dùng để mở khóa khoản hoàn trả đó.
+- Hoàn trả của game A chỉ nhận doanh số cược SETTLED tại game A.
+- Cược game B không làm giảm yêu cầu cược của hoàn trả game A.
+- Tiền nạp và khuyến mãi nạp vẫn nhận cược SETTLED từ bất kỳ game nào.
+- Một CHIP cược chỉ được phân bổ một lần giữa các nghĩa vụ cược, không dùng đồng thời để mở khóa nhiều khoản thưởng.
+- Nếu History DB lỗi, hệ thống khóa nhận hoàn trả và khóa rút an toàn.
+
+4. CÁCH CHẠY
+------------
+1) Giải nén project.
+2) Mở bằng Spring Tool Suite.
+3) Chuột phải project -> Maven -> Update Project.
+4) Chọn Force Update of Snapshots/Releases.
+5) Project -> Clean.
+6) Chạy lại Spring Boot.
+7) Trình duyệt nhấn Ctrl + F5.
+
+Không chạy SQL patch và không chạy ALTER TABLE.
+File db/cashback_game_verification_queries.sql chỉ có SELECT để kiểm tra.
+
+5. ĐƯỜNG DẪN TEST
+-----------------
+- Nhiệm vụ hoàn trả đầy đủ:
+  http://localhost:8080/me/cashback
+
+- Tổng hợp nhiệm vụ/tiến độ thưởng:
+  http://localhost:8080/me/rewards
+
+- Kiểm tra bị khóa rút và số cược còn thiếu:
+  http://localhost:8080/me/withdraw
+
+- Lịch sử hoàn trả:
+  http://localhost:8080/me/transactions?tab=refund&range=7days&status=ALL
+
+6. TEST ĐỦ ĐIỀU KIỆN NHẬN
+-------------------------
+Ví dụ tại một game X trong tuần hiện tại:
+- Tổng cược SETTLED: 200.000 CHIP
+- Tổng trả thưởng: 140.000 CHIP
+- Thua ròng: 60.000 CHIP
+
+Kết quả đúng:
+- Đạt tổng cược tối thiểu 200.000.
+- Đạt thua ròng tối thiểu 50.000.
+- Hoàn trả = 60.000 x 5% = 3.000 CHIP.
+- Nút hiển thị: Nhận 3.000 CHIP hoàn trả.
+
+Bấm nhận một lần.
+Kết quả đúng:
+- Ví tăng 3.000 CHIP.
+- Tạo một promotion_claims có:
+  ref_type = CASHBACK_GAME
+  ref_id = ID game X
+  granted_chip = 3000
+  required_wager = 3000
+  current_wager = 0
+  wagering_status = LOCKED
+- Tạo một ledger type CASHBACK, direction CREDIT.
+- Bấm nhận lại cùng game trong tuần phải bị chặn.
+
+7. TEST CƯỢC ĐÚNG GAME
+----------------------
+Sau khi nhận 3.000 CHIP hoàn trả của game X:
+
+A) Cược 2.000 CHIP tại game Y và chờ SETTLED.
+Kết quả đúng:
+- Yêu cầu của game X vẫn còn 3.000 CHIP.
+- Game Y không được tính cho khoản hoàn trả game X.
+
+B) Cược 1.000 CHIP tại game X và chờ SETTLED.
+Kết quả đúng:
+- current_wager của claim game X = 1.000.
+- Còn phải cược 2.000 CHIP tại game X.
+
+C) Cược thêm 2.000 CHIP tại game X và chờ SETTLED.
+Kết quả đúng:
+- current_wager = required_wager = 3.000.
+- wagering_status = COMPLETED.
+- Khoản hoàn trả này không còn khóa rút.
+
+8. TEST RÚT KHI CHƯA ĐỦ CƯỢC
+----------------------------
+Khi claim game X còn thiếu 2.000 CHIP, mở /me/withdraw.
+
+Kết quả đúng trên giao diện:
+- Nút xác nhận rút bị khóa.
+- Hiện thông báo gần dạng:
+  "Bạn chưa đủ doanh số cược để rút. Bạn cần cược thêm 2.000 CHIP.
+   Hoàn trả còn thiếu 2.000 CHIP.
+   Game X phải cược thêm 2.000 CHIP tại đúng game này."
+- Phần tóm tắt hiện:
+  + Cược hoàn trả còn thiếu: 2.000 CHIP
+  + Tổng còn thiếu cược: 2.000 CHIP
+- Danh sách chi tiết hiện game X và số còn thiếu.
+
+Bấm Gửi OTP hoặc gọi trực tiếp POST tạo lệnh rút vẫn phải bị backend chặn bằng cùng lý do.
+
+Nếu đồng thời còn thiếu tiền nạp/bonus nạp, thông báo phải tách rõ:
+- Tiền nạp còn thiếu ... CHIP; cược game nào cũng được.
+- Khuyến mãi nạp còn thiếu ... CHIP; cược game nào cũng được.
+- Hoàn trả game X còn thiếu ... CHIP; bắt buộc đúng game X.
+
+9. TEST KHÔNG DÙNG CƯỢC CŨ
+--------------------------
+1) Hoàn thành nhiều cược tại game X.
+2) Sau đó mới bấm nhận hoàn trả game X.
+3) Mở trang rút ngay.
+
+Kết quả đúng:
+- current_wager của hoàn trả mới vẫn bắt đầu từ 0.
+- Các cược trước claim_at không được tính.
+
+10. TEST CHỐNG NHẬN TRÙNG
+-------------------------
+1) Mở /me/cashback ở hai tab.
+2) Cùng bấm Nhận tại game X gần như đồng thời.
+
+Kết quả đúng:
+- Chỉ có một claim của game X trong kỳ.
+- Ví chỉ tăng một lần.
+- Ledger chỉ có một idempotency key tương ứng.
+
+11. TEST HISTORY DB LỖI
+-----------------------
+Tạm dừng/kết nối sai History DB trên môi trường test rồi mở trang hoàn trả hoặc trang rút.
+
+Kết quả đúng:
+- Không tự tính là đã đủ cược.
+- Không cho nhận hoàn trả.
+- Không cho rút.
+- Thông báo History Database đang lỗi và thử lại sau.
+
+12. LƯU Ý
+---------
+- Nên test bằng tài khoản test và dữ liệu cược SETTLED thực tế.
+- Không sửa trực tiếp current_wager để test logic thật.
+- Dữ liệu PLACED, CANCELLED, VOID hoặc chưa quyết toán không được tính.
+- Sang tuần mới người chơi có thể làm nhiệm vụ mới, nhưng khoản hoàn trả cũ chưa đủ cược
+  vẫn tiếp tục khóa rút cho đến khi hoàn thành tại đúng game đã nhận.
