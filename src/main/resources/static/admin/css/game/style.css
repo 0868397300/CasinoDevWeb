@@ -147,7 +147,7 @@
 }
 
 /* BUTTON */
-.btn-detail, .btn-delete, .btn-listGame, .btn-listGameRoom, .btn-fishRoom{
+.btn-detail, .btn-delete, .btn-listGame, .btn-listGameRoom, .btn-fishRoom, .btn-roomMember{
 	flex: 1;
 	text-align: center;
 	padding: 12px;
@@ -172,7 +172,10 @@
 	background: green;
 }
 .btn-fishRoom{
-	background: yellow;
+	background: #1E3A8A;
+}
+.btn-roomMember{
+	background: #166534;
 }
 /* Alert */
 .alert-box {
@@ -216,6 +219,15 @@
 
 .alert-close:hover {
     opacity: 0.7;
+}
+.shopee-img-gameRoom{
+    height:150px;
+    background:linear-gradient(135deg,#2563eb,#38bdf8);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    color:white;
+    font-size:48px;
 }
 
 /* Hiệu ứng xuất hiện */

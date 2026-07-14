@@ -27,36 +27,35 @@
 							</h4>
 							<div>
 								<!-- Nút Back -->
-								<a  th:if="${source == 'provider'}"
+								<a th:if="${source == 'provider'}"
 									th:href="@{/admin/listGameByProviderId(cateId=${game.category.id},providerId=${game.provider.id})}"
 									class="mdc-button mdc-button--outlined mr-2"> <i
 									class="material-icons mdc-button__icon">arrow_back</i> Back to
 									list game
-								</a>
-								<a  th:if="${source == 'category'}"
+								</a> <a th:if="${source == 'category'}"
 									th:href="@{/admin/listGameByCategoryId(cateId=${game.category.id})}"
 									class="mdc-button mdc-button--outlined mr-2"> <i
 									class="material-icons mdc-button__icon">arrow_back</i> Back to
 									list game
-								</a>
-								<a  th:if="${source != 'provider' and source != 'category'}"
+								</a> <a th:if="${source != 'provider' and source != 'category'}"
 									href="/admin/gameAdmin"
 									class="mdc-button mdc-button--outlined mr-2"> <i
 									class="material-icons mdc-button__icon">arrow_back</i> Back to
 									list game
-								</a>
-								<a th:href="@{/admin/roomMembers(gameId=${game.id}, source=${source})}"
-									class="mdc-button mdc-button--outlined mr-2">
-									<i class="material-icons mdc-button__icon">groups</i> Người đang trong phòng
-								</a>
-								<a th:href="@{/admin/addGameRoom(gameId=${game.id}, source=${source})}"
+								</a> <a
+									th:href="@{/admin/roomMembers(gameId=${game.id}, source=${source})}"
+									class="mdc-button mdc-button--outlined mr-2"> <i
+									class="material-icons mdc-button__icon">groups</i> Người đang
+									trong phòng
+								</a> <a
+									th:href="@{/admin/addGameRoom(gameId=${game.id}, source=${source})}"
 									class="mdc-button mdc-button--raised filled-button--primary">
 									<i class="material-icons mdc-button__icon">add</i> Add Game
 									Room
 								</a>
 							</div>
 						</div>
-							<div th:if="${message}"
+						<div th:if="${message}"
 							th:class="${type == 'success'} ? 'alert-box alert-success' : 'alert-box alert-danger'">
 
 							<span th:text="${message}"></span>
@@ -73,7 +72,9 @@
 
 									<div class="shopee-card">
 
-										<div class="shopee-img"></div>
+										<div class="shopee-img-gameRoom">
+											<i class="material-icons">sports_esports</i>
+										</div>
 
 										<div class="shopee-body">
 											<div class="title" th:text="${item.name}"></div>
@@ -81,19 +82,26 @@
 											<div class="code">
 												Code: <span th:text="${item.roomCode}"></span>
 											</div>
-											<div class="code" style="margin-top:6px;color:#16a34a;font-weight:700;">
-												Đang chơi: <span th:text="${activeMemberCounts[item.id] != null ? activeMemberCounts[item.id] : 0}">0</span> người
+											<div class="code"
+												style="margin-top: 6px; color: #16a34a; font-weight: 700;">
+												Playing: <span
+													th:text="${activeMemberCounts[item.id] != null ? activeMemberCounts[item.id] : 0}">0</span>
+												Players
 											</div>
 										</div>
 
 										<div class="shopee-action">
-											<a th:href="@{/admin/gameRoomDetail(id=${item.id}, source=${source})}"
-												class="btn-detail"> Detail </a>
-											<a th:href="@{/admin/roomMembers(gameId=${game.id}, roomId=${item.id}, source=${source})}"
-												class="btn-detail"> Người chơi </a>
-												<a th:if="${game.id == 6}" th:href="@{/admin/addFishRoomConfig(roomId=${item.id})}"
-												class="btn-fishRoom">Add fish room config</a>
-												<a
+											<a
+												th:href="@{/admin/gameRoomDetail(id=${item.id}, source=${source})}"
+												class="btn-detail"> Detail </a> <a
+												th:href="@{/admin/roomMembers(gameId=${game.id}, roomId=${item.id}, source=${source})}"
+												class="btn-roomMember"> Players </a> <a
+												th:if="${game.id == 6 && !roomHasConfig[item.id]}"
+												th:href="@{/admin/addFishRoomConfig(roomId=${item.id},gameId=${item.game.id},source=${source})}"
+												class="btn-fishRoom"> Add Config </a> <a
+												th:if="${game.id == 6 && roomHasConfig[item.id]}"
+												th:href="@{/admin/fishRoomConfig(roomId=${item.id},gameId=${item.game.id},source=${source})}"
+												class="btn-fishRoom"> Update Config </a> <a
 												th:href="@{/admin/deleteGameRoom(id=${item.id}, 
 												gameId=${item.game.id}, source = ${source}
 												)}"

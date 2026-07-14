@@ -33,4 +33,11 @@ public interface GameRoomRepository extends JpaRepository<GameRoomEntity, Long> 
 
 	@Query("SELECT COUNT(g) > 0 FROM GameRoomEntity g WHERE LOWER(REPLACE(g.name,' ','')) = LOWER(REPLACE(:name,' ',''))")
 	boolean existsNameIgnoreSpace(@Param("name") String name);
+
+	@Query("""
+			select count(fr) > 0
+			from FishRoomEntity fr
+			where fr.gameRoom.id = :gameRoomId
+			""")
+	boolean existsFishRoomConfigByGameRoomId(@Param("gameRoomId") Long gameRoomId);
 }

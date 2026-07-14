@@ -195,7 +195,7 @@ public class GameEntity {
     @JoinColumn(name = "provider_id", nullable = false) 
     private GameProviderEntity provider; 
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "game_type_id", nullable = false)
     private GameTypeEntity gameType;
 
