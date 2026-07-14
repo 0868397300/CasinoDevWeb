@@ -13,5 +13,7 @@ public class BetHistoryRowVm {
     public long validStake;
     public String gameName;
     public String gameCode;
+    public long gameId;
+    public long providerId;
     public String providerName;
 }

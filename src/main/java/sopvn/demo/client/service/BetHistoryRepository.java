@@ -202,8 +202,10 @@ public class BetHistoryRepository {
 
             long gameId = row[6] == null ? 0L : ((Number) row[6]).longValue();
             CoreGameMeta meta = metaMap.get(gameId);
+            vm.gameId = gameId;
             vm.gameName = meta == null ? "" : meta.gameName;
             vm.gameCode = meta == null ? "" : meta.gameCode;
+            vm.providerId = meta == null ? 0L : meta.providerId;
             vm.providerName = meta == null ? "" : meta.providerName;
 
             out.add(vm);
@@ -276,7 +278,8 @@ public class BetHistoryRepository {
                     g.id,
                     ISNULL(g.name, N''),
                     ISNULL(g.code, N''),
-                    ISNULL(p.name, N'')
+                    ISNULL(p.name, N''),
+                    ISNULL(p.id, 0)
                 FROM game.games g
                 LEFT JOIN game.game_providers p ON p.id = g.provider_id
                 WHERE g.id IN (
@@ -290,6 +293,7 @@ public class BetHistoryRepository {
             meta.gameName = row[1] == null ? "" : String.valueOf(row[1]);
             meta.gameCode = row[2] == null ? "" : String.valueOf(row[2]);
             meta.providerName = row[3] == null ? "" : String.valueOf(row[3]);
+            meta.providerId = row[4] == null ? 0L : ((Number) row[4]).longValue();
             out.put(((Number) row[0]).longValue(), meta);
         }
 
@@ -310,17 +314,47 @@ public class BetHistoryRepository {
         return ids;
     }
 
+    @Transactional(readOnly = true)
+    public List<MobileGameOption> listGamesForBets() {
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = coreEm.createNativeQuery("""
+                SELECT g.id, ISNULL(g.name, N''), ISNULL(g.code, N''),
+                       ISNULL(p.id, 0), ISNULL(p.name, N'')
+                FROM game.games g
+                LEFT JOIN game.game_providers p ON p.id = g.provider_id
+                WHERE ISNULL(g.is_active, 1) = 1
+                ORDER BY p.name, g.name
+                """).getResultList();
+        List<MobileGameOption> out = new ArrayList<>();
+        for (Object[] row : rows) {
+            out.add(new MobileGameOption(
+                    ((Number) row[0]).longValue(),
+                    row[1] == null ? "" : String.valueOf(row[1]),
+                    row[2] == null ? "" : String.valueOf(row[2]),
+                    row[3] == null ? 0L : ((Number) row[3]).longValue(),
+                    row[4] == null ? "" : String.valueOf(row[4])
+            ));
+        }
+        return out;
+    }
+
     private LocalDateTime toLocalDateTime(Object value) {
         if (value == null) {
             return null;
         }
         if (value instanceof Timestamp timestamp) {
-            return timestamp.toLocalDateTime();
+            return utcToVietnam(timestamp.toLocalDateTime());
         }
         if (value instanceof LocalDateTime dateTime) {
-            return dateTime;
+            return utcToVietnam(dateTime);
         }
         return null;
+    }
+
+    private LocalDateTime utcToVietnam(LocalDateTime utc) {
+        return utc.atZone(java.time.ZoneOffset.UTC)
+                .withZoneSameInstant(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))
+                .toLocalDateTime();
     }
 
     private String nvarchar(String text) {
@@ -332,9 +366,12 @@ public class BetHistoryRepository {
         private String historyClause = "";
     }
 
+    public record MobileGameOption(long id, String name, String code, long providerId, String providerName) {}
+
     private static class CoreGameMeta {
         private String gameName;
         private String gameCode;
+        private long providerId;
         private String providerName;
     }
 

@@ -124,7 +124,6 @@ public class SlotsMahjongEngine {
         long totalWin = 0;
         int scatterCount = countSymbol(grid, SCATTER);
         int maxScatter = scatterCount;
-        boolean scatterPaidThisSpin = false;
 
         List<Map<String, Object>> steps = new ArrayList<>();
         int cascade = 0;
@@ -135,15 +134,11 @@ public class SlotsMahjongEngine {
             WinEval eval = evaluateWins(grid, totalBet, currentMult, payDivisor, activePaytable);
 
             long scatterWin = 0;
-            // Scatter pays/activates only once in a spin. It is not a cascade symbol,
-            // so the same 3+ Scatter layout must never be paid and celebrated again
-            // on every tumble step.
-            if (!scatterPaidThisSpin && scatterCount >= 3) {
+            if (scatterCount >= 3) {
                 long coefTenths = scatterCoefficient(scatterCount, activeScatterPay);
                 long rawScatterWin = safeMul(safeMul(Math.max(1L, totalBet), coefTenths), Math.max(1, currentMult));
                 scatterWin = rawScatterWin / Math.max(1L, payDivisor);
                 if (coefTenths > 0 && scatterWin <= 0) scatterWin = 1L;
-                scatterPaidThisSpin = true;
             }
 
             long stepWin = eval.win + scatterWin;
@@ -160,9 +155,7 @@ public class SlotsMahjongEngine {
             step.put("stepWin", stepWin);
             steps.add(step);
 
-            // Cascades continue only when normal winning symbols explode.
-            // A Scatter-only result records one step and ends cleanly.
-            if (eval.win <= 0) break;
+            if (eval.win <= 0 && scatterWin <= 0) break;
 
             for (int r = 0; r < REELS; r++) {
                 for (int y = 0; y < ROWS; y++) {

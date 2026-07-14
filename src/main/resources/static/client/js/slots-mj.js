@@ -808,17 +808,6 @@ function resetResult(){
       }
 
       const data = await res.json();
-      // Backend is authoritative about whether this spin started in Free Spins.
-      // This prevents stale UI counters from treating a retrigger as a brand-new Scatter session.
-      const serverWasInFs = (data && typeof data.wasInFreeSpins !== 'undefined')
-        ? !!data.wasInFreeSpins
-        : spinStartedInFs;
-      const freeSpinsTriggered = (data && typeof data.freeSpinsTriggered !== 'undefined')
-        ? !!data.freeSpinsTriggered
-        : (!serverWasInFs && Number(data && data.freeSpinsAwarded || 0) > 0);
-      const freeSpinsRetriggered = (data && typeof data.freeSpinsRetriggered !== 'undefined')
-        ? !!data.freeSpinsRetriggered
-        : (serverWasInFs && Number(data && data.freeSpinsAwarded || 0) > 0);
 
       // Stop rolling with the first grid snapshot for a smoother "reel stop"
       const firstGrid = (data && data.steps && data.steps.length) ? data.steps[0].grid : null;
@@ -860,7 +849,7 @@ function resetResult(){
       // base spins always start at x1, free spins start at x2.
       const spinIsFS = steps.length > 0 && Number(steps[0].multiplier || 1) > 1;
       // Keep the multiplier bar consistent with the mode the spin started in.
-      setMultMode(serverWasInFs);
+      setMultMode(spinStartedInFs);
 
       // Enable/disable Buy Scatter button (note: it will be re-evaluated again in finally after isBusy=false)
       updateBuyScatterState();
@@ -929,36 +918,29 @@ function resetResult(){
 
 
       // Scatter session accounting:
-      // - Count wins only for spins that the SERVER says started in Free Spins.
-      if(serverWasInFs){
+      // - Count wins only for spins that were actually played in Free Spins.
+      if(spinStartedInFs){
         scatterSessionTotal += Number(data.win || 0);
       }
 
-      // Start a new Scatter session only once, from a base/purchase spin.
-      if(freeSpinsTriggered && newFs > 0){
+      // Entering Scatter mode (from base/purchase spin)
+      if(!spinStartedInFs && newFs > 0){
         scatterSessionActive = true;
         scatterSessionTotal = 0;
-        // Same as Quyết Chiến: stop base Auto only on the first trigger.
-        // Retriggers inside the current Free Spins session keep running normally.
-        if(autoRunning) autoStopRequested = true;
-        toast(`Vào vòng Scatter! Nhận ${Number(data.freeSpinsAwarded || newFs)} lượt miễn phí.`);
+        toast('Vào vòng Scatter!');
         blip();
+        // Prepare multiplier bar for the next Free-Spin (starts at x2)
         setMultMode(true);
         resetMult();
-      } else if(freeSpinsRetriggered && newFs > 0){
-        // Retrigger stays inside the current session: only append turns.
-        scatterSessionActive = true;
-        const extra = Number(data.freeSpinsAwarded || 0);
-        toast(`Scatter xuất hiện! +${extra} lượt, còn ${newFs} lượt.`);
-        setMsg(`Cộng thêm ${extra} lượt Scatter`);
       }
 
-      // End only after a spin that actually started in the existing session.
-      if(serverWasInFs && newFs <= 0){
+      // Leaving Scatter mode (this was the last Free-Spin)
+      if(spinStartedInFs && newFs <= 0){
         if(fsTotalEl) fsTotalEl.textContent = fmt(scatterSessionTotal);
         openModal(modalFsSummary);
         scatterSessionActive = false;
         scatterSessionTotal = 0;
+        // Back to base ladder for next spin
         setMultMode(false);
         resetMult();
       }
@@ -1061,7 +1043,6 @@ function resetResult(){
       const lockedBet = (st && st.lockedBet != null) ? Number(st.lockedBet) : null;
 
       if(fs > 0){
-        scatterSessionActive = true;
         fsBox.style.display = 'block';
         fsEl.textContent = String(fs);
         if(rootEl) rootEl.classList.add('is-scatter');
@@ -1080,7 +1061,6 @@ function resetResult(){
         resetMult();
         setMsg('Đang ở vòng Scatter (Free Spins)');
       } else {
-        scatterSessionActive = false;
         fsBox.style.display = 'none';
         fsEl.textContent = '0';
         if(rootEl) rootEl.classList.remove('is-scatter');
