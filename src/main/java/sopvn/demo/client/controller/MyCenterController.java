@@ -22,8 +22,10 @@ import sopvn.demo.client.service.UserDeviceService;
 import sopvn.demo.client.service.UserFavoriteGameService;
 import sopvn.demo.client.service.VipCenterService;
 import sopvn.demo.core.service.OtpService;
+import sopvn.demo.payment.dto.WithdrawPasswordVerificationResult;
 import sopvn.demo.payment.service.DepositOrderLifecycleService;
 import sopvn.demo.payment.service.WithdrawClientService;
+import sopvn.demo.promo.service.CashbackRewardService;
 import sopvn.demo.promo.service.PromotionPageService;
 import sopvn.demo.support.service.SupportCenterService;
 
@@ -37,6 +39,7 @@ public class MyCenterController {
     private final BetHistoryService betHistoryService;
     private final VipCenterService vipCenterService;
     private final PromotionPageService promotionPageService;
+    private final CashbackRewardService cashbackRewardService;
     private final WithdrawClientService withdrawClientService;
     private final TransactionHistoryService transactionHistoryService;
     private final SecurityHistoryService securityHistoryService;
@@ -53,6 +56,7 @@ public class MyCenterController {
                               BetHistoryService betHistoryService,
                               VipCenterService vipCenterService,
                               PromotionPageService promotionPageService,
+                              CashbackRewardService cashbackRewardService,
                               WithdrawClientService withdrawClientService,
                               TransactionHistoryService transactionHistoryService,
                               SecurityHistoryService securityHistoryService,
@@ -68,6 +72,7 @@ public class MyCenterController {
         this.betHistoryService = betHistoryService;
         this.vipCenterService = vipCenterService;
         this.promotionPageService = promotionPageService;
+        this.cashbackRewardService = cashbackRewardService;
         this.withdrawClientService = withdrawClientService;
         this.transactionHistoryService = transactionHistoryService;
         this.securityHistoryService = securityHistoryService;
@@ -322,7 +327,7 @@ public class MyCenterController {
             OtpService.OtpSendResult result = otpService.sendOtp(
                     uid,
                     channel,
-                    OtpService.PURPOSE_WITHDRAW
+                    OtpService.withdrawPurpose(amountChip)
             );
 
             ra.addFlashAttribute("withdrawSuccess", result.message());
@@ -423,8 +428,14 @@ public class MyCenterController {
         try {
             withdrawClientService.validateWithdrawPreconditions(uid, amountChip);
 
+            WithdrawPasswordVerificationResult passwordResult =
+                    withdrawClientService.verifyWithdrawPassword(uid, withdrawPassword);
+            if (!passwordResult.success()) {
+                throw new IllegalArgumentException(passwordResult.message());
+            }
+
             if (otpService.isLargeWithdraw(amountChip)) {
-                otpService.verifyAndConsume(uid, channel, otpCode);
+                otpService.verifyAndConsume(uid, channel, otpCode, OtpService.withdrawPurpose(amountChip));
             }
 
             Long requestId = withdrawClientService.createWithdrawRequest(uid, amountChip, withdrawPassword, note);
@@ -633,9 +644,30 @@ public class MyCenterController {
         return "redirect:/me/support/tickets/" + ticketId;
     }
 
+    @PostMapping("/me/cashback/claim/{gameId}")
+    public String claimCashback(HttpSession session,
+                                @PathVariable Long gameId,
+                                @RequestParam(name = "returnTo", required = false, defaultValue = "rewards") String returnTo,
+                                RedirectAttributes ra) {
+        Long uid = AuthSession.getUserId(session);
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+
+        try {
+            String message = cashbackRewardService.claim(uid, gameId == null ? 0L : gameId);
+            ra.addFlashAttribute("cashbackSuccess", message);
+        } catch (Exception ex) {
+            ra.addFlashAttribute("cashbackError",
+                    ex.getMessage() == null ? "Không nhận được hoàn trả." : ex.getMessage());
+        }
+        return "redirect:/me/rewards#cashback-rewards";
+    }
+
     @GetMapping("/me/cashback")
-    public String cashback(HttpSession session, Model model) {
-        return render(session, model, "cashback");
+    public String cashback() {
+        // Giữ URL cũ để bookmark không lỗi, nhưng toàn bộ hoàn trả đã gộp vào Nhận thưởng.
+        return "redirect:/me/rewards#cashback-rewards";
     }
 
     private String render(HttpSession session, Model model, String section) {
@@ -664,7 +696,6 @@ public class MyCenterController {
         }
 
         if ("rewards".equals(section)
-                || "cashback".equals(section)
                 || "referral".equals(section)) {
             model.addAttribute("promoCards", promotionPageService.getActivePromotionCards());
         }
@@ -673,7 +704,9 @@ public class MyCenterController {
             model.addAttribute("promoClaimProgress", promotionPageService.getClaimProgress(uid));
             model.addAttribute("missionCenter", promotionPageService.getMissionCenter(uid));
             model.addAttribute("leaderboardRewards", leaderboardRewardService.findUserLeaderboardRewards(uid));
+            model.addAttribute("cashbackCenter", cashbackRewardService.build(uid));
         }
+
 
         if ("deposit".equals(section)) {
             model.addAttribute("depositPackages", promotionPageService.getActiveDepositPackages());

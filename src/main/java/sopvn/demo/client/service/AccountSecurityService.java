@@ -62,7 +62,7 @@ public class AccountSecurityService {
             throw new IllegalArgumentException("Mật khẩu hiện tại không đúng.");
         }
 
-        otpService.verifyAndConsume(userId, channel, otpCode);
+        otpService.verifyAndConsume(userId, channel, otpCode, OtpService.PURPOSE_PASSWORD);
 
         credentials.setPasswordHash(passwordEncoder.encode(next));
         credentials.setPasswordChangedAt(LocalDateTime.now());

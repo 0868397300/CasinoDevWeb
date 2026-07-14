@@ -1,0 +1,74 @@
+HUONG DAN TEST MO THUONG TREN THE HOAN TRA - MUC CUOC 10.000 CHIP
+=================================================================
+
+1. THAY DOI DA LAM
+-----------------
+- Nut "MO THUONG" tren the vang nhan truc tiep phan thuong da du dieu kien.
+- Neu co nhieu game du dieu kien, moi lan bam se nhan mot game; tai lai trang se chon game tiep theo.
+- Muc cuoc toi thieu moi game giam tu 200.000 CHIP xuong 10.000 CHIP.
+- Theo ty le 1.000 CHIP = 10.000d, 10.000 CHIP tuong duong 100.000d.
+- Thuong = 1% tong cuoc SETTLED cua tung game.
+- Sau khi nhan, phai cuoc lai 1x so CHIP hoan tra tai dung game do moi duoc rut.
+- Khong them bang, khong them cot, khong ALTER database.
+
+2. VI DU TAI KHOAN TRONG ANH
+----------------------------
+Tai Xiu:
+- Tong cuoc SETTLED: 275.200 CHIP
+- Du dieu kien vi lon hon 10.000 CHIP
+- Thuong: 275.200 x 1% = 2.752 CHIP
+
+Quyet chien - 3600 ways:
+- Tong cuoc SETTLED: 69.040 CHIP
+- Du dieu kien vi lon hon 10.000 CHIP
+- Thuong: 69.040 x 1% = 690 CHIP (lay phan nguyen)
+
+3. CACH CAP NHAT PROJECT
+-----------------------
+1) Giai nen ZIP.
+2) Mo bang Spring Tool Suite.
+3) Maven -> Update Project -> Force Update.
+4) Project -> Clean.
+5) Tat tien trinh Spring Boot cu va chay lai.
+6) Mo http://localhost:8080/me/cashback
+7) Bam Ctrl + F5.
+
+4. TEST NUT MO THUONG TREN THE VANG
+----------------------------------
+1) Tai khoan phai co it nhat mot game dat 10.000 CHIP cuoc SETTLED.
+2) Tren the vang se hien dong:
+   "San sang: X CHIP - Ten game"
+3) Bam "MO THUONG".
+4) Ket qua dung:
+   - Hien thong bao nhan thanh cong.
+   - So du vi tang dung so CHIP thuong.
+   - Game vua nhan chuyen sang tab "Da nhan".
+   - Khong nhan trung cung game trong cung ky.
+5) Neu con game khac du dieu kien, nut tren the vang tiep tuc mo game tiep theo.
+
+5. TEST KHOA RUT SAU KHI NHAN
+----------------------------
+Vi du nhan 2.752 CHIP tu Tai Xiu:
+1) Vao /me/withdraw ngay sau khi nhan.
+2) He thong phai chan va bao can cuoc them 2.752 CHIP tai dung Tai Xiu.
+3) Cuoc game khac khong duoc tinh.
+4) Cuoc Tai Xiu nhung chua SETTLED cung chua duoc tinh.
+5) Khi cuoc Tai Xiu du 2.752 CHIP va da SETTLED:
+   - Tien do dat 100%.
+   - Chuyen sang tab "Da hoan thanh".
+   - Khoan thuong nay khong con khoa rut.
+
+6. DOI MUC CUOC SAU NAY KHONG CAN SUA DATABASE
+---------------------------------------------
+Mo file:
+src/main/resources/application.properties
+
+Sua dong:
+app.cashback.min-turnover-chip=10000
+
+Vi du:
+- 5000  = 5.000 CHIP
+- 10000 = 10.000 CHIP
+- 20000 = 20.000 CHIP
+
+Sau khi sua, khoi dong lai Spring Boot.

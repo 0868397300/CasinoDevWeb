@@ -2,6 +2,7 @@ package sopvn.demo.promo.service;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sopvn.demo.payment.entity.DepositOrderEntity;
@@ -31,6 +32,9 @@ public class PromotionRewardService {
     private final WalletLedgerEntryRepository walletLedgerEntryRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    @Value("${app.withdraw.deposit-promotion-wager-percent:10}")
+    private long depositPromotionWagerPercent;
+
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -59,6 +63,9 @@ public class PromotionRewardService {
         if (promotion == null) {
             return new PromotionAvailability(false, "Khuyến mãi đã hết hạn hoặc đang tắt.");
         }
+        if (CashbackRewardService.isCashbackPromotion(promotion)) {
+            return new PromotionAvailability(false, "Hoàn trả được nhận tại mục Nhiệm vụ hoàn trả, không áp dụng trực tiếp cho đơn nạp.");
+        }
 
         PromotionRuleEntity rule = firstRule(promotionId);
         if (rule == null) {
@@ -84,6 +91,9 @@ public class PromotionRewardService {
 
         PromotionEntity promotion = promotionRepository.findActiveById(promotionId)
                 .orElseThrow(() -> new IllegalArgumentException("Khuyến mãi đã hết hạn hoặc đang tắt."));
+        if (CashbackRewardService.isCashbackPromotion(promotion)) {
+            throw new IllegalArgumentException("Khuyến mãi hoàn trả không được chọn khi nạp tiền. Hãy nhận tại mục Hoàn trả sau khi đủ nhiệm vụ cược/thua.");
+        }
         PromotionRuleEntity rule = firstRule(promotionId);
         if (rule == null) {
             throw new IllegalArgumentException("Khuyến mãi chưa được cấu hình điều kiện áp dụng.");
@@ -114,7 +124,7 @@ public class PromotionRewardService {
             return 0L;
         }
         PromotionEntity promotion = promotionRepository.findActiveById(promotionId).orElse(null);
-        if (promotion == null) {
+        if (promotion == null || CashbackRewardService.isCashbackPromotion(promotion)) {
             return 0L;
         }
 
@@ -139,6 +149,9 @@ public class PromotionRewardService {
         long totalGranted = 0L;
         List<PromotionEntity> promotions = promotionRepository.findActiveNow();
         for (PromotionEntity promotion : promotions) {
+            if (CashbackRewardService.isCashbackPromotion(promotion)) {
+                continue;
+            }
             List<PromotionRuleEntity> rules = promotionRuleRepository.findByPromotion_IdOrderByIdAsc(promotion.getId());
             for (PromotionRuleEntity rule : rules) {
                 totalGranted += applySingleRule(promotion, rule, order, wallet);
@@ -203,9 +216,9 @@ public class PromotionRewardService {
         ledger.setCreatedAt(LocalDateTime.now());
         walletLedgerEntryRepository.save(ledger);
 
-        long wagerMultiplier = Math.max(0L, readLong(rule.getParamsJson(), "wagerMultiplier", 0L));
-        // Wagering is based on the promotional chip, not the original deposit.
-        long requiredWager = bonusChip * wagerMultiplier;
+        // 1 CHIP = 1.000đ: chỉ yêu cầu cược 10% bonus nạp thay vì multiplier 1x cũ.
+        // Vẫn cược ở game nào cũng được vì claim tham chiếu DEPOSIT_ORDER.
+        long requiredWager = percentageOf(bonusChip, depositPromotionWagerPercent);
         int expiryDays = (int) Math.max(0L, readLong(rule.getParamsJson(), "expiryDays", 0L));
         LocalDateTime claimAt = LocalDateTime.now();
 
@@ -336,6 +349,17 @@ public class PromotionRewardService {
             return order.getDepositPackage().getChipAmount();
         }
         return order.getAmount() == null ? 0L : order.getAmount().longValue() / 1000L;
+    }
+
+    private long percentageOf(long amount, long percent) {
+        if (amount <= 0L || percent <= 0L) {
+            return 0L;
+        }
+        long safePercent = Math.min(100L, percent);
+        if (amount > Long.MAX_VALUE / safePercent) {
+            return Long.MAX_VALUE / 100L;
+        }
+        return Math.max(1L, (amount * safePercent) / 100L);
     }
 
     private long readLong(String json, String field, long fallback) {

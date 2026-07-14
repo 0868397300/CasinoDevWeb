@@ -56,7 +56,7 @@ public class WithdrawClientService {
     private final WalletLedgerEntryRepository walletLedgerEntryRepository;
     private final PromotionClaimRepository promotionClaimRepository;
     private final SupportNotificationService supportNotificationService;
-    private final DepositWagerRequirementService depositWagerRequirementService;
+    private final WagerRequirementService wagerRequirementService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @PersistenceContext(unitName = "core")
@@ -74,7 +74,7 @@ public class WithdrawClientService {
                                  WalletLedgerEntryRepository walletLedgerEntryRepository,
                                  PromotionClaimRepository promotionClaimRepository,
                                  SupportNotificationService supportNotificationService,
-                                 DepositWagerRequirementService depositWagerRequirementService) {
+                                 WagerRequirementService wagerRequirementService) {
         this.userRepository = userRepository;
         this.userCredentialsRepository = userCredentialsRepository;
         this.walletRepository = walletRepository;
@@ -84,12 +84,12 @@ public class WithdrawClientService {
         this.walletLedgerEntryRepository = walletLedgerEntryRepository;
         this.promotionClaimRepository = promotionClaimRepository;
         this.supportNotificationService = supportNotificationService;
-        this.depositWagerRequirementService = depositWagerRequirementService;
+        this.wagerRequirementService = wagerRequirementService;
     }
 
     @Transactional
     public WithdrawCenterVm build(long userId) {
-        refreshWagerProgress(userId);
+        WagerRequirementService.WagerSummary wager = wagerRequirementService.refreshAndSummarize(userId);
 
         UserEntity user = getUser(userId);
         normalizeStoredBankAccountName(user);
@@ -125,17 +125,24 @@ public class WithdrawClientService {
         vm.remainingWithdrawCount = quota.remaining();
         vm.dailyWithdrawLimitReached = quota.remaining() <= 0L;
 
-        CombinedWagerProgress wager = calculateCombinedWagerProgress(userId);
         vm.depositRequiredWager = wager.deposit().required();
         vm.depositCurrentWager = wager.deposit().current();
         vm.depositRemainingWager = wager.deposit().remaining();
-        vm.promotionRequiredWager = wager.promotionRequired();
-        vm.promotionCurrentWager = wager.promotionCurrent();
-        vm.promotionRemainingWager = wager.promotionRemaining();
+        vm.promotionRequiredWager = wager.promotion().required();
+        vm.promotionCurrentWager = wager.promotion().current();
+        vm.promotionRemainingWager = wager.promotion().remaining();
+        vm.cashbackRequiredWager = wager.cashback().required();
+        vm.cashbackCurrentWager = wager.cashback().current();
+        vm.cashbackRemainingWager = wager.cashback().remaining();
+        vm.cashbackWagerDetails = wager.cashbackDetails();
         vm.totalRequiredWager = wager.totalRequired();
         vm.totalCurrentWager = wager.totalCurrent();
         vm.remainingWager = wager.totalRemaining();
         vm.wageringCompleted = wager.completed();
+        vm.wagerHistoryAvailable = wager.historyAvailable();
+        vm.wagerBlockedMessage = wager.completed()
+                ? "Bạn đã hoàn thành toàn bộ doanh số cược và có thể rút tiền."
+                : buildWagerBlockedMessage(wager);
         return vm;
     }
 
@@ -251,8 +258,7 @@ public class WithdrawClientService {
         DailyWithdrawQuota quota = calculateDailyWithdrawQuota(userId);
         ensureDailyWithdrawAvailable(quota);
 
-        refreshWagerProgress(userId);
-        CombinedWagerProgress wager = calculateCombinedWagerProgress(userId);
+        WagerRequirementService.WagerSummary wager = wagerRequirementService.refreshAndSummarize(userId);
         if (!wager.completed()) {
             throw new IllegalArgumentException(buildWagerBlockedMessage(wager));
         }
@@ -340,8 +346,7 @@ public class WithdrawClientService {
         DailyWithdrawQuota quota = calculateDailyWithdrawQuota(userId);
         ensureDailyWithdrawAvailable(quota);
 
-        refreshWagerProgress(userId);
-        CombinedWagerProgress wager = calculateCombinedWagerProgress(userId);
+        WagerRequirementService.WagerSummary wager = wagerRequirementService.refreshAndSummarize(userId);
         if (!wager.completed()) {
             throw new IllegalArgumentException(buildWagerBlockedMessage(wager));
         }
@@ -368,41 +373,13 @@ public class WithdrawClientService {
 
     @Transactional
     public void refreshWagerProgress(long userId) {
-        List<PromotionClaimEntity> claims = promotionClaimRepository.findByUser_IdAndWageringStatusInOrderByClaimAtAsc(
-                userId,
-                List.of("LOCKED")
-        );
-        if (claims.isEmpty()) {
-            return;
-        }
-
-        for (PromotionClaimEntity claim : claims) {
-            long required = nvl(claim.getRequiredWager());
-            if (required <= 0L) {
-                claim.setCurrentWager(0L);
-                claim.setWageringStatus("COMPLETED");
-                continue;
-            }
-            long current = sumValidWagerSince(userId, claim.getClaimAt());
-            claim.setCurrentWager(Math.min(current, required));
-            claim.setWageringStatus(current >= required ? "COMPLETED" : "LOCKED");
-        }
-        promotionClaimRepository.saveAll(claims);
+        wagerRequirementService.refreshAndSummarize(userId);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public long[] summarizeWager(long userId) {
-        List<PromotionClaimEntity> claims = promotionClaimRepository.findByUser_IdAndWageringStatusInOrderByClaimAtAsc(
-                userId,
-                List.of("LOCKED")
-        );
-        long required = 0L;
-        long current = 0L;
-        for (PromotionClaimEntity claim : claims) {
-            required += nvl(claim.getRequiredWager());
-            current += Math.min(nvl(claim.getCurrentWager()), nvl(claim.getRequiredWager()));
-        }
-        return new long[]{required, Math.min(current, required)};
+        WagerRequirementService.WagerSummary summary = wagerRequirementService.refreshAndSummarize(userId);
+        return new long[]{summary.promotion().required(), summary.promotion().current()};
     }
 
     @Transactional
@@ -445,39 +422,38 @@ public class WithdrawClientService {
         return new WithdrawPasswordVerificationResult(true, "OK");
     }
 
-    private CombinedWagerProgress calculateCombinedWagerProgress(long userId) {
-        DepositWagerRequirementService.WagerProgress deposit = depositWagerRequirementService.calculate(userId);
-        long[] promotion = summarizeWager(userId);
-        long promotionRequired = promotion[0];
-        long promotionCurrent = promotion[1];
-        long promotionRemaining = Math.max(0L, promotionRequired - promotionCurrent);
+    private String buildWagerBlockedMessage(WagerRequirementService.WagerSummary wager) {
+        if (!wager.historyAvailable()) {
+            return "Hệ thống chưa kiểm tra được doanh số cược vì History Database đang lỗi. "
+                    + "Rút tiền được tạm khóa để tránh sai lệch. Vui lòng thử lại sau.";
+        }
 
-        long totalRequired = safeAdd(deposit.required(), promotionRequired);
-        long totalCurrent = safeAdd(deposit.current(), promotionCurrent);
-        long totalRemaining = safeAdd(deposit.remaining(), promotionRemaining);
-        return new CombinedWagerProgress(
-                deposit,
-                promotionRequired,
-                promotionCurrent,
-                promotionRemaining,
-                totalRequired,
-                totalCurrent,
-                totalRemaining,
-                totalRemaining <= 0L
-        );
-    }
-
-    private String buildWagerBlockedMessage(CombinedWagerProgress wager) {
-        StringBuilder message = new StringBuilder("Bạn chưa đủ doanh số cược để rút.");
+        StringBuilder message = new StringBuilder("Bạn chưa đủ doanh số cược để rút. Bạn cần cược thêm ")
+                .append(formatChip(wager.totalRemaining()))
+                .append(" CHIP.");
         if (wager.deposit().remaining() > 0L) {
             message.append(" Tiền nạp còn thiếu ")
                     .append(formatChip(wager.deposit().remaining()))
-                    .append(" CHIP cược 1x.");
+                    .append(" CHIP (chỉ yêu cầu 10% tiền nạp); cược ở game nào cũng được.");
         }
-        if (wager.promotionRemaining() > 0L) {
-            message.append(" Khuyến mãi còn thiếu ")
-                    .append(formatChip(wager.promotionRemaining()))
-                    .append(" CHIP cược.");
+        if (wager.promotion().remaining() > 0L) {
+            message.append(" Khuyến mãi nạp còn thiếu ")
+                    .append(formatChip(wager.promotion().remaining()))
+                    .append(" CHIP; cược ở game nào cũng được.");
+        }
+        if (wager.cashback().remaining() > 0L) {
+            message.append(" Hoàn trả còn thiếu ")
+                    .append(formatChip(wager.cashback().remaining()))
+                    .append(" CHIP (chỉ yêu cầu 10% tiền hoàn trả).");
+            for (WagerRequirementService.GameWagerDetail detail : wager.cashbackDetails()) {
+                if (detail.remaining() > 0L) {
+                    message.append(" Game ")
+                            .append(detail.gameName())
+                            .append(" phải cược thêm ")
+                            .append(formatChip(detail.remaining()))
+                            .append(" CHIP tại đúng game này.");
+                }
+            }
         }
         return message.toString();
     }
@@ -699,13 +675,4 @@ public class WithdrawClientService {
                                       long remaining) {
     }
 
-    private record CombinedWagerProgress(DepositWagerRequirementService.WagerProgress deposit,
-                                         long promotionRequired,
-                                         long promotionCurrent,
-                                         long promotionRemaining,
-                                         long totalRequired,
-                                         long totalCurrent,
-                                         long totalRemaining,
-                                         boolean completed) {
-    }
 }
