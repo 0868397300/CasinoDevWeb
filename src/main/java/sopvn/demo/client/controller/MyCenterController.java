@@ -673,7 +673,7 @@ public class MyCenterController {
         }
 
         if ("mailbox".equals(section)) {
-            model.addAttribute("mailbox", supportCenterService.buildMailbox(uid));
+            model.addAttribute("supportTickets", supportCenterService.buildTickets(uid));
         }
 
         if ("support-faqs".equals(section)) {

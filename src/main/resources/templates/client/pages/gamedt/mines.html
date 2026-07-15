@@ -194,41 +194,67 @@
         renderHistory();
       }
 
-      function renderHistory(){
-      function cfgName(cfg){ return cfg?.oddsProfile?.name || cfg?.oddsProfile?.code || cfg?.ruleset?.config?.name || ('Ruleset v' + (cfg?.ruleset?.version || '?')); }
-      function cfgRule(cfg){ return cfg?.ruleset?.config || {}; }
-      function cfgOdds(cfg){ return cfg?.oddsProfile?.params || cfg?.odds || {}; }
-      function renderRuleConfig(state){
-        if(!rulePanel) return;
-        const cfg = state?.ruleConfig || {};
-        const rule = cfgRule(cfg), odds = cfgOdds(cfg);
-        const house = odds.houseFactor ?? odds.rtpFactor ?? rule.houseFactor ?? '0.97';
-        rulePanel.querySelector('small').textContent = cfgName(cfg);
-        rulePanel.querySelector('.live-config__grid').innerHTML = `
-          <div class="live-config__item"><span>Engine</span><b>${rule.engine || 'MINES_DT'}</b></div>
-          <div class="live-config__item"><span>Lưới</span><b>${rule.gridSize || 25} ô</b></div>
-          <div class="live-config__item"><span>Số bom</span><b>${rule.minMines || 1} - ${rule.maxMines || 24}</b></div>
-          <div class="live-config__item"><span>House factor</span><b>${house}</b></div>
-          <div class="live-config__item live-config__wide"><span>Cách tính payout</span><b>Hệ số tăng theo số ô an toàn đã mở và số bom đã chọn. Backend đang tính theo config DB.</b></div>`;
-      }
+      function cfgName(cfg){ 
+    	  return cfg?.oddsProfile?.name 
+    	      || cfg?.oddsProfile?.code 
+    	      || cfg?.ruleset?.config?.name 
+    	      || ('Ruleset v' + (cfg?.ruleset?.version || '?')); 
+    	}
 
+    	function cfgRule(cfg){ 
+    	  return cfg?.ruleset?.config || {}; 
+    	}
 
-        const list = loadHistory();
-        if(!list.length){
-          historyBody.innerHTML = '<tr><td colspan="5">Chưa có lịch sử</td></tr>';
-          return;
-        }
+    	function cfgOdds(cfg){ 
+    	  return cfg?.oddsProfile?.params || cfg?.odds || {}; 
+    	}
 
-        historyBody.innerHTML = list.map(h => `
-          <tr>
-            <td>${h.time}</td>
-            <td>${h.mines}</td>
-            <td>${h.found}</td>
-            <td>${h.multi}x</td>
-            <td class="${h.lost ? 'red' : 'green'}">${h.lost ? 'Thua' : '+' + fmt(h.win)}</td>
-          </tr>
-        `).join('');
-      }
+    	function renderRuleConfig(state){
+    	  if(!rulePanel) return;
+
+    	  const cfg = state?.ruleConfig || {};
+    	  const rule = cfgRule(cfg);
+    	  const odds = cfgOdds(cfg);
+    	  const house = odds.houseFactor ?? odds.rtpFactor ?? rule.houseFactor ?? '0.97';
+
+    	  const small = rulePanel.querySelector('small');
+    	  const grid = rulePanel.querySelector('.live-config__grid');
+
+    	  if(small){
+    	    small.textContent = cfgName(cfg);
+    	  }
+
+    	  if(grid){
+    	    grid.innerHTML = `
+    	      <div class="live-config__item"><span>Engine</span><b>${rule.engine || 'MINES_DT'}</b></div>
+    	      <div class="live-config__item"><span>Lưới</span><b>${rule.gridSize || 25} ô</b></div>
+    	      <div class="live-config__item"><span>Số bom</span><b>${rule.minMines || 1} - ${rule.maxMines || 24}</b></div>
+    	      <div class="live-config__item"><span>House factor</span><b>${house}</b></div>
+    	      <div class="live-config__item live-config__wide">
+    	        <span>Cách tính payout</span>
+    	        <b>Hệ số tăng theo số ô an toàn đã mở và số bom đã chọn. Backend đang tính theo config DB.</b>
+    	      </div>`;
+    	  }
+    	}
+
+    	function renderHistory(){
+    	  const list = loadHistory();
+
+    	  if(!list.length){
+    	    historyBody.innerHTML = '<tr><td colspan="5">Chưa có lịch sử</td></tr>';
+    	    return;
+    	  }
+
+    	  historyBody.innerHTML = list.map(h => `
+    	    <tr>
+    	      <td>${h.time}</td>
+    	      <td>${h.mines}</td>
+    	      <td>${h.found}</td>
+    	      <td>${h.multi}x</td>
+    	      <td class="${h.lost ? 'red' : 'green'}">${h.lost ? 'Thua' : '+' + fmt(h.win)}</td>
+    	    </tr>
+    	  `).join('');
+    	}
 
       function draw(state){
         chipBalance.textContent = fmt(state.chipBalance);
