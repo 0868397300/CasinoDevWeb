@@ -332,18 +332,53 @@ public class ClientDepositService {
     }
 
     private String resolveAbsoluteUrl(String configuredUrl, HttpServletRequest request, String fallbackPath) {
-        if (configuredUrl != null && !configuredUrl.isBlank()) {
-            return configuredUrl.trim();
-        }
         String scheme = request.getHeader("X-Forwarded-Proto");
         if (scheme == null || scheme.isBlank()) {
             scheme = request.getScheme();
         }
-        String host = request.getHeader("X-Forwarded-Host");
-        if (host == null || host.isBlank()) {
-            host = request.getServerName() + ((request.getServerPort() == 80 || request.getServerPort() == 443) ? "" : ":" + request.getServerPort());
+        String requestHost = request.getHeader("X-Forwarded-Host");
+        if (requestHost == null || requestHost.isBlank()) {
+            requestHost = request.getServerName()
+                    + ((request.getServerPort() == 80 || request.getServerPort() == 443)
+                    ? ""
+                    : ":" + request.getServerPort());
         }
-        return scheme + "://" + host + request.getContextPath() + fallbackPath;
+
+        if (configuredUrl != null && !configuredUrl.isBlank()) {
+            String value = configuredUrl.trim();
+            try {
+                java.net.URI configured = java.net.URI.create(value);
+                String configuredHost = configured.getHost();
+                String incomingHostOnly = requestHost;
+                int colon = incomingHostOnly.indexOf(':');
+                if (colon >= 0) {
+                    incomingHostOnly = incomingHostOnly.substring(0, colon);
+                }
+
+                boolean configuredLoopback = configuredHost != null
+                        && ("localhost".equalsIgnoreCase(configuredHost)
+                        || "127.0.0.1".equals(configuredHost)
+                        || "::1".equals(configuredHost));
+                boolean incomingLoopback = "localhost".equalsIgnoreCase(incomingHostOnly)
+                        || "127.0.0.1".equals(incomingHostOnly)
+                        || "::1".equals(incomingHostOnly);
+
+                // Khi mobile gọi backend qua IP Wi-Fi, không được trả return_url localhost
+                // vì localhost trong trình duyệt điện thoại là chính điện thoại.
+                if (configuredLoopback && !incomingLoopback) {
+                    String path = configured.getRawPath();
+                    if (path == null || path.isBlank()) {
+                        path = request.getContextPath() + fallbackPath;
+                    }
+                    String query = configured.getRawQuery() == null ? "" : "?" + configured.getRawQuery();
+                    return scheme + "://" + requestHost + path + query;
+                }
+            } catch (IllegalArgumentException ignored) {
+                // URL cấu hình không hợp lệ sẽ rơi xuống URL được dựng từ request.
+            }
+            return value;
+        }
+        return scheme + "://" + requestHost + request.getContextPath() + fallbackPath;
     }
 
     private String resolveClientIp(HttpServletRequest request) {
