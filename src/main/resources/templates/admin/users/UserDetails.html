@@ -176,6 +176,12 @@
 /* người chơi thua sàn, tương đương với số dương, màu xanh*/
 
 /*css cho bảng login history */
+.login-history-wrapper {
+	max-height: 520px; /* khoảng 10 dòng */
+	overflow-y: auto;
+	border: 1px solid #ddd;
+}
+
 .login-history-table {
 	width: 100%;
 	border-collapse: collapse;
@@ -203,6 +209,11 @@
 	background-color: #ffffff;
 }
 
+.login-history-table thead th {
+	position: sticky;
+	top: 0;
+	z-index: 10;
+}
 /*nút sắp xếp lần đăng nhập*/
 .login-sort-btn {
 	display: inline-block;
@@ -224,18 +235,112 @@
 
 /* nút unlink*/
 .btn-unlink {
-	 background: linear-gradient(135deg, #ff9800, #ef6c00);
-    color: white;
-    box-shadow: 0 4px 12px rgba(239, 108, 0, 0.35);
+	background: linear-gradient(135deg, #ff9800, #ef6c00);
+	color: white;
+	box-shadow: 0 4px 12px rgba(239, 108, 0, 0.35);
 }
 
 .btn-unlink:hover {
-	 transform: translateY(-3px);
-    box-shadow: 0 8px 18px rgba(239, 108, 0, 0.35);
+	transform: translateY(-3px);
+	box-shadow: 0 8px 18px rgba(239, 108, 0, 0.35);
 }
 
 .btn-unlink:active {
 	transform: scale(0.96);
+}
+
+/*pop up*/
+.popup-overlay {
+	position: fixed;
+	inset: 0;
+	background: rgba(0, 0, 0, .45);
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	z-index: 9999;
+}
+
+.popup-box {
+	width: 450px;
+	background: #fff;
+	border-radius: 12px;
+	overflow: hidden;
+	box-shadow: 0 15px 35px rgba(0, 0, 0, .25);
+}
+
+.popup-header {
+	background: #dc3545;
+	color: #fff;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 16px 20px;
+}
+
+.popup-header h4 {
+	margin: 0;
+	font-size: 20px;
+}
+
+.popup-content {
+	padding: 20px;
+}
+
+.popup-content label {
+	font-weight: 600;
+	display: block;
+	margin-bottom: 8px;
+}
+
+.popup-content textarea {
+	width: 100%;
+	border: 1px solid #ccc;
+	border-radius: 8px;
+	padding: 10px;
+	resize: none;
+	outline: none;
+	transition: .2s;
+}
+
+.popup-content textarea:focus {
+	border-color: #dc3545;
+	box-shadow: 0 0 5px rgba(220, 53, 69, .3);
+}
+
+.popup-footer {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+	padding: 15px 20px;
+	background: #f8f9fa;
+}
+
+.btn-cancel {
+	border: none;
+	background: #e9ecef;
+	padding: 8px 18px;
+	border-radius: 6px;
+	cursor: pointer;
+}
+
+.btn-cancel:hover {
+	background: #d6d8db;
+}
+
+.btn-block {
+	border: none;
+	background: #dc3545;
+	color: white;
+	padding: 8px 18px;
+	border-radius: 6px;
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	cursor: pointer;
+}
+
+.btn-block:hover {
+	background: #c82333;
 }
 </style>
 
@@ -244,14 +349,14 @@
 </head>
 <body>
 	<div layout:fragment="content">
-<div class="success-message" th:if="${success}">
-    <span class="material-symbols-outlined success-icon">check_circle</span>
+		<div class="success-message" th:if="${success}">
+			<span class="material-symbols-outlined success-icon">check_circle</span>
 
-    <div class="success-content">
-        <strong>Success</strong>
-        <p th:text="${success}"></p>
-    </div>
-</div>
+			<div class="success-content">
+				<strong>Success</strong>
+				<p th:text="${success}"></p>
+			</div>
+		</div>
 		<div style="display: flex; gap: 20px;">
 
 			<!-- 🔥 LEFT: THÔNG TIN USER -->
@@ -315,23 +420,22 @@
 						th:text="${userData?.bankName ?: 'No information available'}"></span>
 				</div>
 				<hr>
-				<div th:if="${w != null}"	class="action-buttons">
+				<div th:if="${w != null}" class="action-buttons">
 					<a th:href="@{/admin/wallets/{id}(id=${w.id})}"
 						class="custom-btn wallet-btn"> <i class="material-icons">account_balance_wallet
 					</i> Go to wallet
 					</a>
 
 					<form th:if="${userData.bankAccountNo != null}"
-      th:action="@{/admin/users/{username}/unlink-bank(username=${userData.username})}"
-      method="post"
-      onsubmit="return confirm('Are you sure you want to unlink this bank account?')">
+						th:action="@{/admin/users/{username}/unlink-bank(username=${userData.username})}"
+						method="post"
+						onsubmit="return confirm('Are you sure you want to unlink this bank account?')">
 
-    <button type="submit" class="custom-btn btn-unlink">
-        <i class="material-symbols-outlined">link_off</i>
-        Unlink Bank
-    </button>
+						<button type="submit" class="custom-btn btn-unlink">
+							<i class="material-symbols-outlined">link_off</i> Unlink Bank
+						</button>
 
-</form>
+					</form>
 
 				</div>
 
@@ -443,45 +547,158 @@
 						<div class="mdc-card">
 
 
-							<!-- 🔥 BẢNG GIAO DỊCH -->
+							<!-- ACCESS HISTORY TABLE -->
 							<div
-								style="border: 1px solid #ccc; padding: 20px; border-radius: 10px;">
+								style="border: 1px solid #ccc; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
 								<div
 									style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
 
-									<h3 class="mdc-typography--headline3" style="margin: 0;">
-										Login History</h3>
+									<div class="d-flex align-items-center"
+										style="cursor: pointer; user-select: none;"
+										onclick="toggleLoginHistory()">
 
-									<a class="login-sort-btn"
-										th:href="@{/admin/users/{uname}(uname=${userData.username},sort=${sort == 'desc' ? 'asc' : 'desc'})}"
-										th:text="${sort == 'desc'} ? 'First Login' : 'Last Login'">
-									</a>
+										<h3 class="mdc-typography--headline3" style="margin: 0;">
+											Login History</h3>
+										<i id="loginHistoryIcon" class="material-icons"
+											style="margin-left: 8px;"> keyboard_arrow_down </i>
+
+
+									</div>
+
+
+
+									<div>
+										<a class="login-sort-btn"
+											th:href="@{/admin/users/{uname}(uname=${userData.username},sort=${sort == 'desc' ? 'asc' : 'desc'})}"
+											th:text="${sort == 'desc'} ? 'First Login' : 'Last Login'">
+										</a>
+									</div>
+								</div>
+								<div id="loginHistoryBody" style="display: none;">
+
+									<div class="login-history-wrapper">
+										<table class="login-history-table">
+											<thead>
+												<tr>
+													<th>No.</th>
+													<th>IP Address</th>
+													<th>Device</th>
+													<th>Events Type</th>
+													<th>Time</th>
+												</tr>
+											</thead>
+											<tbody>
+												<tr th:each="event, stat : ${e}">
+													<td class="text-center" th:text="${stat.count}"></td>
+													<td class="text-center" th:text="${event.ip}"></td>
+													<td class="text-center" th:text="${event.browser}"></td>
+													<td class="text-center" th:text="${event.type}"></td>
+
+													<td class="text-center"
+														th:text="${#temporals.format(event.createdAt, 'HH:mm dd/MM/yyyy')}"></td>
+												</tr>
+											</tbody>
+										</table>
+									</div>
+								</div>
+							</div>
+
+
+
+							<!-- DEVICE MANAGEMENT TABLE-->
+							<div
+								style="border: 1px solid #ccc; padding: 20px; border-radius: 10px;">
+
+
+								<div
+									style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+
+									<div class="d-flex align-items-center"
+										style="cursor: pointer; user-select: none;"
+										onclick="toggleDeviceManager()">
+
+										<h3 class="mdc-typography--headline3" style="margin: 0;">
+											Device Manager</h3>
+										<i id="deviceManagerIcon" class="material-icons"
+											style="margin-left: 8px;"> keyboard_arrow_down </i>
+
+
+									</div>
+
+
+
 
 								</div>
+								<div id="deviceManagerBody" style="display: none;">
 
-								<table class="login-history-table">
-									<thead>
-										<tr>
-											<th>No.</th>
-											<th>IP Address</th>
-											<th>Device</th>
-											<th>Events Type</th>
-											<th>Time</th>
-										</tr>
-									</thead>
-									<tbody>
-										<tr th:each="event, stat : ${e}">
-											<td class="text-center" th:text="${stat.count}"></td>
-											<td class="text-center" th:text="${event.ip}"></td>
-											<td class="text-center" th:text="${event.browser}"></td>
-											<td class="text-center" th:text="${event.type}"></td>
+									<div class="login-history-wrapper">
 
-											<td class="text-center"
-												th:text="${#temporals.format(event.createdAt, 'HH;mm dd/MM/yyyy')}"></td>
-										</tr>
-									</tbody>
-								</table>
+										<table class="login-history-table">
+											<thead>
+												<tr>
+													<th>No.</th>
+													<th>Platform</th>
+													<th>Fingerprint</th>
+													<th>Last Seen</th>
+													<th>Status</th>
+													<th>Reason</th>
+													<th></th>
+												</tr>
+											</thead>
+
+											<tbody>
+												<tr th:each="device, stat : ${devices}">
+													<td class="text-center" th:text="${stat.count}"></td>
+													<td class="text-center" th:text="${device.platform}"></td>
+													<td th:title="${device.deviceFingerprint}"
+														th:text="${#strings.length(device.deviceFingerprint) > 12
+	        ? #strings.substring(device.deviceFingerprint,0,12) + '...'
+	        : device.deviceFingerprint}">
+													</td>
+													<td
+														th:text="${#temporals.format(device.lastSeenAt,'HH:mm dd/MM/yyyy')}">
+													</td>
+													<td><span class="badge badge-success"
+														th:if="${device.status=='ACTIVE'}"> ACTIVE </span> <span
+														class="badge badge-danger"
+														th:if="${device.status=='BLOCKED'}"> BLOCKED </span></td>
+
+														<td><span th:title="${device.blockedReason}"
+														th:text="${device.blockedReason==null?'--':device.blockedReason}">
+													</span></td>
+													
+													
+													
+													
+													
+													<td><a th:if="${device.status == 'ACTIVE'}"
+														class="mdc-button mdc-button--outlined outlined-button--info mdc-button--dense"
+														href="javascript:void(0)" th:data-id="${device.id}"
+														onclick="openBlockDialog(this.dataset.id)"> <i
+															class="material-icons mdc-button__icon">block</i> Block
+													</a> <a th:if="${device.status == 'BLOCKED'}"
+														class="mdc-button mdc-button--raised mdc-button--dense"
+														style="background: #95e86f !important; color: white;"
+														href="javascript:void(0)" th:data-id="${device.id}"
+														onclick="unlockDevice(this.dataset.id)"> <i
+															class="material-icons mdc-button__icon">lock_open</i>
+															Unlock
+
+													</a></td>
+
+
+
+
+												</tr>
+											</tbody>
+										</table>
+									</div>
+								</div>
 							</div>
+
+
+
+
 
 						</div>
 
@@ -489,6 +706,44 @@
 
 				</div>
 			</div>
+		</div>
+		<div id="blockDialog" class="popup-overlay" style="display: none;">
+
+			<div class="popup-box">
+
+				<div class="popup-header">
+					<i class="material-icons">block</i>
+					<h4>Block Device</h4>
+				</div>
+
+				<div class="popup-content">
+
+					<input type="hidden" id="deviceId" /> <label>Reason</label>
+
+					<textarea id="blockReason" rows="4"  maxlength="50"
+    oninput="updateCounter()"
+						placeholder="Enter block reason about 50 characters...">
+            </textarea>
+<div style="text-align:right; font-size:12px; color:#666;">
+    <span id="charCount">0</span>/50
+</div>
+				</div>
+
+				<div class="popup-footer">
+
+					<button class="btn-cancel" onclick="closeBlockDialog()">
+						Cancel</button>
+
+					<button class="btn-block" onclick="submitBlockDevice()">
+
+						<i class="material-icons">block</i> Confirm
+
+					</button>
+
+				</div>
+
+			</div>
+
 		</div>
 	</div>
 
@@ -518,6 +773,125 @@ document.getElementById("btnResetPassword").addEventListener("click", function (
 
 });
 
+
+
+
+function toggleLoginHistory() {
+
+    const body = document.getElementById("loginHistoryBody");
+    const icon = document.getElementById("loginHistoryIcon");
+
+    if (body.style.display === "none") {
+        body.style.display = "block";
+        icon.textContent = "keyboard_arrow_up";
+        localStorage.setItem("loginHistoryOpen", "true") ; 
+        
+    } else {
+        body.style.display = "none";
+        icon.textContent = "keyboard_arrow_down";
+        localStorage.setItem("loginHistoryOpen" , "false")
+    }
+}
+
+function toggleDeviceManager() {
+	
+	    const body = document.getElementById("deviceManagerBody");
+    const icon = document.getElementById("deviceManagerIcon");
+
+    if (body.style.display === "none") {
+        body.style.display = "block";
+        icon.textContent = "keyboard_arrow_up";
+        localStorage.setItem("deviceManagerOpen", "true");
+
+    } else {
+        body.style.display = "none";
+        icon.textContent = "keyboard_arrow_down";
+        localStorage.setItem("deviceManagerOpen", "false");
+
+    }
+}
+
+
+
+
+window.onload = function () {
+
+    if (localStorage.getItem("loginHistoryOpen") === "true") {
+        document.getElementById("loginHistoryBody").style.display = "block";
+        document.getElementById("loginHistoryIcon").textContent = "keyboard_arrow_up";
+    }
+
+    if (localStorage.getItem("deviceManagerOpen") === "true") {
+        document.getElementById("deviceManagerBody").style.display = "block";
+        document.getElementById("deviceManagerIcon").textContent = "keyboard_arrow_up";
+    }
+
+}
+
+
+
+function openBlockDialog(deviceId){
+
+    document.getElementById("deviceId").value=deviceId;
+
+    document.getElementById("blockReason").value="";
+
+    document.getElementById("blockDialog").style.display="flex";
+
+}
+
+function closeBlockDialog(){
+
+    document.getElementById("blockDialog").style.display="none";
+
+}
+
+
+function submitBlockDevice(){
+
+    let id=document.getElementById("deviceId").value;
+
+    let reason=document.getElementById("blockReason").value;
+
+    if(reason.trim()==""){
+
+        alert("Please enter block reason.");
+
+        return;
+    }
+
+    fetch("/admin/devices/"+id+"/block",{
+
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/x-www-form-urlencoded"
+        },
+
+        body:"reason="+encodeURIComponent(reason)
+
+    })
+    .then(r=>location.reload());
+
+}
+
+
+function unlockDevice(deviceId) {
+
+    if (!confirm("Unlock this device?")) {
+        return;
+    }
+
+    fetch("/admin/devices/" + deviceId + "/unlock", {
+        method: "POST"
+    })
+    .then(() => location.reload());
+
+}
+function updateCounter() {
+    const textarea = document.getElementById("blockReason");
+    document.getElementById("charCount").textContent = textarea.value.length;
+}
 </script>
 
 	</th:block>

@@ -83,8 +83,8 @@
 	align-items: center;
 	gap: 10px;
 	margin: 25px 0;
-	width: 100%;       /* Đảm bảo chiếm trọn chiều ngang chiếm chỗ */
-	clear: both;       /* Ngắt toàn bộ float nếu layout tổng có dùng float */
+	width: 100%; /* Đảm bảo chiếm trọn chiều ngang chiếm chỗ */
+	clear: both; /* Ngắt toàn bộ float nếu layout tổng có dùng float */
 	position: relative;
 }
 
@@ -117,9 +117,57 @@
 .table tbody tr, .empty-row {
 	height: 63px;
 }
-.page-btn.disabled{
-    pointer-events:none;
-    opacity:.4;
+
+.page-btn.disabled {
+	pointer-events: none;
+	opacity: .4;
+}
+
+/* Search Box */
+.search-card {
+	padding: 8px 12px;
+	margin: 8px 15px;
+	border: 1px solid #e0e0e0;
+	border-radius: 10px;
+	background: #fafafa;
+}
+
+.search-grid {
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	gap: 15px;
+	margin-bottom: 18px;
+}
+
+.search-group {
+	display: flex;
+	flex-direction: column;
+}
+
+.search-group label {
+	font-size: 13px;
+	font-weight: 600;
+	margin-bottom: 6px;
+	color: #555;
+}
+
+.search-group input, .search-group select {
+	height: 40px;
+	padding: 0 12px;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	outline: none;
+	transition: .2s;
+}
+
+.search-group input:focus, .search-group select:focus {
+	border-color: #1976d2;
+}
+
+.search-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
 }
 </style>
 
@@ -131,7 +179,59 @@
 			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
 			<div class="mdc-card p-0">
 				<h6 class="card-title card-padding pb-0">User Management</h6>
+				<form th:action="@{/admin/users}" method="get" class="search-card">
 
+					<div class="search-grid">
+
+						<div class="search-group">
+							<label>Username</label> <input type="text" name="username"
+								th:value="${param.username}" placeholder="Enter username">
+						</div>
+
+						<div class="search-group">
+							<label>Email</label> <input type="text" name="email"
+								th:value="${param.email}" placeholder="Enter email">
+						</div>
+
+						<div class="search-group">
+							<label>Phone</label> <input type="text" name="phone"
+								th:value="${param.phone}" placeholder="Enter phone">
+						</div>
+
+						<div class="search-group">
+							<label>Status</label> <select name="status">
+								<option value="">All</option>
+								<option value="ACTIVE" th:selected="${param.status=='ACTIVE'}">ACTIVE</option>
+								<option value="LOCKED" th:selected="${param.status=='LOCKED'}">LOCKED</option>
+								<option value="DISABLED"
+									th:selected="${param.status=='DISABLED'}">DISABLED</option>
+							</select>
+						</div>
+
+						<div class="search-group">
+							<label>Role</label> <select name="role">
+								<option value="">All</option>
+
+								<option th:each="role : ${allRoles}" th:value="${role.name}"
+									th:text="${role.name}" th:selected="${param.role==role.name}">
+								</option>
+
+							</select>
+						</div>
+
+					</div>
+
+					<div class="search-actions">
+
+						<button type="submit" class="mdc-button mdc-button--raised">
+							Search</button>
+
+						<a th:href="@{/admin/users}"
+							class="mdc-button mdc-button--outlined"> Reset </a>
+
+					</div>
+
+				</form>
 				<div class="table-responsive">
 					<table class="table">
 						<thead>
@@ -184,30 +284,50 @@
 							</tr>
 						</tbody>
 					</table>
-				
+
 
 				</div>
-	<div class="pagination">
+				<div class="pagination">
+
+					<a class="page-btn"
+						th:href="@{/admin/users(
+       page=${users.number-1},
+       username=${param.username},
+       email=${param.email},
+       phone=${param.phone},
+       status=${param.status},
+       role=${param.role}
+   )}"
+						th:classappend="${users.first} ? ' disabled'"> ◀ Previous </a>
+
+					<th:block th:each="i : ${#numbers.sequence(0, users.totalPages-1)}">
 
 						<a class="page-btn"
-							th:href="@{/admin/users(page=${currentPage-1})}"
-							th:classappend="${users.first} ? ' disabled'"> ◀ Previous
-						</a>
+							th:href="@{/admin/users(
+           page=${i},
+           username=${param.username},
+           email=${param.email},
+           phone=${param.phone},
+           status=${param.status},
+           role=${param.role}
+       )}"
+							th:text="${i+1}"
+							th:classappend="${i==currentPage}? ' active' : ''"> </a>
 
-						<th:block
-							th:each="i : ${#numbers.sequence(0, users.totalPages-1)}">
+					</th:block>
 
-							<a class="page-btn" th:href="@{/admin/users(page=${i})}"
-								th:text="${i+1}"
-								th:classappend="${i==currentPage}? ' active' : ''"> </a>
+					<a class="page-btn"
+						th:href="@{/admin/users(
+       page=${users.number+1},
+       username=${param.username},
+       email=${param.email},
+       phone=${param.phone},
+       status=${param.status},
+       role=${param.role}
+   )}"
+						th:classappend="${users.last} ? ' disabled'"> Next ▶ </a>
 
-						</th:block>
-
-						<a class="page-btn" 
-							th:href="@{/admin/users(page=${currentPage+1})}"
-							th:classappend="${users.last} ? ' disabled'"> Next ▶ </a>
-
-					</div>
+				</div>
 
 			</div>
 		</div>

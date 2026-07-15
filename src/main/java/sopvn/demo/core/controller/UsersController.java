@@ -1,7 +1,9 @@
 package sopvn.demo.core.controller;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -17,9 +19,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import jakarta.transaction.Transactional;
 import sopvn.demo.core.dto.ChangeRoleRequest;
 import sopvn.demo.core.entity.RoleEntity;
 import sopvn.demo.core.entity.SecurityEventEntity;
+import sopvn.demo.core.entity.UserDeviceEntity;
 import sopvn.demo.core.entity.UserEntity;
 import sopvn.demo.core.repository.*;
 
@@ -75,13 +79,32 @@ public class UsersController {
 	};
 
 	@GetMapping("/users")
-	public String index(@RequestParam(defaultValue = "0") int page, Model model) {
+	public String index(
+			@RequestParam(required = false) String username,
+	        @RequestParam(required = false) String email,
+	        @RequestParam(required = false) String phone,
+	        @RequestParam(required = false) String status,
+	        @RequestParam(required = false) String role,
+			@RequestParam(defaultValue = "0") int page, Model model) {
 //		List<UserEntity> users = userRepository.findAll(); 
-		Page<UserEntity> users = userRepository.findAll(PageRequest.of(page, 8));
+//		Page<UserEntity> users = userRepository.findAll(PageRequest.of(page, 7));
+	    PageRequest pageable = PageRequest.of(page, 7);
+
+		Page<UserEntity> users = userRepository.searchUsers(
+	            username,
+	            email,
+	            phone,
+	            status,
+	            role,
+	            pageable
+	    );
 
 		List<RoleEntity> allRoles = roleRepository.findAll();
 		
-		model.addAttribute("pageSize", 8);
+		
+        model.addAttribute("activeModule", "USERS");
+        model.addAttribute("activeTab", "USERS");
+		model.addAttribute("pageSize", 7);
 	    model.addAttribute("currentPage", page);
 		model.addAttribute("users", users);
 		model.addAttribute("allRoles", allRoles);
@@ -97,7 +120,14 @@ public class UsersController {
 				.orElseThrow(() -> new RuntimeException("User không tồn tại!"));
 
 		WalletEntity wallet = walletRepository.findByUserId(user.getId()).orElse(null);
-
+		
+		
+		
+		List<UserDeviceEntity> devices =
+		        userDeviceRepository.findByUserIdOrderByLastSeenAtDesc(user.getId());
+		
+		
+		
 		if (wallet == null) {
 			System.out.println("wallet null");
 		}
@@ -125,6 +155,7 @@ public class UsersController {
 		BigDecimal netProfit = totalDeposit.subtract(BigDecimal.valueOf(totalWithdraw == null ? 0L : totalWithdraw))
 				.subtract(BigDecimal.valueOf(currentBalance == null ? 0l : currentBalance));
 
+		model.addAttribute("devices", devices);
 		model.addAttribute("w", wallet);
 		model.addAttribute("userData", user);
 		model.addAttribute("e", events);
@@ -183,6 +214,49 @@ public class UsersController {
 		userService.changeRole(request.getUsername(), request.getRoleId());
 
 		return "OK";
+	}
+	
+	
+	
+	@PostMapping("/devices/{id}/block")
+	@Transactional
+	public String blockDevice(
+	        @PathVariable UUID id,
+	        @RequestParam String reason) {
+
+	    UserDeviceEntity device = userDeviceRepository.findById(id)
+	            .orElseThrow(() -> new RuntimeException("Device not found"));
+
+	    device.setStatus("BLOCKED");
+	    device.setBlockedReason(reason);
+	    device.setBlockedAt(LocalDateTime.now());
+
+	    userDeviceRepository.save(device);
+
+	    // Thu hồi refresh token của đúng thiết bị này
+	    userDeviceRepository.revokeTokensByDeviceIds(
+	            device.getUser().getId(),
+	            List.of(device.getId())
+	    );
+
+	    return "redirect:/admin/users/" + device.getUser().getUsername();
+	}
+	
+	@PostMapping("/devices/{id}/unlock")
+	@Transactional
+	public String unlockDevice(@PathVariable UUID id) {
+
+	    UserDeviceEntity device = userDeviceRepository.findById(id)
+	            .orElseThrow(() -> new RuntimeException("Device not found"));
+
+	    device.setStatus("ACTIVE");
+	    device.setBlockedAt(null);
+	    device.setBlockedReason(null);
+	    device.setBlockedBy(null);
+
+	    userDeviceRepository.save(device);
+
+	    return "redirect:/admin/users/" + device.getUser().getUsername();
 	}
 
 //	

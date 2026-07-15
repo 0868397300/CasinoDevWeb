@@ -101,4 +101,53 @@ public class UserDeviceEntity {
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+    
+    @Column(name = "status", nullable = false)
+    private String status; // ACTIVE, BLOCKED
+
+    @Column(name = "blocked_at")
+    private LocalDateTime blockedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "blocked_by")
+    private UserEntity blockedBy;
+
+    @Column(name = "blocked_reason", length = 255)
+    private String blockedReason;
+    
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public LocalDateTime getBlockedAt() {
+        return blockedAt;
+    }
+
+    public void setBlockedAt(LocalDateTime blockedAt) {
+        this.blockedAt = blockedAt;
+    }
+
+    public UserEntity getBlockedBy() {
+        return blockedBy;
+    }
+
+    public void setBlockedBy(UserEntity blockedBy) {
+        this.blockedBy = blockedBy;
+    }
+
+    public String getBlockedReason() {
+        return blockedReason;
+    }
+
+    public void setBlockedReason(String blockedReason) {
+        this.blockedReason = blockedReason;
+    }
+    
+    
+    
+    
 }
