@@ -35,10 +35,14 @@ import java.util.stream.Collectors;
 public class FishArcadeService {
 
     private static final String GAME_CODE = "FISH_01";
-    private static final int MAX_TARGETS = 34;
-    private static final int MIN_TARGETS = 18;
+    private static final int MAX_TARGETS = 42;
+    private static final int MIN_TARGETS = 30;
     private static final int FEED_LIMIT = 12;
     private static final long PLAYER_STALE_SECONDS = 120L;
+    private static final long SIMULATION_STEP_MS = 50L;
+    private static final long ROOM_BROADCAST_MS = 250L;
+    private static final long LOBBY_BROADCAST_MS = 2000L;
+    private static final double MAX_SIMULATION_DELTA_SECONDS = 0.20d;
     
     private static final AtomicLong SYNTHETIC_SESSION_ID = new AtomicLong(1_000_000_000L);
     private static final AtomicLong SYNTHETIC_ROUND_ID = new AtomicLong(2_000_000_000L);
@@ -144,6 +148,7 @@ public class FishArcadeService {
             long payout,
             int eventPoints,
             String announcement,
+            List<String> victimIds,
             Map<String, Object> playerState,
             List<Map<String, Object>> jackpots
     ) {}
@@ -154,22 +159,59 @@ public class FishArcadeService {
         loadRooms();
     }
 
-    @Scheduled(fixedDelay = 1000L, initialDelay = 1500L)
-    public void tick() {
+    /**
+     * Simulation and network broadcasting are deliberately separated.
+     * The simulation runs at 20 Hz so fish positions stay deterministic, while
+     * clients receive compact authoritative snapshots at 4 Hz and interpolate
+     * locally at the display refresh rate. This keeps animation smooth without
+     * flooding Spring, SQL Server or mobile radios with a request every frame.
+     */
+    @Scheduled(fixedRate = SIMULATION_STEP_MS, initialDelay = 1500L)
+    public void simulateTargets() {
         ensureMetaLoaded();
-        loadRooms();
         for (RoomRuntime runtime : runtimes.values()) {
             synchronized (runtime.lock) {
                 ensureRound(runtime);
                 pruneInactivePlayers(runtime);
+                if (runtime.players.isEmpty()) {
+                    // Keep the room warm without simulating an invisible ocean.
+                    runtime.lastAdvanceNanos = System.nanoTime();
+                    ensureTargetPopulation(runtime);
+                    continue;
+                }
                 advanceTargets(runtime);
                 ensureTargetPopulation(runtime);
-                refreshJackpots(runtime);
-                Map<String, Object> snapshot = getRoomStateSnapshot(runtime.meta.roomCode(), null);
-                realtimePublisher.publishFishRoom(runtime.meta.roomCode(), snapshot);
             }
         }
-        realtimePublisher.publishFishRooms(listRoomsSnapshot());
+    }
+
+    @Scheduled(fixedRate = ROOM_BROADCAST_MS, initialDelay = 1750L)
+    public void publishRoomSnapshots() {
+        for (RoomRuntime runtime : runtimes.values()) {
+            Map<String, Object> snapshot;
+            synchronized (runtime.lock) {
+                if (runtime.players.isEmpty()) continue;
+                snapshot = buildRoomStateSnapshot(runtime, null, SnapshotMode.REALTIME);
+            }
+            // Never hold the room lock while serializing/sending over WebSocket.
+            realtimePublisher.publishFishRoom(runtime.meta.roomCode(), snapshot);
+        }
+    }
+
+    @Scheduled(fixedRate = LOBBY_BROADCAST_MS, initialDelay = 2200L)
+    public void publishLobbySnapshot() {
+        loadRooms();
+        for (RoomRuntime runtime : runtimes.values()) {
+            synchronized (runtime.lock) {
+                refreshJackpots(runtime);
+            }
+        }
+        realtimePublisher.publishFishRooms(listRoomsSnapshot(false));
+    }
+
+    @Scheduled(fixedDelay = 5000L, initialDelay = 3000L)
+    public void refreshRoomDefinitions() {
+        loadRooms();
     }
 
     public void prepareRoom(String roomCode, long userId) {
@@ -179,14 +221,20 @@ public class FishArcadeService {
             PlayerRuntime player = getOrCreatePlayer(runtime, userId);
             player.lastSeenAt = LocalDateTime.now();
             long sessionId = ensureSession(runtime, userId);
-            repo.ensureSessionStats(sessionId, gameInfo.id(), runtime.meta.roomId(), userId, LocalDateTime.now());
+            ensureSessionStatsOnce(runtime, player, sessionId);
             ensureTargetPopulation(runtime);
             refreshJackpots(runtime);
         }
     }
 
     public List<FishLobbyRoom> listRoomsSnapshot() {
-        loadRooms();
+        return listRoomsSnapshot(true);
+    }
+
+    private List<FishLobbyRoom> listRoomsSnapshot(boolean refreshDefinitions) {
+        if (refreshDefinitions) {
+            loadRooms();
+        }
         return runtimes.values().stream()
                 .map(runtime -> {
                     synchronized (runtime.lock) {
@@ -194,8 +242,6 @@ public class FishArcadeService {
                         pruneInactivePlayers(runtime);
                         ensureTargetPopulation(runtime);
                         refreshJackpots(runtime);
-                Map<String, Object> snapshot = getRoomStateSnapshot(runtime.meta.roomCode(), null);
-                realtimePublisher.publishFishRoom(runtime.meta.roomCode(), snapshot);
                         long speed = runtime.readJackpotValue("SPEED");
                         long mega = runtime.readJackpotValue("MEGA");
                         long lucky = runtime.readJackpotValue("LUCKY");
@@ -212,7 +258,7 @@ public class FishArcadeService {
                                 runtime.meta.maxPlayers() == null ? 0 : runtime.meta.maxPlayers(),
                                 normalizeStatus(runtime.meta.status()),
                                 runtime.meta.betStep(),
-                                1,
+                                runtime.meta.minCannonLevel(),
                                 runtime.meta.maxCannonLevel(),
                                 runtime.players.size(),
                                 runtime.targets.size(),
@@ -230,57 +276,108 @@ public class FishArcadeService {
                 .toList();
     }
 
+    private enum SnapshotMode { FULL, MOBILE, REALTIME }
+
     public Map<String, Object> getRoomStateSnapshot(String roomCode, Long viewerUserId) {
+        return getRoomStateSnapshot(roomCode, viewerUserId, SnapshotMode.FULL);
+    }
+
+    /** Compact response used by Flutter. It omits duplicated targets/fishes, help
+     * pages and the activity feed, reducing JSON parsing and radio time. */
+    public Map<String, Object> getMobileRoomStateSnapshot(String roomCode, Long viewerUserId) {
+        return getRoomStateSnapshot(roomCode, viewerUserId, SnapshotMode.MOBILE);
+    }
+
+    /**
+     * Lightweight action acknowledgement for Flutter. The authoritative fire or
+     * skill method already calculated the player balance/state, so do not query
+     * wallet/session tables a second time for every bullet. Room targets remain
+     * compact and the next WebSocket snapshot will reconcile them within 250 ms.
+     */
+    public Map<String, Object> getMobileActionStateSnapshot(
+            String roomCode,
+            Map<String, Object> authoritativePlayerState
+    ) {
+        RoomRuntime runtime = getRuntime(roomCode);
+        synchronized (runtime.lock) {
+            ensureRound(runtime);
+            Map<String, Object> player = authoritativePlayerState == null
+                    ? Map.of()
+                    : new LinkedHashMap<>(authoritativePlayerState);
+            return buildActionStateSnapshot(runtime, player, runtime.announcement);
+        }
+    }
+
+    private Map<String, Object> getRoomStateSnapshot(String roomCode, Long viewerUserId, SnapshotMode mode) {
         RoomRuntime runtime = getRuntime(roomCode);
         synchronized (runtime.lock) {
             ensureRound(runtime);
             pruneInactivePlayers(runtime);
             ensureTargetPopulation(runtime);
-            refreshJackpots(runtime);
+            if (mode != SnapshotMode.REALTIME) {
+                refreshJackpots(runtime);
+            }
+            return buildRoomStateSnapshot(runtime, viewerUserId, mode);
+        }
+    }
 
-            Map<String, Object> out = new LinkedHashMap<>();
-            out.put("roomCode", runtime.meta.roomCode());
-            out.put("roomName", runtime.meta.roomName());
-            out.put("sceneCode", runtime.meta.sceneCode());
-            out.put("sceneName", runtime.meta.sceneName());
-            out.put("phase", "LIVE");
-            out.put("roundId", runtime.currentRoundId);
-            out.put("roundNo", runtime.currentRoundNo);
-            out.put("minBet", runtime.meta.minBet());
-            out.put("maxBet", runtime.meta.maxBet());
-            out.put("maxPlayers", runtime.meta.maxPlayers() == null ? 0 : runtime.meta.maxPlayers());
-            out.put("status", normalizeStatus(runtime.meta.status()));
-            out.put("betStep", runtime.meta.betStep());
-            out.put("minCannonLevel", 1);
-            out.put("maxCannonLevel", runtime.meta.maxCannonLevel());
-            out.put("chipOptions", chipOptions(runtime));
+    private Map<String, Object> buildRoomStateSnapshot(RoomRuntime runtime, Long viewerUserId, SnapshotMode mode) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        long serverTimeMs = System.currentTimeMillis();
+        boolean globalFreezeActive = runtime.freezeUntil != null && runtime.freezeUntil.isAfter(LocalDateTime.now());
+        List<Map<String, Object>> targetPayload = runtime.targets.stream().map(this::toTargetPayload).toList();
+
+        out.put("serverTimeMs", serverTimeMs);
+        out.put("roomCode", runtime.meta.roomCode());
+        out.put("roomName", runtime.meta.roomName());
+        out.put("sceneCode", runtime.meta.sceneCode());
+        out.put("sceneName", runtime.meta.sceneName());
+        out.put("phase", "LIVE");
+        out.put("roundId", runtime.currentRoundId);
+        out.put("roundNo", runtime.currentRoundNo);
+        out.put("minBet", runtime.meta.minBet());
+        out.put("maxBet", runtime.meta.maxBet());
+        out.put("maxPlayers", runtime.meta.maxPlayers() == null ? 0 : runtime.meta.maxPlayers());
+        out.put("status", normalizeStatus(runtime.meta.status()));
+        out.put("betStep", runtime.meta.betStep());
+        out.put("minCannonLevel", runtime.meta.minCannonLevel());
+        out.put("maxCannonLevel", runtime.meta.maxCannonLevel());
+        if (mode != SnapshotMode.REALTIME) {
             out.put("jackpots", jackpotState(runtime));
+        }
+        out.put("targets", targetPayload);
+        out.put("fishCount", runtime.targets.size());
+        out.put("onlinePlayers", runtime.players.size());
+        out.put("announcement", runtime.announcement);
+        out.put("globalFreezeActive", globalFreezeActive);
+        out.put("freezeUntil", runtime.freezeUntil == null ? null : runtime.freezeUntil.toString());
+
+        if (mode != SnapshotMode.REALTIME) {
+            out.put("chipOptions", chipOptions(runtime));
             out.put("skills", runtime.skills.stream().map(this::toSkillPayload).toList());
-            out.put("targets", runtime.targets.stream().map(this::toTargetPayload).toList());
-            out.put("fishes", runtime.targets.stream().map(this::toTargetPayload).toList());
-            out.put("fishCount", runtime.targets.size());
-            out.put("onlinePlayers", runtime.players.size());
+            out.put("ruleConfig", runtime.rulePayload);
+        }
+        if (mode == SnapshotMode.FULL) {
+            out.put("fishes", targetPayload);
             out.put("feed", new ArrayList<>(runtime.feed));
-            out.put("announcement", runtime.announcement);
             out.put("banner", bannerText(runtime));
             out.put("roomStats", roomStats(runtime));
             out.put("helpPages", helpPages(runtime));
-            out.put("ruleConfig", runtime.rulePayload);
-
-            if (viewerUserId != null) {
-                PlayerRuntime player = getOrCreatePlayer(runtime, viewerUserId);
-                player.lastSeenAt = LocalDateTime.now();
-                long sessionId = ensureSession(runtime, viewerUserId);
-                repo.ensureSessionStats(sessionId, gameInfo.id(), runtime.meta.roomId(), viewerUserId, LocalDateTime.now());
-                long walletId = walletService.ensureWallet(viewerUserId);
-                long balance = walletService.getAvailableBalance(walletId);
-                out.put("currentBalance", balance);
-                Map<String, Object> playerMap = playerState(runtime, player, balance);
-                out.put("playerState", playerMap);
-                out.put("player", playerMap);
-            }
-            return out;
         }
+
+        if (viewerUserId != null) {
+            PlayerRuntime player = getOrCreatePlayer(runtime, viewerUserId);
+            player.lastSeenAt = LocalDateTime.now();
+            long sessionId = ensureSession(runtime, viewerUserId);
+            ensureSessionStatsOnce(runtime, player, sessionId);
+            long walletId = ensureWalletId(player, viewerUserId);
+            long balance = walletService.getAvailableBalance(walletId);
+            out.put("currentBalance", balance);
+            Map<String, Object> playerMap = playerState(runtime, player, balance);
+            out.put("playerState", playerMap);
+            out.put("player", playerMap);
+        }
+        return out;
     }
 
     public FishFireResponse fire(String roomCode, long userId, FishFireRequest request) {
@@ -290,11 +387,11 @@ public class FishArcadeService {
             PlayerRuntime player = getOrCreatePlayer(runtime, userId);
             player.lastSeenAt = LocalDateTime.now();
             long sessionId = ensureSession(runtime, userId);
-            repo.ensureSessionStats(sessionId, gameInfo.id(), runtime.meta.roomId(), userId, LocalDateTime.now());
+            ensureSessionStatsOnce(runtime, player, sessionId);
             ensureTargetPopulation(runtime);
             refreshJackpots(runtime);
 
-            int cannonLevel = clampInt(request == null ? null : request.cannonLevel(), 1, runtime.meta.maxCannonLevel(), Math.max(1, player.cannonLevel));
+            int cannonLevel = clampInt(request == null ? null : request.cannonLevel(), runtime.meta.minCannonLevel(), runtime.meta.maxCannonLevel(), Math.max(runtime.meta.minCannonLevel(), player.cannonLevel));
             long bulletCost = normalizeBulletCost(runtime, request == null ? null : request.bulletCost(), cannonLevel);
             boolean autoFire = request != null && request.autoFire();
             boolean lockTarget = request != null && request.lockTarget();
@@ -314,7 +411,7 @@ public class FishArcadeService {
                 throw new IllegalStateException("Phòng đang tải cá, thử lại sau.");
             }
 
-            long walletId = walletService.ensureWallet(userId);
+            long walletId = ensureWalletId(player, userId);
             long balance = walletService.getAvailableBalance(walletId);
             if (balance < bulletCost) {
                 throw new IllegalStateException("Số dư không đủ để bắn viên đạn này.");
@@ -434,7 +531,7 @@ public class FishArcadeService {
             PlayerRuntime player = getOrCreatePlayer(runtime, userId);
             player.lastSeenAt = LocalDateTime.now();
             long sessionId = ensureSession(runtime, userId);
-            repo.ensureSessionStats(sessionId, gameInfo.id(), runtime.meta.roomId(), userId, LocalDateTime.now());
+            ensureSessionStatsOnce(runtime, player, sessionId);
             refreshJackpots(runtime);
 
             FishArcadeRepository.FishSkillRow skill = runtime.skillMap.get(request.skillCode().trim().toUpperCase(Locale.ROOT));
@@ -452,7 +549,7 @@ public class FishArcadeService {
                 throw new IllegalStateException("Kỹ năng đang hồi chiêu: còn " + Math.max(1, sec) + " giây.");
             }
 
-            long walletId = walletService.ensureWallet(userId);
+            long walletId = ensureWalletId(player, userId);
             long balance = walletService.getAvailableBalance(walletId);
 
             long payout = 0L;
@@ -611,8 +708,11 @@ public class FishArcadeService {
             addFeed(runtime, feedEvent("SKILL", skillName, null, null, payout, 0L, eventPoints));
 
             long balanceAfter = walletService.getAvailableBalance(walletId);
+            List<String> victimIds = result.get("victimIds") instanceof List<?> values
+                    ? values.stream().map(String::valueOf).toList()
+                    : List.of();
             return new FishSkillResponse(skill.skillCode(), skillName, balanceAfter, payout, eventPoints, runtime.announcement,
-                    playerState(runtime, player, balanceAfter), jackpotState(runtime));
+                    victimIds, playerState(runtime, player, balanceAfter), jackpotState(runtime));
         }
     }
 
@@ -645,7 +745,7 @@ public class FishArcadeService {
             ensureRound(runtime);
             PlayerRuntime player = getOrCreatePlayer(runtime, userId);
             player.lastSeenAt = LocalDateTime.now();
-            int level = clampInt(request == null ? null : request.level(), 1, runtime.meta.maxCannonLevel(), player.cannonLevel);
+            int level = clampInt(request == null ? null : request.level(), runtime.meta.minCannonLevel(), runtime.meta.maxCannonLevel(), player.cannonLevel);
             player.cannonLevel = level;
             player.bulletCost = normalizeBulletCost(runtime, (long) level * runtime.meta.betStep(), level);
             return actionState(runtime, userId, "Đổi cấp pháo", "Cấp pháo đã đổi sang Lv " + level + ".");
@@ -704,12 +804,64 @@ public class FishArcadeService {
     }
 
     private Map<String, Object> actionState(RoomRuntime runtime, long userId, String title, String message) {
+        PlayerRuntime player = getOrCreatePlayer(runtime, userId);
+        long walletId = ensureWalletId(player, userId);
+        long balance = walletService.getAvailableBalance(walletId);
+        Map<String, Object> playerMap = playerState(runtime, player, balance);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("title", title);
         out.put("message", message);
         out.put("delta", 0);
-        out.put("state", getRoomStateSnapshot(runtime.meta.roomCode(), userId));
+        out.put("state", buildActionStateSnapshot(runtime, playerMap, message));
         return out;
+    }
+
+    /**
+     * Action acknowledgements intentionally exclude the fish array. Fish
+     * movement is owned by the room WebSocket; echoing 30-42 targets on every
+     * bullet/cannon click wastes JSON parsing and can rewind animation.
+     */
+    private Map<String, Object> buildActionStateSnapshot(
+            RoomRuntime runtime,
+            Map<String, Object> playerMap,
+            String announcement
+    ) {
+        Map<String, Object> state = new LinkedHashMap<>();
+        state.put("serverTimeMs", System.currentTimeMillis());
+        state.put("roomCode", runtime.meta.roomCode());
+        state.put("roomName", runtime.meta.roomName());
+        state.put("sceneCode", runtime.meta.sceneCode());
+        state.put("sceneName", runtime.meta.sceneName());
+        state.put("roundId", runtime.currentRoundId);
+        state.put("roundNo", runtime.currentRoundNo);
+        state.put("minBet", runtime.meta.minBet());
+        state.put("maxBet", runtime.meta.maxBet());
+        state.put("betStep", runtime.meta.betStep());
+        state.put("minCannonLevel", runtime.meta.minCannonLevel());
+        state.put("maxCannonLevel", runtime.meta.maxCannonLevel());
+        state.put("announcement", announcement == null ? runtime.announcement : announcement);
+        state.put("targets", List.of());
+        state.put("playerState", playerMap);
+        state.put("player", playerMap);
+        Object balance = playerMap.get("balance");
+        if (balance != null) state.put("currentBalance", balance);
+        return state;
+    }
+
+    private long ensureWalletId(PlayerRuntime player, long userId) {
+        if (player.walletId > 0L) {
+            return player.walletId;
+        }
+        player.walletId = walletService.ensureWallet(userId);
+        return player.walletId;
+    }
+
+    private void ensureSessionStatsOnce(RoomRuntime runtime, PlayerRuntime player, long sessionId) {
+        if (sessionId <= 0L || player.sessionStatsSessionId == sessionId) {
+            return;
+        }
+        repo.ensureSessionStats(sessionId, gameInfo.id(), runtime.meta.roomId(), player.userId, LocalDateTime.now());
+        player.sessionStatsSessionId = sessionId;
     }
 
     private void ensureMetaLoaded() {
@@ -732,7 +884,10 @@ public class FishArcadeService {
 
         for (FishArcadeRepository.FishRoomRow room : rooms) {
             RoomRuntime runtime = runtimes.computeIfAbsent(room.roomCode(), code -> createRoomRuntime(room));
-            refreshRuleConfig(runtime);
+            synchronized (runtime.lock) {
+                runtime.meta = room;
+                refreshRuleConfig(runtime);
+            }
         }
     }
 
@@ -837,7 +992,11 @@ public class FishArcadeService {
     }
 
     private PlayerRuntime getOrCreatePlayer(RoomRuntime runtime, long userId) {
-        return runtime.players.computeIfAbsent(userId, uid -> new PlayerRuntime(uid, 1, Math.max(runtime.meta.betStep(), 1L)));
+        return runtime.players.computeIfAbsent(userId, uid -> {
+            int startLevel = Math.max(1, runtime.meta.minCannonLevel());
+            long startBulletCost = Math.max(1L, runtime.meta.betStep() * startLevel);
+            return new PlayerRuntime(uid, startLevel, startBulletCost);
+        });
     }
 
     private void pruneInactivePlayers(RoomRuntime runtime) {
@@ -846,25 +1005,40 @@ public class FishArcadeService {
     }
 
     private void advanceTargets(RoomRuntime runtime) {
+        long nowNanos = System.nanoTime();
+        if (runtime.lastAdvanceNanos == 0L) {
+            runtime.lastAdvanceNanos = nowNanos;
+            return;
+        }
+        double dt = Math.min(
+                MAX_SIMULATION_DELTA_SECONDS,
+                Math.max(0.001d, (nowNanos - runtime.lastAdvanceNanos) / 1_000_000_000.0d)
+        );
+        runtime.lastAdvanceNanos = nowNanos;
+
         LocalDateTime now = LocalDateTime.now();
         boolean frozen = runtime.freezeUntil != null && runtime.freezeUntil.isAfter(now);
+        double clockSeconds = nowNanos / 1_000_000_000.0d;
         List<String> removeIds = new ArrayList<>();
         for (SpawnedTarget target : runtime.targets) {
             if (!frozen) {
-                double sway = Math.sin((System.nanoTime() / 1_000_000_000.0) * target.pathFreq + target.seed()) * target.pathAmp;
-                target.x += target.vx;
-                target.y += target.vy;
+                target.baseX += target.vx * dt;
+                target.baseY += target.vy * dt;
+                double sway = Math.sin(clockSeconds * target.pathFreq + target.seed()) * target.pathAmp;
                 if ("HORIZONTAL".equals(target.pathType)) {
-                    target.y = clampDouble(target.baseY + sway, 60, 560);
+                    target.x = target.baseX;
+                    target.y = clampDouble(target.baseY + sway, 45, 855);
                 } else if ("VERTICAL".equals(target.pathType)) {
-                    target.x = clampDouble(target.baseX + sway, -180, 1460);
+                    target.x = clampDouble(target.baseX + sway, 40, 1560);
+                    target.y = target.baseY;
                 } else {
-                    target.x += Math.cos(target.seed() + (System.nanoTime() / 1_000_000_000.0) * 1.1d) * target.pathAmp * 0.15d;
-                    target.y += Math.sin(target.seed() + (System.nanoTime() / 1_000_000_000.0) * 1.35d) * target.pathAmp * 0.15d;
+                    double perpendicular = target.heading + Math.PI / 2.0d;
+                    target.x = target.baseX + Math.cos(perpendicular) * sway;
+                    target.y = target.baseY + Math.sin(perpendicular) * sway;
                 }
                 target.heading = Math.atan2(target.vy, target.vx);
             }
-            if (target.x < -260 || target.x > 1560 || target.y < -220 || target.y > 760) {
+            if (target.x < -340 || target.x > 1940 || target.y < -280 || target.y > 1180) {
                 removeIds.add(target.instanceId);
             }
         }
@@ -874,7 +1048,7 @@ public class FishArcadeService {
     }
 
     private void ensureTargetPopulation(RoomRuntime runtime) {
-        int targetGoal = Math.min(MAX_TARGETS, Math.max(MIN_TARGETS, 18 + runtime.players.size() * 3));
+        int targetGoal = Math.min(MAX_TARGETS, Math.max(MIN_TARGETS, 30 + runtime.players.size() * 3));
         while (runtime.targets.size() < targetGoal) {
             runtime.targets.add(spawnTarget(runtime));
         }
@@ -898,13 +1072,17 @@ public class FishArcadeService {
             case "GOLD" -> 1.45d;
             default -> 1.0d;
         };
+        // Give every target its own authoritative cruise speed. Wider
+        // variance prevents an entire school from moving in lockstep while the
+        // client still receives one compact room snapshot.
+        double speedVariance = ThreadLocalRandom.current().nextDouble(0.78d, 1.28d);
         double speed = (switch (group) {
             case "BOSS" -> 2.8d;
             case "JACKPOT" -> 3.6d;
             case "SPECIAL" -> 4.8d;
             case "GOLD" -> 5.4d;
             default -> 6.2d;
-        } + ThreadLocalRandom.current().nextDouble(0.8d, 2.2d)) * 3.0d;
+        } + ThreadLocalRandom.current().nextDouble(0.8d, 2.2d)) * 3.0d * speedVariance;
 
         String edge = switch (ThreadLocalRandom.current().nextInt(4)) {
             case 0 -> "LEFT";
@@ -918,29 +1096,29 @@ public class FishArcadeService {
         double vy;
         String pathType;
         if ("LEFT".equals(edge)) {
-            x = -140d;
-            y = ThreadLocalRandom.current().nextDouble(70d, 560d);
+            x = -180d;
+            y = ThreadLocalRandom.current().nextDouble(80d, 820d);
             vx = speed;
-            vy = ThreadLocalRandom.current().nextDouble(-1.4d, 1.4d) * (group.equals("BOSS") ? 0.55d : 1d);
-            pathType = "HORIZONTAL";
+            vy = ThreadLocalRandom.current().nextDouble(-2.8d, 2.8d) * (group.equals("BOSS") ? 0.5d : 1d);
+            pathType = ThreadLocalRandom.current().nextDouble() < 0.34d ? "ARC" : "HORIZONTAL";
         } else if ("RIGHT".equals(edge)) {
-            x = 1420d;
-            y = ThreadLocalRandom.current().nextDouble(70d, 560d);
+            x = 1780d;
+            y = ThreadLocalRandom.current().nextDouble(80d, 820d);
             vx = -speed;
-            vy = ThreadLocalRandom.current().nextDouble(-1.4d, 1.4d) * (group.equals("BOSS") ? 0.55d : 1d);
-            pathType = "HORIZONTAL";
+            vy = ThreadLocalRandom.current().nextDouble(-2.8d, 2.8d) * (group.equals("BOSS") ? 0.5d : 1d);
+            pathType = ThreadLocalRandom.current().nextDouble() < 0.34d ? "ARC" : "HORIZONTAL";
         } else if ("TOP".equals(edge)) {
-            x = ThreadLocalRandom.current().nextDouble(80d, 1260d);
-            y = -120d;
-            vx = ThreadLocalRandom.current().nextDouble(-1.8d, 1.8d) * (group.equals("BOSS") ? 0.55d : 1d);
+            x = ThreadLocalRandom.current().nextDouble(90d, 1510d);
+            y = -160d;
+            vx = ThreadLocalRandom.current().nextDouble(-3.2d, 3.2d) * (group.equals("BOSS") ? 0.5d : 1d);
             vy = speed;
-            pathType = "VERTICAL";
+            pathType = ThreadLocalRandom.current().nextDouble() < 0.42d ? "ARC" : "VERTICAL";
         } else {
-            x = ThreadLocalRandom.current().nextDouble(80d, 1260d);
-            y = 700d;
-            vx = ThreadLocalRandom.current().nextDouble(-1.8d, 1.8d) * (group.equals("BOSS") ? 0.55d : 1d);
+            x = ThreadLocalRandom.current().nextDouble(90d, 1510d);
+            y = 1040d;
+            vx = ThreadLocalRandom.current().nextDouble(-3.2d, 3.2d) * (group.equals("BOSS") ? 0.5d : 1d);
             vy = -speed;
-            pathType = "VERTICAL";
+            pathType = ThreadLocalRandom.current().nextDouble() < 0.42d ? "ARC" : "VERTICAL";
         }
 
         double seed = ThreadLocalRandom.current().nextDouble(0d, 1000d);
@@ -950,7 +1128,7 @@ public class FishArcadeService {
             case "SPECIAL" -> 16d;
             default -> 12d;
         };
-        double freq = ThreadLocalRandom.current().nextDouble(0.8d, 1.7d);
+        double freq = ThreadLocalRandom.current().nextDouble(0.65d, 2.15d);
         double heading = Math.atan2(vy, vx);
         return new SpawnedTarget(
                 UUID.randomUUID().toString(), def.targetCode(), def.name(), def.targetGroup(), def.spriteKey(), def.jackpotTierCode(),
@@ -1147,13 +1325,13 @@ public class FishArcadeService {
     }
 
     private long normalizeBulletCost(RoomRuntime runtime, Long requested, int cannonLevel) {
-        long min = Math.max(1L, runtime.meta.betStep());
-        long max = Math.max(runtime.meta.betStep() * runtime.meta.maxCannonLevel(), runtime.meta.maxBet());
-        long bulletCost = requested == null ? (long) cannonLevel * runtime.meta.betStep() : requested;
-        bulletCost = Math.max(min, Math.min(max, bulletCost));
+        // Chi phí đạn luôn do server suy ra từ cấu hình phòng và cấp pháo.
+        // Không tin bulletCost do website/mobile gửi lên để tránh sửa request.
         long step = Math.max(1L, runtime.meta.betStep());
-        long snapped = ((bulletCost + step - 1) / step) * step;
-        return Math.max(min, Math.min(max, snapped));
+        int minLevel = Math.max(1, runtime.meta.minCannonLevel());
+        int maxLevel = Math.max(minLevel, runtime.meta.maxCannonLevel());
+        int safeLevel = Math.max(minLevel, Math.min(maxLevel, cannonLevel));
+        return Math.max(step * minLevel, step * safeLevel);
     }
 
     private int clampInt(Integer requested, int min, int max, int fallback) {
@@ -1183,7 +1361,7 @@ public class FishArcadeService {
         m.put("energy", player.lightningEnergy);
         m.put("energyMax", player.lightningEnergyCap(runtime));
         m.put("energyPercent", player.lightningEnergyCap(runtime) <= 0 ? 0 : (int) Math.min(100, Math.round((player.lightningEnergy * 100.0d) / player.lightningEnergyCap(runtime))));
-        m.put("minCannonLevel", 1);
+        m.put("minCannonLevel", runtime.meta.minCannonLevel());
         m.put("maxCannonLevel", runtime.meta.maxCannonLevel());
         m.put("furyActive", player.furyUntil != null && player.furyUntil.isAfter(LocalDateTime.now()));
         m.put("drillActive", player.drillUntil != null && player.drillUntil.isAfter(LocalDateTime.now()));
@@ -1295,15 +1473,49 @@ public class FishArcadeService {
         m.put("size", target.size);
         m.put("radius", radius);
         m.put("speed", target.speed);
+        m.put("vx", target.vx);
+        m.put("vy", target.vy);
         m.put("direction", target.vx >= 0 ? 1 : -1);
         m.put("heading", target.heading);
         m.put("pathType", target.pathType);
+        m.put("animationStyle", animationStyleFor(target));
+        m.put("paletteKey", paletteKeyFor(target));
         m.put("seed", target.seed);
         m.put("pathAmp", target.pathAmp);
         m.put("pathFreq", target.pathFreq);
         m.put("isBoss", "BOSS".equalsIgnoreCase(target.targetGroup));
         m.put("isJackpot", "JACKPOT".equalsIgnoreCase(target.targetGroup));
         return m;
+    }
+
+
+    private String animationStyleFor(SpawnedTarget target) {
+        String key = ((target.spriteKey == null ? "" : target.spriteKey) + " "
+                + (target.targetCode == null ? "" : target.targetCode) + " "
+                + (target.name == null ? "" : target.name)).toLowerCase(Locale.ROOT);
+        if (key.contains("jelly") || key.contains("sứa")) return "JELLY";
+        if (key.contains("turtle") || key.contains("rùa")) return "TURTLE";
+        if (key.contains("crab") || key.contains("cua") || key.contains("lobster") || key.contains("tôm")) return "CRUSTACEAN";
+        if (key.contains("squid") || key.contains("mực") || key.contains("octopus")
+                || key.contains("kraken") || key.contains("tuộc")) return "SQUID";
+        if (key.contains("ray") || key.contains("stingray") || key.contains("đuối")) return "RAY";
+        if (key.contains("dragon") || key.contains("rồng")) return "DRAGON";
+        if (key.contains("puffer") || key.contains("nóc")) return "PUFFER";
+        return "FISH";
+    }
+
+    private String paletteKeyFor(SpawnedTarget target) {
+        String group = target.targetGroup == null ? "COMMON" : target.targetGroup.toUpperCase(Locale.ROOT);
+        return switch (group) {
+            case "BOSS" -> "BOSS_RUBY";
+            case "JACKPOT", "LEGENDARY" -> "LEGEND_GOLD";
+            case "SPECIAL" -> "SPECIAL_VIOLET";
+            case "GOLD", "GOLDEN" -> "GOLDEN";
+            default -> Math.floorMod(target.targetCode.hashCode(), 4) == 0 ? "REEF_BLUE"
+                    : Math.floorMod(target.targetCode.hashCode(), 4) == 1 ? "CORAL_ORANGE"
+                    : Math.floorMod(target.targetCode.hashCode(), 4) == 2 ? "LEAF_GREEN"
+                    : "PEARL_PINK";
+        };
     }
 
     private Map<String, List<Map<String, Object>>> helpPages(RoomRuntime runtime) {
@@ -1421,7 +1633,7 @@ public class FishArcadeService {
 
     private static final class RoomRuntime {
         final Object lock = new Object();
-        final FishArcadeRepository.FishRoomRow meta;
+        volatile FishArcadeRepository.FishRoomRow meta;
         final List<FishArcadeRepository.FishTargetRow> targetSeed;
         final List<FishArcadeRepository.FishSkillRow> skills;
         final Map<String, FishArcadeRepository.FishSkillRow> skillMap;
@@ -1434,6 +1646,7 @@ public class FishArcadeService {
         volatile Map<String, Object> rulePayload = Map.of();
         volatile long currentRoundId;
         volatile long currentRoundNo;
+        volatile long lastAdvanceNanos;
         volatile LocalDateTime freezeUntil;
         volatile String announcement = "Đại dương mở cửa, khóa mục tiêu để săn cá lớn.";
 
@@ -1469,6 +1682,8 @@ public class FishArcadeService {
 
     private static final class PlayerRuntime {
         final long userId;
+        long walletId;
+        long sessionStatsSessionId;
         int cannonLevel;
         long bulletCost;
         boolean autoFire;
@@ -1519,8 +1734,8 @@ public class FishArcadeService {
         double vy;
         double heading;
         final String pathType;
-        final double baseX;
-        final double baseY;
+        double baseX;
+        double baseY;
         final double pathAmp;
         final double pathFreq;
         final double seed;
