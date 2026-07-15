@@ -61,7 +61,8 @@ public class WalletService {
 
     public record WalletLedgerDetails(
             long id, String type, String direction, long amount,
-            String refType, long refId, LocalDateTime createdAt
+            String refType, long refId, LocalDateTime createdAt,
+            long balanceBefore, long balanceAfter
     ) {}
 
     public record WalletLedgerPage(
@@ -179,15 +180,22 @@ public class WalletService {
                   AND (:dateFrom = '' OR CONVERT(date, created_at) >= TRY_CONVERT(date, :dateFrom))
                   AND (:dateTo = '' OR CONVERT(date, created_at) <= TRY_CONVERT(date, :dateTo))
                   AND (:source = ''
+                       OR (:source = 'WALLET' AND (
+                            type LIKE '%DEPOSIT%' OR ref_type LIKE '%DEPOSIT%'
+                            OR type IN ('REFUND','BONUS','PROMOTION','ADMIN_ADJUST','ADJUSTMENT')
+                            OR ref_type LIKE '%PROMO%' OR ref_type LIKE '%REFUND%'
+                            OR ref_type LIKE '%ADJUST%'))
                        OR (:source = 'DEPOSIT' AND (type LIKE '%DEPOSIT%' OR ref_type LIKE '%DEPOSIT%'))
                        OR (:source = 'WITHDRAW' AND (type LIKE '%WITHDRAW%' OR ref_type LIKE '%WITHDRAW%'))
-                       OR (:source = 'GAME' AND (type IN ('BET','WAGER','WIN','PAYOUT','REFUND') OR ref_type IN ('GAME_ROUND','ROUND','BET','BET_ORDER')))
+                       OR (:source = 'REFUND' AND (type = 'REFUND' OR ref_type LIKE '%REFUND%'))
+                       OR (:source = 'ADJUSTMENT' AND (type IN ('ADMIN_ADJUST','ADJUSTMENT') OR ref_type LIKE '%ADJUST%'))
+                       OR (:source = 'GAME' AND (type IN ('BET','WAGER','WIN','PAYOUT') OR ref_type IN ('GAME_ROUND','ROUND','BET','BET_ORDER')))
                        OR (:source = 'PROMOTION' AND (type IN ('BONUS','PROMOTION') OR ref_type LIKE '%PROMO%'))
                        OR (:source = 'OTHER' AND NOT (
                             type LIKE '%DEPOSIT%' OR ref_type LIKE '%DEPOSIT%' OR
                             type LIKE '%WITHDRAW%' OR ref_type LIKE '%WITHDRAW%' OR
-                            type IN ('BET','WAGER','WIN','PAYOUT','REFUND','BONUS','PROMOTION') OR
-                            ref_type IN ('GAME_ROUND','ROUND','BET','BET_ORDER') OR ref_type LIKE '%PROMO%')))
+                            type IN ('BET','WAGER','WIN','PAYOUT','REFUND','BONUS','PROMOTION','ADMIN_ADJUST','ADJUSTMENT') OR
+                            ref_type IN ('GAME_ROUND','ROUND','BET','BET_ORDER') OR ref_type LIKE '%PROMO%' OR ref_type LIKE '%ADJUST%')))
                   AND (:keyword = ''
                        OR UPPER(type) LIKE '%' + :keyword + '%'
                        OR UPPER(direction) LIKE '%' + :keyword + '%'
@@ -211,8 +219,24 @@ public class WalletService {
 
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery("""
-                SELECT id, type, direction, amount, ref_type, ref_id, created_at
-                FROM wallet.wallet_ledger_entries
+                WITH ledger_calc AS (
+                    SELECT e.id, e.wallet_id, e.type, e.direction, e.amount, e.ref_type, e.ref_id, e.created_at,
+                           CASE WHEN UPPER(e.direction) = 'CREDIT' THEN e.amount ELSE -e.amount END AS delta,
+                           w.available_balance
+                    FROM wallet.wallet_ledger_entries e
+                    JOIN wallet.wallets w ON w.id = e.wallet_id
+                ), balance_calc AS (
+                    SELECT *,
+                           available_balance - COALESCE(SUM(delta) OVER (
+                               PARTITION BY wallet_id ORDER BY created_at DESC, id DESC
+                               ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+                           ), 0) AS balance_after_calc
+                    FROM ledger_calc
+                )
+                SELECT id, type, direction, amount, ref_type, ref_id, created_at,
+                       balance_after_calc - delta AS balance_before_calc,
+                       balance_after_calc
+                FROM balance_calc
                 """ + where + " ORDER BY created_at DESC, id DESC OFFSET :offset ROWS FETCH NEXT :size ROWS ONLY")
                 .setParameter("walletId", walletId)
                 .setParameter("direction", dir)
@@ -228,7 +252,7 @@ public class WalletService {
                 toLong(v[0]), v[1] == null ? "OTHER" : v[1].toString(),
                 v[2] == null ? "UNKNOWN" : v[2].toString(), toLong(v[3]),
                 v[4] == null ? "UNKNOWN" : v[4].toString(), toLong(v[5]),
-                toLocalDateTime(v[6])
+                toLocalDateTime(v[6]), toLong(v[7]), toLong(v[8])
         )).toList();
         int totalPages = total == 0 ? 0 : (int) Math.ceil((double) total / size);
         return new WalletLedgerPage(entries, page, size, total, totalPages, page + 1 >= totalPages);

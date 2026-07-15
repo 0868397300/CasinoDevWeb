@@ -87,7 +87,8 @@ public class MobileWalletApiController {
         List<MobileWalletLedgerEntryResponse> entries = result.entries().stream()
                 .map(e -> new MobileWalletLedgerEntryResponse(
                         e.id(), e.type(), typeLabel(e.type()), e.direction(), directionLabel(e.direction()),
-                        e.amount(), e.refType(), refTypeLabel(e.refType()), e.refId(), e.createdAt()))
+                        e.amount(), e.refType(), refTypeLabel(e.refType()), e.refId(), e.createdAt(),
+                        e.balanceBefore(), e.balanceAfter(), referenceSummary(e.refType(), e.refId())))
                 .toList();
         return new MobileWalletLedgerPageResponse(entries, result.page(), result.size(),
                 result.totalElements(), result.totalPages(), result.last());
@@ -157,6 +158,20 @@ public class MobileWalletApiController {
                         "status", ex.getStatusCode(),
                         "message", ex.getMessage()
                 ));
+    }
+
+    private String referenceSummary(String refType, long refId) {
+        String type = refType == null ? "" : refType.trim().toUpperCase();
+        String suffix = refId > 0 ? " (mã tham chiếu " + refId + ")" : "";
+        return switch (type) {
+            case "DEPOSIT_ORDER" -> "Giao dịch phát sinh từ đơn nạp chip" + suffix + ".";
+            case "WITHDRAW_REQUEST", "WITHDRAW_ORDER" -> "Giao dịch phát sinh từ lệnh rút tiền" + suffix + ".";
+            case "BET", "BET_ORDER" -> "Chip được sử dụng cho một lệnh đặt cược" + suffix + ".";
+            case "GAME_ROUND", "ROUND" -> "Giao dịch phát sinh từ kết quả ván game" + suffix + ".";
+            case "PROMOTION", "PROMO_REWARD", "USER_PROMOTION" -> "Giao dịch phát sinh từ chương trình khuyến mãi" + suffix + ".";
+            case "WALLET_HOLD" -> "Giao dịch liên quan đến khoản chip đang được tạm giữ" + suffix + ".";
+            default -> "Giao dịch được ghi nhận bởi hệ thống ví" + suffix + ".";
+        };
     }
 
     @ExceptionHandler(Exception.class)
