@@ -1,37 +1,73 @@
 <div xmlns:th="http://www.thymeleaf.org" th:fragment="content">
-  <link rel="stylesheet" th:href="@{/client/css/fish-lobby.css(v=20260622fix3)}" />
+  <link rel="stylesheet" th:href="@{/client/css/fish-lobby.css(v=20260715fishcomplete1)}" />
 
   <section class="fish-lobby" th:attr="data-balance=${chipBalance != null ? chipBalance : 0}">
-    <div class="fish-lobby__hero" th:style="|background-image:url('@{/client/img/banner/fish-kingdom.jpg}')|">
-      <div class="fish-lobby__hero-overlay"></div>
-      <div class="fish-lobby__hero-inner container-fluid px-3 px-lg-4">
+    <div class="fish-lobby__hero">
+      <div class="fish-lobby__hero-media" aria-hidden="true"></div>
+      <div class="fish-lobby__hero-glow fish-lobby__hero-glow--one" aria-hidden="true"></div>
+      <div class="fish-lobby__hero-glow fish-lobby__hero-glow--two" aria-hidden="true"></div>
+
+      <div class="fish-lobby__hero-inner">
         <div class="fish-lobby__copy">
-          <div class="fish-lobby__eyebrow">Fish Arcade • Config theo phòng</div>
-          <h1>Long Cung Săn Thưởng</h1>
+          <div class="fish-lobby__eyebrow">
+            <span class="fish-lobby__live-dot"></span>
+            Fish Arcade • Server authoritative
+          </div>
+          <h1>Long Cung<br><span>Săn Thưởng</span></h1>
           <p>
-            Sảnh bắn cá điện tử dùng cấu hình thật theo từng phòng: bước tăng cấp pháo, giới hạn pháo và chi phí đạn.
+            Chọn phòng theo đúng cấu hình Spring: cảnh chơi, bước tăng đạn, cấp pháo tối thiểu và tối đa.
+            Cá chết, tiền thắng và jackpot đều được xác định ở server.
           </p>
-          <div class="fish-lobby__meta">
-            <span>Số dư hiện tại</span>
-            <strong id="fishLobbyBalance" th:text="${chipBalance != null ? #numbers.formatInteger(chipBalance,0,'COMMA') : '0'}">0</strong>
-            <span>chip</span>
+
+          <div class="fish-lobby__hero-actions">
+            <div class="fish-lobby__wallet">
+              <span>Số dư</span>
+              <strong id="fishLobbyBalance" th:text="${chipBalance != null ? #numbers.formatInteger(chipBalance,0,'COMMA') : '0'}">0</strong>
+              <em>chip</em>
+            </div>
+            <button class="fish-lobby__refresh fish-lobby__refresh--hero" type="button" id="fishLobbyRefresh">
+              <span class="fish-lobby__refresh-icon">↻</span>
+              Làm mới sảnh
+            </button>
+          </div>
+        </div>
+
+        <div class="fish-lobby__hero-visual" aria-hidden="true">
+          <div class="fish-lobby__bubble fish-lobby__bubble--one"></div>
+          <div class="fish-lobby__bubble fish-lobby__bubble--two"></div>
+          <div class="fish-lobby__bubble fish-lobby__bubble--three"></div>
+          <img class="fish-lobby__dragon" th:src="@{/client/img/fish/legend_dragon.png}" alt="" />
+          <div class="fish-lobby__hero-stat">
+            <span>Chạm để bắn</span>
+            <strong>+ / − cấp pháo</strong>
+            <small>Logic thanh toán tại Spring Boot</small>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="container-fluid px-3 px-lg-4 fish-lobby__body">
+    <div class="fish-lobby__body">
       <div class="fish-lobby__toolbar">
         <div>
-          <div class="fish-lobby__title">Sảnh phòng bắn cá</div>
-          <div class="fish-lobby__subtitle">Mỗi phòng hiển thị đúng bước tăng cấp pháo và chi phí đạn từ cấu hình.</div>
+          <div class="fish-lobby__section-kicker">Phòng đang hoạt động</div>
+          <div class="fish-lobby__title">Chọn đại dương phù hợp</div>
+          <div class="fish-lobby__subtitle">Mỗi thẻ phòng hiển thị trực tiếp dữ liệu từ <code>game.fish_room_configs</code>.</div>
         </div>
-        <button class="fish-lobby__refresh" type="button" id="fishLobbyRefresh">Làm mới</button>
+        <div class="fish-lobby__legend">
+          <span><i class="fish-lobby__legend-dot"></i> Realtime</span>
+          <span>Pháo theo cấu hình</span>
+          <span>Payout từ server</span>
+        </div>
       </div>
 
-      <div class="fish-lobby__grid" id="fishLobbyGrid"></div>
+      <div class="fish-lobby__grid" id="fishLobbyGrid" aria-live="polite">
+        <div class="fish-lobby__loading">
+          <span class="fish-lobby__spinner"></span>
+          <strong>Đang tải các phòng bắn cá...</strong>
+        </div>
+      </div>
     </div>
   </section>
 
-  <script th:src="@{/client/js/games/fish-lobby.js(v=20260622fix3)}"></script>
+  <script th:src="@{/client/js/games/fish-lobby.js(v=20260715fishcomplete1)}"></script>
 </div>
