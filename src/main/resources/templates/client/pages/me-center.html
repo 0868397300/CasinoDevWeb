@@ -3562,59 +3562,78 @@
 						class="me-card support-card mailbox-section">
 						<div class="support-head">
 							<div>
-								<div class="support-title">Hộp thư thông báo</div>
-								<div class="support-sub">Theo dõi thông báo hệ thống,
-									thưởng, hỗ trợ và giao dịch.</div>
+								<div class="support-title">Hộp thư hỗ trợ</div>
+								<div class="support-sub">Tin nhắn trao đổi giữa bạn và
+									admin. Mỗi cuộc trò chuyện được lưu theo một ticket hỗ trợ.</div>
 							</div>
 
-							<form th:if="${mailbox != null and mailbox.unreadCount > 0}"
-								th:action="@{/me/mailbox/read-all}" method="post">
-								<button class="support-btn support-btn--ghost" type="submit">Đánh
-									dấu tất cả đã đọc</button>
-							</form>
+							<a class="support-btn" th:href="@{/me/support/tickets}"> Tạo
+								yêu cầu mới </a>
 						</div>
 
 						<div class="support-stats">
 							<div>
-								<b th:text="${mailbox != null ? mailbox.totalCount : 0}">0</b> <span>Tổng
-									thông báo</span>
+								<b
+									th:text="${supportTickets != null ? supportTickets.totalCount : 0}">0</b>
+								<span>Tổng cuộc trò chuyện</span>
 							</div>
+
 							<div>
-								<b th:text="${mailbox != null ? mailbox.unreadCount : 0}">0</b>
-								<span>Chưa đọc</span>
+								<b
+									th:text="${supportTickets != null ? supportTickets.openCount : 0}">0</b>
+								<span>Mới mở</span>
+							</div>
+
+							<div>
+								<b
+									th:text="${supportTickets != null ? supportTickets.processingCount : 0}">0</b>
+								<span>Admin đang xử lý</span>
+							</div>
+
+							<div>
+								<b
+									th:text="${supportTickets != null ? supportTickets.resolvedCount : 0}">0</b>
+								<span>Đã xử lý</span>
 							</div>
 						</div>
 
 						<div class="mail-list"
-							th:if="${mailbox != null and !#lists.isEmpty(mailbox.notifications)}">
-							<div class="mail-item" th:each="n : ${mailbox.notifications}"
-								th:classappend="${!n.read} ? ' is-unread'">
+							th:if="${supportTickets != null and supportTickets.tickets != null and !#lists.isEmpty(supportTickets.tickets)}">
+
+							<a class="mail-item" th:each="t : ${supportTickets.tickets}"
+								th:href="@{/me/support/tickets/{id}(id=${t.id})}"
+								style="text-decoration: none; color: inherit">
+
 								<div class="mail-dot"></div>
 
 								<div class="mail-body">
 									<div class="mail-top">
-										<div class="mail-title" th:text="${n.title}">Thông báo</div>
+										<div class="mail-title"
+											th:text="${'#' + t.id + ' - ' + t.subject}">#1 Tiêu đề
+											ticket</div>
+
 										<div class="mail-time"
-											th:text="${n.createdAt != null ? #temporals.format(n.createdAt, 'dd/MM/yyyy HH:mm') : '-'}">-</div>
+											th:text="${t.createdAt != null ? #temporals.format(t.createdAt, 'dd/MM/yyyy HH:mm') : '-'}">
+											-</div>
 									</div>
 
-									<div class="mail-text" th:text="${n.body}">Nội dung thông
-										báo</div>
-
-									<div class="mail-actions" th:if="${!n.read}">
-										<form th:action="@{/me/mailbox/{id}/read(id=${n.id})}"
-											method="post">
-											<button class="support-link-btn" type="submit">Đánh
-												dấu đã đọc</button>
-										</form>
+									<div class="mail-text">
+										<span class="ticket-badge"
+											th:classappend="${' status-' + t.status}"
+											th:text="${t.statusLabel}"> Mới mở </span> <span
+											style="margin-left: 8px" th:text="${t.category}"> GAME
+										</span> <span style="margin-left: 8px"
+											th:text="${t.messageCount + ' tin nhắn'}"> 0 tin nhắn
+										</span>
 									</div>
 								</div>
-							</div>
+							</a>
 						</div>
 
 						<div class="support-empty"
-							th:if="${mailbox == null or #lists.isEmpty(mailbox.notifications)}">
-							Chưa có thông báo nào.</div>
+							th:if="${supportTickets == null or supportTickets.tickets == null or #lists.isEmpty(supportTickets.tickets)}">
+							Chưa có cuộc trò chuyện nào với admin. Bạn có thể tạo yêu cầu hỗ
+							trợ mới.</div>
 					</div>
 
 
