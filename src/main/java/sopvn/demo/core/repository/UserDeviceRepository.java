@@ -21,6 +21,11 @@ public interface UserDeviceRepository extends JpaRepository<UserDeviceEntity, UU
 
     long countByUserIdAndPlatform(Long userId, String platform);
 
+    List<UserDeviceEntity> findByUserId(Long userId);
+    
+    
+    
+    
     @Query("""
             select count(rt)
             from RefreshTokenEntity rt
@@ -28,7 +33,7 @@ public interface UserDeviceRepository extends JpaRepository<UserDeviceEntity, UU
               and rt.device.id = :deviceId
               and rt.revokedAt is null
               and rt.expiresAt > CURRENT_TIMESTAMP
-            """)
+            """)	
     long countActiveTokens(Long userId, UUID deviceId);
 
     @Modifying

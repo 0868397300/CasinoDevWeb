@@ -100,7 +100,7 @@
             
             <a class="mdc-expansion-panel-link" href="#" data-toggle="expansionPanel" data-target="wallet-sub-menu">
                 <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">account_balance_wallet</i>
-                Ví &amp; Số Dư
+                Wallet &amp; Balance
                 <i class="mdc-drawer-arrow material-icons">chevron_right</i>
             </a>
 
@@ -111,22 +111,22 @@
                     
                     <a href="/admin/wallets" class="custom-sub-item"
                        th:classappend="${activeTab == 'WALLET_LIST'} ? 'is-active' : ''">
-                        Danh sách Ví
+                        List Of Wallet
                     </a>
 
                     <a href="/admin/wallets/ledger" class="custom-sub-item"
                        th:classappend="${activeTab == 'WALLET_LEDGER'} ? 'is-active' : ''">
-                        Sổ cái Ledger
+                        Ledger
                     </a>
 
                     <a href="/admin/wallets/reconciliation" class="custom-sub-item"
                        th:classappend="${activeTab == 'WALLET_RECON'} ? 'is-active' : ''">
-                        Đối soát (Snapshot)
+                        Snapshot
                     </a>
 
                     <a href="/admin/wallets/holds" class="custom-sub-item"
                        th:classappend="${activeTab == 'WALLET_HOLDS'} ? 'is-active' : ''">
-                        Quản lý Tiền Hold
+                        Hold Management
                     </a>
 
                 </div>
@@ -137,7 +137,7 @@
             
             <a class="mdc-expansion-panel-link" href="#" data-toggle="expansionPanel" data-target="payment-sub-menu">
                 <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">payment</i>
-                Nạp &amp; Rút Tiền
+                Deposit & Withdraw
                 <i class="mdc-drawer-arrow material-icons">chevron_right</i>
             </a>
 
@@ -148,42 +148,42 @@
                     
                     <a href="/admin/payments/deposits" class="custom-sub-item"
                        th:classappend="${activeTab == 'PAYMENT_DEPOSIT'} ? 'is-active' : ''">
-                        Đơn Nạp (Deposit)
+                        Deposit
                     </a>
 
                     <a href="/admin/payments/deposits/reconciliation" class="custom-sub-item"
                        th:classappend="${activeTab == 'PAYMENT_DEPOSIT_RECON'} ? 'is-active' : ''">
-                        Đối soát Đơn nạp
+                        Reconcile the Order
                     </a>
 
                     <a href="/admin/payments/packages" class="custom-sub-item"
                        th:classappend="${activeTab == 'PAYMENT_PACKAGES' or activeTab == 'PAYMENT_CONFIG_PKG'} ? 'is-active' : ''">
-                        Gói Nạp (Packages)
+                        Packages
                     </a>
 
                     <a href="/admin/payments/events" class="custom-sub-item"
                        th:classappend="${activeTab == 'PAYMENT_EVENTS'} ? 'is-active' : ''">
-                        Sự kiện IPN VNPAY
+                        IPN VNPAY Events
                     </a>
 
                     <a href="/admin/payments/withdraws" class="custom-sub-item"
                        th:classappend="${activeTab == 'PAYMENT_WITHDRAW'} ? 'is-active' : ''">
-                        Lệnh Rút (Withdraw)
+                        Withdraw
                     </a>
 
                     <a href="/admin/payments/withdraw-channels" class="custom-sub-item"
                        th:classappend="${activeTab == 'PAYMENT_WITHDRAW_CHANNELS'} ? 'is-active' : ''">
-                        Kênh Rút tiền
+                        Withdrawal Channel
                     </a>
 
                     <a href="/admin/payments/payout-jobs" class="custom-sub-item"
                        th:classappend="${activeTab == 'PAYMENT_PAYOUT_JOBS'} ? 'is-active' : ''">
-                        Lệnh chi tiền (Payout)
+                        Payout
                     </a>
 
                     <a href="/admin/payments/configs" class="custom-sub-item"
                        th:classappend="${activeTab == 'PAYMENT_CONFIG'} ? 'is-active' : ''">
-                        Cấu hình Cổng
+                        Port Configuration
                     </a>
 
                 </div>
@@ -203,11 +203,11 @@
                 <div style="padding-bottom: 10px; padding-top: 5px;">
                     <a href="/admin/promotions" class="custom-sub-item"
                        th:classappend="${activeTab == 'PROMO_LIST'} ? 'is-active' : ''">
-                        Khuyến mãi
+                        Promotion
                     </a>
                     <a href="/admin/promotions/claims" class="custom-sub-item"
                        th:classappend="${activeTab == 'PROMO_CLAIMS'} ? 'is-active' : ''">
-                        Lịch sử thưởng
+                        Award history
                     </a>
                     <a href="/admin/promotions/vip" class="custom-sub-item"
                        th:classappend="${activeTab == 'PROMO_VIP'} ? 'is-active' : ''">
@@ -215,7 +215,7 @@
                     </a>
                     <a href="/admin/promotions/missions" class="custom-sub-item"
                        th:classappend="${activeTab == 'PROMO_MISSIONS'} ? 'is-active' : ''">
-                        Nhiệm vụ
+                       Mission
                     </a>
                 </div>
             </div>
@@ -237,8 +237,8 @@
               Risk & Audit
             </a>
           </div>
-
-          <div class="mdc-list-item mdc-drawer-item"
+ <!--
+           <div class="mdc-list-item mdc-drawer-item"
                th:classappend="${activeModule == 'USER'} ? 'mdc-drawer-item--activated' : ''"
                th:if="${authRoleCode == 'CORE_ADMIN' or authRoleCode == 'SYS_ADMIN'}">
             <a class="mdc-drawer-link" href="/admin/users">
@@ -246,15 +246,59 @@
               User Management
             </a>
           </div>
+         -->
           
+          
+          
+          
+          
+          <div class="mdc-list-item mdc-drawer-item"
+               th:if="${authRoleCode == 'CORE_ADMIN' or authRoleCode == 'SYS_ADMIN'}">
+            <a class="mdc-expansion-panel-link" href="#" data-toggle="expansionPanel" data-target="user-sub-menu">
+              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">people</i>
+	                Role & User
+                <i class="mdc-drawer-arrow material-icons">chevron_right</i>
+            </a>
+            <div class="mdc-expansion-panel" id="user-sub-menu"
+                 th:style="${activeModule == 'USERS'} ? 'display: block;' : ''">
+                <div style="padding-bottom: 10px; padding-top: 5px;">
+                    <a href="/admin/users" class="custom-sub-item"
+                       th:classappend="${activeTab == 'USERS'} ? 'is-active' : ''">
+                        User Manager
+                    </a>
+                    <a href="/admin/role" class="custom-sub-item"
+                       th:classappend="${activeTab == 'ROLE'} ? 'is-active' : ''">
+                       Role
+                    </a>
+                   
+                </div>
+            </div>
+          </div>
+          
+          
+          
+          
+          
+          
+          
+          
+           <!--
           <div class="mdc-list-item mdc-drawer-item"
                th:classappend="${activeModule == 'RISK'} ? 'mdc-drawer-item--activated' : ''"
                th:if="${authRoleCode == 'RISK_ANALYST' or authRoleCode == 'ADMIN_AUDITOR' or authRoleCode == 'SYS_ADMIN'}">
-            <a class="mdc-drawer-link" href="/admin/risk">
+            <a class="mdc-drawer-link" href="/admin/role">
               <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">admin_panel_settings</i>
               Role
             </a>
           </div>
+          
+          --> 
+          
+          
+          
+          
+          
+          
           
           <div class="mdc-list-item mdc-drawer-item">
              <form id="adminLogoutForm" th:action="@{/auth/logout}" method="post" style="display: none;"></form>
