@@ -262,7 +262,15 @@
 }
 
 
+.sort-btn {
+	text-decoration: none;
+	color: #666;
+	margin-left: 5px;
+}
 
+.sort-btn:hover {
+	color: #1976d2;
+}
 
 
 
@@ -317,7 +325,43 @@
 						<thead>
 							<tr>
 								<th>Id</th>
-								<th class="text-left">Name</th>
+								<th class="text-left">Name
+								
+								
+								
+								
+								
+								<a class="sort-btn"
+       th:href="@{/admin/role(
+            page=0,
+            sort=${sort == 'asc' ? 'desc' : 'asc'}
+       )}">
+
+        <i class="material-icons"
+           style="font-size:20px; vertical-align:middle;"
+           th:text="${sort == 'desc'} 
+                    ? 'arrow_drop_down' 
+                    : 'arrow_drop_up'">
+        </i>
+
+    </a>
+								
+								
+								
+								
+								
+								
+								
+								
+								
+								
+								
+								
+								
+								
+								
+								
+								</th>
 								<th>Code</th>
 								<th></th>
 

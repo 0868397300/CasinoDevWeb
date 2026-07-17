@@ -3,6 +3,7 @@ package sopvn.demo.core.controller;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,14 +35,27 @@ public class RoleController {
 	@GetMapping("role")
 	public String index(
 	        @RequestParam(defaultValue = "0") int page,
+	        @RequestParam(defaultValue = "asc") String sort,
 			Model model) {
-	
-	    PageRequest pageable = PageRequest.of(page, 8);
-	    Page<RoleEntity> roles = roleRepository.findAll(PageRequest.of(page, 8));
+		Sort sorting;
 
+		if(sort.equals("desc")) {
+		    sorting = Sort.by("name").descending();
+		} else {
+		    sorting = Sort.by("name").ascending();
+		}
+
+		PageRequest pageable =
+		        PageRequest.of(page, 8, sorting);
+		Page<RoleEntity> roles = roleRepository.findAll(pageable);
 		
 		
-		
+	    
+	    
+	    
+	    
+	    
+	    model.addAttribute("sort", sort);
 		model.addAttribute("roles", roles) ; 
 		model.addAttribute("currentPage", page) ; 
 		model.addAttribute("pageSize", 8) ; 
@@ -54,7 +68,8 @@ public class RoleController {
 	public String update(
 	        @RequestParam Long id,
 	        @RequestParam String name,
-	        @RequestParam String code) {
+	        @RequestParam String code
+	        ) {
 
 	    RoleEntity role = roleRepository.findById(id).orElseThrow();
 
