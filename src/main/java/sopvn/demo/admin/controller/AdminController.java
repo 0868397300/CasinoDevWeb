@@ -92,5 +92,20 @@ public class AdminController {
 		model.addAttribute("activeTab", "ACTION");
 		return "admin/admin/AdminActionIndex";
 	}
+	
+	
+	
+	
+	
+	@GetMapping("/audit_log") 
+	public String index(Model model) {
+		
+		
+		model.addAttribute("activeModule", "USERS");
+		model.addAttribute("activeTab", "ACTION");
+		return "admin/admin/AdminAuditLog";
+		
+	}
+	
 
 }
