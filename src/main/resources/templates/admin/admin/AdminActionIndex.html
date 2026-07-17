@@ -53,6 +53,55 @@
 	pointer-events: none;
 	opacity: .4;
 }
+
+/*search box*/
+
+/* Search Box */
+.search-card {
+	padding: 8px 12px;
+	margin: 8px 15px;
+	border: 1px solid #e0e0e0;
+	border-radius: 10px;
+	background: #fafafa;
+}
+
+.search-grid {
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	gap: 15px;
+	margin-bottom: 18px;
+}
+
+.search-group {
+	display: flex;
+	flex-direction: column;
+}
+
+.search-group label {
+	font-size: 13px;
+	font-weight: 600;
+	margin-bottom: 6px;
+	color: #555;
+}
+
+.search-group input, .search-group select {
+	height: 40px;
+	padding: 0 12px;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	outline: none;
+	transition: .2s;
+}
+
+.search-group input:focus, .search-group select:focus {
+	border-color: #1976d2;
+}
+
+.search-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+}
 </style>
 
 
@@ -63,6 +112,73 @@
 			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
 			<div class="mdc-card p-0">
 				<h6 class="card-title card-padding pb-0">Admin Action Manager</h6>
+
+				<form th:action="@{/admin/audit_log}" method="get"
+					class="search-card">
+
+					<div class="search-grid">
+
+						<!-- Action -->
+						<div class="search-group">
+							<label>Action</label> <select name="action">
+								<option value="">All</option>
+
+								<option th:each="a : ${allActions}" th:value="${a}"
+									th:text="${a}" th:selected="${param.action == a}"></option>
+							</select>
+						</div>
+
+						<!-- Target -->
+						<div class="search-group">
+						<label>Target</label>
+							<select name="target">
+								<option value="">All</option>
+
+								<option th:each="t : ${allTargets}" th:value="${t}"
+									th:text="${t}" th:selected="${param.target == t}"></option>
+						
+						</select>
+						</div>
+						<!-- Admin -->
+						<div class="search-group">
+							<label>Admin</label> <select name="admin">
+
+								<option value="">All</option>
+
+								<option th:each="admin : ${allAdmins}" th:value="${admin.id}"
+									th:text="${admin.username}"
+									th:selected="${param.admin == admin.id}"></option>
+
+							</select>
+						</div>
+
+						<!-- From -->
+						<div class="search-group">
+							<label>From</label> <input type="date" name="from"
+								th:value="${param.from}">
+						</div>
+
+						<!-- To -->
+						<div class="search-group">
+							<label>To</label> <input type="date" name="to"
+								th:value="${param.to}">
+						</div>
+
+					</div>
+
+					<div class="search-actions">
+
+						<button type="submit" class="mdc-button mdc-button--raised">
+							Search</button>
+
+						<a th:href="@{/admin/audit_log}"
+							class="mdc-button mdc-button--outlined"> Reset </a>
+
+					</div>
+
+				</form>
+
+
 				<div class="table-responsive">
 					<table class="table table-hoverable">
 						<thead>
@@ -72,8 +188,28 @@
 								<th class="text-left">Target</th>
 								<th class="text-left">Target ID</th>
 								<th class="text-left">Reason</th>
-								<th class="text-left">Created</th>
-								<th class="text-left">Detail</th>
+								<th class="text-left">
+								Created
+								    <a class="sort-btn"
+       th:href="@{/admin/audit_log(
+            page=0,
+            action=${param.action},
+            target=${param.target},
+            admin=${param.admin},
+            from=${param.from},
+            to=${param.to},
+            sort=${sort == 'desc' ? 'asc' : 'desc'}
+       )}">
+
+         <i class="material-icons"
+           style="font-size:20px; vertical-align:middle;"
+           th:text="${sort == 'asc'} 
+                    ? 'arrow_drop_up' 
+                    : 'arrow_drop_down'">
+        </i>
+
+    </a>
+								</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -87,13 +223,7 @@
 								<td class="text-left" th:text="${action.reason}">spam</td>
 								<td
 									th:text="${#temporals.format(action.createdAt,'dd/MM/yyyy HH:mm')}">20:10:2022</td>
-								<td>
 
-									<button
-										class="mdc-button mdc-button--outlined outlined-button--light">
-										<i class="material-icons mdc-button__icon">info</i>Detail
-									</button>
-								</td>
 
 							</tr>
 							<tr th:if="${actions.content.isEmpty()}">
@@ -113,14 +243,28 @@
 							<li class="page-item"
 								th:classappend="${actions.first} ? 'disabled'"><a
 								class="page-btn"
-								th:href="@{/admin/audit_log(page=${actions.number-1})}"
+								th:href="@{/admin/audit_log(
+    page=${actions.number-1},
+    action=${param.action},
+    target=${param.target},
+    admin=${param.admin},
+    from=${param.from},
+    to=${param.to}
+)}"
 								th:classappend="${actions.first} ? ' disabled'"> Previous </a></li>
 
 							<li class="page-item"
 								th:each="i : ${#numbers.sequence(0, actions.totalPages-1)}">
 
 								<a class="page-btn" th:text="${i+1}"
-								th:href="@{/admin/audit_log(page=${i})}"
+								th:href="@{/admin/audit_log(
+    page=${i},
+    action=${param.action},
+    target=${param.target},
+    admin=${param.admin},
+    from=${param.from},
+    to=${param.to}
+)}"
 								th:classappend="${i==currentPage} ? ' active' : ''"> </a>
 
 							</li>
@@ -128,7 +272,14 @@
 							<li class="page-item"
 								th:classappend="${actions.last} ? 'disabled'"><a
 								class="page-btn"
-								th:href="@{/admin/audit_log(page=${actions.number+1})}"
+								th:href="@{/admin/audit_log(
+    page=${actions.number+1},
+    action=${param.action},
+    target=${param.target},
+    admin=${param.admin},
+    from=${param.from},
+    to=${param.to}
+)}"
 								th:classappend="${actions.last} ? ' disabled'"> Next </a></li>
 
 						</ul>
