@@ -113,7 +113,7 @@
 			<div class="mdc-card p-0">
 				<h6 class="card-title card-padding pb-0">Admin Action Manager</h6>
 
-				<form th:action="@{/admin/audit_log}" method="get"
+				<form th:action="@{/admin/audit_action}" method="get"
 					class="search-card">
 
 					<div class="search-grid">
@@ -171,7 +171,7 @@
 						<button type="submit" class="mdc-button mdc-button--raised">
 							Search</button>
 
-						<a th:href="@{/admin/audit_log}"
+						<a th:href="@{/admin/audit_action}"
 							class="mdc-button mdc-button--outlined"> Reset </a>
 
 					</div>
@@ -191,7 +191,7 @@
 								<th class="text-left">
 								Created
 								    <a class="sort-btn"
-       th:href="@{/admin/audit_log(
+       th:href="@{/admin/audit_action(
             page=0,
             action=${param.action},
             target=${param.target},
@@ -243,7 +243,7 @@
 							<li class="page-item"
 								th:classappend="${actions.first} ? 'disabled'"><a
 								class="page-btn"
-								th:href="@{/admin/audit_log(
+								th:href="@{/admin/audit_action(
     page=${actions.number-1},
     action=${param.action},
     target=${param.target},
@@ -257,7 +257,7 @@
 								th:each="i : ${#numbers.sequence(0, actions.totalPages-1)}">
 
 								<a class="page-btn" th:text="${i+1}"
-								th:href="@{/admin/audit_log(
+								th:href="@{/admin/audit_action(
     page=${i},
     action=${param.action},
     target=${param.target},
@@ -272,7 +272,7 @@
 							<li class="page-item"
 								th:classappend="${actions.last} ? 'disabled'"><a
 								class="page-btn"
-								th:href="@{/admin/audit_log(
+								th:href="@{/admin/audit_action(
     page=${actions.number+1},
     action=${param.action},
     target=${param.target},

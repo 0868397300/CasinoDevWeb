@@ -32,7 +32,7 @@ public class AdminController {
 		this.userRepository = userRepository;
 	}
 
-	@GetMapping("/audit_log")
+	@GetMapping("/audit_action")
 	public String index(@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "desc") String sort,
 
