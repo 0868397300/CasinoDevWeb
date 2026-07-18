@@ -68,6 +68,52 @@
 	justify-content: flex-end;
 	gap: 10px;
 }
+/*pagination*/
+.pagination {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 10px;
+	margin: 25px 0;
+	width: 100%; /* Đảm bảo chiếm trọn chiều ngang chiếm chỗ */
+	clear: both; /* Ngắt toàn bộ float nếu layout tổng có dùng float */
+	position: relative;
+}
+
+.page-btn {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-width: 42px;
+	height: 42px;
+	padding: 0 14px;
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	background: white;
+	color: #444;
+	text-decoration: none;
+	font-weight: 600;
+	transition: .2s;
+}
+
+.page-btn:hover {
+	background: #f3f3f3;
+}
+
+.page-btn.active {
+	background: #1976d2;
+	color: #fff;
+	border-color: #1976d2;
+}
+
+.table tbody tr, .empty-row {
+	height: 63px;
+}
+
+.page-btn.disabled {
+	pointer-events: none;
+	opacity: .4;
+}
 </style>
 
 
@@ -82,7 +128,8 @@
 			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
 			<div class="mdc-card p-0">
 				<h6 class="card-title card-padding pb-0">Audit Log</h6>
-				<form method="get" th:action="@{/admin/audit_log}" class="search-card">
+				<form method="get" th:action="@{/admin/audit_log}"
+					class="search-card">
 
 					<div class="search-grid">
 
@@ -196,9 +243,70 @@
 								</a></td>
 
 							</tr>
+							<tr class="empty-row"
+								th:each="i : ${#numbers.sequence(logs.numberOfElements + 1, pageSize)}"
+								th:if="${logs.numberOfElements < pageSize}">
 
+								<td colspan="6">&nbsp;</td>
+
+							</tr>
 						</tbody>
 					</table>
+				</div>
+				<div class="pagination">
+
+
+					<a class="page-btn"
+						th:href="@{/admin/audit_log(
+page=${logs.number-1},
+actor=${param.actor},
+role=${param.role},
+action=${param.action},
+targetType=${param.targetType},
+targetId=${param.targetId},
+from=${param.from},
+to=${param.to}
+)}"
+						th:classappend="${logs.first} ? ' disabled'"> ◀ Previous </a>
+
+
+
+					<th:block th:each="i : ${#numbers.sequence(0, logs.totalPages-1)}">
+
+
+						<a class="page-btn"
+							th:href="@{/admin/audit_log(
+page=${i},
+actor=${param.actor},
+role=${param.role},
+action=${param.action},
+targetType=${param.targetType},
+targetId=${param.targetId},
+from=${param.from},
+to=${param.to}
+)}"
+							th:text="${i+1}"
+							th:classappend="${i==currentPage}? ' active' : ''"> </a>
+
+
+					</th:block>
+
+
+
+					<a class="page-btn"
+						th:href="@{/admin/audit_log(
+page=${logs.number+1},
+actor=${param.actor},
+role=${param.role},
+action=${param.action},
+targetType=${param.targetType},
+targetId=${param.targetId},
+from=${param.from},
+to=${param.to}
+)}"
+						th:classappend="${logs.last} ? ' disabled'"> Next ▶ </a>
+
+
 				</div>
 			</div>
 		</div>
