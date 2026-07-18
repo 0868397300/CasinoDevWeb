@@ -83,108 +83,173 @@ public class AdminController {
 		return "admin/admin/AdminActionIndex";
 	}
 
-//	@GetMapping("/audit_log") 
-//	public String index(Model model) {
-//		
-//		
-//		model.addAttribute("activeModule", "USERS");
-//		model.addAttribute("activeTab", "ACTION");
-//		return "admin/admin/AdminAuditLog";
-//		
-//	}
 	@Autowired
 	private AuditLogRepository auditLogRepository;
-
 	@GetMapping("/audit_log")
 	public String index(
-	        @RequestParam(required = false) Long actor,
 
-	        @RequestParam(required = false) String role,
+			@RequestParam(defaultValue = "0") int page,
 
-	        @RequestParam(required = false) String action,
+			@RequestParam(required = false) Long actor,
 
-	        @RequestParam(required = false) String targetType,
+			@RequestParam(required = false) String role,
 
-	        @RequestParam(required = false) Long targetId,
+			@RequestParam(required = false) String action,
 
-	        @RequestParam(required = false)
-	        @DateTimeFormat(pattern = "yyyy-MM-dd")
-	        LocalDate from,
+			@RequestParam(required = false) String targetType,
 
-	        @RequestParam(required = false)
-	        @DateTimeFormat(pattern = "yyyy-MM-dd")
-	        LocalDate to,
+			@RequestParam(required = false) Long targetId,
 
-	        Model model) {
+			@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate from,
 
+			@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate to,
 
-	    LocalDateTime fromTime = null;
-	    LocalDateTime toTime = null;
+			Model model) {
 
+		LocalDateTime fromTime = null;
+		LocalDateTime toTime = null;
 
-	    if (from != null) {
-	        fromTime = from.atStartOfDay();
-	    }
+		if (from != null) {
+			fromTime = from.atStartOfDay();
+		}
 
+		if (to != null) {
+			toTime = to.plusDays(1).atStartOfDay().minusNanos(1);
+		}
 
-	    if (to != null) {
-	        toTime = to.plusDays(1)
-	                  .atStartOfDay()
-	                  .minusNanos(1);
-	    }
+		if (role != null && role.isBlank()) {
+			role = null;
+		}
 
+		if (action != null && action.isBlank()) {
+			action = null;
+		}
 
+		if (targetType != null && targetType.isBlank()) {
+			targetType = null;
+		}
 
-	    if (role != null && role.isBlank()) {
-	        role = null;
-	    }
+		PageRequest pageable = PageRequest.of(page, 7, Sort.by("createdAt").descending());
 
-	    if (action != null && action.isBlank()) {
-	        action = null;
-	    }
+		Page<AuditLogEntity> logs = auditLogRepository.search(actor, role, action, targetType, targetId, fromTime,
+				toTime, pageable);
 
-	    if (targetType != null && targetType.isBlank()) {
-	        targetType = null;
-	    }
+		model.addAttribute("allActors", userRepository.findAll());
 
+		model.addAttribute("allRoles", auditLogRepository.findAllRoles());
 
+		model.addAttribute("allActions", auditLogRepository.findAllActions());
 
-	    List<AuditLogEntity> logs =
-	            auditLogRepository.search(
-	                    actor,
-	                    role,
-	                    action,
-	                    targetType,
-	                    targetId,
-	                    fromTime,
-	                    toTime
-	            );
+		model.addAttribute("allTargetTypes", auditLogRepository.findAllTargetTypes());
 
+		model.addAttribute("logs", logs);
 
+		model.addAttribute("currentPage", page);
 
-	    model.addAttribute("allActors",
-	            userRepository.findAll());
+		model.addAttribute("pageSize", 7);
 
+		model.addAttribute("activeModule", "USERS");
+		model.addAttribute("activeTab", "LOG");
 
-	    model.addAttribute("allRoles",
-	            auditLogRepository.findAllRoles());
-
-
-	    model.addAttribute("allActions",
-	            auditLogRepository.findAllActions());
-
-
-	    model.addAttribute("allTargetTypes",
-	            auditLogRepository.findAllTargetTypes());
-
-
-	    model.addAttribute("logs", logs);
-
-
-	    model.addAttribute("activeModule", "USERS");
-	    model.addAttribute("activeTab", "LOG");
-
-
-	    return "admin/admin/AdminAuditLog";
+		return "admin/admin/AdminAuditLog";
 	}
+	
+	
+	
+	
+//	@GetMapping("/audit_log")
+//	public String index(
+//	        @RequestParam(required = false) Long actor,
+//
+//	        @RequestParam(required = false) String role,
+//
+//	        @RequestParam(required = false) String action,
+//
+//	        @RequestParam(required = false) String targetType,
+//
+//	        @RequestParam(required = false) Long targetId,
+//
+//	        @RequestParam(required = false)
+//	        @DateTimeFormat(pattern = "yyyy-MM-dd")
+//	        LocalDate from,
+//
+//	        @RequestParam(required = false)
+//	        @DateTimeFormat(pattern = "yyyy-MM-dd")
+//	        LocalDate to,
+//
+//	        Model model) {
+//
+//
+//	    LocalDateTime fromTime = null;
+//	    LocalDateTime toTime = null;
+//
+//
+//	    if (from != null) {
+//	        fromTime = from.atStartOfDay();
+//	    }
+//
+//
+//	    if (to != null) {
+//	        toTime = to.plusDays(1)
+//	                  .atStartOfDay()
+//	                  .minusNanos(1);
+//	    }
+//
+//
+//
+//	    if (role != null && role.isBlank()) {
+//	        role = null;
+//	    }
+//
+//	    if (action != null && action.isBlank()) {
+//	        action = null;
+//	    }
+//
+//	    if (targetType != null && targetType.isBlank()) {
+//	        targetType = null;
+//	    }
+//
+//
+//
+//	    List<AuditLogEntity> logs =
+//	            auditLogRepository.search(
+//	                    actor,
+//	                    role,
+//	                    action,
+//	                    targetType,
+//	                    targetId,
+//	                    fromTime,
+//	                    toTime
+//	            );
+//
+//
+//
+//	    model.addAttribute("allActors",
+//	            userRepository.findAll());
+//
+//
+//	    model.addAttribute("allRoles",
+//	            auditLogRepository.findAllRoles());
+//
+//
+//	    model.addAttribute("allActions",
+//	            auditLogRepository.findAllActions());
+//
+//
+//	    model.addAttribute("allTargetTypes",
+//	            auditLogRepository.findAllTargetTypes());
+//
+//
+//	    model.addAttribute("logs", logs);
+//
+//
+//	    model.addAttribute("activeModule", "USERS");
+//	    model.addAttribute("activeTab", "LOG");
+//
+//
+//	    return "admin/admin/AdminAuditLog";
+//	}
+
+
+
 }
