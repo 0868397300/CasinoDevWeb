@@ -97,4 +97,7 @@ public interface AdminActionRepository extends JpaRepository<AdminActionEntity, 
 		        @Param("from") LocalDateTime from,
 		        @Param("to") LocalDateTime to,
 		        Pageable pageable);
+
+	Long countByCreatedAtBetween(LocalDateTime start, LocalDateTime end);
 }
+

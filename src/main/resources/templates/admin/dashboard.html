@@ -68,8 +68,10 @@
 
         /* Operational indicators style */
         .op-indicator-card {
-            display: flex;
-            align-items: center;
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: center !important;
             gap: 16px;
             padding: 16px 20px !important;
             border-radius: 12px !important;
@@ -178,7 +180,7 @@
             <div class="mdc-layout-grid__inner">
                 
                 <!-- Card 1: Total Deposit (REAL) -->
-                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-2-desktop mdc-layout-grid__cell--span-4-tablet">
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-6-tablet">
                     <div class="mdc-card info-card info-card--success">
                         <div class="card-inner">
                             <h5 class="card-title text-muted" style="font-size: 12px; font-weight: 600;">TOTAL DEPOSITS (VND)</h5>
@@ -193,7 +195,7 @@
                 </div>
 
                 <!-- Card 2: Total Withdraw (REAL) -->
-                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-2-desktop mdc-layout-grid__cell--span-4-tablet">
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-6-tablet">
                     <div class="mdc-card info-card info-card--danger">
                         <div class="card-inner">
                             <h5 class="card-title text-muted" style="font-size: 12px; font-weight: 600;">TOTAL WITHDRAWALS (CHIPS)</h5>
@@ -208,13 +210,13 @@
                 </div>
 
                 <!-- Card 3: Available balance (REAL) -->
-                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-2-desktop mdc-layout-grid__cell--span-4-tablet">
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-6-tablet">
                     <div class="mdc-card info-card info-card--primary">
                         <div class="card-inner">
                             <h5 class="card-title text-muted" style="font-size: 12px; font-weight: 600;">AVAILABLE BALANCE (CHIPS)</h5>
                             <h4 class="font-weight-black pb-2 mb-1 border-bottom" style="font-size: 20px; color: #0f172a;"
                                 th:text="${totalAvailableBalance != null ? #numbers.formatInteger(totalAvailableBalance, 1, 'COMMA') : '0'}">0</h4>
-                            <p class="tx-11 text-primary font-weight-bold" style="margin: 4px 0 0 0;">System-wide available balance</p>
+                            <p class="tx-11 text-primary font-weight-bold" style="margin: 4px 0 0 0;">System available balance</p>
                             <div class="card-icon-wrapper">
                                 <i class="material-icons" style="font-size: 40px; color: var(--primary);">account_balance_wallet</i>
                             </div>
@@ -222,23 +224,8 @@
                     </div>
                 </div>
 
-                <!-- Card 4: Held balance (REAL) -->
-                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-2-desktop mdc-layout-grid__cell--span-4-tablet">
-                    <div class="mdc-card info-card info-card--warning">
-                        <div class="card-inner">
-                            <h5 class="card-title text-muted" style="font-size: 12px; font-weight: 600;">HELD BALANCE (CHIPS)</h5>
-                            <h4 class="font-weight-black pb-2 mb-1 border-bottom" style="font-size: 20px; color: #0f172a;"
-                                th:text="${totalHeldBalance != null ? #numbers.formatInteger(totalHeldBalance, 1, 'COMMA') : '0'}">0</h4>
-                            <p class="tx-11 text-warning font-weight-bold" style="margin: 4px 0 0 0;">Held balance / Active bets</p>
-                            <div class="card-icon-wrapper">
-                                <i class="material-icons" style="font-size: 40px; color: var(--warning);">lock</i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Card 5: Promo granted (REAL) -->
-                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-2-desktop mdc-layout-grid__cell--span-4-tablet">
+                <!-- Card 4: Promo granted (REAL) -->
+                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-6-tablet">
                     <div class="mdc-card info-card info-card--info">
                         <div class="card-inner">
                             <h5 class="card-title text-muted" style="font-size: 12px; font-weight: 600;">PROMO GRANTED (CHIPS)</h5>
@@ -247,21 +234,6 @@
                             <p class="tx-11 text-info font-weight-bold" style="margin: 4px 0 0 0;">Total reward chips granted</p>
                             <div class="card-icon-wrapper">
                                 <i class="material-icons" style="font-size: 40px; color: var(--info);">card_giftcard</i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Card 6: Registered Users (REAL - Switched from Placeholder to Real-time Query) -->
-                <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-2-desktop mdc-layout-grid__cell--span-4-tablet">
-                    <div class="mdc-card info-card info-card--primary">
-                        <div class="card-inner">
-                            <h5 class="card-title text-muted" style="font-size: 12px; font-weight: 600;">REGISTERED USERS</h5>
-                            <h4 class="font-weight-black pb-2 mb-1 border-bottom" style="font-size: 20px; color: #0f172a;"
-                                th:text="${totalUsers != null ? #numbers.formatInteger(totalUsers, 1, 'COMMA') : '0'}">0</h4>
-                            <p class="tx-11 text-primary font-weight-bold" style="margin: 4px 0 0 0;">Total registered members</p>
-                            <div class="card-icon-wrapper">
-                                <i class="material-icons" style="font-size: 40px; color: var(--primary);">people</i>
                             </div>
                         </div>
                     </div>
@@ -359,19 +331,14 @@
                     </div>
                 </div>
 
-                <!-- Chart 3: Game Revenue (Game - PLACEHOLDER) -->
+                <!-- Chart 3: Game Revenue (REAL) -->
                 <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-3-desktop mdc-layout-grid__cell--span-6-tablet">
-                    <div class="mdc-card placeholder-blur-container" style="min-height: 280px;">
-                        <div class="placeholder-blur-overlay">
-                            <span class="badge">Coming Soon</span>
-                            <span class="title">Game Revenue</span>
-                            <span class="subtitle">Awaiting Game History sync</span>
-                        </div>
+                    <div class="mdc-card">
                         <div class="d-flex justify-content-between align-items-center">
-                            <h4 class="card-title mb-2" style="font-size: 15px; font-weight: 800; color: #1e293b;">Game Revenue Chart (7 Days)</h4>
+                            <h4 class="card-title mb-2" style="font-size: 15px; font-weight: 800; color: #1e293b;">Game Net Revenue (7 Days)</h4>
                         </div>
-                        <div class="chart-container mt-4" style="opacity: 0.1;">
-                            <canvas id="game-placeholder-chart" height="240"></canvas>
+                        <div class="chart-container mt-4">
+                            <canvas id="game-revenue-chart" height="240"></canvas>
                         </div>
                     </div>
                 </div>
@@ -560,18 +527,13 @@
                     </div>
                 </div>
 
-                <!-- Table 6: Game Performance (Game - PLACEHOLDER) -->
+                <!-- Table 6: Game Performance (REAL) -->
                 <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
-                    <div class="mdc-card p-0 placeholder-blur-container" style="min-height: 250px;">
-                        <div class="placeholder-blur-overlay">
-                            <span class="badge">Coming Soon</span>
-                            <span class="title">Game Performance Table</span>
-                            <span class="subtitle">Awaiting stakes data integration from Game Engine</span>
-                        </div>
+                    <div class="mdc-card p-0" style="min-height: 250px;">
                         <div class="table-title-area">
                             <h5 class="table-title">Game Performance (STAKES vs PAYOUTS)</h5>
                         </div>
-                        <div class="table-responsive" style="opacity: 0.1;">
+                        <div class="table-responsive">
                             <table class="table" style="margin-bottom: 0;">
                                 <thead>
                                     <tr>
@@ -583,19 +545,19 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr>
-                                        <td class="text-left font-weight-bold">Hilo</td>
-                                        <td class="text-right">1,500,000 chip</td>
-                                        <td class="text-right">1,458,000 chip</td>
-                                        <td class="text-right text-success">+42,000 chip</td>
-                                        <td class="text-center">2.8%</td>
+                                    <tr th:each="gp : ${gamePerformance}">
+                                        <td class="text-left font-weight-bold" th:text="${gp.gameName}">Hilo</td>
+                                        <td class="text-right text-primary font-weight-bold" th:text="${#numbers.formatInteger(gp.totalStakes, 1, 'COMMA')} + ' chip'">0 chip</td>
+                                        <td class="text-right text-muted" th:text="${#numbers.formatInteger(gp.totalPayouts, 1, 'COMMA')} + ' chip'">0 chip</td>
+                                        <td class="text-right font-weight-bold" 
+                                            th:classappend="${gp.netRevenue >= 0 ? 'text-success' : 'text-danger'}"
+                                            th:text="${gp.netRevenue >= 0 ? '+' : ''} + ${#numbers.formatInteger(gp.netRevenue, 1, 'COMMA')} + ' chip'">+0 chip</td>
+                                        <td class="text-center font-weight-bold"
+                                            th:classappend="${gp.margin >= 0 ? 'text-success' : 'text-danger'}"
+                                            th:text="${#numbers.formatDecimal(gp.margin, 1, 2)} + '%'">0.00%</td>
                                     </tr>
-                                    <tr>
-                                        <td class="text-left font-weight-bold">Plinko</td>
-                                        <td class="text-right">800,000 chip</td>
-                                        <td class="text-right">784,000 chip</td>
-                                        <td class="text-right text-success">+16,000 chip</td>
-                                        <td class="text-center">2.0%</td>
+                                    <tr th:if="${#lists.isEmpty(gamePerformance)}">
+                                        <td colspan="5" class="text-center text-muted">No game performance data available.</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -618,6 +580,7 @@
                 const deposits = /*[[${dailyDeposits}]]*/ [];
                 const withdraws = /*[[${dailyWithdraws}]]*/ [];
                 const promos = /*[[${dailyPromos}]]*/ [];
+                const gameRevenues = /*[[${dailyGameRevenues}]]*/ [];
 
                 // 1. Khởi tạo Biểu đồ Nạp vs Rút (Dạng Line)
                 const cashflowCtx = document.getElementById('cashflow-chart').getContext('2d');
@@ -727,6 +690,52 @@
                             callbacks: {
                                 label: function(tooltipItem, data) {
                                     return 'Granted: ' + parseFloat(tooltipItem.yLabel).toLocaleString() + ' chips';
+                                }
+                            }
+                        }
+                    }
+                });
+
+                // 3. Khởi tạo Biểu đồ Cột Doanh Thu Game (Bar)
+                const gameRevenueCtx = document.getElementById('game-revenue-chart').getContext('2d');
+                new Chart(gameRevenueCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Net Revenue (Chips)',
+                            data: gameRevenues,
+                            backgroundColor: gameRevenues.map(v => v >= 0 ? 'rgba(16, 185, 129, 0.75)' : 'rgba(239, 68, 68, 0.75)'),
+                            borderColor: gameRevenues.map(v => v >= 0 ? '#10b981' : '#ef4444'),
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        legend: {
+                            display: false
+                        },
+                        scales: {
+                            yAxes: [{
+                                ticks: {
+                                    beginAtZero: true,
+                                    fontFamily: 'Inter',
+                                    callback: function(value) {
+                                        return value.toLocaleString();
+                                    }
+                                }
+                            }],
+                            xAxes: [{
+                                ticks: {
+                                    fontFamily: 'Inter'
+                                }
+                            }]
+                        },
+                        tooltips: {
+                            callbacks: {
+                                label: function(tooltipItem, data) {
+                                    return 'Net Revenue: ' + parseFloat(tooltipItem.yLabel).toLocaleString() + ' chips';
                                 }
                             }
                         }
