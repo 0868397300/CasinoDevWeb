@@ -1,6 +1,7 @@
 package sopvn.demo.payment.service;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sopvn.demo.core.entity.UserEntity;
@@ -23,7 +24,6 @@ import sopvn.demo.wallet.repository.WalletRepository;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -35,7 +35,6 @@ import java.util.UUID;
 public class ClientDepositService {
 
     private static final String VNPAY_PAY_URL = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
-    private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter VNPAY_DATE = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
     private final DepositOrderRepository depositOrderRepository;
@@ -74,17 +73,54 @@ public class ClientDepositService {
         this.depositOrderLifecycleService = depositOrderLifecycleService;
     }
 
+    /**
+     * Tạo hoặc tái sử dụng một đơn nạp PENDING còn hiệu lực.
+     *
+     * Khóa bản ghi user bảo đảm hai request double-click của cùng tài khoản không thể
+     * đồng thời vượt qua bước kiểm tra trùng rồi cùng INSERT. Không cần thêm cột mới
+     * vào payment.deposit_orders.
+     */
     @Transactional
-    public String createPaymentUrl(Long userId,
-                                   Long packageId,
-                                   BigDecimal customAmount,
-                                   String bankCode,
-                                   Long promotionId,
-                                   HttpServletRequest request) {
+    public PaymentCreationResult createPayment(Long userId,
+                                                Long packageId,
+                                                BigDecimal customAmount,
+                                                String bankCode,
+                                                Long promotionId,
+                                                HttpServletRequest request) {
+        return createPaymentInternal(
+                userId, packageId, customAmount, bankCode, promotionId, request, false);
+    }
+
+    /**
+     * Luồng dành riêng cho Flutter/mobile. Đơn và cách xác nhận vẫn giống web,
+     * chỉ khác vnp_ReturnUrl quay về endpoint tạo deep link mở lại ứng dụng.
+     */
+    @Transactional
+    public PaymentCreationResult createMobilePayment(Long userId,
+                                                      Long packageId,
+                                                      BigDecimal customAmount,
+                                                      String bankCode,
+                                                      Long promotionId,
+                                                      HttpServletRequest request) {
+        return createPaymentInternal(
+                userId, packageId, customAmount, bankCode, promotionId, request, true);
+    }
+
+    private PaymentCreationResult createPaymentInternal(Long userId,
+                                                         Long packageId,
+                                                         BigDecimal customAmount,
+                                                         String bankCode,
+                                                         Long promotionId,
+                                                         HttpServletRequest request,
+                                                         boolean mobileReturn) {
+
         PaymentGatewayConfigEntity config = getSandboxConfig();
-        UserEntity user = userRepository.findById(userId)
+        UserEntity user = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản người dùng."));
         withdrawClientService.ensureBankLinkedForDeposit(userId);
+
+        // Dọn đơn cũ trước khi kiểm tra trùng để một đơn hết 15 phút không bị tái sử dụng.
+        depositOrderLifecycleService.expireStalePendingOrdersForUser(userId);
 
         DepositPackageEntity depositPackage = null;
         BigDecimal amount;
@@ -99,6 +135,34 @@ public class ClientDepositService {
 
         validateAmount(amount);
         PromotionEntity selectedPromotion = resolvePromotion(userId, promotionId, amount);
+        String cleanBankCode = normalizeBankCode(bankCode);
+        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(DepositOrderLifecycleService.PAYMENT_WINDOW_MINUTES);
+
+        Long resolvedPackageId = depositPackage == null ? null : depositPackage.getId();
+        Long resolvedPromotionId = selectedPromotion == null ? null : selectedPromotion.getId();
+        Optional<DepositOrderEntity> reusable = depositOrderRepository.findReusablePendingOrder(
+                        userId,
+                        resolvedPackageId,
+                        resolvedPromotionId,
+                        amount,
+                        cutoff,
+                        PageRequest.of(0, 1))
+                .stream()
+                .findFirst();
+
+        if (reusable.isPresent()) {
+            DepositOrderEntity existing = reusable.get();
+            Map<String, String> reusedPayload = new LinkedHashMap<>();
+            reusedPayload.put("orderCode", existing.getOrderCode());
+            reusedPayload.put("reason", "DUPLICATE_PENDING_REUSED");
+            reusedPayload.put("bankCode", cleanBankCode == null ? "AUTO" : cleanBankCode);
+            logEvent(existing, "ORDER_REUSED", reusedPayload, true);
+            return new PaymentCreationResult(
+                    buildPaymentUrl(existing, cleanBankCode, config, request, mobileReturn),
+                    existing,
+                    true
+            );
+        }
 
         DepositOrderEntity order = new DepositOrderEntity();
         order.setUser(user);
@@ -109,29 +173,59 @@ public class ClientDepositService {
         order.setStatus("PENDING");
         order.setGateway("VNPAY_SANDBOX");
         order.setCreatedAt(LocalDateTime.now());
-        depositOrderRepository.save(order);
+        order.setBankCode(cleanBankCode);
+        depositOrderRepository.saveAndFlush(order);
 
         Map<String, String> createdPayload = new LinkedHashMap<>();
         createdPayload.put("orderCode", order.getOrderCode());
         createdPayload.put("amount", amount.toPlainString());
-        createdPayload.put("bankCode", normalizeBankCode(bankCode) == null ? "AUTO" : normalizeBankCode(bankCode));
+        createdPayload.put("bankCode", cleanBankCode == null ? "AUTO" : cleanBankCode);
         createdPayload.put("packageId", depositPackage == null ? "" : String.valueOf(depositPackage.getId()));
         createdPayload.put("promotionId", selectedPromotion == null ? "" : String.valueOf(selectedPromotion.getId()));
         logEvent(order, "ORDER_CREATED", createdPayload, true);
 
-        LocalDateTime now = LocalDateTime.now(VN_ZONE);
-        String createDate = now.format(VNPAY_DATE);
-        String expireDate = now.plusMinutes(15).format(VNPAY_DATE);
+        return new PaymentCreationResult(
+                buildPaymentUrl(order, cleanBankCode, config, request, mobileReturn),
+                order,
+                false
+        );
+    
+    }
 
-        String returnUrl = resolveAbsoluteUrl(config.getReturnUrl(), request, "/payment/vnpay/return");
+    @Transactional
+    public String createPaymentUrl(Long userId,
+                                   Long packageId,
+                                   BigDecimal customAmount,
+                                   String bankCode,
+                                   Long promotionId,
+                                   HttpServletRequest request) {
+        return createPayment(userId, packageId, customAmount, bankCode, promotionId, request).paymentUrl();
+    }
+
+    private String buildPaymentUrl(DepositOrderEntity order,
+                                   String cleanBankCode,
+                                   PaymentGatewayConfigEntity config,
+                                   HttpServletRequest request,
+                                   boolean mobileReturn) {
+        LocalDateTime createdAt = order.getCreatedAt() == null ? LocalDateTime.now() : order.getCreatedAt();
+        LocalDateTime expiresAt = createdAt.plusMinutes(DepositOrderLifecycleService.PAYMENT_WINDOW_MINUTES);
+        LocalDateTime now = LocalDateTime.now();
+        if (!expiresAt.isAfter(now)) {
+            throw new IllegalStateException("Đơn nạp đã hết thời gian thanh toán. Vui lòng tạo lại đơn mới.");
+        }
+
+        String createDate = createdAt.format(VNPAY_DATE);
+        String expireDate = expiresAt.format(VNPAY_DATE);
+        String returnUrl = mobileReturn
+                ? resolveAbsoluteUrl(null, request, "/payment/vnpay/mobile-return")
+                : resolveAbsoluteUrl(config.getReturnUrl(), request, "/payment/vnpay/return");
         String ipAddr = resolveClientIp(request);
-        String cleanBankCode = normalizeBankCode(bankCode);
 
         Map<String, String> params = new LinkedHashMap<>();
         params.put("vnp_Version", "2.1.0");
         params.put("vnp_Command", "pay");
         params.put("vnp_TmnCode", config.getMerchantCode());
-        params.put("vnp_Amount", amount.multiply(BigDecimal.valueOf(100)).toBigInteger().toString());
+        params.put("vnp_Amount", order.getAmount().multiply(BigDecimal.valueOf(100)).toBigInteger().toString());
         params.put("vnp_CreateDate", createDate);
         params.put("vnp_CurrCode", "VND");
         params.put("vnp_IpAddr", ipAddr);
@@ -154,7 +248,6 @@ public class ClientDepositService {
     public CallbackResult handleReturn(Map<String, String> params) {
         PaymentGatewayConfigEntity config = getSandboxConfig();
         CallbackResult result = analyzeCallback(params, config.getSecret());
-        logEvent(result.order(), "USER_RETURN", params, result.signatureValid());
 
         if (result.signatureValid() && result.amountMatched() && result.order() != null) {
             if (result.success() && depositOrderLifecycleService.mayStillBeConfirmed(result.order().getStatus())) {
@@ -165,17 +258,21 @@ public class ClientDepositService {
                 markFailedIfPending(result.order(), params);
             }
         }
-        return analyzeCallback(params, config.getSecret());
+
+        CallbackResult refreshed = analyzeCallback(params, config.getSecret());
+        // Ghi event sau bước khóa/chốt đơn để tránh RETURN và IPN cùng giữ khóa FK rồi chờ nâng cấp khóa.
+        logEvent(refreshed.order(), "USER_RETURN", params, refreshed.signatureValid());
+        return refreshed;
     }
 
     @Transactional
     public Map<String, String> handleIpn(Map<String, String> params) {
         PaymentGatewayConfigEntity config = getSandboxConfig();
         CallbackResult result = analyzeCallback(params, config.getSecret());
-        logEvent(result.order(), "IPN_RECEIVED", params, result.signatureValid());
 
         Map<String, String> response = new LinkedHashMap<>();
         if (!result.signatureValid()) {
+            logEvent(result.order(), "IPN_RECEIVED", params, false);
             response.put("RspCode", "97");
             response.put("Message", "Invalid signature");
             return response;
@@ -186,23 +283,27 @@ public class ClientDepositService {
             return response;
         }
         if (!result.amountMatched()) {
+            logEvent(result.order(), "IPN_RECEIVED", params, true);
             response.put("RspCode", "04");
             response.put("Message", "Invalid amount");
             return response;
         }
         if (!result.success()) {
             markFailedIfPending(result.order(), params);
+            logEvent(result.order(), "IPN_RECEIVED", params, true);
             response.put("RspCode", "00");
             response.put("Message", "Confirm failure");
             return response;
         }
         if (!depositOrderLifecycleService.mayStillBeConfirmed(result.order().getStatus())) {
+            logEvent(result.order(), "IPN_RECEIVED", params, true);
             response.put("RspCode", "02");
             response.put("Message", "Order already confirmed");
             return response;
         }
 
         finalizeSuccessfulOrder(result.order(), params);
+        logEvent(result.order(), "IPN_RECEIVED", params, true);
         response.put("RspCode", "00");
         response.put("Message", "Confirm success");
         return response;
@@ -227,14 +328,26 @@ public class ClientDepositService {
         return new CallbackResult(order, signatureValid, success, amountMatched, responseCode);
     }
 
-    private void finalizeSuccessfulOrder(DepositOrderEntity order, Map<String, String> params) {
+    private void finalizeSuccessfulOrder(DepositOrderEntity callbackOrder, Map<String, String> params) {
+        if (callbackOrder == null || callbackOrder.getOrderCode() == null) {
+            return;
+        }
+
+        // Khóa đơn và ví để RETURN/IPN đồng thời không thể cộng CHIP hai lần.
+        DepositOrderEntity order = depositOrderRepository
+                .findDetailedByOrderCodeForUpdate(callbackOrder.getOrderCode())
+                .orElse(null);
+        if (order == null) {
+            return;
+        }
+
         // Cho phép callback hợp lệ đến trễ khôi phục một đơn vừa bị đánh dấu EXPIRED.
         if (!depositOrderLifecycleService.mayStillBeConfirmed(order.getStatus())) {
             return;
         }
 
         long chipToAdd = calculateDepositChip(order);
-        WalletEntity wallet = walletRepository.findByUserId(order.getUser().getId())
+        WalletEntity wallet = walletRepository.findByUserIdForUpdate(order.getUser().getId())
                 .orElseThrow(() -> new IllegalStateException("Không tìm thấy ví của người dùng."));
 
         String depositIdem = "DEP_VNPAY_" + order.getOrderCode();
@@ -288,7 +401,13 @@ public class ClientDepositService {
         }
     }
 
-    private void markFailedIfPending(DepositOrderEntity order, Map<String, String> params) {
+    private void markFailedIfPending(DepositOrderEntity callbackOrder, Map<String, String> params) {
+        if (callbackOrder == null || callbackOrder.getOrderCode() == null) {
+            return;
+        }
+        DepositOrderEntity order = depositOrderRepository
+                .findDetailedByOrderCodeForUpdate(callbackOrder.getOrderCode())
+                .orElse(null);
         if (order == null || !"PENDING".equalsIgnoreCase(order.getStatus())) {
             return;
         }
@@ -417,11 +536,19 @@ public class ClientDepositService {
         if (amount == null) {
             throw new IllegalArgumentException("Bạn chưa nhập số tiền nạp.");
         }
+        try {
+            amount.longValueExact();
+        } catch (ArithmeticException ex) {
+            throw new IllegalArgumentException("Số tiền nạp phải là số VND nguyên.");
+        }
         if (amount.compareTo(BigDecimal.valueOf(50_000L)) < 0) {
             throw new IllegalArgumentException("Số tiền nạp tối thiểu là 50.000đ.");
         }
         if (amount.compareTo(BigDecimal.valueOf(300_000_000L)) > 0) {
             throw new IllegalArgumentException("Số tiền nạp tối đa là 300.000.000đ.");
+        }
+        if (amount.remainder(BigDecimal.valueOf(1_000L)).compareTo(BigDecimal.ZERO) != 0) {
+            throw new IllegalArgumentException("Số tiền nạp phải là bội số của 1.000đ.");
         }
     }
 
@@ -443,6 +570,11 @@ public class ClientDepositService {
 
     private long nvl(Long value) {
         return value == null ? 0L : value;
+    }
+
+    public record PaymentCreationResult(String paymentUrl,
+                                        DepositOrderEntity order,
+                                        boolean duplicate) {
     }
 
     public record CallbackResult(DepositOrderEntity order,
