@@ -22,6 +22,7 @@ import sopvn.demo.support.service.SupportNotificationService;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -94,7 +95,7 @@ public class AdminPaymentService {
                         "DEPOSIT", "CREDIT", "DEPOSIT_ORDER", order.getId());
         if (depositAlreadyCredited) {
             order.setStatus("SUCCESS");
-            order.setCompletedAt(LocalDateTime.now());
+            order.setCompletedAt(LocalDateTime.now(ZoneOffset.UTC));
             depositRepository.save(order);
 
             // Trường hợp trạng thái cần sửa nhưng bút toán gốc đã tồn tại: chỉ áp dụng
@@ -111,7 +112,7 @@ public class AdminPaymentService {
 
         // 1. Cập nhật trạng thái đơn
         order.setStatus("SUCCESS");
-        order.setCompletedAt(LocalDateTime.now());
+        order.setCompletedAt(LocalDateTime.now(ZoneOffset.UTC));
         depositRepository.save(order);
 
         // 2. Tính số Chip thực nhận
@@ -166,7 +167,7 @@ public class AdminPaymentService {
         event.setRawPayload("source=ADMIN&adminId=" + (adminId == null ? "UNKNOWN" : adminId)
                 + "&reason=" + reason);
         event.setSignatureOk(Boolean.TRUE);
-        event.setCreatedAt(LocalDateTime.now());
+        event.setCreatedAt(LocalDateTime.now(ZoneOffset.UTC));
         depositEventRepository.save(event);
     }
 
@@ -293,7 +294,7 @@ public class AdminPaymentService {
             event.setPayoutJob(job);
             event.setEventType("PAYOUT_SUCCESS");
             event.setRawPayload("{\"status\":\"SUCCESS\",\"amount\":" + req.getAmountChip() + ",\"bank\":\"" + req.getBankName() + "\",\"account\":\"" + req.getBankAccountNo() + "\",\"txNo\":\"TX_" + System.currentTimeMillis() + "\"}");
-            event.setCreatedAt(LocalDateTime.now());
+            event.setCreatedAt(LocalDateTime.now(ZoneOffset.UTC));
             payoutEventRepository.save(event);
         }
 
@@ -344,7 +345,7 @@ public class AdminPaymentService {
             event.setPayoutJob(job);
             event.setEventType("PAYOUT_FAILED");
             event.setRawPayload("{\"status\":\"FAILED\",\"errorCode\":\"GATEWAY_REJECTED\",\"errorMsg\":\"" + reason + "\",\"timestamp\":" + System.currentTimeMillis() + "}");
-            event.setCreatedAt(LocalDateTime.now());
+            event.setCreatedAt(LocalDateTime.now(ZoneOffset.UTC));
             payoutEventRepository.save(event);
         }
 

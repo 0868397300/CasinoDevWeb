@@ -122,6 +122,19 @@ public class MissionRewardService {
             throw new IllegalArgumentException("Nhiệm vụ đã bị tạm dừng.");
         }
 
+        // Không tin tuyệt đối trạng thái đã lưu từ lần mở trang trước. Trước khi cộng
+        // thưởng phải đối soát lại dữ liệu nạp/cược/đăng nhập hiện tại để tránh nhận
+        // thưởng từ một progress cũ từng bị đánh dấu COMPLETED sai.
+        long missionId = number(row.get("mission_id"));
+        MissionConfig liveConfig = loadActiveConfigs().stream()
+                .filter(item -> item.id() == missionId)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Nhiệm vụ đã bị tạm dừng hoặc không còn tồn tại."));
+        MissionCardVm liveProgress = syncOne(userId, liveConfig);
+        if (liveProgress.progressId() != progressId || !liveProgress.claimable()) {
+            throw new IllegalArgumentException("Nhiệm vụ chưa hoàn thành nên chưa thể nhận thưởng.");
+        }
+
         String rewardType = configuredRewardType;
         long rewardAmount;
 
@@ -185,7 +198,7 @@ public class MissionRewardService {
 
         switch (config.type) {
             case "DEPOSIT_WAGER", "GAME_DEPOSIT_WAGER" -> {
-                depositCurrent = sumDeposit(userId, window.startUtc, window.endUtc);
+                depositCurrent = sumDeposit(userId, window);
                 wagerCurrent = "GAME_DEPOSIT_WAGER".equals(config.type) && config.gameId <= 0
                         ? 0
                         : sumWager(userId, config.gameId, window.startUtc, window.endUtc);
@@ -204,7 +217,7 @@ public class MissionRewardService {
                 metricTarget = config.legacyTarget;
             }
             case "LOGIN", "LOGIN_COUNT" -> {
-                metricCurrent = 1;
+                metricCurrent = countLogins(userId, window.startUtc, window.endUtc);
                 metricTarget = Math.max(1, config.legacyTarget);
             }
             default -> {
@@ -229,7 +242,9 @@ public class MissionRewardService {
         } else {
             completed = metricTarget > 0 && metricCurrent >= metricTarget;
             percent = ratioPercent(metricCurrent, metricTarget);
-            progressText = fmt(metricCurrent) + " / " + fmt(metricTarget);
+            String suffix = metricSuffix(config.type);
+            progressText = fmt(metricCurrent) + " / " + fmt(metricTarget)
+                    + (suffix.isBlank() ? "" : " " + suffix);
         }
 
         Map<String, Object> existing = loadProgress(progressId);
@@ -304,6 +319,8 @@ public class MissionRewardService {
                 metricCurrent,
                 percent,
                 progressText,
+                metricLabel(config.type),
+                metricSuffix(config.type),
                 status,
                 statusLabel(status),
                 statusClass(status),
@@ -344,11 +361,19 @@ public class MissionRewardService {
             long rewardChip = Math.max(0, readLong(json, "rewardChip", number(row.get("reward_chip"))));
             long rewardMin = Math.max(0, readLong(json, "rewardMinChip", rewardChip));
             long rewardMax = Math.max(rewardMin, readLong(json, "rewardMaxChip", rewardMin));
-            long depositTarget = Math.max(0, readLong(json, "depositTarget", 0));
-            long wagerTarget = Math.max(0, readLong(json, "wagerTarget",
-                    readLong(json, "targetAmount", readLong(json, "target", 0))));
-            long legacyTarget = Math.max(0, readLong(json, "target",
-                    readLong(json, "targetAmount", wagerTarget)));
+            long rawTarget = Math.max(0, readLong(json, "target",
+                    readLong(json, "targetAmount", 0)));
+            long depositTarget = ("DEPOSIT_WAGER".equals(type) || "GAME_DEPOSIT_WAGER".equals(type))
+                    ? Math.max(0, readLong(json, "depositTarget", 0))
+                    : 0;
+            long wagerTarget = ("DEPOSIT_WAGER".equals(type) || "GAME_DEPOSIT_WAGER".equals(type))
+                    ? Math.max(0, readLong(json, "wagerTarget", rawTarget))
+                    : 0;
+            long legacyTarget = switch (type) {
+                case "LOGIN", "LOGIN_COUNT" -> Math.max(1, rawTarget);
+                case "BET_AMOUNT", "BET_COUNT", "WIN_COUNT" -> rawTarget;
+                default -> rawTarget;
+            };
 
             out.add(new MissionConfig(
                     number(row.get("id")),
@@ -414,15 +439,29 @@ public class MissionRewardService {
         return rows.isEmpty() ? Map.of() : rows.get(0);
     }
 
-    private long sumDeposit(long userId, LocalDateTime startUtc, LocalDateTime endUtc) {
+    private long sumDeposit(long userId, PeriodWindow window) {
+        // VNPAY trả pay_date theo giờ Việt Nam, trong khi các thao tác đối soát mới
+        // lưu completed_at theo UTC. Tách hai trường hợp để các đơn SUCCESS đều được
+        // tính đúng vào kỳ ngày/tuần/tháng và không phụ thuộc timezone của máy chạy.
         BigDecimal total = jdbcTemplate.queryForObject("""
-                SELECT COALESCE(SUM(amount), 0)
-                FROM payment.deposit_orders
-                WHERE user_id = ?
-                  AND status IN (N'SUCCESS', N'COMPLETED', N'PAID')
-                  AND completed_at >= ?
-                  AND completed_at < ?
-                """, BigDecimal.class, userId, Timestamp.valueOf(startUtc), Timestamp.valueOf(endUtc));
+                SELECT COALESCE(SUM(d.amount), 0)
+                FROM payment.deposit_orders d
+                WHERE d.user_id = ?
+                  AND d.status IN (N'SUCCESS', N'COMPLETED', N'PAID')
+                  AND (
+                        (d.pay_date IS NOT NULL
+                         AND d.pay_date >= ? AND d.pay_date < ?)
+                        OR
+                        (d.pay_date IS NULL
+                         AND COALESCE(d.completed_at, d.created_at) >= ?
+                         AND COALESCE(d.completed_at, d.created_at) < ?)
+                      )
+                """, BigDecimal.class,
+                userId,
+                Timestamp.valueOf(window.startBusiness),
+                Timestamp.valueOf(window.endBusiness),
+                Timestamp.valueOf(window.startUtc),
+                Timestamp.valueOf(window.endUtc));
         return total == null ? 0 : total.longValue();
     }
 
@@ -476,6 +515,21 @@ public class MissionRewardService {
         Long total = gameId > 0
                 ? jdbcTemplate.queryForObject(sql, Long.class, userId, Timestamp.valueOf(startUtc), Timestamp.valueOf(endUtc), gameId)
                 : jdbcTemplate.queryForObject(sql, Long.class, userId, Timestamp.valueOf(startUtc), Timestamp.valueOf(endUtc));
+        return total == null ? 0 : total;
+    }
+
+    private long countLogins(long userId, LocalDateTime startUtc, LocalDateTime endUtc) {
+        Long total = jdbcTemplate.queryForObject("""
+                SELECT COUNT_BIG(1)
+                FROM core.security_events
+                WHERE user_id = ?
+                  AND UPPER(type) IN (N'LOGIN', N'MOBILE_LOGIN', N'LOGIN_SUCCESS')
+                  AND created_at >= ?
+                  AND created_at < ?
+                """, Long.class,
+                userId,
+                Timestamp.valueOf(startUtc),
+                Timestamp.valueOf(endUtc));
         return total == null ? 0 : total;
     }
 
@@ -585,6 +639,25 @@ public class MissionRewardService {
         return root != null && root.has(field) && !root.get(field).isNull()
                 ? root.get(field).asLong(fallback)
                 : fallback;
+    }
+
+    private String metricLabel(String type) {
+        return switch (upper(type)) {
+            case "LOGIN", "LOGIN_COUNT" -> "Đăng nhập hợp lệ";
+            case "BET_COUNT" -> "Ván cược hợp lệ";
+            case "WIN_COUNT" -> "Ván thắng hợp lệ";
+            case "BET_AMOUNT" -> "Cược hợp lệ";
+            default -> "Tiến độ";
+        };
+    }
+
+    private String metricSuffix(String type) {
+        return switch (upper(type)) {
+            case "LOGIN", "LOGIN_COUNT" -> "lần";
+            case "BET_COUNT", "WIN_COUNT" -> "ván";
+            case "BET_AMOUNT" -> "CHIP";
+            default -> "";
+        };
     }
 
     private String periodLabel(String period) {
@@ -707,6 +780,8 @@ public class MissionRewardService {
             long currentValue,
             int progressPercent,
             String progressText,
+            String progressLabel,
+            String progressSuffix,
             String status,
             String statusLabel,
             String statusClass,

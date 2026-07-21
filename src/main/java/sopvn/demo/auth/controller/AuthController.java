@@ -16,6 +16,7 @@ import sopvn.demo.auth.dto.LoginResult;
 import sopvn.demo.auth.dto.RegisterForm;
 import sopvn.demo.auth.exception.DuplicateUserException;
 import sopvn.demo.auth.service.AuthService;
+import sopvn.demo.auth.rbac.AdminAccessPolicy;
 import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.core.service.HomeService;
 import sopvn.demo.game.service.GameRoomPresenceService;
@@ -135,19 +136,20 @@ public class AuthController {
     }
 
     private String resolveRedirectTarget(String next, String roleCode) {
-        boolean adminRole = AuthSession.isAdminRole(roleCode);
+        String normalizedRole = AdminAccessPolicy.normalizeRole(roleCode);
+        boolean adminRole = AuthSession.isAdminRole(normalizedRole);
 
-        if (next != null && !next.isBlank() && next.startsWith("/")) {
+        if (next != null && !next.isBlank() && next.startsWith("/") && !next.startsWith("//")) {
             boolean adminTarget = next.startsWith("/admin") || next.startsWith("/api/admin");
-            if (adminTarget && adminRole) {
+            if (adminTarget && adminRole && AdminAccessPolicy.canAccessPath(normalizedRole, next)) {
                 return next;
             }
-            if (!adminTarget && !next.startsWith("//")) {
+            if (!adminTarget && AuthSession.isClientRole(normalizedRole)) {
                 return next;
             }
         }
 
-        return adminRole ? "/admin" : "/";
+        return adminRole ? "/admin/dashboard" : "/";
     }
 
     @PostMapping("/auth/logout")

@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import sopvn.demo.auth.dto.RegisterForm;
 import sopvn.demo.auth.exception.DuplicateUserException;
 import sopvn.demo.auth.service.AuthService;
+import sopvn.demo.auth.rbac.AdminAccessPolicy;
 import sopvn.demo.mobile.auth.dto.MobileAuthResponse;
 import sopvn.demo.mobile.auth.dto.MobileLoginRequest;
 import sopvn.demo.mobile.auth.dto.MobileRefreshRequest;
@@ -106,6 +107,12 @@ public class MobileAuthService {
             throw new MobileAuthException(403, "Tài khoản đang bị khóa hoặc không còn hoạt động.");
         }
 
+        String roleCode = AdminAccessPolicy.normalizeRole(findPrimaryRoleCode(user.id()));
+        if (!AdminAccessPolicy.isClientRole(roleCode)) {
+            writeSecurityEvent(user.id(), "MOBILE_LOGIN_ROLE_BLOCKED", clientIp(httpRequest), userAgent(httpRequest));
+            throw new MobileAuthException(403, "Tài khoản quản trị nội bộ chỉ đăng nhập trên website Admin.");
+        }
+
         em.createNativeQuery("UPDATE core.users SET last_login_at = SYSUTCDATETIME() WHERE id = ?")
                 .setParameter(1, user.id())
                 .executeUpdate();
@@ -130,6 +137,11 @@ public class MobileAuthService {
             revokeRefreshToken(tokenHash);
             writeSecurityEvent(row.userId(), "MOBILE_REFRESH_BLOCKED", clientIp(httpRequest), userAgent(httpRequest));
             throw new MobileAuthException(403, "Tài khoản đang bị khóa hoặc không còn hoạt động.");
+        }
+        if (!AdminAccessPolicy.isClientRole(row.roleCode())) {
+            revokeRefreshToken(tokenHash);
+            writeSecurityEvent(row.userId(), "MOBILE_REFRESH_ROLE_BLOCKED", clientIp(httpRequest), userAgent(httpRequest));
+            throw new MobileAuthException(403, "Tài khoản quản trị nội bộ chỉ đăng nhập trên website Admin.");
         }
 
         revokeRefreshToken(tokenHash);
@@ -160,7 +172,11 @@ public class MobileAuthService {
         if (!"ACTIVE".equalsIgnoreCase(nullToEmpty(row.status()))) {
             throw new MobileAuthException(403, "Tài khoản đang bị khóa hoặc không còn hoạt động.");
         }
-        return toProfile(row, findPrimaryRoleCode(row.id()));
+        String roleCode = AdminAccessPolicy.normalizeRole(findPrimaryRoleCode(row.id()));
+        if (!AdminAccessPolicy.isClientRole(roleCode)) {
+            throw new MobileAuthException(403, "Tài khoản quản trị nội bộ không sử dụng ứng dụng người chơi.");
+        }
+        return toProfile(row, roleCode);
     }
 
     @Transactional(readOnly = true)
@@ -202,8 +218,11 @@ public class MobileAuthService {
     }
 
     private MobileAuthResponse issueSessionForUser(long userId, String requestedFingerprint, String requestedPlatform, HttpServletRequest request) {
+        String roleCode = AdminAccessPolicy.normalizeRole(findPrimaryRoleCode(userId));
+        if (!AdminAccessPolicy.isClientRole(roleCode)) {
+            throw new MobileAuthException(403, "Tài khoản quản trị nội bộ chỉ đăng nhập trên website Admin.");
+        }
         UUID deviceId = ensureDevice(userId, requestedFingerprint, requestedPlatform, request);
-        String roleCode = findPrimaryRoleCode(userId);
         return createTokenPair(userId, deviceId, roleCode);
     }
 
@@ -212,7 +231,13 @@ public class MobileAuthService {
         if (row == null) {
             throw new MobileAuthException(401, "Không tìm thấy tài khoản.");
         }
-        String safeRole = roleCode == null || roleCode.isBlank() ? "PLAYER" : roleCode;
+        String safeRole = AdminAccessPolicy.normalizeRole(roleCode);
+        if (safeRole == null) {
+            safeRole = AdminAccessPolicy.PLAYER;
+        }
+        if (!AdminAccessPolicy.isClientRole(safeRole)) {
+            throw new MobileAuthException(403, "Tài khoản quản trị nội bộ chỉ đăng nhập trên website Admin.");
+        }
         OffsetDateTime accessExpiresAt = OffsetDateTime.now(ZoneOffset.UTC).plusSeconds(ACCESS_TOKEN_SECONDS);
         String accessToken = createAccessToken(row, safeRole, deviceId, accessExpiresAt.toInstant());
         String refreshToken = randomToken();
@@ -338,7 +363,19 @@ public class MobileAuthService {
                                 FROM core.user_roles ur
                                 JOIN core.roles r2 ON r2.id = ur.role_id
                                 WHERE ur.user_id = u.id
-                                ORDER BY ur.role_id ASC
+                                ORDER BY CASE UPPER(r2.code)
+                                    WHEN N'SYS_ADMIN' THEN 1
+                                    WHEN N'CORE_ADMIN' THEN 2
+                                    WHEN N'ADMIN_AUDITOR' THEN 3
+                                    WHEN N'GAME_MANAGER' THEN 4
+                                    WHEN N'PAYMENT_ADMIN' THEN 5
+                                    WHEN N'PROMO_MANAGER' THEN 6
+                                    WHEN N'RISK_ANALYST' THEN 7
+                                    WHEN N'SUPPORT_AGENT' THEN 8
+                                    WHEN N'WALLET_ADMIN' THEN 9
+                                    WHEN N'MARKETING_ADMIN' THEN 10
+                                    WHEN N'CMS_ADMIN' THEN 10
+                                    WHEN N'PLAYER' THEN 11 ELSE 99 END, ur.role_id ASC
                             ) r
                             WHERE rt.token_hash = ?
                               AND rt.revoked_at IS NULL
@@ -452,13 +489,25 @@ public class MobileAuthService {
                             FROM core.user_roles ur
                             JOIN core.roles r ON r.id = ur.role_id
                             WHERE ur.user_id = ?
-                            ORDER BY ur.role_id ASC
+                            ORDER BY CASE UPPER(r.code)
+                                WHEN N'SYS_ADMIN' THEN 1
+                                WHEN N'CORE_ADMIN' THEN 2
+                                WHEN N'ADMIN_AUDITOR' THEN 3
+                                WHEN N'GAME_MANAGER' THEN 4
+                                WHEN N'PAYMENT_ADMIN' THEN 5
+                                WHEN N'PROMO_MANAGER' THEN 6
+                                WHEN N'RISK_ANALYST' THEN 7
+                                WHEN N'SUPPORT_AGENT' THEN 8
+                                WHEN N'WALLET_ADMIN' THEN 9
+                                WHEN N'MARKETING_ADMIN' THEN 10
+                                WHEN N'CMS_ADMIN' THEN 10
+                                WHEN N'PLAYER' THEN 11 ELSE 99 END, ur.role_id ASC
                             """)
                     .setParameter(1, userId)
                     .getSingleResult();
-            return value == null ? "PLAYER" : String.valueOf(value);
+            return value == null ? AdminAccessPolicy.PLAYER : AdminAccessPolicy.normalizeRole(String.valueOf(value));
         } catch (NoResultException ex) {
-            return "PLAYER";
+            return AdminAccessPolicy.PLAYER;
         }
     }
 

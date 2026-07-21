@@ -702,7 +702,7 @@ public class BaccaratAiService {
                     )));
                     repo.insertRoomEvent(runtime.roomId, runtime.currentRoundId, "DEALER_CUE", json(Map.of(
                             "voiceKey", "dealing_start",
-                            "voiceText", "Dealer đang chia bài",
+                            "voiceText", "Chia bài",
                             "animState", "DEALING"
                     )));
                 }
@@ -832,7 +832,7 @@ public class BaccaratAiService {
         )));
         repo.insertRoomEvent(runtime.roomId, runtime.currentRoundId, "DEALER_CUE", json(Map.of(
                 "voiceKey", "result_" + outcome.winner().toLowerCase(Locale.ROOT),
-                "voiceText", settleAnnouncement(outcome, repo.countPlayersInRound(runtime.currentRoundId), repo.sumRoundSelectionTotals(runtime.currentRoundId).values().stream().mapToLong(Long::longValue).sum()),
+                "voiceText", resultVoiceAnnouncement(outcome),
                 "animState", "RESULT"
         )));
 
@@ -1193,22 +1193,12 @@ public class BaccaratAiService {
     }
 
     private String dealerVoiceText(RoomRuntime runtime, BaccaratOutcome outcome) {
-        return switch (runtime.phase) {
-            case BETTING -> isShoeShuffling(runtime)
-                    ? "Dealer đang xào shoe mới"
-                    : secondsLeft(runtime) <= 5
-                    ? "Còn ít giây nữa, xin nhanh tay đặt cược"
-                    : "Xin mời đặt cược";
-            case LOCKED -> "No more bets";
-            case DEALING -> dealingAnnouncement(runtime, outcome);
-            case SETTLED -> settleAnnouncement(outcome,
-                    repo.countPlayersInRound(runtime.currentRoundId),
-                    repo.sumRoundSelectionTotals(runtime.currentRoundId).values().stream().mapToLong(Long::longValue).sum());
-        };
+        // Chỉ đọc kết quả cuối ván. Không đọc lúc mở cược, khóa cược hoặc lật từng lá.
+        return runtime.phase == Phase.SETTLED ? resultVoiceAnnouncement(outcome) : "";
     }
 
     private long speechDuration(String text) {
-        return Math.max(1200L, Math.min(4200L, Objects.toString(text, "").length() * 70L + 900L));
+        return Math.max(650L, Math.min(2200L, Objects.toString(text, "").length() * 42L + 320L));
     }
 
     private String buildAnnouncement(RoomRuntime runtime, BaccaratOutcome outcome, int totalPlayers, long totalBetAmount) {
@@ -1227,28 +1217,17 @@ public class BaccaratAiService {
     }
 
     private String dealingAnnouncement(RoomRuntime runtime, BaccaratOutcome outcome) {
-        if (outcome == null) return "Dealer đang chuẩn bị chia bài";
-        int step = dealingStep(runtime);
-        if (step <= 1) return "Dealer mở lá đầu tiên cho Tay con";
-        if (step == 2) return "Dealer mở lá đầu tiên cho Nhà cái";
-        if (step == 3) return "Dealer mở lá thứ hai cho Tay con";
-        if (step == 4) {
-            return outcome.natural()
-                    ? "Natural, hai bên không rút thêm"
-                    : "Dealer mở lá thứ hai cho Nhà cái";
+        // Không hiển thị/đọc tên từng lá; animation tự thể hiện quá trình chia bài.
+        return "Đang chia bài";
+    }
+
+    private String resultVoiceAnnouncement(BaccaratOutcome outcome) {
+        if (outcome == null) return "";
+        if ("TIE".equals(outcome.winner())) {
+            return "Hòa, " + outcome.playerScore() + " điểm";
         }
-        if (outcome.natural()) return "Natural, đang so điểm cuối cùng";
-        if (step == 5) return "Đang kiểm tra quy tắc rút lá thứ ba";
-        if (step == 6) {
-            if (outcome.playerCards().size() > 2) return "Tay con rút lá thứ ba";
-            if (outcome.bankerCards().size() > 2) return "Nhà cái rút lá thứ ba";
-            return "Đang so điểm cuối cùng";
-        }
-        if (step == 7 && outcome.playerCards().size() > 2
-                && outcome.bankerCards().size() > 2) {
-            return "Nhà cái rút lá thứ ba";
-        }
-        return "Đang so điểm cuối cùng";
+        int winScore = "PLAYER".equals(outcome.winner()) ? outcome.playerScore() : outcome.bankerScore();
+        return winnerLabel(outcome.winner()) + " thắng, " + winScore + " điểm";
     }
 
     private String settleAnnouncement(BaccaratOutcome outcome, int totalPlayers, long totalBetAmount) {

@@ -55,6 +55,12 @@ public class WebMvcAuthConfig implements WebMvcConfigurer {
                         "/webjars/**",
                         "/client/**",
                         "/assets/**",
+                        "/admin/js/**",
+                        "/admin/css/**",
+                        "/admin/vendors/**",
+                        "/admin/images/**",
+                        "/admin/fonts/**",
+                        "/admin/scss/**",
                         "/favicon.ico"
                 );
     }
