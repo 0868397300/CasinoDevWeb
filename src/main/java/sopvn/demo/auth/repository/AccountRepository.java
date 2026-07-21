@@ -132,7 +132,19 @@ public class AccountRepository {
                             "FROM core.user_roles ur " +
                             "JOIN core.roles r ON r.id = ur.role_id " +
                             "WHERE ur.user_id = ? " +
-                            "ORDER BY ur.role_id ASC")
+                            "ORDER BY CASE UPPER(r.code) " +
+                            "WHEN N'SYS_ADMIN' THEN 1 " +
+                            "WHEN N'CORE_ADMIN' THEN 2 " +
+                            "WHEN N'ADMIN_AUDITOR' THEN 3 " +
+                            "WHEN N'GAME_MANAGER' THEN 4 " +
+                            "WHEN N'PAYMENT_ADMIN' THEN 5 " +
+                            "WHEN N'PROMO_MANAGER' THEN 6 " +
+                            "WHEN N'RISK_ANALYST' THEN 7 " +
+                            "WHEN N'SUPPORT_AGENT' THEN 8 " +
+                            "WHEN N'WALLET_ADMIN' THEN 9 " +
+                            "WHEN N'MARKETING_ADMIN' THEN 10 " +
+                            "WHEN N'CMS_ADMIN' THEN 10 " +
+                            "WHEN N'PLAYER' THEN 11 ELSE 99 END, ur.role_id ASC")
                     .setParameter(1, userId)
                     .getSingleResult();
             return v == null ? null : String.valueOf(v);

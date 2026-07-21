@@ -30,6 +30,8 @@
     speechQueue: [],
     speechSeen: new Set(),
     speechActive: false,
+    speechCurrent: null,
+    speechGeneration: 0,
     pendingRealtimeState: null,
     realtimeFrame: null,
     pendingTables: null,
@@ -254,20 +256,34 @@
     } catch (e) {}
   }
 
+  function cancelCurrentSpeech(clearQueue = false) {
+    state.speechGeneration += 1;
+    if (clearQueue) state.speechQueue = [];
+    state.speechActive = false;
+    state.speechCurrent = null;
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+  }
+
   function drainSpeechQueue() {
     if (!state.voiceEnabled || state.speechActive || !('speechSynthesis' in window)) return;
     const cue = state.speechQueue.shift();
     if (!cue) return;
 
+    const generation = state.speechGeneration;
     state.speechActive = true;
+    state.speechCurrent = cue;
     const utter = new SpeechSynthesisUtterance(cue.text);
     utter.lang = 'vi-VN';
-    utter.rate = .96;
+    utter.rate = 1.22;
     utter.pitch = 1;
     utter.volume = 1;
     const finish = () => {
+      if (generation !== state.speechGeneration) return;
       state.speechActive = false;
-      window.setTimeout(drainSpeechQueue, 45);
+      state.speechCurrent = null;
+      window.setTimeout(drainSpeechQueue, 20);
     };
     utter.onend = finish;
     utter.onerror = finish;
@@ -276,14 +292,42 @@
 
   function speak(text, key, roundId = 0) {
     if (!state.voiceEnabled || !text || !('speechSynthesis' in window)) return;
-    const token = `${roundId || 0}:${key || text}`;
+    const normalizedKey = String(key || '').trim();
+    const normalizedRoundId = Number(roundId || 0);
+    const token = `${normalizedRoundId}:${normalizedKey || text}`;
     if (state.speechSeen.has(token)) return;
     state.speechSeen.add(token);
     if (state.speechSeen.size > 160) {
       const keep = Array.from(state.speechSeen).slice(-80);
       state.speechSeen = new Set(keep);
     }
-    state.speechQueue.push({ text, token });
+
+    const isDealing = DEALING_VOICE_KEYS.has(normalizedKey);
+    const isResult = normalizedKey === 'settled' || normalizedKey.startsWith('result_');
+    const cue = { text, token, key: normalizedKey, roundId: normalizedRoundId, isDealing, isResult };
+
+    // Không giữ hàng loạt câu lật bài cũ. Chỉ giữ câu mới nhất đang chờ.
+    if (isDealing) {
+      state.speechQueue = state.speechQueue.filter(item => !(item.roundId === normalizedRoundId && item.isDealing));
+    }
+
+    // Khi đã có kết quả, cắt ngay câu chia bài còn dang dở để không đọc trễ.
+    if (isResult) {
+      state.speechQueue = state.speechQueue.filter(item => item.roundId !== normalizedRoundId);
+      if (state.speechCurrent?.roundId === normalizedRoundId) {
+        cancelCurrentSpeech(false);
+      }
+    }
+
+    // Sang ván mới thì bỏ giọng của ván cũ còn sót lại.
+    if (normalizedKey === 'invite_bets' && (
+      (state.speechCurrent && state.speechCurrent.roundId !== normalizedRoundId)
+      || state.speechQueue.some(item => item.roundId !== normalizedRoundId)
+    )) {
+      cancelCurrentSpeech(true);
+    }
+
+    state.speechQueue.push(cue);
     drainSpeechQueue();
   }
 
@@ -296,8 +340,8 @@
 
   function queueRealtimeState(data) {
     if (!data) return;
-    // Ghi nhận giọng đọc trước khi gộp frame để không bỏ mất câu trung gian
-    // (Tay con rút lá 3 -> Nhà cái rút lá 3 -> kết quả).
+    // Ghi nhận cue trước khi gộp frame; hàng đợi chỉ giữ câu chia bài mới nhất
+    // để giọng đọc luôn bám theo animation hiện tại.
     enqueueDealerSpeech(data);
     state.pendingRealtimeState = data;
     if (state.realtimeFrame !== null) return;
@@ -958,9 +1002,7 @@
     state.voiceEnabled = !state.voiceEnabled;
     els.voiceToggle.classList.toggle('is-off', !state.voiceEnabled);
     if (!state.voiceEnabled && 'speechSynthesis' in window) {
-      state.speechQueue = [];
-      state.speechActive = false;
-      window.speechSynthesis.cancel();
+      cancelCurrentSpeech(true);
     } else {
       drainSpeechQueue();
     }

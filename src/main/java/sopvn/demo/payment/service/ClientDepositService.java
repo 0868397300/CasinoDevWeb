@@ -24,6 +24,7 @@ import sopvn.demo.wallet.repository.WalletRepository;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -371,7 +372,7 @@ public class ClientDepositService {
         }
 
         order.setStatus("SUCCESS");
-        order.setCompletedAt(LocalDateTime.now());
+        order.setCompletedAt(LocalDateTime.now(ZoneOffset.UTC));
         order.setBankCode(trim(params.get("vnp_BankCode")));
         order.setVnpTransactionNo(trim(params.get("vnp_TransactionNo")));
         order.setPayDate(parseVnPayDate(params.get("vnp_PayDate")));
@@ -412,7 +413,7 @@ public class ClientDepositService {
             return;
         }
         order.setStatus("FAILED");
-        order.setCompletedAt(LocalDateTime.now());
+        order.setCompletedAt(LocalDateTime.now(ZoneOffset.UTC));
         order.setBankCode(trim(params.get("vnp_BankCode")));
         order.setVnpTransactionNo(trim(params.get("vnp_TransactionNo")));
         order.setPayDate(parseVnPayDate(params.get("vnp_PayDate")));
@@ -429,6 +430,7 @@ public class ClientDepositService {
         event.setEventType(eventType);
         event.setRawPayload(VnPaySupport.buildQueryString(params));
         event.setSignatureOk(signatureOk);
+        event.setCreatedAt(LocalDateTime.now(ZoneOffset.UTC));
         depositEventRepository.save(event);
     }
 
