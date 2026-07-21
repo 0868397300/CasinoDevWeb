@@ -81,6 +81,66 @@ public interface DepositOrderRepository extends JpaRepository<DepositOrderEntity
     Optional<DepositOrderEntity> findDetailedByOrderCode(@Param("orderCode") String orderCode);
 
     /**
+     * Khóa đơn trong lúc xử lý callback RETURN/IPN. Nếu VNPAY gửi RETURN và IPN
+     * gần như đồng thời thì chỉ một transaction được phép chốt trạng thái/cộng CHIP.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT d
+            FROM DepositOrderEntity d
+            JOIN FETCH d.user u
+            LEFT JOIN FETCH d.depositPackage dp
+            LEFT JOIN FETCH d.selectedPromotion sp
+            WHERE d.orderCode = :orderCode
+            """)
+    Optional<DepositOrderEntity> findDetailedByOrderCodeForUpdate(@Param("orderCode") String orderCode);
+
+
+    /**
+     * Tìm đơn PENDING cùng nội dung còn hiệu lực để tái sử dụng thay vì tạo bản ghi trùng.
+     * User row đã được khóa PESSIMISTIC_WRITE ở service trước khi chạy truy vấn này.
+     */
+    @Query("""
+            SELECT d
+            FROM DepositOrderEntity d
+            LEFT JOIN FETCH d.depositPackage dp
+            LEFT JOIN FETCH d.selectedPromotion sp
+            WHERE d.user.id = :userId
+              AND d.status = 'PENDING'
+              AND d.createdAt >= :cutoff
+              AND d.amount = :amount
+              AND ((:packageId IS NULL AND d.depositPackage IS NULL) OR dp.id = :packageId)
+              AND ((:promotionId IS NULL AND d.selectedPromotion IS NULL) OR sp.id = :promotionId)
+            ORDER BY d.createdAt DESC, d.id DESC
+            """)
+    List<DepositOrderEntity> findReusablePendingOrder(@Param("userId") Long userId,
+                                                       @Param("packageId") Long packageId,
+                                                       @Param("promotionId") Long promotionId,
+                                                       @Param("amount") BigDecimal amount,
+                                                       @Param("cutoff") LocalDateTime cutoff,
+                                                       Pageable pageable);
+
+    @Query("""
+            SELECT DISTINCT d
+            FROM DepositOrderEntity d
+            LEFT JOIN FETCH d.depositPackage dp
+            LEFT JOIN FETCH d.selectedPromotion sp
+            WHERE d.user.id = :userId
+            ORDER BY d.createdAt DESC, d.id DESC
+            """)
+    List<DepositOrderEntity> findRecentByUserId(@Param("userId") Long userId, Pageable pageable);
+
+    @Query("""
+            SELECT d
+            FROM DepositOrderEntity d
+            LEFT JOIN FETCH d.depositPackage dp
+            LEFT JOIN FETCH d.selectedPromotion sp
+            WHERE d.user.id = :userId AND d.orderCode = :orderCode
+            """)
+    Optional<DepositOrderEntity> findDetailedByUserIdAndOrderCode(@Param("userId") Long userId,
+                                                                  @Param("orderCode") String orderCode);
+
+    /**
      * Lịch sử nạp của một người chơi, nạp luôn gói và khuyến mãi đã chọn để render chi tiết.
      */
     @Query("""

@@ -1,10 +1,12 @@
 package sopvn.demo.mobile.payment;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -14,15 +16,24 @@ import sopvn.demo.mobile.auth.MobileAuthException;
 import sopvn.demo.mobile.auth.MobileAuthService;
 import sopvn.demo.mobile.payment.dto.MobileDepositCreateRequest;
 import sopvn.demo.mobile.payment.dto.MobileDepositCreateResponse;
+import sopvn.demo.mobile.payment.dto.MobileDepositOrderResponse;
 import sopvn.demo.mobile.payment.dto.MobileDepositOverviewResponse;
 import sopvn.demo.mobile.payment.dto.MobileDepositPackageResponse;
+import sopvn.demo.mobile.payment.dto.MobileDepositPromotionResponse;
+import sopvn.demo.payment.entity.DepositOrderEntity;
 import sopvn.demo.payment.entity.DepositPackageEntity;
+import sopvn.demo.payment.repository.DepositOrderRepository;
 import sopvn.demo.payment.repository.DepositPackageRepository;
 import sopvn.demo.payment.service.ClientDepositService;
+import sopvn.demo.payment.service.DepositOrderLifecycleService;
 import sopvn.demo.payment.service.WithdrawClientService;
+import sopvn.demo.promo.service.PromotionPageService;
+import sopvn.demo.promo.viewmodel.PromotionCardVm;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -34,54 +45,100 @@ public class MobileDepositApiController {
     private static final long EXCHANGE_RATE_VND_PER_CHIP = 1_000L;
     private static final BigDecimal MIN_AMOUNT = BigDecimal.valueOf(50_000L);
     private static final BigDecimal MAX_AMOUNT = BigDecimal.valueOf(300_000_000L);
+    private static final int RECENT_ORDER_LIMIT = 10;
 
     private final MobileAuthService mobileAuthService;
     private final DepositPackageRepository depositPackageRepository;
+    private final DepositOrderRepository depositOrderRepository;
     private final ClientDepositService clientDepositService;
     private final WithdrawClientService withdrawClientService;
+    private final DepositOrderLifecycleService depositOrderLifecycleService;
+    private final PromotionPageService promotionPageService;
 
     public MobileDepositApiController(
             MobileAuthService mobileAuthService,
             DepositPackageRepository depositPackageRepository,
+            DepositOrderRepository depositOrderRepository,
             ClientDepositService clientDepositService,
-            WithdrawClientService withdrawClientService
+            WithdrawClientService withdrawClientService,
+            DepositOrderLifecycleService depositOrderLifecycleService,
+            PromotionPageService promotionPageService
     ) {
         this.mobileAuthService = mobileAuthService;
         this.depositPackageRepository = depositPackageRepository;
+        this.depositOrderRepository = depositOrderRepository;
         this.clientDepositService = clientDepositService;
         this.withdrawClientService = withdrawClientService;
+        this.depositOrderLifecycleService = depositOrderLifecycleService;
+        this.promotionPageService = promotionPageService;
     }
 
     /**
-     * Dữ liệu màn hình nạp tiền mobile.
-     *
-     * Chỉ trả gói is_active = 1 và luôn sắp xếp theo price_amount tăng dần.
-     * totalChip được tính ở backend để Flutter không phải tự suy đoán nghiệp vụ.
+     * Dữ liệu màn hình nạp tiền mobile: gói active, khuyến mãi có thể chọn và
+     * các đơn gần nhất để hiển thị trạng thái xử lý.
      */
     @GetMapping
     public MobileDepositOverviewResponse getOverview(
             @RequestHeader(value = "Authorization", required = false) String authorization
     ) {
         MobileAuthService.AccessClaims claims = mobileAuthService.validateAccessToken(authorization);
+        depositOrderLifecycleService.expireStalePendingOrdersForUser(claims.userId());
+
         List<MobileDepositPackageResponse> packages = depositPackageRepository
                 .findByIsActiveTrueOrderByPriceAmountAsc()
                 .stream()
-                .map(this::toResponse)
+                .map(this::toPackageResponse)
+                .toList();
+
+        List<MobileDepositPromotionResponse> promotions = promotionPageService
+                .getDepositPromotionCards(claims.userId())
+                .stream()
+                .map(this::toPromotionResponse)
                 .toList();
 
         return new MobileDepositOverviewResponse(
                 packages,
+                promotions,
+                findRecentOrders(claims.userId()),
                 withdrawClientService.isBankLinked(claims.userId()),
                 EXCHANGE_RATE_VND_PER_CHIP,
                 MIN_AMOUNT,
                 MAX_AMOUNT,
+                DepositOrderLifecycleService.PAYMENT_WINDOW_MINUTES,
                 "VNPAY",
                 "SANDBOX"
         );
     }
 
     /**
-     * Tạo đơn nạp từ đúng gói đang active và trả URL VNPAY để app mở bằng trình duyệt.
+     * Trả trạng thái các đơn gần nhất. Flutter dùng endpoint này để refresh/poll
+     * sau khi quay lại từ VNPAY mà không phải tải lại toàn bộ màn hình.
+     */
+    @GetMapping("/orders")
+    public Map<String, Object> getRecentOrders(
+            @RequestHeader(value = "Authorization", required = false) String authorization
+    ) {
+        MobileAuthService.AccessClaims claims = mobileAuthService.validateAccessToken(authorization);
+        depositOrderLifecycleService.expireStalePendingOrdersForUser(claims.userId());
+        return Map.of("orders", findRecentOrders(claims.userId()));
+    }
+
+    @GetMapping("/orders/{orderCode}")
+    public MobileDepositOrderResponse getOrderStatus(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String orderCode
+    ) {
+        MobileAuthService.AccessClaims claims = mobileAuthService.validateAccessToken(authorization);
+        depositOrderLifecycleService.expireStalePendingOrdersForUser(claims.userId());
+        DepositOrderEntity order = depositOrderRepository
+                .findDetailedByUserIdAndOrderCode(claims.userId(), orderCode == null ? "" : orderCode.trim())
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn nạp của tài khoản này."));
+        return toOrderResponse(order);
+    }
+
+    /**
+     * Tạo đơn VNPAY Sandbox. Khi người dùng bấm nhiều lần cùng gói/khuyến mãi trong
+     * thời hạn 15 phút, backend trả lại đơn PENDING cũ thay vì INSERT đơn trùng.
      */
     @PostMapping("/vnpay/create")
     public MobileDepositCreateResponse createVnPayPayment(
@@ -90,43 +147,89 @@ public class MobileDepositApiController {
             HttpServletRequest request
     ) {
         MobileAuthService.AccessClaims claims = mobileAuthService.validateAccessToken(authorization);
-        if (body == null || body.packageId() == null) {
-            throw new IllegalArgumentException("Bạn chưa chọn gói nạp.");
+        if (body == null) {
+            throw new IllegalArgumentException("Bạn chưa chọn gói hoặc nhập số tiền nạp.");
         }
 
-        DepositPackageEntity depositPackage = depositPackageRepository.findById(body.packageId())
-                .filter(item -> Boolean.TRUE.equals(item.getIsActive()))
-                .orElseThrow(() -> new IllegalArgumentException("Gói nạp không tồn tại hoặc đã ngừng hoạt động."));
+        boolean hasPackage = body.packageId() != null;
+        boolean hasCustomAmount = body.amount() != null;
+        if (hasPackage == hasCustomAmount) {
+            throw new IllegalArgumentException("Chỉ được chọn một gói nạp hoặc nhập một số tiền tùy chọn.");
+        }
+
+        DepositPackageEntity requestedPackage = null;
+        BigDecimal customAmount = null;
+        if (hasPackage) {
+            requestedPackage = depositPackageRepository.findById(body.packageId())
+                    .filter(item -> Boolean.TRUE.equals(item.getIsActive()))
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "Gói nạp không tồn tại hoặc đã ngừng hoạt động."));
+        } else {
+            customAmount = body.amount();
+        }
 
         String bankCode = normalizeBankCode(body.bankCode());
-        String paymentUrl = clientDepositService.createPaymentUrl(
+        ClientDepositService.PaymentCreationResult creation = clientDepositService.createMobilePayment(
                 claims.userId(),
-                depositPackage.getId(),
-                null,
+                requestedPackage == null ? null : requestedPackage.getId(),
+                customAmount,
                 bankCode,
-                null,
+                body.promotionId(),
                 request
         );
 
-        long chipAmount = nvl(depositPackage.getChipAmount());
-        long bonusChip = nvl(depositPackage.getBonusChip());
+        DepositOrderEntity order = creation.order();
+        MobileDepositOrderResponse status = toOrderResponse(order);
+        DepositPackageEntity resolvedPackage = order.getDepositPackage();
+        BigDecimal paidAmount = order.getAmount();
+        long chipAmount = resolvedPackage == null
+                ? paidAmount.divide(BigDecimal.valueOf(EXCHANGE_RATE_VND_PER_CHIP), 0, RoundingMode.DOWN).longValue()
+                : nvl(resolvedPackage.getChipAmount());
+        long bonusChip = resolvedPackage == null ? 0L : nvl(resolvedPackage.getBonusChip());
+        String packageCode = resolvedPackage == null ? "CUSTOM" : resolvedPackage.getCode();
+        String packageName = resolvedPackage == null ? "Nạp số tiền tùy chọn" : resolvedPackage.getName();
+        Long packageId = resolvedPackage == null ? null : resolvedPackage.getId();
+        String promotionName = order.getSelectedPromotion() == null ? null : order.getSelectedPromotion().getName();
+        Long promotionId = order.getSelectedPromotion() == null ? null : order.getSelectedPromotion().getId();
+
+        String message = creation.duplicate()
+                ? "Đơn nạp này đang được xử lý. Hệ thống đã dùng lại đơn cũ để tránh tạo trùng."
+                : "Đơn nạp đã được tạo. Hoàn tất thanh toán trên VNPAY trong 15 phút.";
+
         return new MobileDepositCreateResponse(
-                paymentUrl,
-                depositPackage.getId(),
-                depositPackage.getCode(),
-                depositPackage.getName(),
-                depositPackage.getPriceAmount(),
+                creation.paymentUrl(),
+                order.getId(),
+                order.getOrderCode(),
+                packageId,
+                packageCode,
+                packageName,
+                paidAmount,
                 chipAmount,
                 bonusChip,
                 chipAmount + bonusChip,
                 bankCode,
                 "VNPAY",
-                "PENDING",
-                "Đơn nạp đã được tạo. Hoàn tất thanh toán trên VNPAY trong 15 phút."
+                promotionId,
+                promotionName,
+                status.status(),
+                status.statusLabel(),
+                status.statusMessage(),
+                creation.duplicate(),
+                status.createdAt(),
+                status.expiresAt(),
+                message
         );
     }
 
-    private MobileDepositPackageResponse toResponse(DepositPackageEntity entity) {
+    private List<MobileDepositOrderResponse> findRecentOrders(Long userId) {
+        return depositOrderRepository
+                .findRecentByUserId(userId, PageRequest.of(0, RECENT_ORDER_LIMIT))
+                .stream()
+                .map(this::toOrderResponse)
+                .toList();
+    }
+
+    private MobileDepositPackageResponse toPackageResponse(DepositPackageEntity entity) {
         long chipAmount = nvl(entity.getChipAmount());
         long bonusChip = nvl(entity.getBonusChip());
         BigDecimal bonusPercent = chipAmount <= 0L
@@ -146,6 +249,78 @@ public class MobileDepositApiController {
                 bonusPercent,
                 Boolean.TRUE.equals(entity.getIsActive())
         );
+    }
+
+    private MobileDepositPromotionResponse toPromotionResponse(PromotionCardVm card) {
+        return new MobileDepositPromotionResponse(
+                card.id,
+                card.code,
+                card.name,
+                card.shortDescription,
+                card.minAmount,
+                card.bonusChip,
+                card.bonusPercent,
+                card.maxBonusChip,
+                card.availableForUser,
+                card.availabilityText
+        );
+    }
+
+    private MobileDepositOrderResponse toOrderResponse(DepositOrderEntity order) {
+        String status = normalizeStatus(order.getStatus());
+        LocalDateTime createdAt = order.getCreatedAt();
+        LocalDateTime expiresAt = createdAt == null
+                ? null
+                : createdAt.plusMinutes(DepositOrderLifecycleService.PAYMENT_WINDOW_MINUTES);
+        long remainingSeconds = 0L;
+        if ("PENDING".equals(status) && expiresAt != null) {
+            remainingSeconds = Math.max(0L, Duration.between(LocalDateTime.now(), expiresAt).getSeconds());
+        }
+
+        return new MobileDepositOrderResponse(
+                order.getId(),
+                order.getOrderCode(),
+                order.getAmount(),
+                status,
+                statusLabel(status),
+                statusMessage(status),
+                order.getGateway(),
+                order.getDepositPackage() == null ? null : order.getDepositPackage().getId(),
+                order.getDepositPackage() == null ? null : order.getDepositPackage().getName(),
+                order.getSelectedPromotion() == null ? null : order.getSelectedPromotion().getId(),
+                order.getSelectedPromotion() == null ? null : order.getSelectedPromotion().getName(),
+                createdAt,
+                order.getCompletedAt(),
+                expiresAt,
+                remainingSeconds,
+                "PENDING".equals(status)
+        );
+    }
+
+    private String normalizeStatus(String raw) {
+        String value = raw == null ? "PENDING" : raw.trim().toUpperCase(Locale.ROOT);
+        return switch (value) {
+            case "SUCCESS", "FAILED", "EXPIRED" -> value;
+            default -> "PENDING";
+        };
+    }
+
+    private String statusLabel(String status) {
+        return switch (status) {
+            case "SUCCESS" -> "Thành công";
+            case "FAILED" -> "Thất bại";
+            case "EXPIRED" -> "Hết hạn";
+            default -> "Đang xử lý";
+        };
+    }
+
+    private String statusMessage(String status) {
+        return switch (status) {
+            case "SUCCESS" -> "VNPAY đã xác nhận và CHIP đã được cộng vào ví.";
+            case "FAILED" -> "Giao dịch bị hủy hoặc thanh toán không thành công.";
+            case "EXPIRED" -> "Đơn đã quá thời hạn thanh toán 15 phút.";
+            default -> "Đơn đã ghi nhận, đang chờ VNPAY xác nhận thanh toán.";
+        };
     }
 
     private String normalizeBankCode(String raw) {
