@@ -154,6 +154,31 @@ public interface DepositOrderRepository extends JpaRepository<DepositOrderEntity
     List<DepositOrderEntity> findHistoryByUserId(@Param("userId") Long userId);
 
     /**
+     * Lịch sử nạp mobile có phân trang và lọc trạng thái. SUCCESS được hiển thị
+     * ngoài app dưới tên COMPLETED; EXPIRED được gom vào nhóm FAILED.
+     */
+    @Query(value = """
+            SELECT d
+            FROM DepositOrderEntity d
+            LEFT JOIN FETCH d.depositPackage dp
+            LEFT JOIN FETCH d.selectedPromotion sp
+            WHERE d.user.id = :userId
+              AND d.status IN :statuses
+            ORDER BY d.createdAt DESC, d.id DESC
+            """,
+            countQuery = """
+            SELECT COUNT(d)
+            FROM DepositOrderEntity d
+            WHERE d.user.id = :userId
+              AND d.status IN :statuses
+            """)
+    Page<DepositOrderEntity> findHistoryPageByUserIdAndStatuses(
+            @Param("userId") Long userId,
+            @Param("statuses") List<String> statuses,
+            Pageable pageable
+    );
+
+    /**
      * Khóa các đơn PENDING quá hạn trước khi chuyển trạng thái để tránh scheduler và
      * callback VNPAY cùng xử lý một đơn tại cùng thời điểm.
      */

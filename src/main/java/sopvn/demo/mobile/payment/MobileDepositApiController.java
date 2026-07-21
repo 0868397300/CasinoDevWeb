@@ -1,6 +1,7 @@
 package sopvn.demo.mobile.payment;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -11,11 +12,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import sopvn.demo.mobile.auth.MobileAuthException;
 import sopvn.demo.mobile.auth.MobileAuthService;
 import sopvn.demo.mobile.payment.dto.MobileDepositCreateRequest;
 import sopvn.demo.mobile.payment.dto.MobileDepositCreateResponse;
+import sopvn.demo.mobile.payment.dto.MobileDepositHistoryResponse;
 import sopvn.demo.mobile.payment.dto.MobileDepositOrderResponse;
 import sopvn.demo.mobile.payment.dto.MobileDepositOverviewResponse;
 import sopvn.demo.mobile.payment.dto.MobileDepositPackageResponse;
@@ -121,6 +124,48 @@ public class MobileDepositApiController {
         MobileAuthService.AccessClaims claims = mobileAuthService.validateAccessToken(authorization);
         depositOrderLifecycleService.expireStalePendingOrdersForUser(claims.userId());
         return Map.of("orders", findRecentOrders(claims.userId()));
+    }
+
+    /**
+     * Màn lịch sử nạp mobile. Hỗ trợ ba nhóm người dùng nhìn thấy:
+     * PENDING, COMPLETED (DB là SUCCESS) và FAILED (gồm FAILED + EXPIRED).
+     */
+    @GetMapping("/history")
+    public MobileDepositHistoryResponse getDepositHistory(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "ALL") String status
+    ) {
+        MobileAuthService.AccessClaims claims = mobileAuthService.validateAccessToken(authorization);
+        depositOrderLifecycleService.expireStalePendingOrdersForUser(claims.userId());
+
+        int safePage = Math.max(0, page);
+        int safeSize = Math.max(1, Math.min(size, 50));
+        String safeStatus = normalizeHistoryStatus(status);
+        List<String> databaseStatuses = switch (safeStatus) {
+            case "PENDING" -> List.of("PENDING");
+            case "COMPLETED" -> List.of("SUCCESS");
+            case "FAILED" -> List.of("FAILED", "EXPIRED");
+            default -> List.of("PENDING", "SUCCESS", "FAILED", "EXPIRED");
+        };
+
+        Page<DepositOrderEntity> result = depositOrderRepository
+                .findHistoryPageByUserIdAndStatuses(
+                        claims.userId(),
+                        databaseStatuses,
+                        PageRequest.of(safePage, safeSize)
+                );
+
+        return new MobileDepositHistoryResponse(
+                result.getContent().stream().map(this::toOrderResponse).toList(),
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.getTotalPages(),
+                result.hasNext(),
+                safeStatus
+        );
     }
 
     @GetMapping("/orders/{orderCode}")
@@ -285,6 +330,7 @@ public class MobileDepositApiController {
                 statusLabel(status),
                 statusMessage(status),
                 order.getGateway(),
+                normalizeStoredBankCode(order.getBankCode()),
                 order.getDepositPackage() == null ? null : order.getDepositPackage().getId(),
                 order.getDepositPackage() == null ? null : order.getDepositPackage().getName(),
                 order.getSelectedPromotion() == null ? null : order.getSelectedPromotion().getId(),
@@ -307,7 +353,7 @@ public class MobileDepositApiController {
 
     private String statusLabel(String status) {
         return switch (status) {
-            case "SUCCESS" -> "Thành công";
+            case "SUCCESS" -> "Hoàn tất";
             case "FAILED" -> "Thất bại";
             case "EXPIRED" -> "Hết hạn";
             default -> "Đang xử lý";
@@ -321,6 +367,21 @@ public class MobileDepositApiController {
             case "EXPIRED" -> "Đơn đã quá thời hạn thanh toán 15 phút.";
             default -> "Đơn đã ghi nhận, đang chờ VNPAY xác nhận thanh toán.";
         };
+    }
+
+    private String normalizeHistoryStatus(String raw) {
+        String value = raw == null ? "ALL" : raw.trim().toUpperCase(Locale.ROOT);
+        return switch (value) {
+            case "PENDING", "COMPLETED", "FAILED" -> value;
+            case "SUCCESS" -> "COMPLETED";
+            case "EXPIRED" -> "FAILED";
+            default -> "ALL";
+        };
+    }
+
+    private String normalizeStoredBankCode(String raw) {
+        String value = raw == null ? "AUTO" : raw.trim().toUpperCase(Locale.ROOT);
+        return value.isBlank() ? "AUTO" : value;
     }
 
     private String normalizeBankCode(String raw) {

@@ -11,6 +11,7 @@ public record MobileDepositOrderResponse(
         String statusLabel,
         String statusMessage,
         String gateway,
+        String bankCode,
         Long packageId,
         String packageName,
         Long promotionId,
