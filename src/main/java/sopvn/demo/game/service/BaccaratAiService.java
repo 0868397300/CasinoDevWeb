@@ -1,6 +1,7 @@
 package sopvn.demo.game.service;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import sopvn.demo.core.service.WalletService;
@@ -32,7 +33,10 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
@@ -45,6 +49,8 @@ public class BaccaratAiService {
     private static final int DEALING_SECONDS = 6;
     private static final int SETTLED_SECONDS = 7;
     private static final int SHOE_DECKS = 8;
+    private static final long TABLE_BROADCAST_INTERVAL_MS = 1_000L;
+    private static final long ROOM_RELOAD_INTERVAL_MS = 5_000L;
 
     private static final Set<String> MAIN_SELECTIONS = Set.of("PLAYER", "BANKER", "TIE");
     private static final Set<String> PAIR_SELECTIONS = Set.of("PLAYER_PAIR", "BANKER_PAIR");
@@ -61,6 +67,14 @@ public class BaccaratAiService {
 
     private final Map<String, RoomRuntime> runtimes = new ConcurrentHashMap<>();
     private volatile GameInfo baccaratGame;
+    private volatile long lastTablesBroadcastAt;
+    private volatile long lastRoomReloadAt;
+    private final ExecutorService leaderboardExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "baccarat-leaderboard-refresh");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final AtomicBoolean leaderboardRefreshQueued = new AtomicBoolean();
 
     public BaccaratAiService(GameCatalogService gameCatalogService,
                              GameJdbcRepository repo,
@@ -235,18 +249,31 @@ public class BaccaratAiService {
         loadRooms();
     }
 
-    @Scheduled(fixedDelay = 1000L, initialDelay = 1500L)
+    @Scheduled(fixedDelay = 400L, initialDelay = 1200L)
     public void tick() {
         loadRooms();
+        List<TableSummary> tableSnapshots = new ArrayList<>();
         for (RoomRuntime runtime : runtimes.values()) {
-            synchronized (runtime.lock) {
-                ensureRound(runtime);
-                advanceRoom(runtime);
-                RoomState snapshot = getRoomStateSnapshot(runtime.roomCode, null);
-                realtimePublisher.publishBaccaratRoom(runtime.roomCode, snapshot);
+            try {
+                synchronized (runtime.lock) {
+                    // Chỉ dựng một snapshot cho mỗi phòng trong một nhịp. Bản cũ
+                    // dựng và phát lại snapshot lần hai khi cập nhật lobby, gây
+                    // truy vấn History lặp và làm WebSocket bị dồn hàng đợi.
+                    RoomState snapshot = getRoomStateSnapshot(runtime.roomCode, null);
+                    realtimePublisher.publishBaccaratRoom(runtime.roomCode, snapshot);
+                    tableSnapshots.add(toSummary(runtime, snapshot));
+                }
+            } catch (Exception ex) {
+                tableSnapshots.add(toBasicSummary(runtime));
             }
         }
-        realtimePublisher.publishBaccaratTables(listTablesSnapshot());
+
+        long now = System.currentTimeMillis();
+        if (now - lastTablesBroadcastAt >= TABLE_BROADCAST_INTERVAL_MS) {
+            tableSnapshots.sort(Comparator.comparing(TableSummary::roomCode));
+            realtimePublisher.publishBaccaratTables(tableSnapshots);
+            lastTablesBroadcastAt = now;
+        }
     }
 
     public List<TableSummary> listTables() {
@@ -254,13 +281,13 @@ public class BaccaratAiService {
         List<TableSummary> out = new ArrayList<>();
         for (RoomRuntime runtime : runtimes.values()) {
             synchronized (runtime.lock) {
-                ensureRound(runtime);
-                advanceRoom(runtime);
-                RoomState snapshot = getRoomStateSnapshot(runtime.roomCode, null);
-                realtimePublisher.publishBaccaratRoom(runtime.roomCode, snapshot);
-                Map<String, Long> totals = repo.sumRoundSelectionTotals(runtime.currentRoundId);
-                int totalPlayers = repo.countPlayersInRound(runtime.currentRoundId);
-                out.add(toSummary(runtime, totals, totalPlayers));
+                try {
+                    RoomState snapshot = getRoomStateSnapshot(runtime.roomCode, null);
+                    // API lobby chỉ đọc snapshot; không phát lại room state.
+                    out.add(toSummary(runtime, snapshot));
+                } catch (Exception ex) {
+                    out.add(toBasicSummary(runtime));
+                }
             }
         }
         out.sort(Comparator.comparing(TableSummary::roomCode));
@@ -483,12 +510,20 @@ public class BaccaratAiService {
     }
 
     private void loadRooms() {
-        GameInfo game = getBaccaratGame();
-        if (game == null) {
+        long now = System.currentTimeMillis();
+        if (!runtimes.isEmpty() && now - lastRoomReloadAt < ROOM_RELOAD_INTERVAL_MS) {
             return;
         }
+        // The room table is the source of truth for the Baccarat lobby. Do not
+        // suppress all rooms just because the catalog cache is warming up.
 
-        List<GameJdbcRepository.BaccaratRoomRow> rows = repo.listBaccaratRooms(GAME_CODE);
+        List<GameJdbcRepository.BaccaratRoomRow> rows;
+        try {
+            rows = repo.listBaccaratRooms(GAME_CODE);
+        } catch (Exception ex) {
+            // Preserve the last known runtimes and retry on the next request/tick.
+            return;
+        }
 
         Set<String> activeCodes = rows.stream()
                 .map(GameJdbcRepository.BaccaratRoomRow::roomCode)
@@ -505,6 +540,7 @@ public class BaccaratAiService {
             });
             refreshRuleConfig(runtime);
         }
+        lastRoomReloadAt = now;
     }
 
     private void refreshRuleConfig(RoomRuntime runtime) {
@@ -800,7 +836,7 @@ public class BaccaratAiService {
                 "animState", "RESULT"
         )));
 
-        leaderBoardService.rebuildDailyLeaderboardByPayout(GAME_CODE);
+        queueLeaderboardRefresh();
         runtime.phase = Phase.SETTLED;
         runtime.settledAt = settledAt;
     }
@@ -823,6 +859,26 @@ public class BaccaratAiService {
                 || SIZE_SELECTIONS.contains(code) || DRAGON_SELECTIONS.contains(code))) {
             throw new IllegalArgumentException("Cửa cược không hỗ trợ: " + code);
         }
+    }
+
+    private void queueLeaderboardRefresh() {
+        if (!leaderboardRefreshQueued.compareAndSet(false, true)) {
+            return;
+        }
+        leaderboardExecutor.execute(() -> {
+            try {
+                leaderBoardService.rebuildDailyLeaderboardByPayout(GAME_CODE);
+            } catch (RuntimeException ignored) {
+                // Trả kết quả Baccarat không chờ tổng hợp bảng xếp hạng.
+            } finally {
+                leaderboardRefreshQueued.set(false);
+            }
+        });
+    }
+
+    @PreDestroy
+    public void shutdownLeaderboardExecutor() {
+        leaderboardExecutor.shutdownNow();
     }
 
     private long payoutFor(RoomRuntime runtime, String selectionCode, long stake, BaccaratOutcome outcome) {
@@ -900,6 +956,77 @@ public class BaccaratAiService {
         };
     }
 
+
+    private TableSummary toBasicSummary(RoomRuntime runtime) {
+        boolean roomFull = false;
+        boolean active = "ACTIVE".equalsIgnoreCase(runtime.status);
+        return new TableSummary(
+                runtime.roomCode,
+                runtime.roomName,
+                runtime.dealerName,
+                runtime.minBet,
+                runtime.maxBet,
+                runtime.maxPlayers,
+                runtime.status,
+                roomFull,
+                active,
+                runtime.phase.name(),
+                runtime.currentRoundNo,
+                secondsLeft(runtime),
+                "--",
+                runtime.shoe.size(),
+                runtime.shufflePending,
+                0L,
+                0,
+                List.of(),
+                0,
+                0,
+                0,
+                runtime.rulePayload
+        );
+    }
+
+    private TableSummary toSummary(RoomRuntime runtime, RoomState snapshot) {
+        List<String> previewRoad = new ArrayList<>();
+        int playerWins = 0;
+        int bankerWins = 0;
+        int tieWins = 0;
+        for (Map<String, Object> item : snapshot.beadRoad()) {
+            String winner = Objects.toString(item.get("winner"), "").trim().toUpperCase(Locale.ROOT);
+            if (winner.isEmpty()) continue;
+            previewRoad.add(winner);
+            if ("PLAYER".equals(winner)) playerWins++;
+            else if ("BANKER".equals(winner)) bankerWins++;
+            else if ("TIE".equals(winner)) tieWins++;
+        }
+        String lastWinner = previewRoad.isEmpty() ? "--" : previewRoad.get(previewRoad.size() - 1);
+        return new TableSummary(
+                runtime.roomCode,
+                runtime.roomName,
+                runtime.dealerName,
+                runtime.minBet,
+                runtime.maxBet,
+                runtime.maxPlayers,
+                runtime.status,
+                runtime.maxPlayers > 0 && snapshot.totalPlayers() >= runtime.maxPlayers,
+                "ACTIVE".equalsIgnoreCase(runtime.status)
+                        && !(runtime.maxPlayers > 0 && snapshot.totalPlayers() >= runtime.maxPlayers),
+                snapshot.phase(),
+                snapshot.roundNo(),
+                snapshot.countdownSeconds(),
+                lastWinner,
+                snapshot.shoeRemaining(),
+                snapshot.shufflePending(),
+                snapshot.totalBetAmount(),
+                snapshot.totalPlayers(),
+                previewRoad,
+                playerWins,
+                bankerWins,
+                tieWins,
+                snapshot.ruleConfig()
+        );
+    }
+
     private TableSummary toSummary(RoomRuntime runtime, Map<String, Long> totals, int totalPlayers) {
         LocalDateTime lastShuffleAt = repo.findLastShuffleAt(runtime.roomId);
         List<GameJdbcRepository.RoundOutcomeRow> history = filterHistorySince(repo.findRecentSettledOutcomes(runtime.roomId, 80), lastShuffleAt);
@@ -944,6 +1071,15 @@ public class BaccaratAiService {
         );
     }
 
+    private int dealingStep(RoomRuntime runtime) {
+        if (runtime.phase != Phase.DEALING || runtime.dealStartedAt == null) {
+            return 0;
+        }
+        long elapsedMs = Math.max(0L,
+                Duration.between(runtime.dealStartedAt, LocalDateTime.now()).toMillis());
+        return (int) Math.min(8L, (elapsedMs / 700L) + 1L);
+    }
+
     private int visibleCardCount(RoomRuntime runtime, boolean playerSide) {
         BaccaratOutcome outcome = runtime.currentOutcome;
         if (outcome == null) return 0;
@@ -951,12 +1087,10 @@ public class BaccaratAiService {
         if (runtime.phase == Phase.SETTLED) {
             return total;
         }
-        if (runtime.phase != Phase.DEALING || runtime.dealStartedAt == null) {
+        int step = dealingStep(runtime);
+        if (step <= 0) {
             return 0;
         }
-
-        long elapsedMs = Math.max(0L, Duration.between(runtime.dealStartedAt, LocalDateTime.now()).toMillis());
-        int step = (int) Math.min(6, (elapsedMs / 800L) + 1L);
 
         int p = 0;
         int b = 0;
@@ -964,14 +1098,20 @@ public class BaccaratAiService {
         if (step >= 2) b = Math.min(1, outcome.bankerCards().size());
         if (step >= 3) p = Math.min(2, outcome.playerCards().size());
         if (step >= 4) b = Math.min(2, outcome.bankerCards().size());
-        if (step >= 5) {
+
+        // Step 5 dành riêng cho câu kiểm tra luật rút lá thứ ba.
+        if (step >= 6) {
             if (outcome.playerCards().size() > 2) {
                 p = 3;
             } else if (outcome.bankerCards().size() > 2) {
                 b = 3;
             }
         }
-        if (step >= 6) {
+        if (step >= 7 && outcome.playerCards().size() > 2
+                && outcome.bankerCards().size() > 2) {
+            b = 3;
+        }
+        if (step >= 8) {
             p = outcome.playerCards().size();
             b = outcome.bankerCards().size();
         }
@@ -1030,14 +1170,22 @@ public class BaccaratAiService {
             case LOCKED -> "no_more_bets";
             case DEALING -> {
                 if (outcome == null) yield "dealing_start";
-                int pv = visibleCardCount(runtime, true);
-                int bv = visibleCardCount(runtime, false);
-                if (pv + bv <= 1) yield "first_card_player";
-                if (pv + bv == 2) yield "first_card_banker";
-                if (pv == 2 && bv == 2 && outcome.natural()) yield "natural";
-                if (pv == 2 && bv == 2) yield "check_third_card";
-                if (pv == 3 && bv == 2) yield "player_third_card";
-                if (pv == 2 && bv == 3) yield "banker_third_card";
+                int step = dealingStep(runtime);
+                if (step <= 1) yield "first_card_player";
+                if (step == 2) yield "first_card_banker";
+                if (step == 3) yield "second_card_player";
+                if (step == 4) yield outcome.natural() ? "natural" : "second_card_banker";
+                if (outcome.natural()) yield "natural";
+                if (step == 5) yield "check_third_card";
+                if (step == 6) {
+                    if (outcome.playerCards().size() > 2) yield "player_third_card";
+                    if (outcome.bankerCards().size() > 2) yield "banker_third_card";
+                    yield "reveal_result";
+                }
+                if (step == 7 && outcome.playerCards().size() > 2
+                        && outcome.bankerCards().size() > 2) {
+                    yield "banker_third_card";
+                }
                 yield "reveal_result";
             }
             case SETTLED -> outcome == null ? "settled" : "result_" + outcome.winner().toLowerCase(Locale.ROOT);
@@ -1080,17 +1228,27 @@ public class BaccaratAiService {
 
     private String dealingAnnouncement(RoomRuntime runtime, BaccaratOutcome outcome) {
         if (outcome == null) return "Dealer đang chuẩn bị chia bài";
-        int pv = visibleCardCount(runtime, true);
-        int bv = visibleCardCount(runtime, false);
-        if (pv + bv <= 1) return "Dealer đang mở lá đầu tiên cho Tay con";
-        if (pv + bv == 2) return "Dealer đang mở lá đầu tiên cho Nhà cái";
-        if (pv == 2 && bv == 1) return "Dealer đang mở lá thứ hai cho Tay con";
-        if (pv == 2 && bv == 2 && outcome.natural()) return "Natural • không rút thêm";
-        if (pv == 2 && bv == 2) return "Đang kiểm tra quy tắc rút lá thứ ba";
-        if (pv == 3 && bv == 2) return "Tay con rút lá thứ ba";
-        if (pv == 2 && bv == 3) return "Nhà cái rút lá thứ ba";
-        if (pv == 3 && bv == 3) return "Đang so điểm cuối cùng";
-        return "Dealer đang chia bài";
+        int step = dealingStep(runtime);
+        if (step <= 1) return "Dealer mở lá đầu tiên cho Tay con";
+        if (step == 2) return "Dealer mở lá đầu tiên cho Nhà cái";
+        if (step == 3) return "Dealer mở lá thứ hai cho Tay con";
+        if (step == 4) {
+            return outcome.natural()
+                    ? "Natural, hai bên không rút thêm"
+                    : "Dealer mở lá thứ hai cho Nhà cái";
+        }
+        if (outcome.natural()) return "Natural, đang so điểm cuối cùng";
+        if (step == 5) return "Đang kiểm tra quy tắc rút lá thứ ba";
+        if (step == 6) {
+            if (outcome.playerCards().size() > 2) return "Tay con rút lá thứ ba";
+            if (outcome.bankerCards().size() > 2) return "Nhà cái rút lá thứ ba";
+            return "Đang so điểm cuối cùng";
+        }
+        if (step == 7 && outcome.playerCards().size() > 2
+                && outcome.bankerCards().size() > 2) {
+            return "Nhà cái rút lá thứ ba";
+        }
+        return "Đang so điểm cuối cùng";
     }
 
     private String settleAnnouncement(BaccaratOutcome outcome, int totalPlayers, long totalBetAmount) {

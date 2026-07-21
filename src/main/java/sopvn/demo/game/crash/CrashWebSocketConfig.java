@@ -49,6 +49,10 @@ public class CrashWebSocketConfig implements WebSocketMessageBrokerConfigurer {
         registry.addEndpoint("/crash-ws")
                 .setAllowedOriginPatterns("*")
                 .withSockJS();
+        // Native endpoint avoids SockJS unload handlers and gives lower latency in modern browsers.
+        registry.addEndpoint("/game-ws-native")
+                .setAllowedOriginPatterns("*");
+        // Keep SockJS for older browsers and the existing mobile/web fallbacks.
         registry.addEndpoint("/game-ws")
                 .setAllowedOriginPatterns("*")
                 .withSockJS();

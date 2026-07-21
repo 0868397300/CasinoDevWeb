@@ -746,12 +746,20 @@ public class AdminPromotionService {
             if (map.containsKey("betAmount") && map.containsKey("targetAmount")) {
                 map.put("betAmount", map.get("targetAmount"));
             }
+            if (map.containsKey("depositTarget")) {
+                map.put("depositAmount", map.get("depositTarget"));
+            }
+            if (map.containsKey("wagerTarget")) {
+                map.put("wagerAmount", map.get("wagerTarget"));
+            }
+            map.put("progressPercent", 100);
             progressJson = objectMapper.writeValueAsString(map);
         } catch (Exception ignored) {}
 
         entityManager.createNativeQuery(
             "UPDATE promo.mission_progress " +
-            "SET status = N'COMPLETED', progress_json = :progressJson, updated_at = :now " +
+            "SET status = N'COMPLETED', progress_json = :progressJson, " +
+            "completed_at = COALESCE(completed_at, :now), updated_at = :now " +
             "WHERE id = :id")
             .setParameter("progressJson", progressJson)
             .setParameter("now", LocalDateTime.now())
@@ -774,17 +782,26 @@ public class AdminPromotionService {
         if (progressJson == null || progressJson.isBlank() || progressJson.equals("{}")) return "—";
         try {
             JsonNode root = objectMapper.readTree(progressJson);
+            // Nhiệm vụ nạp + cược thực tế
+            if (root.has("depositTarget") || root.has("wagerTarget")) {
+                long deposit = root.has("depositAmount") ? root.get("depositAmount").asLong(0) : 0;
+                long depositTarget = root.has("depositTarget") ? root.get("depositTarget").asLong(0) : 0;
+                long wager = root.has("wagerAmount") ? root.get("wagerAmount").asLong(0) : 0;
+                long wagerTarget = root.has("wagerTarget") ? root.get("wagerTarget").asLong(0) : 0;
+                return "Nạp " + formatNumber(deposit) + "/" + formatNumber(depositTarget)
+                        + " • Cược " + formatNumber(wager) + "/" + formatNumber(wagerTarget);
+            }
             // Pattern phổ biến: current + target
             if (root.has("current") && root.has("target")) {
                 long cur = root.get("current").asLong(0);
                 long tgt = root.get("target").asLong(0);
-                return String.format("%,d / %,d", cur, tgt).replace(',', '.');
+                return formatNumber(cur) + " / " + formatNumber(tgt);
             }
             // Pattern bet amount
             if (root.has("betAmount") && root.has("targetAmount")) {
                 long cur = root.get("betAmount").asLong(0);
                 long tgt = root.get("targetAmount").asLong(0);
-                return String.format("%,d / %,d chip", cur, tgt).replace(',', '.');
+                return formatNumber(cur) + " / " + formatNumber(tgt) + " chip";
             }
             // Fallback: show raw (cắt ngắn)
             String raw = progressJson;
@@ -792,6 +809,11 @@ public class AdminPromotionService {
         } catch (Exception e) {
             return progressJson.length() > 50 ? progressJson.substring(0, 50) + "…" : progressJson;
         }
+    }
+
+
+    private String formatNumber(long value) {
+        return String.format("%,d", Math.max(0, value)).replace(',', '.');
     }
 
     private String saveImage(MultipartFile file, String uploadDir, String urlPrefix) throws IOException {

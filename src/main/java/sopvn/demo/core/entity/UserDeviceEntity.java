@@ -102,8 +102,8 @@ public class UserDeviceEntity {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
     
-    @Column(name = "status", nullable = false)
-    private String status; // ACTIVE, BLOCKED
+    @Column(name = "status", nullable = false, length = 20)
+    private String status = "ACTIVE"; // ACTIVE, BLOCKED
 
     @Column(name = "blocked_at")
     private LocalDateTime blockedAt;
@@ -115,6 +115,33 @@ public class UserDeviceEntity {
     @Column(name = "blocked_reason", length = 255)
     private String blockedReason;
     
+    @PrePersist
+    private void applyInsertDefaults() {
+        if (status == null || status.isBlank()) {
+            status = "ACTIVE";
+        }
+        if (platform == null || platform.isBlank()) {
+            platform = "WEB";
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (createdAt == null) {
+            createdAt = now;
+        }
+        if (lastSeenAt == null) {
+            lastSeenAt = now;
+        }
+    }
+
+    @PreUpdate
+    private void applyUpdateDefaults() {
+        if (status == null || status.isBlank()) {
+            status = "ACTIVE";
+        }
+        if (lastSeenAt == null) {
+            lastSeenAt = LocalDateTime.now();
+        }
+    }
+
     public String getStatus() {
         return status;
     }

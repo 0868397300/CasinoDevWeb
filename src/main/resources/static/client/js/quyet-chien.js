@@ -172,7 +172,7 @@ ${priceText}`));
   })();
 
   const REELS = 5;
-  const REEL_ROWS = [6, 5, 6, 5, 4];
+  const REEL_ROWS = [6, 6, 6, 6, 6];
   const MAX_ROWS = Math.max(...REEL_ROWS);
   const MULTS = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024];
 
@@ -572,56 +572,134 @@ ${priceText}`));
     if (!cells.length) return;
 
     flashOverlay();
-    await sleep(state.turbo ? 110 : 180);
+    await sleep(state.turbo ? 160 : 220);
 
     for (const [, , el] of cells) el.classList.add("is-crack");
     AudioFx.explode();
-    await sleep(state.turbo ? 90 : 150);
+    await sleep(state.turbo ? 150 : 220);
 
     for (const [, , el] of cells) {
       window.QCEffects?.shatterCell(el, { count: state.turbo ? 5 : 8 });
       el.classList.add("is-explode");
     }
-    await sleep(state.turbo ? 140 : 240);
+    await sleep(state.turbo ? 290 : 460);
 
     for (const [c, r] of cells) state.grid[c][r] = null;
   }
 
+  function reelSymbolMarkup(sym) {
+    const meta = metaOf(sym) || metaOf("A");
+    const sub = sym === "SCATTER" ? "SCATTER" : sym === "WILD" ? "WILD" : "";
+    return `
+      <div class="qcReelItem qcCell ${meta?.cls || ""}" data-sym="${sym}">
+        <div class="qcCell__inner">
+          <span>${meta?.label ?? sym}</span>
+          <span class="qcCell__sub">${sub}</span>
+        </div>
+      </div>`;
+  }
+
+  function paintGridInPlace(gridLike) {
+    for (let c = 0; c < REELS; c++) {
+      for (let r = 0; r < REEL_ROWS[c]; r++) {
+        const cell = getCellEl(c, r);
+        if (!cell) continue;
+        const sym = gridLike?.[c]?.[r] || "A";
+        const meta = metaOf(sym) || metaOf("A");
+        const sub = sym === "SCATTER" ? "SCATTER" : sym === "WILD" ? "WILD" : "";
+        cell.dataset.sym = sym;
+        cell.className = `qcCell ${meta?.cls || ""}`;
+        cell.innerHTML = `
+          <div class="qcCell__inner">
+            <span>${meta?.label ?? sym}</span>
+            <span class="qcCell__sub">${sub}</span>
+          </div>`;
+      }
+    }
+  }
+
+  function buildSmoothReelLayer(finalGrid, isFs) {
+    const layer = document.createElement("div");
+    layer.className = "qcReelLayer";
+    layer.setAttribute("aria-hidden", "true");
+
+    const firstCell = gridEl.querySelector('.qcCell[data-reel="0"][data-row="0"]');
+    const cellHeight = Math.max(24, firstCell?.getBoundingClientRect().height || 48);
+    const style = getComputedStyle(gridEl);
+    const rowGap = Number.parseFloat(style.rowGap || style.gap) || 10;
+    const colGap = Number.parseFloat(style.columnGap || style.gap) || 10;
+    layer.style.setProperty("--qc-reel-cell-h", `${cellHeight}px`);
+    layer.style.setProperty("--qc-reel-row-gap", `${rowGap}px`);
+    layer.style.setProperty("--qc-reel-col-gap", `${colGap}px`);
+
+    const animations = [];
+    for (let c = 0; c < REELS; c++) {
+      const reelWindow = document.createElement("div");
+      reelWindow.className = "qcReelWindow";
+      reelWindow.dataset.reel = String(c);
+
+      const track = document.createElement("div");
+      track.className = "qcReelTrack";
+
+      const startRows = Array.from({ length: MAX_ROWS }, (_, r) => state.grid?.[c]?.[r] || randSymbol());
+      const fillerCount = (state.turbo ? 14 : 24) + c * (state.turbo ? 2 : 3);
+      const filler = Array.from({ length: fillerCount }, () => randSymbol());
+      const endRows = Array.from({ length: MAX_ROWS }, (_, r) => finalGrid?.[c]?.[r] || "A");
+      const sequence = [...startRows, ...filler, ...endRows];
+      track.innerHTML = sequence.map(reelSymbolMarkup).join("");
+      reelWindow.appendChild(track);
+      layer.appendChild(reelWindow);
+
+      const pitch = cellHeight + rowGap;
+      const target = Math.max(0, (sequence.length - MAX_ROWS) * pitch);
+      const nearEnd = Math.max(0, target - pitch * 1.65);
+      const overshoot = Math.min(9, Math.max(4, cellHeight * 0.14));
+      const duration = (state.turbo ? 760 : 1380) + c * (state.turbo ? 85 : 145) + (isFs ? 90 : 0);
+
+      const animation = track.animate(
+        [
+          { transform: "translate3d(0, 0, 0)", offset: 0, easing: "cubic-bezier(.42,0,.86,.58)" },
+          { transform: `translate3d(0, ${-(target * 0.14)}px, 0)`, offset: 0.16, easing: "linear" },
+          { transform: `translate3d(0, ${-nearEnd}px, 0)`, offset: 0.72, easing: "cubic-bezier(.08,.70,.14,1)" },
+          { transform: `translate3d(0, ${-(target + overshoot)}px, 0)`, offset: 0.94, easing: "cubic-bezier(.12,.82,.18,1)" },
+          { transform: `translate3d(0, ${-target}px, 0)`, offset: 1 },
+        ],
+        { duration, fill: "forwards" }
+      );
+      animation.finished
+        .then(() => {
+          reelWindow.classList.add("is-stopped");
+          AudioFx.tick();
+        })
+        .catch(() => {});
+      animations.push(animation);
+    }
+
+    gridEl.appendChild(layer);
+    return { layer, animations };
+  }
+
   async function reelSpinVisual(finalGrid, isFs) {
-    gridEl.classList.add("is-spinning");
+    gridEl.classList.add("is-spinning", "has-reel-layer");
     gridEl.classList.toggle("is-fs-spin", !!isFs);
     AudioFx.spin();
 
-    const shadow = state.grid.map((col) => col.slice());
-    const duration = state.turbo ? (isFs ? 520 : 420) : (isFs ? 980 : 760);
-    const start = performance.now();
-    const reelStopDelay = state.turbo ? 70 : 120;
-    const stopAt = Array.from({ length: REELS }, (_, c) => start + duration + c * reelStopDelay);
+    const { layer, animations } = buildSmoothReelLayer(finalGrid, isFs);
 
-    while (true) {
-      const now = performance.now();
-      let allStopped = true;
-
-      for (let c = 0; c < REELS; c++) {
-        const rows = REEL_ROWS[c];
-        if (now < stopAt[c]) {
-          allStopped = false;
-          shadow[c] = [randSymbol(), ...shadow[c].slice(0, rows - 1)];
-          if (Math.random() < 0.25) AudioFx.tick();
-        } else {
-          shadow[c] = finalGrid[c].slice();
-        }
-      }
-
-      renderGrid(shadow);
-
-      if (allStopped) break;
-      await sleep(state.turbo ? 28 : 42);
+    try {
+      await Promise.allSettled(animations.map((animation) => animation.finished));
+    } catch (_) {
+      await sleep(state.turbo ? 1100 : 2200);
     }
 
-    gridEl.classList.remove("is-spinning");
-    gridEl.classList.remove("is-fs-spin");
     state.grid = finalGrid.map((col) => col.slice());
+    paintGridInPlace(state.grid);
+
+    layer.classList.add("is-settled");
+    await sleep(state.turbo ? 95 : 150);
+    layer.remove();
+
+    gridEl.classList.remove("is-spinning", "has-reel-layer", "is-fs-spin");
     renderGrid();
   }
 
@@ -745,16 +823,20 @@ ${priceText}`));
         AudioFx.win();
       }
 
-      await sleep(state.turbo ? 140 : 240);
+      await sleep(state.turbo ? 210 : 300);
       await explodeWinners(keys);
 
       state.grid = after.map((col) => col.slice());
       renderGrid();
       gridEl
         .querySelectorAll(".qcCell:not(.qcCell--void)")
-        .forEach((el) => el.classList.add("is-drop"));
+        .forEach((el) => {
+          const r = Number(el.dataset.row || 0);
+          el.style.setProperty("--dropDelay", `${Math.max(0, r) * (state.turbo ? 18 : 26)}ms`);
+          el.classList.add("is-drop");
+        });
 
-      await sleep(state.turbo ? 90 : 150);
+      await sleep(state.turbo ? 260 : 420);
       clearAllMarks();
     }
 
@@ -914,7 +996,7 @@ ${priceText}`));
       await doSpin();
       state.autoLeft = Math.max(0, state.autoLeft - 1);
       refreshAutoUI();
-      await sleep(state.turbo ? 60 : 140);
+      await sleep(state.turbo ? 220 : 360);
     }
 
     state.autoRunning = false;

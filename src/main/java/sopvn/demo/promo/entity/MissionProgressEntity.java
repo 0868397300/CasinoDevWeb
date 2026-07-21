@@ -9,8 +9,7 @@ import sopvn.demo.core.entity.UserEntity;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "mission_progress", schema = "promo",
-       uniqueConstraints = @UniqueConstraint(columnNames = {"mission_id", "user_id"}))
+@Table(name = "mission_progress", schema = "promo")
 @Data
 @EntityListeners(AuditingEntityListener.class)
 public class MissionProgressEntity {
@@ -98,6 +97,19 @@ public class MissionProgressEntity {
     @Column(name = "status",nullable = false, length = 15)
     @ColumnDefault("'IN_PROGRESS'")
     private String status;
+
+
+    @Column(name = "period_key", length = 32)
+    private String periodKey;
+
+    @Column(name = "reward_amount")
+    private Long rewardAmount;
+
+    @Column(name = "completed_at")
+    private LocalDateTime completedAt;
+
+    @Column(name = "claimed_at")
+    private LocalDateTime claimedAt;
 
     @LastModifiedDate
     @Column(name = "updated_at", nullable = false)

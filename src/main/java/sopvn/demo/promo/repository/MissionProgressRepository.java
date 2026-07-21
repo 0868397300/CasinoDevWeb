@@ -12,5 +12,5 @@ public interface MissionProgressRepository extends JpaRepository<MissionProgress
 
     List<MissionProgressEntity> findByUser_IdOrderByUpdatedAtDesc(Long userId);
 
-    Optional<MissionProgressEntity> findByMission_IdAndUser_Id(Long missionId, Long userId);
+    Optional<MissionProgressEntity> findFirstByMission_IdAndUser_IdOrderByUpdatedAtDesc(Long missionId, Long userId);
 }
