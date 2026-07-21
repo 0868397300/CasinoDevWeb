@@ -41,10 +41,11 @@ public class DeviceCenterRepository {
                 WHEN MATCHED THEN
                     UPDATE SET
                         platform = ?,
-                        last_seen_at = SYSUTCDATETIME()
+                        last_seen_at = SYSUTCDATETIME(),
+                        status = COALESCE(NULLIF(LTRIM(RTRIM(status)), N''), N'ACTIVE')
                 WHEN NOT MATCHED THEN
-                    INSERT (user_id, device_fingerprint, platform, last_seen_at, created_at)
-                    VALUES (src.user_id, src.device_fingerprint, ?, SYSUTCDATETIME(), SYSUTCDATETIME());
+                    INSERT (user_id, device_fingerprint, platform, last_seen_at, created_at, status)
+                    VALUES (src.user_id, src.device_fingerprint, ?, SYSUTCDATETIME(), SYSUTCDATETIME(), N'ACTIVE');
                 """)
                 .setParameter(1, userId)
                 .setParameter(2, fingerprint)

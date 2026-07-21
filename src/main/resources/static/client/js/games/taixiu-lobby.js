@@ -9,6 +9,7 @@
   let pollTimer = null;
   let reconnectTimer = null;
   let retryMs = 3000;
+  let useNativeWebSocket = true;
 
   const fmt = n => new Intl.NumberFormat('vi-VN').format(Number(n || 0));
   const phaseText = p => ({ BETTING: 'Đang cược', LOCKED: 'Khóa cược', ROLLING: 'Mở bát', SETTLED: 'Chờ ván mới' }[p]) || p || '--';
@@ -91,13 +92,14 @@
   }
 
   function connectSocket() {
-    if (!(window.SockJS && window.Stomp)) {
+    if (!(window.Stomp && 'WebSocket' in window)) {
       schedulePolling(0);
       return;
     }
     try {
       if (stomp && stomp.connected) return;
-      const socket = new SockJS('/game-ws');
+      const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const socket = new WebSocket(`${wsProtocol}//${window.location.host}/game-ws-native`);
       const client = Stomp.over(socket);
       client.debug = () => {};
       client.connect({}, () => {
@@ -113,6 +115,7 @@
         });
       }, () => {
         stomp = null;
+        try { socket.close(); } catch (_) {}
         schedulePolling(retryMs);
         if (reconnectTimer) clearTimeout(reconnectTimer);
         reconnectTimer = setTimeout(connectSocket, retryMs);

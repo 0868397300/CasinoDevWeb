@@ -1,5 +1,5 @@
-import { buildFishAssetHelpers } from './fish/fish-room-assets.js?v=20260715fishindependent1';
-import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-room-paths.js?v=20260715fishindependent1';
+import { buildFishAssetHelpers } from './fish/fish-room-assets.js?v=20260720restore5games1';
+import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-room-paths.js?v=20260720restore5games1';
 
 (() => {
   const root = document.querySelector('.fish-room');

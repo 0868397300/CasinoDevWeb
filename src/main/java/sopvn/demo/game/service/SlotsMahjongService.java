@@ -15,6 +15,8 @@ import sopvn.demo.gamedt.service.MiniGameRuleConfigService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Service
 public class SlotsMahjongService {
@@ -35,6 +37,7 @@ public class SlotsMahjongService {
 
     private final SlotsMahjongEngine engine = new SlotsMahjongEngine();
     private final ObjectMapper mapper = new ObjectMapper();
+    private final ConcurrentHashMap<String, AtomicBoolean> spinGuards = new ConcurrentHashMap<>();
 
     public SlotsMahjongService(GameCatalogService gameCatalogService,
                                GameJdbcRepository repo,
@@ -50,6 +53,18 @@ public class SlotsMahjongService {
 
     @Transactional
     public SlotsSpinResponse spin(String gameCode, long bet, boolean buyScatter, HttpSession session) {
+        AtomicBoolean guard = spinGuards.computeIfAbsent(session.getId(), key -> new AtomicBoolean(false));
+        if (!guard.compareAndSet(false, true)) {
+            throw new IllegalStateException("SPIN_IN_PROGRESS");
+        }
+        try {
+            return spinInternal(gameCode, bet, buyScatter, session);
+        } finally {
+            guard.set(false);
+        }
+    }
+
+    private SlotsSpinResponse spinInternal(String gameCode, long bet, boolean buyScatter, HttpSession session) {
         if (bet <= 0) throw new IllegalArgumentException("Bet must be > 0");
 
         Long userId = AuthSession.getUserId(session);
@@ -72,6 +87,8 @@ public class SlotsMahjongService {
         long walletId = walletService.ensureWallet(userId);
 
         int fsRemain = session.getAttribute(FS_REMAIN) instanceof Integer v ? v : 0;
+        final int freeSpinsBefore = Math.max(0, fsRemain);
+        final boolean wasInFreeSpins = freeSpinsBefore > 0;
         Long lockedBet = session.getAttribute(FS_BET) instanceof Number n ? n.longValue() : null;
 
         // Buying Scatter is only allowed when NOT already in Free Spins
@@ -79,7 +96,7 @@ public class SlotsMahjongService {
             throw new IllegalStateException("IN_FREE_SPIN");
         }
 
-        boolean inFreeSpin = fsRemain > 0;
+        boolean inFreeSpin = wasInFreeSpins;
 
         // IMPORTANT: During Free Spins / Scatter session, bet is locked to the bet that triggered the session.
         // Even if the client changes the UI value, we must keep the bet consistent server-side.
@@ -146,26 +163,34 @@ public class SlotsMahjongService {
         // - role_id = 4  => easier (pick the stronger of 2 candidates)
         SlotsMahjongEngine.SpinResult r = spinWithBias(bet, inFreeSpin, isPurchaseSpin, bias, dynamicCfg);
 
-        // Handle Free Spins
+        // Authoritative Free Spins transition (same idea as Quyết Chiến):
+        // - A base/purchase spin can TRIGGER a new session.
+        // - A spin that started inside Free Spins can only RETRIGGER by adding turns
+        //   to the current counter; it must never start a second overlapping session.
         int freeAwarded = 0;
+        boolean freeSpinsTriggered = false;
+        boolean freeSpinsRetriggered = false;
+        int engineAward = Math.max(0, r.freeSpinsAwarded());
 
         if (isPurchaseSpin) {
-            // The purchase spin is a normal-looking spin (x1 ladder) but the player has already paid.
-            // After that spin, enter Scatter/FreeSpins regardless, and add any awarded/retriggered FS.
-            freeAwarded = BUY_SCATTER_FS + Math.max(0, r.freeSpinsAwarded());
+            freeAwarded = BUY_SCATTER_FS + engineAward;
             fsRemain = freeAwarded;
+            freeSpinsTriggered = freeAwarded > 0;
             session.setAttribute(FS_BET, bet);
-        } else if (!inFreeSpin) {
-            // Base spin can trigger Free Spins via Scatter
-            freeAwarded = r.freeSpinsAwarded();
+        } else if (!wasInFreeSpins) {
+            freeAwarded = engineAward;
             if (freeAwarded > 0) {
                 fsRemain = freeAwarded;
+                freeSpinsTriggered = true;
                 session.setAttribute(FS_BET, bet);
+            } else {
+                fsRemain = 0;
             }
         } else {
-            // In Free Spins: consume 1 spin, then add any retriggered free spins
-            fsRemain = Math.max(0, fsRemain - 1);
-            fsRemain += Math.max(0, r.freeSpinsAwarded());
+            // Consume exactly one existing turn, then append the retrigger award.
+            freeAwarded = engineAward;
+            fsRemain = Math.max(0, freeSpinsBefore - 1) + freeAwarded;
+            freeSpinsRetriggered = freeAwarded > 0;
         }
 
         session.setAttribute(FS_REMAIN, fsRemain);
@@ -217,8 +242,12 @@ public class SlotsMahjongService {
                 jackpotPool,
                 jackpotHit,
                 jackpotWin,
+                freeSpinsBefore,
+                wasInFreeSpins,
                 freeAwarded,
                 fsRemain,
+                freeSpinsTriggered,
+                freeSpinsRetriggered,
                 r.steps(),
                 dynamicCfg.payload()
         );

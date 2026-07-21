@@ -56,6 +56,8 @@ public class UserDeviceService {
                     created.setDeviceFingerprint(fingerprint);
                     created.setPlatform(platform);
                     created.setCreatedAt(now);
+                    created.setLastSeenAt(now);
+                    created.setStatus("ACTIVE");
                     return created;
                 });
 
@@ -64,6 +66,10 @@ public class UserDeviceService {
 
         if (device.getCreatedAt() == null) {
             device.setCreatedAt(now);
+        }
+
+        if (device.getStatus() == null || device.getStatus().isBlank()) {
+            device.setStatus("ACTIVE");
         }
 
         userDeviceRepository.save(device);

@@ -45,7 +45,7 @@
   animation: qcCrackFlash 170ms ease-out forwards;
 }
 .qcCell.is-explode{
-  animation: qcExplode 300ms cubic-bezier(.18,.82,.32,1) forwards;
+  animation: qcExplode 520ms cubic-bezier(.18,.82,.32,1) forwards;
 }
 .qcCoin{
   position:absolute;
@@ -76,14 +76,54 @@
   100%{ opacity:.72; transform:scale(1); }
 }
 @keyframes qcExplode{
-  0%{ transform:scale(1); opacity:1; filter:brightness(1.18); }
-  40%{ transform:scale(1.08); opacity:1; filter:brightness(1.35); }
-  100%{ transform:scale(.72); opacity:.02; filter:blur(4px) brightness(1.5); }
+  0%{ transform:scale(1); opacity:1; filter:brightness(1.12) saturate(1.1); }
+  28%{ transform:scale(1.12) rotate(-1deg); opacity:1; filter:brightness(1.48) saturate(1.45); }
+  54%{ transform:scale(.96) rotate(1deg); opacity:.92; filter:brightness(1.28) saturate(1.28); }
+  100%{ transform:scale(.58) rotate(5deg); opacity:0; filter:blur(5px) brightness(1.62); }
 }
 @keyframes qcCoinBurst{
   0%{ opacity:0; transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(.4); }
   20%{ opacity:1; }
   100%{ opacity:0; transform:translate(calc(-50% + var(--tx,0px)), calc(-50% + var(--ty,0px))) rotate(calc(var(--rot,0deg) + 120deg)) scale(1.1); }
+}
+
+.qcBurstRing{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:42%;
+  aspect-ratio:1;
+  border-radius:50%;
+  border:2px solid rgba(255,239,174,.94);
+  box-shadow:0 0 14px rgba(255,204,80,.72), inset 0 0 12px rgba(255,232,150,.42);
+  transform:translate(-50%,-50%) scale(.28);
+  animation:qcBurstRing 560ms cubic-bezier(.12,.72,.18,1) forwards;
+  pointer-events:none;
+  z-index:4;
+}
+.qcShard{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:8px;
+  height:12px;
+  background:linear-gradient(145deg,#fff3bd 0 18%,#ffc85f 20% 58%,#d8781d 60% 100%);
+  clip-path:polygon(50% 0,100% 42%,68% 100%,0 72%,14% 20%);
+  filter:drop-shadow(0 0 5px rgba(255,210,92,.72));
+  transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(.45);
+  animation:qcShardFly var(--dur,620ms) cubic-bezier(.12,.72,.18,1) forwards;
+  pointer-events:none;
+  z-index:5;
+}
+@keyframes qcBurstRing{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.24);}
+  20%{opacity:1;}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(2.45);}
+}
+@keyframes qcShardFly{
+  0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(.35);}
+  14%{opacity:1;}
+  100%{opacity:0;transform:translate(calc(-50% + var(--tx,0px)),calc(-50% + var(--ty,0px))) rotate(calc(var(--rot,0deg) + 210deg)) scale(1.05);}
 }
 `;
     document.head.appendChild(style);
@@ -91,30 +131,48 @@
 
   function clearCell(cell) {
     if (!cell) return;
-    cell.querySelectorAll('.qcCoin').forEach((n) => n.remove());
+    cell.querySelectorAll('.qcCoin, .qcBurstRing, .qcShard').forEach((n) => n.remove());
   }
 
   function shatterCell(cell, opts = {}) {
     if (!cell) return;
     clearCell(cell);
 
-    const count = Math.max(4, Math.min(12, Number(opts.count || 8)));
+    const count = Math.max(5, Math.min(14, Number(opts.count || 9)));
+
+    const ring = document.createElement('span');
+    ring.className = 'qcBurstRing';
+    cell.appendChild(ring);
+    ring.addEventListener('animationend', () => ring.remove(), { once: true });
+
     for (let i = 0; i < count; i++) {
+      const angle = Math.round((360 / count) * i + (Math.random() * 24 - 12));
+      const rad = angle * Math.PI / 180;
+      const distance = 26 + Math.random() * 30;
+      const tx = Math.cos(rad) * distance;
+      const ty = Math.sin(rad) * distance + 8 + Math.random() * 12;
+
+      const coin = document.createElement('span');
+      coin.className = 'qcCoin';
+      coin.style.setProperty('--rot', `${angle}deg`);
+      coin.style.setProperty('--tx', `${(tx * .78).toFixed(1)}px`);
+      coin.style.setProperty('--ty', `${(ty * .78).toFixed(1)}px`);
+      const coinSize = 7 + Math.random() * 7;
+      coin.style.width = `${coinSize}px`;
+      coin.style.height = `${coinSize}px`;
+      coin.style.borderRadius = '50%';
+      coin.style.animationDuration = `${420 + Math.random() * 220}ms`;
+      cell.appendChild(coin);
+      coin.addEventListener('animationend', () => coin.remove(), { once: true });
+
       const shard = document.createElement('span');
-      shard.className = 'qcCoin';
-      const angle = Math.round((360 / count) * i + (Math.random() * 26 - 13));
-      const distX = 12 + Math.random() * 22;
-      const distY = 20 + Math.random() * 34;
-      const tx = Math.cos(angle * Math.PI / 180) * distX;
-      const ty = Math.abs(Math.sin(angle * Math.PI / 180)) * distY + 14;
-      shard.style.setProperty('--rot', `${angle}deg`);
+      shard.className = 'qcShard';
+      shard.style.setProperty('--rot', `${angle + 18}deg`);
       shard.style.setProperty('--tx', `${tx.toFixed(1)}px`);
       shard.style.setProperty('--ty', `${ty.toFixed(1)}px`);
-      const size = 8 + Math.random() * 8;
-      shard.style.width = `${size}px`;
-      shard.style.height = `${size}px`;
-      shard.style.borderRadius = '50%';
-      shard.style.animationDuration = `${260 + Math.random() * 180}ms`;
+      shard.style.setProperty('--dur', `${500 + Math.random() * 240}ms`);
+      shard.style.width = `${5 + Math.random() * 6}px`;
+      shard.style.height = `${8 + Math.random() * 9}px`;
       cell.appendChild(shard);
       shard.addEventListener('animationend', () => shard.remove(), { once: true });
     }

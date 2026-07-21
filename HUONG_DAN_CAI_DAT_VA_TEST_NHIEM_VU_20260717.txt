@@ -1,0 +1,33 @@
+HUONG DAN CAI DAT TINH NANG NHIEM VU
+====================================
+
+1. Chay SQL theo dung thu tu:
+   a) CasinoSimPlatform_Core_FullDATA_missions_rewards_20260717.sql
+   b) CasinoSimPlatform_History_FullDATA_mission_indexes_20260717.sql
+
+   Neu database da ton tai va khong muon chay lai toan bo, chi chay 2 file patch:
+   - mission_feature_patch.sql tren CasinoSimPlatform_Core
+   - mission_history_index_patch.sql tren CasinoSimPlatform_History
+
+2. Chay CasinoWeb moi.
+   - Trang nguoi choi: /me/rewards
+   - Trang admin: /admin/promotions/missions
+   - Mobile API: /api/mobile/me/rewards
+
+3. Trong admin, tao nhiem vu:
+   - NAP + CUOC: chon DEPOSIT_WAGER.
+   - NAP + CUOC TRONG GAME: chon GAME_DEPOSIT_WAGER va bat buoc chon game.
+   - VONG QUAY: chon LUCKY_SPIN, nhap CHIP min va max.
+
+4. Test nguoi choi:
+   - Tao/hoan tat don nap co status SUCCESS va completed_at nam trong ky hien tai.
+   - Dat cuoc co status PLACED hoac SETTLED trong History DB.
+   - Mo /me/rewards hoac Tai khoan > Nhan thuong tren app de he thong doi soat tien do.
+   - Khi du dieu kien, bam Nhan thuong/Quay ngay.
+   - Kiem tra wallet.wallet_ledger_entries co ref_type = MISSION_REWARD.
+
+5. Luu y:
+   - Tien nap duoc tinh theo VND tu payment.deposit_orders.amount.
+   - Tien cuoc duoc tinh theo CHIP tu History.game.bets.total_stake.
+   - Nhiem vu theo game loc bang gameCode trong target_json.
+   - Moi chu ky ngay/tuan/thang co period_key rieng, khong nhan trung thuong.
