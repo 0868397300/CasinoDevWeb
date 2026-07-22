@@ -997,24 +997,36 @@
 
 								<section class="deposit-6623-section">
 									<div class="deposit-6623-section__head">
-										<div><span class="deposit-6623-step">2</span><h3>Số tiền nạp</h3></div>
+										<div><span class="deposit-6623-step">2</span><h3>Số CHIP nạp</h3></div>
 										<small>1 CHIP = 1.000đ</small>
 									</div>
 
 									<div class="deposit-6623-packages">
 										<button type="button" class="deposit-6623-package" th:each="pkg : ${depositPackages}"
-											th:attr="data-package-id=${pkg.id},data-amount=${pkg.priceAmount},data-chip=${pkg.chipAmount},data-bonus=${pkg.bonusChip},data-label=${pkg.name}">
-											<strong th:text="${#numbers.formatDecimal(pkg.priceAmount,0,'COMMA',0,'POINT') + 'đ'}">100.000đ</strong>
-											<span th:text="${'Nhận ' + #numbers.formatInteger((pkg.chipAmount != null ? pkg.chipAmount : 0) + (pkg.bonusChip != null ? pkg.bonusChip : 0),0,'COMMA') + ' CHIP'}">Nhận 100 CHIP</span>
-											<em th:if="${pkg.bonusChip != null && pkg.bonusChip > 0}" th:text="${'+' + #numbers.formatInteger(pkg.bonusChip,0,'COMMA')}">+10</em>
+											th:attr="data-package-id=${pkg.id},data-amount=${pkg.priceAmount},data-bonus=${pkg.bonusChip},data-label=${pkg.name},data-chip=${pkg.priceAmount.longValue() / 1000},data-payment-bonus=${(pkg.priceAmount.longValue() / 1000) / 1000}">
+											<strong th:text="${#numbers.formatInteger(pkg.priceAmount.longValue() / 1000,0,'COMMA')}">100</strong>
+											<span>CHIP</span>
+											<small th:text="${'+' + #numbers.formatInteger((pkg.bonusChip != null ? pkg.bonusChip : 0) + ((pkg.priceAmount.longValue() / 1000) / 1000),0,'COMMA') + ' CHIP'}">+0 CHIP</small>
+											<i th:text="${'≈ ' + #numbers.formatDecimal(pkg.priceAmount,0,'COMMA',0,'POINT') + 'đ'}">≈ 100.000đ</i>
 										</button>
 									</div>
 
 									<div class="deposit-6623-input-wrap">
 										<span class="deposit-6623-input-icon">◎</span>
-										<input id="depositAmount" name="amount" type="number" min="50000" max="300000000" step="1000" placeholder="Tối thiểu 50.000đ - Tối đa 300.000.000đ" autocomplete="off">
-										<b>VND</b>
+										<input id="depositChipInput" type="number" min="50" max="300000" step="1" placeholder="Nhập số CHIP muốn nạp" autocomplete="off">
+										<b>CHIP</b>
 									</div>
+									<div class="deposit-6623-inline-preview">
+										<div class="deposit-6623-inline-preview__top">
+											<span>Có thể nhận tối đa <b id="depositInlineTotal">0 CHIP</b> <em>(Nhớ nhận)</em></span>
+											<span>Thưởng thanh toán <b id="depositInlinePaymentBonus">+0 CHIP</b></span>
+										</div>
+										<div class="deposit-6623-inline-preview__bottom">
+											<span>1 CHIP = 1.000đ</span>
+											<b id="depositInlineApprox">≈ 0đ</b>
+										</div>
+									</div>
+									<input type="hidden" name="amount" id="depositAmount">
 									<input type="hidden" name="packageId" id="depositPackageId">
 									<div class="deposit-6623-rate">
 										<span>Tỷ giá hối đoái</span>
@@ -1061,8 +1073,10 @@
 									<div><span>Số tiền</span><b id="depositSummaryAmount">0đ</b></div>
 									<div><span>CHIP quy đổi</span><b id="depositSummaryBaseChip">0 CHIP</b></div>
 									<div><span>Thưởng gói</span><b id="depositSummaryPackageBonus">0 CHIP</b></div>
+									<div><span>Thưởng thanh toán</span><b id="depositSummaryPaymentBonus">0 CHIP</b></div>
 									<div><span>Khuyến mãi</span><b id="depositSummaryPromo">Không dùng</b></div>
 									<div><span>Thưởng khuyến mãi</span><b id="depositSummaryPromoBonus">0 CHIP</b></div>
+									<div><span>CHIP tặng thêm</span><b id="depositSummaryGiftChip">0 CHIP</b></div>
 								</div>
 								<div class="deposit-6623-total">
 									<span>Thực nhận dự kiến</span>
@@ -3403,8 +3417,13 @@
 
 		<script th:if="${mcSection=='deposit'}">
   document.addEventListener('DOMContentLoaded', function () {
+    var VND_PER_CHIP = 1000;
+    var MIN_CHIP = 50;
+    var MAX_CHIP = 300000;
+
     var form = document.getElementById('depositCheckoutForm');
     var packButtons = Array.prototype.slice.call(document.querySelectorAll('.deposit-6623-package'));
+    var chipInput = document.getElementById('depositChipInput');
     var amountInput = document.getElementById('depositAmount');
     var packageInput = document.getElementById('depositPackageId');
     var methodCards = Array.prototype.slice.call(document.querySelectorAll('.deposit-6623-method'));
@@ -3417,9 +3436,14 @@
     var amountText = document.getElementById('depositSummaryAmount');
     var baseChipText = document.getElementById('depositSummaryBaseChip');
     var packageBonusText = document.getElementById('depositSummaryPackageBonus');
+    var paymentBonusText = document.getElementById('depositSummaryPaymentBonus');
     var promoText = document.getElementById('depositSummaryPromo');
     var promoBonusText = document.getElementById('depositSummaryPromoBonus');
+    var giftChipText = document.getElementById('depositSummaryGiftChip');
     var receiveText = document.getElementById('depositSummaryReceive');
+    var inlineTotalText = document.getElementById('depositInlineTotal');
+    var inlinePaymentBonusText = document.getElementById('depositInlinePaymentBonus');
+    var inlineApproxText = document.getElementById('depositInlineApprox');
 
     function numberValue(value) {
       var raw = String(value == null ? '0' : value).trim();
@@ -3437,8 +3461,12 @@
       return fmtNumber(value) + 'đ';
     }
 
-    function readAmount() {
-      return numberValue(amountInput ? amountInput.value : 0);
+    function readChip() {
+      return numberValue(chipInput ? chipInput.value : 0);
+    }
+
+    function amountFromChip(chip) {
+      return Math.max(0, chip || 0) * VND_PER_CHIP;
     }
 
     function activePackage() {
@@ -3484,7 +3512,7 @@
             status.textContent = 'Không khả dụng';
             status.classList.add('is-lock');
           } else if (!amountEligible) {
-            status.textContent = amount > 0 ? ('Cần ≥ ' + fmtMoney(minAmount)) : 'Chờ số tiền';
+            status.textContent = amount > 0 ? ('Cần ≥ ' + fmtMoney(minAmount)) : 'Chờ số CHIP';
             status.classList.add('is-wait');
           } else {
             status.textContent = 'Đủ điều kiện';
@@ -3514,51 +3542,55 @@
     }
 
     function syncSummary() {
-      var amount = readAmount();
+      var baseChip = readChip();
+      var amount = amountFromChip(baseChip);
       var activePack = activePackage();
       var method = activeMethod();
-      var baseChip = 0;
       var packageBonus = 0;
-      var packageLabel = 'Tự nhập';
+      var packageLabel = baseChip > 0 ? 'Tự nhập' : 'Chưa chọn';
+
+      if (amountInput) amountInput.value = baseChip > 0 ? String(amount) : '';
 
       if (activePack) {
-        baseChip = numberValue(activePack.getAttribute('data-chip'));
         packageBonus = numberValue(activePack.getAttribute('data-bonus'));
         packageLabel = activePack.getAttribute('data-label') || 'Gói nạp';
-      } else if (amount > 0) {
-        baseChip = Math.floor(amount / 1000);
-      } else {
-        packageLabel = 'Chưa chọn';
       }
 
       updatePromoEligibility(amount);
       var promo = activePromo();
+      var paymentBonus = Math.floor(baseChip / 1000); // 0,1%, ví lưu CHIP nguyên
       var promoBonus = promoBonusFor(promo, baseChip, amount);
-      var totalChip = baseChip + packageBonus + promoBonus;
-      var validAmount = amount >= 50000 && amount <= 300000000;
+      var giftChip = packageBonus + paymentBonus + promoBonus;
+      var totalChip = baseChip + giftChip;
+      var validChip = baseChip >= MIN_CHIP && baseChip <= MAX_CHIP;
 
       if (methodText) methodText.textContent = method ? (method.getAttribute('data-method-label') || 'QR VNPAY') : 'QR VNPAY';
       if (packageText) packageText.textContent = packageLabel;
       if (amountText) amountText.textContent = fmtMoney(amount);
       if (baseChipText) baseChipText.textContent = fmtNumber(baseChip) + ' CHIP';
-      if (packageBonusText) packageBonusText.textContent = fmtNumber(packageBonus) + ' CHIP';
+      if (packageBonusText) packageBonusText.textContent = '+' + fmtNumber(packageBonus) + ' CHIP';
+      if (paymentBonusText) paymentBonusText.textContent = '+' + fmtNumber(paymentBonus) + ' CHIP';
       if (promoText) promoText.textContent = promo ? (promo.getAttribute('data-promo-name') || 'Không dùng') : 'Không dùng';
-      if (promoBonusText) promoBonusText.textContent = fmtNumber(promoBonus) + ' CHIP';
+      if (promoBonusText) promoBonusText.textContent = '+' + fmtNumber(promoBonus) + ' CHIP';
+      if (giftChipText) giftChipText.textContent = '+' + fmtNumber(giftChip) + ' CHIP';
       if (receiveText) receiveText.textContent = fmtNumber(totalChip) + ' CHIP';
+      if (inlineTotalText) inlineTotalText.textContent = fmtNumber(totalChip) + ' CHIP';
+      if (inlinePaymentBonusText) inlinePaymentBonusText.textContent = '+' + fmtNumber(paymentBonus) + ' CHIP';
+      if (inlineApproxText) inlineApproxText.textContent = '≈ ' + fmtMoney(amount);
 
-      if (amountInput) amountInput.classList.toggle('is-invalid', amount > 0 && !validAmount);
+      if (chipInput) chipInput.classList.toggle('is-invalid', baseChip > 0 && !validChip);
       if (submitButton) {
-        submitButton.disabled = !validAmount;
-        submitButton.textContent = validAmount ? ('Nạp ' + fmtMoney(amount) + ' ngay') : 'Nạp tiền ngay';
+        submitButton.disabled = !validChip;
+        submitButton.textContent = validChip ? ('Nạp ' + fmtMoney(amount) + ' ngay') : 'Nạp tiền ngay';
       }
 
       if (promoHint) {
-        if (!validAmount && amount > 0) {
-          promoHint.textContent = 'Số tiền hợp lệ từ 50.000đ đến 300.000.000đ.';
+        if (!validChip && baseChip > 0) {
+          promoHint.textContent = 'Số CHIP hợp lệ từ ' + fmtNumber(MIN_CHIP) + ' đến ' + fmtNumber(MAX_CHIP) + ' CHIP.';
         } else if (promo && promo !== promoCards[0]) {
           promoHint.textContent = 'Ưu đãi được kiểm tra lại trên máy chủ trước khi chuyển sang VNPAY.';
         } else {
-          promoHint.textContent = 'Bạn có thể nạp thường hoặc chọn một ưu đãi đang đủ điều kiện.';
+          promoHint.textContent = 'Nhập CHIP hoặc chọn gói nhanh; hệ thống tự quy đổi 1 CHIP = 1.000đ.';
         }
       }
     }
@@ -3567,18 +3599,18 @@
       button.addEventListener('click', function () {
         packButtons.forEach(function (item) { item.classList.remove('is-active'); });
         button.classList.add('is-active');
-        if (amountInput) amountInput.value = numberValue(button.getAttribute('data-amount'));
+        if (chipInput) chipInput.value = numberValue(button.getAttribute('data-chip'));
         if (packageInput) packageInput.value = button.getAttribute('data-package-id') || '';
         syncSummary();
       });
     });
 
-    if (amountInput) {
-      amountInput.addEventListener('input', function () {
-        var amount = readAmount();
+    if (chipInput) {
+      chipInput.addEventListener('input', function () {
+        var chip = readChip();
         var matched = null;
         packButtons.forEach(function (button) {
-          var same = numberValue(button.getAttribute('data-amount')) === amount;
+          var same = numberValue(button.getAttribute('data-chip')) === chip;
           button.classList.toggle('is-active', same);
           if (same) matched = button;
         });
@@ -3609,17 +3641,19 @@
 
     if (form) {
       form.addEventListener('submit', function (event) {
-        var amount = readAmount();
-        if (amount < 50000 || amount > 300000000) {
+        var chip = readChip();
+        if (chip < MIN_CHIP || chip > MAX_CHIP) {
           event.preventDefault();
-          if (amountInput) amountInput.focus();
+          if (chipInput) chipInput.focus();
           syncSummary();
+          return;
         }
+        if (amountInput) amountInput.value = String(amountFromChip(chip));
       });
     }
 
     var defaultPack = packButtons.find(function (button) {
-      return numberValue(button.getAttribute('data-amount')) === 100000;
+      return numberValue(button.getAttribute('data-chip')) === 100;
     }) || packButtons[0];
 
     if (defaultPack) {
@@ -3629,7 +3663,6 @@
     }
   });
   </script>
-
 
 		<script th:if="${mcSection=='bets'}">
   document.addEventListener('DOMContentLoaded', function () {

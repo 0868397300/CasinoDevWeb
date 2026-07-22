@@ -5,6 +5,7 @@ import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sopvn.demo.payment.entity.DepositOrderEntity;
+import sopvn.demo.payment.service.DepositChipCalculator;
 import sopvn.demo.promo.entity.PromotionClaimEntity;
 import sopvn.demo.promo.entity.PromotionEntity;
 import sopvn.demo.promo.entity.PromotionRuleEntity;
@@ -269,6 +270,21 @@ public class PromotionRewardService {
         };
     }
 
+    /**
+     * Tính trước CHIP khuyến mãi của một đơn nạp mà không tạo claim và không cộng ví.
+     * Dùng chung cho phần tóm tắt Web/Mobile để số hiển thị khớp tuyệt đối với
+     * công thức sẽ áp dụng sau khi VNPAY xác nhận thành công.
+     */
+    @Transactional(readOnly = true)
+    public long previewSelectedDepositPromotionBonus(DepositOrderEntity order) {
+        if (order == null || order.getSelectedPromotion() == null
+                || order.getSelectedPromotion().getId() == null) {
+            return 0L;
+        }
+        PromotionRuleEntity rule = firstRule(order.getSelectedPromotion().getId());
+        return rule == null ? 0L : calculateBonusChip(rule, order);
+    }
+
     private long calculateBonusChip(PromotionRuleEntity rule, DepositOrderEntity order) {
         long fixedBonus = Math.max(0L, readLong(rule.getParamsJson(), "bonusChip", 0L));
         if (fixedBonus > 0L) {
@@ -332,10 +348,7 @@ public class PromotionRewardService {
     }
 
     private long calculateBaseDepositChip(DepositOrderEntity order) {
-        if (order.getDepositPackage() != null && order.getDepositPackage().getChipAmount() != null) {
-            return order.getDepositPackage().getChipAmount();
-        }
-        return order.getAmount() == null ? 0L : order.getAmount().longValue() / 1000L;
+        return DepositChipCalculator.baseChip(order == null ? null : order.getAmount());
     }
 
     private long readLong(String json, String field, long fallback) {

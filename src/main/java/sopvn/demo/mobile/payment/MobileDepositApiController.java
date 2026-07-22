@@ -29,8 +29,10 @@ import sopvn.demo.payment.repository.DepositOrderRepository;
 import sopvn.demo.payment.repository.DepositPackageRepository;
 import sopvn.demo.payment.service.ClientDepositService;
 import sopvn.demo.payment.service.DepositOrderLifecycleService;
+import sopvn.demo.payment.service.DepositChipCalculator;
 import sopvn.demo.payment.service.WithdrawClientService;
 import sopvn.demo.promo.service.PromotionPageService;
+import sopvn.demo.promo.service.PromotionRewardService;
 import sopvn.demo.promo.viewmodel.PromotionCardVm;
 
 import java.math.BigDecimal;
@@ -45,7 +47,7 @@ import java.util.Map;
 @RequestMapping("/api/mobile/me/deposit")
 public class MobileDepositApiController {
 
-    private static final long EXCHANGE_RATE_VND_PER_CHIP = 1_000L;
+    private static final long EXCHANGE_RATE_VND_PER_CHIP = DepositChipCalculator.VND_PER_CHIP;
     private static final BigDecimal MIN_AMOUNT = BigDecimal.valueOf(50_000L);
     private static final BigDecimal MAX_AMOUNT = BigDecimal.valueOf(300_000_000L);
     private static final int RECENT_ORDER_LIMIT = 10;
@@ -57,6 +59,7 @@ public class MobileDepositApiController {
     private final WithdrawClientService withdrawClientService;
     private final DepositOrderLifecycleService depositOrderLifecycleService;
     private final PromotionPageService promotionPageService;
+    private final PromotionRewardService promotionRewardService;
 
     public MobileDepositApiController(
             MobileAuthService mobileAuthService,
@@ -65,7 +68,8 @@ public class MobileDepositApiController {
             ClientDepositService clientDepositService,
             WithdrawClientService withdrawClientService,
             DepositOrderLifecycleService depositOrderLifecycleService,
-            PromotionPageService promotionPageService
+            PromotionPageService promotionPageService,
+            PromotionRewardService promotionRewardService
     ) {
         this.mobileAuthService = mobileAuthService;
         this.depositPackageRepository = depositPackageRepository;
@@ -74,6 +78,7 @@ public class MobileDepositApiController {
         this.withdrawClientService = withdrawClientService;
         this.depositOrderLifecycleService = depositOrderLifecycleService;
         this.promotionPageService = promotionPageService;
+        this.promotionRewardService = promotionRewardService;
     }
 
     /**
@@ -227,10 +232,11 @@ public class MobileDepositApiController {
         MobileDepositOrderResponse status = toOrderResponse(order);
         DepositPackageEntity resolvedPackage = order.getDepositPackage();
         BigDecimal paidAmount = order.getAmount();
-        long chipAmount = resolvedPackage == null
-                ? paidAmount.divide(BigDecimal.valueOf(EXCHANGE_RATE_VND_PER_CHIP), 0, RoundingMode.DOWN).longValue()
-                : nvl(resolvedPackage.getChipAmount());
-        long bonusChip = resolvedPackage == null ? 0L : nvl(resolvedPackage.getBonusChip());
+        long chipAmount = DepositChipCalculator.baseChip(paidAmount);
+        long packageBonusChip = resolvedPackage == null ? 0L : nvl(resolvedPackage.getBonusChip());
+        long paymentBonusChip = DepositChipCalculator.automaticBonusChip(chipAmount);
+        long promotionBonusChip = promotionRewardService.previewSelectedDepositPromotionBonus(order);
+        long giftChip = packageBonusChip + paymentBonusChip + promotionBonusChip;
         String packageCode = resolvedPackage == null ? "CUSTOM" : resolvedPackage.getCode();
         String packageName = resolvedPackage == null ? "Nạp số tiền tùy chọn" : resolvedPackage.getName();
         Long packageId = resolvedPackage == null ? null : resolvedPackage.getId();
@@ -250,8 +256,11 @@ public class MobileDepositApiController {
                 packageName,
                 paidAmount,
                 chipAmount,
-                bonusChip,
-                chipAmount + bonusChip,
+                packageBonusChip,
+                paymentBonusChip,
+                promotionBonusChip,
+                giftChip,
+                chipAmount + giftChip,
                 bankCode,
                 "VNPAY",
                 promotionId,
@@ -275,8 +284,9 @@ public class MobileDepositApiController {
     }
 
     private MobileDepositPackageResponse toPackageResponse(DepositPackageEntity entity) {
-        long chipAmount = nvl(entity.getChipAmount());
+        long chipAmount = DepositChipCalculator.baseChip(entity.getPriceAmount());
         long bonusChip = nvl(entity.getBonusChip());
+        long paymentBonusChip = DepositChipCalculator.automaticBonusChip(chipAmount);
         BigDecimal bonusPercent = chipAmount <= 0L
                 ? BigDecimal.ZERO
                 : BigDecimal.valueOf(bonusChip)
@@ -290,7 +300,8 @@ public class MobileDepositApiController {
                 entity.getPriceAmount(),
                 chipAmount,
                 bonusChip,
-                chipAmount + bonusChip,
+                paymentBonusChip,
+                chipAmount + bonusChip + paymentBonusChip,
                 bonusPercent,
                 Boolean.TRUE.equals(entity.getIsActive())
         );

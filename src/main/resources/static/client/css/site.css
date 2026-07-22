@@ -8512,17 +8512,18 @@ body.lobby-modal-open{ overflow:hidden; }
 }
 .deposit-6623-packages{
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(auto-fit,minmax(92px,1fr));
   gap:10px;
 }
 .deposit-6623-package{
   position:relative;
-  min-height:71px;
-  padding:10px 12px;
-  border-radius:13px;
-  text-align:left;
+  min-height:78px;
+  padding:0;
+  overflow:hidden;
+  border-radius:9px;
+  text-align:center;
   color:#fff;
-  background:#202020;
+  background:#0b0d12;
   border:1px solid rgba(255,255,255,.08);
   cursor:pointer;
   transition:.16s ease;
@@ -8533,54 +8534,51 @@ body.lobby-modal-open{ overflow:hidden; }
 }
 .deposit-6623-package.is-active{
   border-color:rgba(255,204,59,.78);
-  background:linear-gradient(180deg,#40300d,#2d2209);
+  background:linear-gradient(180deg,#12161b,#090b0e);
   box-shadow:0 0 0 1px rgba(255,205,68,.12);
 }
 .deposit-6623-package strong{
   display:block;
   color:#fff7e5;
-  font-size:16px;
+  padding-top:12px;
+  font-size:18px;
+  line-height:1.1;
   font-weight:1000;
 }
 .deposit-6623-package span{
-  display:block;
-  margin-top:5px;
-  color:#f6c84f;
-  font-size:11px;
-  font-weight:900;
+  display:none;
 }
-.deposit-6623-package em{
-  position:absolute;
-  top:8px;
-  right:8px;
-  min-width:28px;
-  padding:3px 6px;
-  border-radius:999px;
-  text-align:center;
-  color:#fff;
-  background:#e84c4c;
-  font-size:9px;
-  font-style:normal;
+.deposit-6623-package small{
+  display:block;
+  margin-top:10px;
+  padding:5px 6px;
+  border-radius:0;
+  color:#f6c84f;
+  background:linear-gradient(180deg,rgba(255,204,59,.18),rgba(255,204,59,.08));
+  font-size:12px;
   font-weight:1000;
+}
+.deposit-6623-package i{
+  display:none;
 }
 .deposit-6623-input-wrap{
   display:flex;
   align-items:center;
   gap:10px;
-  height:52px;
+  height:56px;
   margin-top:12px;
   padding:0 13px;
-  border-radius:13px;
-  background:#191919;
-  border:1px solid rgba(255,255,255,.10);
+  border-radius:13px 13px 0 0;
+  background:#102114;
+  border:1px solid rgba(95,187,106,.78);
   transition:.16s ease;
 }
 .deposit-6623-input-wrap:focus-within{
-  border-color:rgba(255,205,67,.65);
-  box-shadow:0 0 0 3px rgba(255,205,67,.08);
+  border-color:rgba(95,187,106,.95);
+  box-shadow:0 0 0 3px rgba(95,187,106,.10);
 }
 .deposit-6623-input-icon{
-  color:rgba(255,255,255,.45);
+  color:rgba(255,255,255,.55);
   font-size:18px;
 }
 .deposit-6623-input-wrap input{
@@ -8590,8 +8588,8 @@ body.lobby-modal-open{ overflow:hidden; }
   outline:0;
   color:#fff;
   background:transparent;
-  font-size:14px;
-  font-weight:800;
+  font-size:18px;
+  font-weight:900;
 }
 .deposit-6623-input-wrap input::placeholder{color:rgba(255,255,255,.34);}
 .deposit-6623-input-wrap input.is-invalid{color:#ff9f9f;}
@@ -8599,6 +8597,31 @@ body.lobby-modal-open{ overflow:hidden; }
   color:#f2c650;
   font-size:12px;
 }
+.deposit-6623-inline-preview{
+  padding:10px 13px;
+  border:1px solid rgba(95,187,106,.78);
+  border-top:0;
+  border-radius:0 0 13px 13px;
+  background:#121812;
+}
+.deposit-6623-inline-preview__top,
+.deposit-6623-inline-preview__bottom{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  color:var(--dep-muted);
+  font-size:12px;
+}
+.deposit-6623-inline-preview__top b,
+.deposit-6623-inline-preview__bottom b{
+  color:#f0c348;
+}
+.deposit-6623-inline-preview__top span:last-child b{
+  color:#ffcc43;
+}
+.deposit-6623-inline-preview__bottom{margin-top:6px;}
 .deposit-6623-rate{
   display:flex;
   align-items:center;
@@ -8818,7 +8841,7 @@ body.lobby-modal-open{ overflow:hidden; }
   .deposit-6623-tabs{gap:18px;padding:10px 16px 0;overflow-x:auto;}
   .deposit-6623-tab{white-space:nowrap;font-size:13px;}
   .deposit-6623-layout{padding:14px 16px 18px;}
-  .deposit-6623-packages{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .deposit-6623-packages{grid-template-columns:repeat(3,minmax(0,1fr));}
   .deposit-6623-promos{grid-template-columns:1fr;}
 }
 @media (max-width:480px){
@@ -8830,8 +8853,8 @@ body.lobby-modal-open{ overflow:hidden; }
   .deposit-6623-method{min-height:67px;padding:9px;}
   .deposit-6623-method__icon{width:27px;height:27px;}
   .deposit-6623-method small{display:none;}
-  .deposit-6623-packages{grid-template-columns:repeat(2,minmax(0,1fr));}
-  .deposit-6623-package strong{font-size:14px;}
+  .deposit-6623-packages{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .deposit-6623-package strong{font-size:20px;}
   .deposit-6623-summary__rows b{max-width:54%;}
 }
 
@@ -10063,4 +10086,15 @@ body.lobby-modal-open{ overflow:hidden; }
   .home-tag-game-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
   .home-tag-game-card__body{min-height:102px;padding:10px;}
   .home-tag-game-card__body strong{font-size:.88rem;}
+}
+
+/* Deposit CHIP input parity with mobile/reference layout */
+.deposit-6623-inline-preview__top em{
+  color:#28d33f;
+  font-style:normal;
+  font-weight:900;
+}
+
+@media (max-width:360px){
+  .deposit-6623-packages{grid-template-columns:repeat(2,minmax(0,1fr));}
 }

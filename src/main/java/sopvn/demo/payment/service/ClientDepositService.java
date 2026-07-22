@@ -555,11 +555,14 @@ public class ClientDepositService {
     }
 
     private long calculateDepositChip(DepositOrderEntity order) {
-        if (order.getDepositPackage() != null) {
-            long bonus = order.getDepositPackage().getBonusChip() == null ? 0L : order.getDepositPackage().getBonusChip();
-            return nvl(order.getDepositPackage().getChipAmount()) + bonus;
-        }
-        return order.getAmount().longValue() / 1000L;
+        // Không tin chip_amount cũ trong DB để quy đổi tiền. CHIP gốc luôn được
+        // tính từ amount theo tỷ giá duy nhất 1 CHIP = 1.000 VND.
+        long baseChip = DepositChipCalculator.baseChip(order.getAmount());
+        long packageBonus = order.getDepositPackage() == null
+                ? 0L
+                : nvl(order.getDepositPackage().getBonusChip());
+        long paymentBonus = DepositChipCalculator.automaticBonusChip(baseChip);
+        return baseChip + packageBonus + paymentBonus;
     }
 
     private String generateOrderCode() {
