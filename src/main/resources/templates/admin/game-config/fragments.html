@@ -2,36 +2,42 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 <div th:fragment="nav">
-    <link rel="stylesheet" href="/admin/css/game-config-center.css?v=20260602admin2">
-    <script src="/admin/js/game-config-center.js?v=20260602admin2" defer></script>
+    <link rel="stylesheet" href="/admin/css/game-config-center.css?v=20260722cardcolor4">
+    <script src="/admin/js/game-config-center.js?v=20260722cardcolor4" defer></script>
 
-    <div class="gcc-hero compact-hero">
-        <div>
-            <span class="gcc-pill">Dynamic Rules • Odds • Payout</span>
-            <h2>Game Config Center</h2>
+    <header class="gcc-studio-header">
+        <div class="gcc-studio-title">
+            <span class="gcc-studio-kicker"><i class="material-icons">tune</i> Game Operations</span>
+            <h2>Trung tâm cấu hình game</h2>
+            <p>Quản lý phiên bản, kiểm tra thay đổi và kích hoạt an toàn tại biên tạo ván.</p>
         </div>
-        <div class="gcc-hero-actions">
-            <a class="gcc-btn ghost" href="/admin/game-config">Tổng quan</a>
-            <a class="gcc-btn" href="/admin/game-config/bindings">Gán cấu hình</a>
+        <div class="gcc-studio-header-actions">
+            <a class="gcc-studio-link" href="/admin/game-config"><i class="material-icons">monitor_heart</i><span>Tình trạng</span></a>
+            <a class="gcc-studio-primary" href="/admin/game-config/bindings"><i class="material-icons">rocket_launch</i><span>Áp dụng</span></a>
         </div>
-    </div>
+    </header>
+
+    <nav class="gcc-studio-tabs" aria-label="Các bước cấu hình game">
+        <a th:classappend="${configTab == 'DASHBOARD'} ? 'active'" href="/admin/game-config">
+            <i class="material-icons">space_dashboard</i><span><b>Tổng quan</b><small>Kiểm tra tình trạng</small></span>
+        </a>
+        <a th:classappend="${configTab == 'RULE_SETS'} ? 'active'" href="/admin/game-config/rule-sets">
+            <span class="gcc-tab-index">01</span><span><b>Luật vận hành</b><small>Cách game chạy</small></span>
+        </a>
+        <a th:classappend="${configTab == 'ODDS_PROFILES'} ? 'active'" href="/admin/game-config/odds-profiles">
+            <span class="gcc-tab-index">02</span><span><b>Tỷ lệ trả thưởng</b><small>Hệ số và payout</small></span>
+        </a>
+        <a th:classappend="${configTab == 'BINDINGS'} ? 'active'" href="/admin/game-config/bindings">
+            <span class="gcc-tab-index">03</span><span><b>Triển khai</b><small>Game hoặc phòng</small></span>
+        </a>
+    </nav>
 
     <div th:if="${success}" class="gcc-alert success">
         <i class="material-icons">check_circle</i><span th:text="${success}"></span>
     </div>
     <div th:if="${errors}" class="gcc-alert danger">
         <i class="material-icons">error</i>
-        <div>
-            <b>Không thể lưu vì còn lỗi cần sửa:</b>
-            <ul><li th:each="e : ${errors}" th:text="${e}"></li></ul>
-        </div>
-    </div>
-
-    <div class="gcc-tabs">
-        <a th:classappend="${configTab == 'DASHBOARD'} ? 'active'" href="/admin/game-config">Tổng quan & hướng dẫn</a>
-        <a th:classappend="${configTab == 'RULE_SETS'} ? 'active'" href="/admin/game-config/rule-sets">Bộ luật game</a>
-        <a th:classappend="${configTab == 'ODDS_PROFILES'} ? 'active'" href="/admin/game-config/odds-profiles">Odds / Payout</a>
-        <a th:classappend="${configTab == 'BINDINGS'} ? 'active'" href="/admin/game-config/bindings">Gán game/phòng</a>
+        <div><b>Chưa thể lưu. Vui lòng sửa các mục sau:</b><ul><li th:each="e : ${errors}" th:text="${e}"></li></ul></div>
     </div>
 </div>
 </body>

@@ -68,6 +68,12 @@ public class CrashController {
         return ResponseEntity.ok(crashService.cashout(userId, roundId, request));
     }
 
+    @GetMapping("/state")
+    public ResponseEntity<?> state(HttpSession session) {
+        Long userId = AuthSession.getUserId(session);
+        return ResponseEntity.ok(crashService.getRoomSnapshot(userId));
+    }
+
     @GetMapping("/history")
     public ResponseEntity<List<Map<String, Object>>> history() {
         return ResponseEntity.ok(crashService.getRecentHistory());

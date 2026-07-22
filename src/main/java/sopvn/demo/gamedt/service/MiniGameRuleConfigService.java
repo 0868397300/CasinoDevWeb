@@ -1,8 +1,10 @@
 package sopvn.demo.gamedt.service;
 
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import sopvn.demo.game.dto.GameRuleOddsConfig;
 import sopvn.demo.game.repository.GameRuleConfigRepository;
+import sopvn.demo.game.service.GameConfigActivationService;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
@@ -16,10 +18,21 @@ import java.util.Map;
 @Service
 public class MiniGameRuleConfigService {
     private final GameRuleConfigRepository repository;
+    private final GameConfigActivationService activationService;
+    private final JdbcTemplate jdbc;
     private final ObjectMapper mapper = new ObjectMapper();
 
-    public MiniGameRuleConfigService(GameRuleConfigRepository repository) {
+    public MiniGameRuleConfigService(GameRuleConfigRepository repository,
+                                     GameConfigActivationService activationService,
+                                     JdbcTemplate jdbc) {
         this.repository = repository;
+        this.activationService = activationService;
+        this.jdbc = jdbc;
+    }
+
+    public MiniRuleConfig loadForNewRound(String gameCode) {
+        activationService.activateDueForNextRound(gameCode, null);
+        return load(gameCode);
     }
 
     public MiniRuleConfig load(String gameCode) {
@@ -27,7 +40,21 @@ public class MiniGameRuleConfigService {
         Map<String, Object> rule = parse(cfg == null ? null : cfg.ruleConfigJson());
         Map<String, Object> odds = parse(cfg == null ? null : cfg.oddsParamsJson());
         Map<String, Object> payload = cfg == null ? Map.of() : cfg.toPayload(rule, odds);
-        return new MiniRuleConfig(rule, odds, payload);
+        return new MiniRuleConfig(rule, odds, payload, cfg);
+    }
+
+    /** Ghi dấu vết cấu hình vào round History sau khi repository riêng đã tạo round. */
+    public void snapshotRound(Long roundId, MiniRuleConfig config) {
+        if (roundId == null || roundId <= 0 || config == null || config.source() == null) return;
+        GameRuleOddsConfig source = config.source();
+        jdbc.update("""
+                UPDATE [CasinoSimPlatform_History].[game].[game_rounds]
+                SET binding_id=?, ruleset_id=?, odds_profile_id=?,
+                    rule_snapshot_json=?, odds_snapshot_json=?, config_applied_at=SYSUTCDATETIME()
+                WHERE id=?
+                """,
+                source.bindingId(), source.ruleSetId(), source.oddsProfileId(),
+                source.ruleConfigJson(), source.oddsParamsJson(), roundId);
     }
 
     private Map<String, Object> parse(String json) {
@@ -44,14 +71,20 @@ public class MiniGameRuleConfigService {
         private final Map<String, Object> rule;
         private final Map<String, Object> odds;
         private final Map<String, Object> payload;
+        private final GameRuleOddsConfig source;
 
-        MiniRuleConfig(Map<String, Object> rule, Map<String, Object> odds, Map<String, Object> payload) {
+        MiniRuleConfig(Map<String, Object> rule,
+                       Map<String, Object> odds,
+                       Map<String, Object> payload,
+                       GameRuleOddsConfig source) {
             this.rule = rule == null ? Map.of() : rule;
             this.odds = odds == null ? Map.of() : odds;
             this.payload = payload == null ? Map.of() : payload;
+            this.source = source;
         }
 
         public Map<String, Object> payload() { return payload; }
+        public GameRuleOddsConfig source() { return source; }
         public Map<String, Object> rule() { return rule; }
         public Map<String, Object> odds() { return odds; }
 

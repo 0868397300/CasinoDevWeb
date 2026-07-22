@@ -1,39 +1,74 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{admin/layout/master}">
-<head><title>Game Config Center</title></head>
+<head><title>Trung tâm cấu hình game</title></head>
 <body>
 <div layout:fragment="content">
     <div th:replace="~{admin/game-config/fragments :: nav}"></div>
 
     <div class="gcc-grid gcc-stats">
-        <div class="gcc-card stat"><span>Rule sets</span><b th:text="${dashboard.ruleCount}">0</b><small>Bộ luật trong DB</small></div>
-        <div class="gcc-card stat"><span>Odds profiles</span><b th:text="${dashboard.oddsCount}">0</b><small>Bảng tỉ lệ/payout</small></div>
-        <div class="gcc-card stat"><span>Bindings</span><b th:text="${dashboard.bindingCount}">0</b><small>Game/phòng đã gán</small></div>
-        <div class="gcc-card stat warn"><span>Cần xử lý</span><b th:text="${dashboard.needsCheckCount}">0</b><small>Thiếu rule/binding/odds/inactive</small></div>
+        <div class="gcc-card stat"><span>Luật vận hành</span><b th:text="${dashboard.ruleCount}">0</b><small>Tổng số phiên bản luật</small></div>
+        <div class="gcc-card stat"><span>Tỷ lệ trả thưởng</span><b th:text="${dashboard.oddsCount}">0</b><small>Tổng số bộ tỷ lệ</small></div>
+        <div class="gcc-card stat"><span>Đang chạy</span><b th:text="${dashboard.bindingCount}">0</b><small th:text="${dashboard.scheduledCount + ' cấu hình đang chờ ván kế tiếp'}">0 cấu hình đang chờ</small></div>
+        <div class="gcc-card stat warn"><span>Cần kiểm tra</span><b th:text="${dashboard.needsCheckCount}">0</b><small>Game đang thiếu hoặc dùng bản đã tắt</small></div>
+    </div>
+
+    <div class="gcc-card gcc-workflow-card">
+        <div class="gcc-section-heading">
+            <div><span class="gcc-eyebrow">Cách sử dụng đơn giản</span><h3>Chỉ cần làm đúng 3 bước</h3></div>
+            <span class="gcc-safe-note"><i class="material-icons">verified_user</i> Luôn áp dụng tại biên tạo ván mới</span>
+        </div>
+        <div class="gcc-workflow">
+            <a href="/admin/game-config/rule-sets" class="gcc-workflow-step">
+                <span class="gcc-workflow-icon">1</span>
+                <div><b>Tạo luật vận hành</b><p>Chọn game, đặt giới hạn cược, thời gian và các tham số riêng.</p></div>
+                <i class="material-icons">arrow_forward</i>
+            </a>
+            <a href="/admin/game-config/odds-profiles" class="gcc-workflow-step">
+                <span class="gcc-workflow-icon">2</span>
+                <div><b>Tạo tỷ lệ trả thưởng</b><p>Nhập hệ số thắng hoặc bảng payout. Có thể dùng mẫu nhanh.</p></div>
+                <i class="material-icons">arrow_forward</i>
+            </a>
+            <a href="/admin/game-config/bindings" class="gcc-workflow-step">
+                <span class="gcc-workflow-icon">3</span>
+                <div><b>Áp dụng vào game/phòng</b><p>Chọn luật và tỷ lệ vừa tạo rồi gán cho toàn game hoặc phòng riêng.</p></div>
+                <i class="material-icons">arrow_forward</i>
+            </a>
+        </div>
     </div>
 
     <div class="gcc-card">
-        <h3>Trạng thái cấu hình theo game</h3>
-        <p class="gcc-muted">Bấm trực tiếp vào cảnh báo để đi tới đúng màn hình xử lý.</p>
+        <div class="gcc-section-heading">
+            <div><span class="gcc-eyebrow">Kiểm tra nhanh</span><h3>Tình trạng từng game</h3><p class="gcc-muted">Game có lỗi được đưa lên trước. Bấm nút xử lý để đi thẳng tới đúng bước.</p></div>
+            <input class="gcc-search js-table-search" data-target="#game-config-status-table" placeholder="Tìm theo mã hoặc tên game">
+        </div>
         <div class="gcc-table-wrap">
-            <table class="gcc-table">
-                <thead><tr><th>Game</th><th>Rules</th><th>Bindings</th><th>Override phòng</th><th>Trạng thái / xử lý nhanh</th></tr></thead>
+            <table class="gcc-table gcc-status-table" id="game-config-status-table">
+                <thead><tr><th>Game</th><th>Luật vận hành</th><th>Áp dụng</th><th>Phòng riêng</th><th>Tình trạng</th><th></th></tr></thead>
                 <tbody>
-                <tr th:each="g : ${dashboard.gameSummaries}">
+                <tr th:each="g : ${dashboard.gameSummaries}" th:classappend="${!g.status_ok} ? 'needs-attention'">
                     <td><b th:text="${g.code}"></b><br><small th:text="${g.name}"></small></td>
-                    <td th:text="${g.rule_count}"></td>
-                    <td th:text="${g.binding_count}"></td>
                     <td>
-                        <span th:text="${g.room_override_count == null ? 0 : g.room_override_count}"></span>
+                        <b th:text="${g.active_rule_count + ' bản đang bật'}"></b><br>
+                        <small th:text="${g.rule_count + ' phiên bản tổng cộng'}"></small>
+                    </td>
+                    <td><b th:text="${g.binding_count + ' cấu hình'}"></b><br><small>toàn game hoặc theo phòng</small></td>
+                    <td>
+                        <b th:text="${g.room_override_count == null ? 0 : g.room_override_count}"></b>
                         <small th:if="${g.room_count != null and g.room_count > 0}" th:text="${' / ' + g.room_count + ' phòng'}"></small>
+                        <small th:if="${g.room_count == null or g.room_count == 0}">Không có phòng riêng</small>
                     </td>
                     <td class="gcc-status-actions">
-                        <span th:if="${g.status_ok}" class="gcc-badge ok">OK</span>
-                        <a th:if="${g.missing_rule}" class="gcc-badge danger as-link" th:href="@{/admin/game-config/rule-sets(gameId=${g.id})}">Thiếu bộ luật</a>
-                        <a th:if="${g.missing_binding}" class="gcc-badge danger as-link" th:href="@{/admin/game-config/bindings(gameId=${g.id})}">Chưa binding</a>
-                        <a th:if="${g.missing_odds}" class="gcc-badge warn as-link" th:href="@{/admin/game-config/bindings(gameId=${g.id})}">Thiếu odds</a>
-                        <a th:if="${g.inactive_config}" class="gcc-badge warn as-link" th:href="@{/admin/game-config/bindings(gameId=${g.id})}">Có config inactive</a>
-                        <span th:if="${g.all_rooms_overridden}" class="gcc-badge soft">Tất cả phòng đã override</span>
+                        <span th:if="${g.status_ok}" class="gcc-badge ok"><i class="material-icons">check</i> Sẵn sàng</span>
+                        <span th:if="${g.missing_rule}" class="gcc-badge danger">Chưa có luật đang bật</span>
+                        <span th:if="${g.missing_binding}" class="gcc-badge danger">Chưa áp dụng cấu hình</span>
+                        <span th:if="${g.missing_odds}" class="gcc-badge warn">Thiếu tỷ lệ trả thưởng</span>
+                        <span th:if="${g.inactive_config}" class="gcc-badge warn">Đang dùng bản đã tắt</span>
+                        <span th:if="${g.all_rooms_overridden}" class="gcc-badge soft">Đủ cấu hình từng phòng</span>
+                    </td>
+                    <td class="gcc-row-action">
+                        <a th:if="${g.missing_rule}" class="gcc-mini" th:href="@{/admin/game-config/rule-sets(gameId=${g.id})}">Tạo luật</a>
+                        <a th:if="${!g.missing_rule and !g.status_ok}" class="gcc-mini" th:href="@{/admin/game-config/bindings(gameId=${g.id})}">Xử lý</a>
+                        <a th:if="${g.status_ok}" class="gcc-mini secondary" th:href="@{/admin/game-config/bindings(gameId=${g.id})}">Xem cấu hình</a>
                     </td>
                 </tr>
                 </tbody>
@@ -41,42 +76,12 @@
         </div>
     </div>
 
-    <div class="gcc-card">
-        <h3>Hướng dẫn xử lý nhanh</h3>
-        <div class="gcc-guide-grid">
-            <div class="gcc-guide">
-                <span class="gcc-pill soft">Trường hợp 1</span>
-                <h4>Đổi odds Tài Xỉu cho toàn bộ phòng</h4>
-                <ol>
-                    <li>Vào <b>Odds / Payout</b>, nhân bản profile Tài Xỉu hiện tại.</li>
-                    <li>Chỉnh TAI/XIU bằng form nhập liệu, lưu và kích hoạt.</li>
-                    <li>Vào <b>Gán game/phòng</b>, chọn game Tài Xỉu.</li>
-                    <li>Gán profile mới ở dòng mặc định toàn game.</li>
-                    <li>Chọn áp dụng từ ván tiếp theo và nhập lý do.</li>
-                </ol>
-            </div>
-            <div class="gcc-guide">
-                <span class="gcc-pill soft">Trường hợp 2</span>
-                <h4>Riêng phòng TX06 odds thấp hơn</h4>
-                <ol>
-                    <li>Tạo profile mới, ví dụ <b>TAIXIU_LOW_180</b>.</li>
-                    <li>Set TAI/XIU bằng form = <b>1.80</b>.</li>
-                    <li>Qua <b>Gán game/phòng</b>, chọn phòng <b>TX06</b>.</li>
-                    <li>Gán odds profile mới cho riêng TX06.</li>
-                    <li>Lưu với lý do rõ ràng để đối soát audit.</li>
-                </ol>
-            </div>
-            <div class="gcc-guide">
-                <span class="gcc-pill soft">Trường hợp 3</span>
-                <h4>Test rule mới nhưng chưa public</h4>
-                <ol>
-                    <li>Nhân bản ruleset cũ thành version mới.</li>
-                    <li>Để inactive trong lúc chỉnh và kiểm tra.</li>
-                    <li>Tạo odds test nếu cần.</li>
-                    <li>Gán vào phòng test nội bộ.</li>
-                    <li>Test UI + payout rồi mới kích hoạt cho phòng thật.</li>
-                </ol>
-            </div>
+    <div class="gcc-card gcc-glossary">
+        <h3>Hiểu đúng 3 khái niệm</h3>
+        <div class="gcc-glossary-grid">
+            <div><b>Luật vận hành</b><p>Quy định cách game chạy: tiền cược tối thiểu/tối đa, thời gian cược, số bộ bài, kích thước lưới...</p></div>
+            <div><b>Tỷ lệ trả thưởng</b><p>Quy định người chơi nhận bao nhiêu khi thắng: 1.95x, 2x, bảng payout, house factor...</p></div>
+            <div><b>Áp dụng cấu hình</b><p>Tạo lịch thay đổi cho toàn game hoặc phòng riêng. Ván đang chạy luôn giữ snapshot cũ.</p></div>
         </div>
     </div>
 </div>

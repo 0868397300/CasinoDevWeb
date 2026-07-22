@@ -36,6 +36,7 @@ public class GameRuleConfigRepository {
                     JOIN game.game_rule_bindings b
                            ON b.game_id = g.id
                           AND (b.room_id = r.id OR b.room_id IS NULL)
+                          AND ISNULL(b.status, N'ACTIVE') = N'ACTIVE'
                     JOIN game.game_rule_sets rs
                            ON rs.id = b.ruleset_id
                           AND ISNULL(rs.is_active, 0) = 1
@@ -51,7 +52,9 @@ public class GameRuleConfigRepository {
                     .getSingleResult();
             return map(row);
         } catch (NoResultException ex) {
-            return findActiveRuleSetFallback(gameCode);
+            // Không tự lấy luật mới nhất chỉ vì được bật. Game chỉ đổi cấu hình
+            // thông qua binding ACTIVE để workflow lên lịch không bị vượt qua.
+            return null;
         }
     }
 

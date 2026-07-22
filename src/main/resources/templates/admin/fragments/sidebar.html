@@ -185,8 +185,8 @@
                      <a href="/admin/game-config" class="custom-sub-item"
                        th:attr="data-access=${authCanGame ? 'allowed' : 'denied'}"
                        th:title="${authCanGame ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-                      th:classappend="${activeTab == 'GAME_CONFIG'} ? 'is-active' : ''">
-              			Game Config Center
+                      th:classappend="${activeTab != null and #strings.startsWith(activeTab, 'GAME_CONFIG')} ? 'is-active' : ''">
+              			Trung tâm cấu hình game
             		</a>
                 </div>
             </div>

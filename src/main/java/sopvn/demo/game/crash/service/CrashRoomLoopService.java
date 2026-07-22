@@ -44,6 +44,26 @@ public class CrashRoomLoopService {
         return currentRoundId;
     }
 
+    public int getSecondsLeft(String roomCode) {
+        if (!ROOM_CODE.equals(roomCode)) {
+            return 0;
+        }
+        return Math.max(0, secondsLeft);
+    }
+
+    public String getPhase(String roomCode) {
+        if (!ROOM_CODE.equals(roomCode)) {
+            return "WAITING";
+        }
+        if (crashWebSocketHandler.isRoomFlying(ROOM_CODE)) {
+            return "FLYING";
+        }
+        if (acceptingBets && currentRoundId != null) {
+            return "COUNTDOWN";
+        }
+        return "WAITING";
+    }
+
     @Scheduled(fixedRate = 1000)
     public synchronized void roomLoop() {
         long now = System.currentTimeMillis();
@@ -90,7 +110,7 @@ public class CrashRoomLoopService {
 
     private void startNewCountdownRound() {
         currentRoundId = crashService.createAutoRound();
-        secondsLeft = COUNTDOWN_SECONDS;
+        secondsLeft = crashService.getCountdownSeconds(currentRoundId);
         acceptingBets = true;
         broadcastCountdown();
     }

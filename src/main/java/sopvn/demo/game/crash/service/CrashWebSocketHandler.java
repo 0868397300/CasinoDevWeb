@@ -76,6 +76,20 @@ public class CrashWebSocketHandler {
         roomStates.remove(roomCode);
     }
 
+    public void broadcastAutoCashout(String roomCode, CrashService.CashoutResponse response) {
+        if (response == null) {
+            return;
+        }
+        Map<String, Object> message = new HashMap<>();
+        message.put("type", "AUTO_CASHOUT");
+        message.put("roundId", response.roundId());
+        message.put("betId", response.betId());
+        message.put("multiplier", response.multiplier());
+        message.put("cashoutAmount", response.cashoutAmount());
+        message.put("automatic", true);
+        messagingTemplate.convertAndSend("/topic/crash/" + roomCode, (Object) message);
+    }
+
     @Scheduled(fixedRate = 100)
     public void broadcastMultiplier() {
         String roomCode = "CRASH_R01";
@@ -90,9 +104,15 @@ public class CrashWebSocketHandler {
                     ? BigDecimal.valueOf(0.07)
                     : BigDecimal.valueOf(0.10);
 
-        state.currentMultiplier = state.currentMultiplier.add(step);
+        BigDecimal nextMultiplier = state.currentMultiplier.add(step);
 
-        if (state.currentMultiplier.compareTo(state.crashPoint) >= 0) {
+        // Auto cashout được xử lý tại server trước thời điểm CRASH. Nếu một nhịp
+        // nhảy qua cả ngưỡng auto và crash point, chỉ các ngưỡng nhỏ hơn crash point
+        // mới được trả thưởng.
+        crashService.processAutoCashouts(state.roundId, nextMultiplier, state.crashPoint);
+
+        if (nextMultiplier.compareTo(state.crashPoint) >= 0) {
+            state.currentMultiplier = state.crashPoint;
             state.isFlying = false;
 
             crashService.completeRound(state.roundId, state.crashPoint);
@@ -108,6 +128,7 @@ public class CrashWebSocketHandler {
             return;
         }
 
+        state.currentMultiplier = nextMultiplier;
         Map<String, Object> message = new HashMap<>();
         message.put("type", "MULTIPLIER");
         message.put("roundId", state.roundId);

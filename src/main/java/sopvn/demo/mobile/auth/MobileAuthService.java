@@ -11,7 +11,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sopvn.demo.auth.dto.RegisterForm;
 import sopvn.demo.auth.exception.DuplicateUserException;
+import sopvn.demo.auth.exception.ActiveLoginExistsException;
 import sopvn.demo.auth.service.AuthService;
+import sopvn.demo.auth.service.SingleLoginSessionService;
 import sopvn.demo.auth.rbac.AdminAccessPolicy;
 import sopvn.demo.mobile.auth.dto.MobileAuthResponse;
 import sopvn.demo.mobile.auth.dto.MobileLoginRequest;
@@ -42,6 +44,7 @@ public class MobileAuthService {
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final AuthService webAuthService;
+    private final SingleLoginSessionService singleLoginSessionService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -51,8 +54,10 @@ public class MobileAuthService {
     @Value("${mobile.auth.jwt-secret:CasinoSimPlatform-Mobile-Dev-Secret-Change-Me}")
     private String jwtSecret;
 
-    public MobileAuthService(AuthService webAuthService) {
+    public MobileAuthService(AuthService webAuthService,
+                             SingleLoginSessionService singleLoginSessionService) {
         this.webAuthService = webAuthService;
+        this.singleLoginSessionService = singleLoginSessionService;
     }
 
     @Transactional
@@ -113,16 +118,18 @@ public class MobileAuthService {
             throw new MobileAuthException(403, "Tài khoản quản trị nội bộ chỉ đăng nhập trên website Admin.");
         }
 
+        MobileAuthResponse response = issueSessionForUser(
+                user.id(), request.deviceFingerprint(), request.platform(), httpRequest);
         em.createNativeQuery("UPDATE core.users SET last_login_at = SYSUTCDATETIME() WHERE id = ?")
                 .setParameter(1, user.id())
                 .executeUpdate();
         writeSecurityEvent(user.id(), "MOBILE_LOGIN", clientIp(httpRequest), userAgent(httpRequest));
-        return issueSessionForUser(user.id(), request.deviceFingerprint(), request.platform(), httpRequest);
+        return response;
     }
 
     @Transactional
     public MobileAuthResponse refresh(MobileRefreshRequest request, HttpServletRequest httpRequest) {
-        String refreshToken = request.normalizedRefreshToken();
+        String refreshToken = request == null ? null : request.normalizedRefreshToken();
         if (refreshToken == null || refreshToken.isBlank()) {
             throw new MobileAuthException(401, "Thiếu refresh token.");
         }
@@ -135,34 +142,45 @@ public class MobileAuthService {
 
         if (!"ACTIVE".equalsIgnoreCase(nullToEmpty(row.userStatus()))) {
             revokeRefreshToken(tokenHash);
+            singleLoginSessionService.releaseMobile(row.userId(), row.sessionId());
             writeSecurityEvent(row.userId(), "MOBILE_REFRESH_BLOCKED", clientIp(httpRequest), userAgent(httpRequest));
             throw new MobileAuthException(403, "Tài khoản đang bị khóa hoặc không còn hoạt động.");
         }
         if (!AdminAccessPolicy.isClientRole(row.roleCode())) {
             revokeRefreshToken(tokenHash);
+            singleLoginSessionService.releaseMobile(row.userId(), row.sessionId());
             writeSecurityEvent(row.userId(), "MOBILE_REFRESH_ROLE_BLOCKED", clientIp(httpRequest), userAgent(httpRequest));
             throw new MobileAuthException(403, "Tài khoản quản trị nội bộ chỉ đăng nhập trên website Admin.");
         }
+        if (!singleLoginSessionService.touchMobile(row.userId(), row.sessionId(), row.deviceId())) {
+            revokeRefreshToken(tokenHash);
+            throw new MobileAuthException(401, "Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.");
+        }
 
-        revokeRefreshToken(tokenHash);
         touchDevice(row.deviceId(), request.platform(), httpRequest);
         writeSecurityEvent(row.userId(), "MOBILE_REFRESH", clientIp(httpRequest), userAgent(httpRequest));
-        return createTokenPair(row.userId(), row.deviceId(), row.roleCode());
+        return rotateTokenPair(row.userId(), row.deviceId(), row.roleCode(), row.sessionId(), tokenHash);
     }
 
     @Transactional
     public void logout(MobileRefreshRequest request, HttpServletRequest httpRequest) {
         String refreshToken = request == null ? null : request.normalizedRefreshToken();
         Long userId = null;
+        UUID sessionId = null;
         if (refreshToken != null && !refreshToken.isBlank()) {
             String tokenHash = sha256(refreshToken);
-            userId = findUserIdByRefreshHash(tokenHash);
+            RefreshSessionRow row = findRefreshSessionByHash(tokenHash);
+            if (row != null) {
+                userId = row.userId();
+                sessionId = row.sessionId();
+            }
             revokeRefreshToken(tokenHash);
         }
+        singleLoginSessionService.releaseMobile(userId, sessionId);
         writeSecurityEvent(userId, "MOBILE_LOGOUT", clientIp(httpRequest), userAgent(httpRequest));
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public MobileUserProfile me(String authorizationHeader) {
         AccessClaims claims = validateAccessToken(authorizationHeader);
         MobileUserRow row = findUserById(claims.userId());
@@ -179,7 +197,7 @@ public class MobileAuthService {
         return toProfile(row, roleCode);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AccessClaims validateAccessToken(String authorizationHeader) {
         String token = bearerToken(authorizationHeader);
         if (token == null) {
@@ -208,8 +226,21 @@ public class MobileAuthService {
             long userId = asLong(payload.get("sub"));
             String role = String.valueOf(payload.getOrDefault("role", "PLAYER"));
             String deviceIdText = String.valueOf(payload.getOrDefault("device", ""));
+            String sessionIdText = String.valueOf(payload.getOrDefault("sid", ""));
             UUID deviceId = deviceIdText.isBlank() ? null : UUID.fromString(deviceIdText);
-            return new AccessClaims(userId, role, deviceId);
+            UUID sessionId = sessionIdText.isBlank() ? null : UUID.fromString(sessionIdText);
+            if (sessionId == null || !isRefreshSessionActive(sessionId, userId, deviceId)) {
+                throw new MobileAuthException(401, "Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.");
+            }
+            if (!singleLoginSessionService.touchMobile(userId, sessionId, deviceId)) {
+                throw new MobileAuthException(401, "Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.");
+            }
+            if (deviceId != null) {
+                em.createNativeQuery("UPDATE core.user_devices SET last_seen_at=SYSUTCDATETIME() WHERE id=? AND status=N'ACTIVE'")
+                        .setParameter(1, deviceId)
+                        .executeUpdate();
+            }
+            return new AccessClaims(userId, role, deviceId, sessionId);
         } catch (MobileAuthException ex) {
             throw ex;
         } catch (Exception ex) {
@@ -223,10 +254,58 @@ public class MobileAuthService {
             throw new MobileAuthException(403, "Tài khoản quản trị nội bộ chỉ đăng nhập trên website Admin.");
         }
         UUID deviceId = ensureDevice(userId, requestedFingerprint, requestedPlatform, request);
-        return createTokenPair(userId, deviceId, roleCode);
+        UUID sessionId = UUID.randomUUID();
+        try {
+            singleLoginSessionService.claimMobile(userId, sessionId, deviceId);
+            return createInitialTokenPair(userId, deviceId, roleCode, sessionId);
+        } catch (ActiveLoginExistsException ex) {
+            throw new MobileAuthException(409, ex.getMessage());
+        } catch (RuntimeException ex) {
+            singleLoginSessionService.releaseMobile(userId, sessionId);
+            throw ex;
+        }
     }
 
-    private MobileAuthResponse createTokenPair(long userId, UUID deviceId, String roleCode) {
+    private MobileAuthResponse createInitialTokenPair(long userId, UUID deviceId, String roleCode, UUID sessionId) {
+        TokenBundle bundle = buildTokenBundle(userId, deviceId, roleCode, sessionId);
+        em.createNativeQuery("""
+                INSERT INTO core.refresh_tokens(id, user_id, token_hash, expires_at, revoked_at, device_id, created_at)
+                VALUES (?, ?, ?, ?, NULL, ?, SYSUTCDATETIME())
+                """)
+                .setParameter(1, sessionId)
+                .setParameter(2, userId)
+                .setParameter(3, bundle.refreshHash())
+                .setParameter(4, LocalDateTime.ofInstant(bundle.refreshExpiresAt().toInstant(), ZoneOffset.UTC))
+                .setParameter(5, deviceId)
+                .executeUpdate();
+        return bundle.response();
+    }
+
+    private MobileAuthResponse rotateTokenPair(long userId,
+                                               UUID deviceId,
+                                               String roleCode,
+                                               UUID sessionId,
+                                               String oldTokenHash) {
+        TokenBundle bundle = buildTokenBundle(userId, deviceId, roleCode, sessionId);
+        int updated = em.createNativeQuery("""
+                UPDATE core.refresh_tokens
+                SET token_hash = ?, expires_at = ?, revoked_at = NULL, device_id = ?
+                WHERE id = ? AND user_id = ? AND token_hash = ? AND revoked_at IS NULL
+                """)
+                .setParameter(1, bundle.refreshHash())
+                .setParameter(2, LocalDateTime.ofInstant(bundle.refreshExpiresAt().toInstant(), ZoneOffset.UTC))
+                .setParameter(3, deviceId)
+                .setParameter(4, sessionId)
+                .setParameter(5, userId)
+                .setParameter(6, oldTokenHash)
+                .executeUpdate();
+        if (updated != 1) {
+            throw new MobileAuthException(401, "Refresh token đã được sử dụng hoặc bị thu hồi.");
+        }
+        return bundle.response();
+    }
+
+    private TokenBundle buildTokenBundle(long userId, UUID deviceId, String roleCode, UUID sessionId) {
         MobileUserRow row = findUserById(userId);
         if (row == null) {
             throw new MobileAuthException(401, "Không tìm thấy tài khoản.");
@@ -239,22 +318,11 @@ public class MobileAuthService {
             throw new MobileAuthException(403, "Tài khoản quản trị nội bộ chỉ đăng nhập trên website Admin.");
         }
         OffsetDateTime accessExpiresAt = OffsetDateTime.now(ZoneOffset.UTC).plusSeconds(ACCESS_TOKEN_SECONDS);
-        String accessToken = createAccessToken(row, safeRole, deviceId, accessExpiresAt.toInstant());
+        String accessToken = createAccessToken(row, safeRole, deviceId, sessionId, accessExpiresAt.toInstant());
         String refreshToken = randomToken();
         String refreshHash = sha256(refreshToken);
         OffsetDateTime refreshExpiresAt = OffsetDateTime.now(ZoneOffset.UTC).plusDays(REFRESH_TOKEN_DAYS);
-
-        em.createNativeQuery("""
-                INSERT INTO core.refresh_tokens(id, user_id, token_hash, expires_at, revoked_at, device_id, created_at)
-                VALUES (NEWID(), ?, ?, ?, NULL, ?, SYSUTCDATETIME())
-                """)
-                .setParameter(1, userId)
-                .setParameter(2, refreshHash)
-                .setParameter(3, LocalDateTime.ofInstant(refreshExpiresAt.toInstant(), ZoneOffset.UTC))
-                .setParameter(4, deviceId)
-                .executeUpdate();
-
-        return MobileAuthResponse.of(
+        MobileAuthResponse response = MobileAuthResponse.of(
                 accessToken,
                 refreshToken,
                 ACCESS_TOKEN_SECONDS,
@@ -262,9 +330,10 @@ public class MobileAuthService {
                 deviceId,
                 toProfile(row, safeRole)
         );
+        return new TokenBundle(response, refreshHash, refreshExpiresAt);
     }
 
-    private String createAccessToken(MobileUserRow user, String roleCode, UUID deviceId, Instant expiresAt) {
+    private String createAccessToken(MobileUserRow user, String roleCode, UUID deviceId, UUID sessionId, Instant expiresAt) {
         try {
             Map<String, Object> header = Map.of("alg", "HS256", "typ", "JWT");
             Map<String, Object> payload = new LinkedHashMap<>();
@@ -272,6 +341,7 @@ public class MobileAuthService {
             payload.put("username", user.username());
             payload.put("role", roleCode);
             payload.put("device", deviceId == null ? "" : deviceId.toString());
+            payload.put("sid", sessionId == null ? "" : sessionId.toString());
             payload.put("iat", Instant.now().getEpochSecond());
             payload.put("exp", expiresAt.getEpochSecond());
 
@@ -354,7 +424,7 @@ public class MobileAuthService {
     private RefreshRow findActiveRefreshToken(String tokenHash) {
         try {
             Object[] row = (Object[]) em.createNativeQuery("""
-                            SELECT TOP 1 rt.user_id, rt.device_id, u.status, COALESCE(r.code, N'PLAYER') AS role_code
+                            SELECT TOP 1 rt.id, rt.user_id, rt.device_id, u.status, COALESCE(r.code, N'PLAYER') AS role_code
                             FROM core.refresh_tokens rt
                             JOIN core.users u ON u.id = rt.user_id
                             LEFT JOIN core.user_devices d ON d.id = rt.device_id
@@ -385,10 +455,11 @@ public class MobileAuthService {
                     .setParameter(1, tokenHash)
                     .getSingleResult();
             return new RefreshRow(
-                    ((Number) row[0]).longValue(),
-                    uuidFrom(row[1]),
-                    str(row[2]),
-                    str(row[3])
+                    uuidFrom(row[0]),
+                    ((Number) row[1]).longValue(),
+                    uuidFrom(row[2]),
+                    str(row[3]),
+                    str(row[4])
             );
         } catch (NoResultException ex) {
             return null;
@@ -405,15 +476,39 @@ public class MobileAuthService {
                 .executeUpdate();
     }
 
-    private Long findUserIdByRefreshHash(String tokenHash) {
+    private RefreshSessionRow findRefreshSessionByHash(String tokenHash) {
         try {
-            Object value = em.createNativeQuery("SELECT TOP 1 user_id FROM core.refresh_tokens WHERE token_hash = ?")
+            Object[] row = (Object[]) em.createNativeQuery(
+                            "SELECT TOP 1 id, user_id FROM core.refresh_tokens WHERE token_hash = ?")
                     .setParameter(1, tokenHash)
                     .getSingleResult();
-            return value == null ? null : ((Number) value).longValue();
+            return new RefreshSessionRow(uuidFrom(row[0]), ((Number) row[1]).longValue());
         } catch (NoResultException ex) {
             return null;
         }
+    }
+
+    private boolean isRefreshSessionActive(UUID sessionId, long userId, UUID deviceId) {
+        if (sessionId == null) {
+            return false;
+        }
+        String sql = """
+                SELECT COUNT(1)
+                FROM core.refresh_tokens
+                WHERE id = ? AND user_id = ? AND revoked_at IS NULL
+                  AND expires_at > SYSUTCDATETIME()
+                """;
+        if (deviceId != null) {
+            sql += " AND device_id = ?";
+        }
+        var query = em.createNativeQuery(sql)
+                .setParameter(1, sessionId)
+                .setParameter(2, userId);
+        if (deviceId != null) {
+            query.setParameter(3, deviceId);
+        }
+        Number count = (Number) query.getSingleResult();
+        return count != null && count.longValue() > 0;
     }
 
     private MobileUserRow findUserByLoginKey(String loginKey) {
@@ -688,10 +783,22 @@ public class MobileAuthService {
     ) {}
 
     private record RefreshRow(
+            UUID sessionId,
             long userId,
             UUID deviceId,
             String userStatus,
             String roleCode
+    ) {}
+
+    private record RefreshSessionRow(
+            UUID sessionId,
+            long userId
+    ) {}
+
+    private record TokenBundle(
+            MobileAuthResponse response,
+            String refreshHash,
+            OffsetDateTime refreshExpiresAt
     ) {}
 
     private record DeviceRow(
@@ -702,6 +809,7 @@ public class MobileAuthService {
     public record AccessClaims(
             long userId,
             String roleCode,
-            UUID deviceId
+            UUID deviceId,
+            UUID sessionId
     ) {}
 }

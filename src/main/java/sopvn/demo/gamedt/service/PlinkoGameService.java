@@ -77,7 +77,7 @@ public class PlinkoGameService {
     }
 
     public PlinkoStateResponse drop(long userId, PlinkoDropRequest req) {
-        MiniGameRuleConfigService.MiniRuleConfig cfg = ruleConfigService.load(PLINKO_GAME_CODE);
+        MiniGameRuleConfigService.MiniRuleConfig cfg = ruleConfigService.loadForNewRound(PLINKO_GAME_CODE);
         int minRows = cfg.intRule("minRows", 8);
         int maxRows = cfg.intRule("maxRows", 16);
         int defaultRows = cfg.intRule("defaultRows", DEFAULT_ROWS);
@@ -130,6 +130,7 @@ public class PlinkoGameService {
             sessionId = historyRepository.createGameSession(userId, gameId);
             long roundNo = historyRepository.nextRoundNo(gameId);
             roundId = historyRepository.createRound(gameId, roundNo);
+            ruleConfigService.snapshotRound(roundId, cfg);
             betId = historyRepository.createBet(roundId, userId, stake, "PLINKO_" + UUID.randomUUID());
 
             walletService.debit(walletId, "BET", stake, "BET", betId, "PLINKO_BET_" + betId);

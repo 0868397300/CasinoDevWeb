@@ -44,7 +44,7 @@ public class JewelGameService {
 
     @Transactional
     public JewelStateResponse start(long userId, JewelStartRequest req) {
-        MiniGameRuleConfigService.MiniRuleConfig cfg = ruleConfigService.load(GAME_CODE);
+        MiniGameRuleConfigService.MiniRuleConfig cfg = ruleConfigService.loadForNewRound(GAME_CODE);
         long bet = req.getBet();
         long minBet = Math.max(1, cfg.longRule("minBet", 10));
 
@@ -86,6 +86,7 @@ public class JewelGameService {
         s.sessionId = historyRepository.createGameSession(userId, gameId);
         long roundNo = historyRepository.nextRoundNo(gameId);
         s.roundId = historyRepository.createRound(gameId, roundNo);
+        ruleConfigService.snapshotRound(s.roundId, cfg);
         s.betId = historyRepository.createBet(
                 s.roundId,
                 userId,
@@ -186,7 +187,9 @@ public class JewelGameService {
         long walletId = walletService.ensureWallet(userId);
         long gameId = gameId();
 
-        MiniGameRuleConfigService.MiniRuleConfig cfg = ruleConfigService.load(GAME_CODE);
+        MiniGameRuleConfigService.MiniRuleConfig cfg = s != null && s.ruleConfig != null
+                ? s.ruleConfig
+                : ruleConfigService.load(GAME_CODE);
         JewelStateResponse r = new JewelStateResponse();
         r.setRuleConfig(cfg.payload());
         r.setChipBalance(walletService.getAvailableBalance(walletId));

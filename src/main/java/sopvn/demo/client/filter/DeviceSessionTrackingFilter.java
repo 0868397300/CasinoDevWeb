@@ -7,11 +7,13 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import sopvn.demo.auth.service.SingleLoginSessionService;
 import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.client.service.ActiveSessionRegistry;
 import sopvn.demo.client.service.UserDeviceService;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 @Component
@@ -19,45 +21,81 @@ public class DeviceSessionTrackingFilter extends OncePerRequestFilter {
 
     private static final String DEVICE_ID_ATTR = "CURRENT_DEVICE_ID";
     private static final String DEVICE_TRACK_LAST_ATTR = "DEVICE_TRACK_LAST";
-    private static final long TOUCH_INTERVAL_MS = 30_000L;
+    private static final String SINGLE_LOGIN_TOUCH_LAST_ATTR = "SINGLE_LOGIN_TOUCH_LAST";
+    private static final long TOUCH_INTERVAL_MS = 20_000L;
 
     private final UserDeviceService userDeviceService;
     private final ActiveSessionRegistry activeSessionRegistry;
+    private final SingleLoginSessionService singleLoginSessionService;
 
     public DeviceSessionTrackingFilter(UserDeviceService userDeviceService,
-                                       ActiveSessionRegistry activeSessionRegistry) {
+                                       ActiveSessionRegistry activeSessionRegistry,
+                                       SingleLoginSessionService singleLoginSessionService) {
         this.userDeviceService = userDeviceService;
         this.activeSessionRegistry = activeSessionRegistry;
+        this.singleLoginSessionService = singleLoginSessionService;
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
-        try {
-            HttpSession session = request.getSession(false);
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            Long userId = AuthSession.getUserId(session);
+            if (userId != null) {
+                long now = System.currentTimeMillis();
+                Long singleTouch = (Long) session.getAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR);
+                if (singleTouch == null || now - singleTouch >= TOUCH_INTERVAL_MS) {
+                    boolean active;
+                    try {
+                        active = singleLoginSessionService.touchWeb(userId, session.getId());
+                    } catch (Exception ex) {
+                        active = false;
+                    }
+                    if (!active) {
+                        expireWebSession(request, response, session);
+                        return;
+                    }
+                    session.setAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR, now);
+                }
 
-            if (session != null) {
-                Long userId = AuthSession.getUserId(session);
-
-                if (userId != null) {
+                try {
                     UUID deviceId = (UUID) session.getAttribute(DEVICE_ID_ATTR);
-
-                    long now = System.currentTimeMillis();
                     Long last = (Long) session.getAttribute(DEVICE_TRACK_LAST_ATTR);
-
                     if (deviceId == null || last == null || now - last >= TOUCH_INTERVAL_MS) {
                         deviceId = userDeviceService.touchDevice(userId, request);
                         session.setAttribute(DEVICE_ID_ATTR, deviceId);
                         session.setAttribute(DEVICE_TRACK_LAST_ATTR, now);
                     }
-
                     activeSessionRegistry.register(deviceId, session);
+                } catch (Exception ignored) {
+                    // Theo dõi thiết bị là dữ liệu phụ; không làm hỏng request đang hợp lệ.
                 }
             }
-        } catch (Exception ignored) {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private void expireWebSession(HttpServletRequest request,
+                                  HttpServletResponse response,
+                                  HttpSession session) throws IOException {
+        activeSessionRegistry.unregister(session.getId());
+        try {
+            AuthSession.clear(session);
+            session.invalidate();
+        } catch (IllegalStateException ignored) {
+        }
+
+        String uri = request.getRequestURI();
+        if (uri != null && uri.startsWith("/api/")) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write("{\"status\":401,\"message\":\"Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.\"}");
+            return;
+        }
+        response.sendRedirect(request.getContextPath() + "/auth/login?expired=1");
     }
 }

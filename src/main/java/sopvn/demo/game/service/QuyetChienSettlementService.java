@@ -9,6 +9,7 @@ import sopvn.demo.game.dto.GameInfo;
 import sopvn.demo.game.dto.qc.QcSettleRequest;
 import sopvn.demo.game.repository.GameJdbcRepository;
 import sopvn.demo.wallet.exception.InsufficientChipsException;
+import sopvn.demo.gamedt.service.MiniGameRuleConfigService;
 
 import java.util.Objects;
 import java.util.UUID;
@@ -32,15 +33,18 @@ public class QuyetChienSettlementService {
     private final GameJdbcRepository repo;
     private final WalletService walletService;
     private final LeaderBoardService leaderBoardService;
+    private final MiniGameRuleConfigService ruleConfigService;
 
     public QuyetChienSettlementService(GameCatalogService gameCatalogService,
                                       GameJdbcRepository repo,
                                       WalletService walletService,
-                                      LeaderBoardService leaderBoardService) {
+                                      LeaderBoardService leaderBoardService,
+                                      MiniGameRuleConfigService ruleConfigService) {
         this.gameCatalogService = gameCatalogService;
         this.repo = repo;
         this.walletService = walletService;
         this.leaderBoardService = leaderBoardService;
+        this.ruleConfigService = ruleConfigService;
     }
 
     public record Result(
@@ -64,9 +68,13 @@ public class QuyetChienSettlementService {
         GameInfo game = gameCatalogService.findByCode(GAME_CODE);
         if (game == null) throw new IllegalArgumentException("Game not found: " + GAME_CODE);
 
-        long betUsed = Math.max(MIN_BET, Math.min(MAX_BET, req.bet()));
-        if (betUsed < MIN_BET || betUsed > MAX_BET) {
-            throw new IllegalArgumentException("Bet must be in [" + MIN_BET + ", " + MAX_BET + "]");
+        MiniGameRuleConfigService.MiniRuleConfig roundConfig = ruleConfigService.loadForNewRound(GAME_CODE);
+        long minBet = Math.max(1L, roundConfig.longRule("minBet", MIN_BET));
+        long maxBet = Math.max(minBet, roundConfig.longRule("maxBet", MAX_BET));
+        int buyCostX = Math.max(1, roundConfig.intRule("buyFeatureCostX", BUY_COST_X));
+        long betUsed = req.bet();
+        if (betUsed < minBet || betUsed > maxBet) {
+            throw new IllegalArgumentException("Bet must be in [" + minBet + ", " + maxBet + "]");
         }
 
         String spinId = (req.clientSpinId() == null || req.clientSpinId().isBlank())
@@ -78,7 +86,7 @@ public class QuyetChienSettlementService {
 
         long debit;
         if (req.buyFeature() && !req.inFreeSpins()) {
-            debit = safeMul(betUsed, BUY_COST_X);
+            debit = safeMul(betUsed, buyCostX);
         } else if (req.inFreeSpins()) {
             debit = 0;
         } else {
@@ -87,7 +95,7 @@ public class QuyetChienSettlementService {
 
         if (available < debit) throw new InsufficientChipsException(debit, available);
 
-        long roundId = repo.createRound(game.id());
+        long roundId = repo.createRound(game.id(), roundConfig.source());
         long betId = repo.createBet(roundId, userId, betUsed);
 
         if (debit > 0) {

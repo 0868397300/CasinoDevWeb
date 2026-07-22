@@ -150,7 +150,7 @@ public class QuyetChienRngService {
             throw new IllegalArgumentException("Game not found: " + GAME_CODE);
         }
 
-        MiniGameRuleConfigService.MiniRuleConfig dynamicCfg = ruleConfigService.load(GAME_CODE);
+        MiniGameRuleConfigService.MiniRuleConfig dynamicCfg = ruleConfigService.loadForNewRound(GAME_CODE);
         long minBetCfg = dynamicCfg.longRule("minBet", MIN_BET);
         long maxBetCfg = dynamicCfg.longRule("maxBet", MAX_BET);
         int buyCostX = dynamicCfg.intRule("buyFeatureCostX", BUY_COST_X);
@@ -195,7 +195,7 @@ public class QuyetChienRngService {
             if (available < betUsed) throw new InsufficientChipsException(betUsed, available);
         }
 
-        long roundId = repo.createRound(game.id());
+        long roundId = repo.createRound(game.id(), dynamicCfg.source());
         long betId = repo.createBet(roundId, userId, betUsed);
 
         if (purchaseSpin) {

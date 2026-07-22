@@ -53,6 +53,7 @@ public class TaiXiuService {
     private final LeaderBoardService leaderBoardService;
         private final GameRealtimePublisher realtimePublisher;
     private final GameRuleConfigRepository ruleConfigRepository;
+    private final GameConfigActivationService gameConfigActivationService;
     private final ObjectMapper mapper = new ObjectMapper();
 
     private final Map<String, RoomRuntime> runtimes = new ConcurrentHashMap<>();
@@ -71,13 +72,15 @@ public class TaiXiuService {
                          WalletService walletService,
                          LeaderBoardService leaderBoardService,
                          GameRealtimePublisher realtimePublisher,
-                         GameRuleConfigRepository ruleConfigRepository) {
+                         GameRuleConfigRepository ruleConfigRepository,
+                         GameConfigActivationService gameConfigActivationService) {
         this.gameCatalogService = gameCatalogService;
         this.repo = repo;
         this.walletService = walletService;
         this.leaderBoardService = leaderBoardService;
         this.realtimePublisher = realtimePublisher;
         this.ruleConfigRepository = ruleConfigRepository;
+        this.gameConfigActivationService = gameConfigActivationService;
     }
 
     public record BetChip(String selectionCode, long amount) {}
@@ -187,8 +190,12 @@ public class TaiXiuService {
         final long roomId;
         final String roomCode;
         final String roomName;
-        final long minBet;
-        final long maxBet;
+        final long baseMinBet;
+        final long baseMaxBet;
+        long effectiveMinBet;
+        long effectiveMaxBet;
+        int bettingSeconds = BETTING_SECONDS;
+        int revealSeconds = REVEAL_SECONDS;
         final String tier;
         volatile Phase phase = Phase.SETTLED;
         volatile long currentRoundId;
@@ -217,8 +224,10 @@ public class TaiXiuService {
             this.roomId = row.roomId();
             this.roomCode = row.roomCode();
             this.roomName = row.name();
-            this.minBet = row.minBet();
-            this.maxBet = row.maxBet();
+            this.baseMinBet = row.minBet();
+            this.baseMaxBet = row.maxBet();
+            this.effectiveMinBet = row.minBet();
+            this.effectiveMaxBet = row.maxBet();
             this.tier = roomTier(row.roomCode(), row.name(), row.minBet(), row.maxBet());
             this.maxPlayers = row.maxPlayers() == null ? 0 : row.maxPlayers();
             this.status = row.status() == null ? "ACTIVE" : row.status();
@@ -339,9 +348,9 @@ public class TaiXiuService {
                     runtime.currentRoundId,
                     runtime.currentRoundNo,
                     secondsLeft(runtime),
-                    runtime.minBet,
-                    runtime.maxBet,
-                    chipOptions(runtime.roomCode, runtime.minBet, runtime.maxBet),
+                    runtime.effectiveMinBet,
+                    runtime.effectiveMaxBet,
+                    chipOptions(runtime.roomCode, runtime.effectiveMinBet, runtime.effectiveMaxBet),
                     totals,
                     totalBetAmount,
                     totalPlayers,
@@ -397,10 +406,10 @@ public class TaiXiuService {
 
             List<BetChip> normalized = normalizeBets(req.chips());
             long totalStake = normalized.stream().mapToLong(BetChip::amount).sum();
-            if (totalStake < runtime.minBet) {
+            if (totalStake < runtime.effectiveMinBet) {
                 throw new IllegalArgumentException("Tổng cược nhỏ hơn mức tối thiểu của phòng.");
             }
-            if (totalStake > runtime.maxBet * 2L) {
+            if (totalStake > runtime.effectiveMaxBet * 2L) {
                 throw new IllegalArgumentException("Tổng cược vượt giới hạn cho phép của phòng.");
             }
 
@@ -408,7 +417,7 @@ public class TaiXiuService {
                 if (chip.amount() <= 0) {
                     throw new IllegalArgumentException("Chip cược không hợp lệ.");
                 }
-                if (chip.amount() > runtime.maxBet) {
+                if (chip.amount() > runtime.effectiveMaxBet) {
                     throw new IllegalArgumentException("Một cửa cược đã vượt mức tối đa của phòng.");
                 }
             }
@@ -501,8 +510,7 @@ public class TaiXiuService {
         runtimes.keySet().removeIf(code -> !activeCodes.contains(code));
 
         for (GameJdbcRepository.BaccaratRoomRow row : rows) {
-            RoomRuntime runtime = runtimes.computeIfAbsent(row.roomCode(), key -> new RoomRuntime(row));
-            refreshRuleConfig(runtime);
+            runtimes.computeIfAbsent(row.roomCode(), key -> new RoomRuntime(row));
         }
     }
 
@@ -522,9 +530,13 @@ public class TaiXiuService {
         if (game == null) {
             throw new IllegalStateException("Không tìm thấy game TAIXIU_01");
         }
+        gameConfigActivationService.activateDueForNextRound(GAME_CODE, runtime.roomCode);
+        refreshRuleConfig(runtime);
+
         LocalDateTime now = LocalDateTime.now();
-        LocalDateTime closeBetsAt = now.plusSeconds(BETTING_SECONDS);
-        long roundId = repo.createBaccaratRound(game.id(), runtime.roomId, now, closeBetsAt, "BETTING");
+        LocalDateTime closeBetsAt = now.plusSeconds(runtime.bettingSeconds);
+        long roundId = repo.createBaccaratRound(
+                game.id(), runtime.roomId, now, closeBetsAt, "BETTING", runtime.ruleOddsConfig);
         long roundNo = repo.findRoundNo(roundId);
 
         runtime.currentRoundId = roundId;
@@ -550,7 +562,7 @@ public class TaiXiuService {
             if (runtime.closeBetsAt != null && !now.isBefore(runtime.closeBetsAt)) {
                 runtime.currentResult = roll(runtime);
                 runtime.phase = Phase.REVEAL;
-                runtime.revealUntil = now.plusSeconds(REVEAL_SECONDS);
+                runtime.revealUntil = now.plusSeconds(runtime.revealSeconds);
                 repo.updateRoundStatus(runtime.currentRoundId, "REVEAL");
                 repo.insertRoomEvent(runtime.roomId, runtime.currentRoundId, "BOWL_SHAKE", json(Map.of(
                         "diceHidden", true,
@@ -734,15 +746,36 @@ public class TaiXiuService {
             runtime.ruleOddsConfig = cfg;
             Map<String, Object> ruleMap = parseJsonMap(cfg == null ? null : cfg.ruleConfigJson());
             Map<String, Object> oddsMap = parseJsonMap(cfg == null ? null : cfg.oddsParamsJson());
+
+            // Chốt toàn bộ giá trị vận hành tại thời điểm mở ván. Admin có tạo
+            // lịch mới trong lúc chơi cũng không thể thay giới hạn/timing ván hiện tại.
+            runtime.effectiveMinBet = clampLong(ruleMap.get("minBet"), runtime.baseMinBet, 1L, 1_000_000_000L);
+            runtime.effectiveMaxBet = clampLong(ruleMap.get("maxBet"), runtime.baseMaxBet,
+                    runtime.effectiveMinBet, 1_000_000_000L);
+            runtime.bettingSeconds = clampInt(ruleMap.get("bettingSeconds"), BETTING_SECONDS, 5, 120);
+            runtime.revealSeconds = clampInt(ruleMap.get("revealSeconds"), REVEAL_SECONDS, 1, 30);
+
             runtime.rulePayload = cfg == null ? Map.of() : cfg.toPayload(ruleMap, oddsMap);
             runtime.odds = toOddsMap(oddsMap, Map.of(
                     "TAI", MAIN_ODDS,
                     "XIU", MAIN_ODDS
             ));
         } catch (Exception ex) {
-            runtime.rulePayload = Map.of();
-            runtime.odds = Map.of("TAI", MAIN_ODDS, "XIU", MAIN_ODDS);
+            throw new IllegalStateException("Không thể chốt cấu hình Tài Xỉu cho ván mới. Ván mới chưa được mở để tránh dùng sai luật/tỷ lệ.", ex);
         }
+    }
+
+    private long clampLong(Object value, long fallback, long min, long max) {
+        long parsed = fallback;
+        if (value instanceof Number n) parsed = n.longValue();
+        else if (value != null) {
+            try { parsed = Long.parseLong(String.valueOf(value).trim()); } catch (Exception ignored) { }
+        }
+        return Math.max(min, Math.min(max, parsed));
+    }
+
+    private int clampInt(Object value, int fallback, int min, int max) {
+        return (int) clampLong(value, fallback, min, max);
     }
 
     private Map<String, Object> parseJsonMap(String json) {
@@ -802,8 +835,8 @@ public class TaiXiuService {
                 runtime.roomCode,
                 runtime.roomName,
                 runtime.tier,
-                runtime.minBet,
-                runtime.maxBet,
+                runtime.effectiveMinBet,
+                runtime.effectiveMaxBet,
                 runtime.maxPlayers,
                 runtime.status,
                 roomFull,
@@ -818,7 +851,7 @@ public class TaiXiuService {
                 snapshot.totalBetAmount(),
                 snapshot.totalPlayers(),
                 snapshot.recentResults(),
-                chipOptions(runtime.roomCode, runtime.minBet, runtime.maxBet),
+                chipOptions(runtime.roomCode, runtime.effectiveMinBet, runtime.effectiveMaxBet),
                 roomHint(runtime),
                 runtime.rulePayload
         );
@@ -978,27 +1011,27 @@ public class TaiXiuService {
     }
 
     private List<Long> chipOptions(String roomCode, long minBet, long maxBet) {
-        return switch (roomCode) {
+        List<Long> suggested = switch (roomCode) {
             case "TX01" -> List.of(10L, 20L, 50L, 100L, 200L, 500L);
             case "TX02" -> List.of(50L, 100L, 200L, 500L, 1000L, 2000L);
             case "TX03" -> List.of(100L, 500L, 1000L, 2000L, 5000L, 10000L);
             case "TX04" -> List.of(500L, 1000L, 2000L, 5000L, 10000L, 20000L);
             case "TX05" -> List.of(1000L, 2000L, 5000L, 10000L, 20000L, 50000L);
             case "TX06" -> List.of(5000L, 10000L, 20000L, 50000L, 100000L, 200000L);
-            default -> List.of(
-                    Math.max(10L, minBet),
-                    Math.max(20L, minBet),
-                    Math.max(50L, minBet),
-                    Math.min(maxBet, Math.max(100L, minBet * 2)),
-                    Math.min(maxBet, Math.max(200L, minBet * 3)),
-                    Math.min(maxBet, Math.max(500L, minBet * 5))
-            );
+            default -> List.of(minBet, minBet * 2, minBet * 5, minBet * 10, minBet * 20, minBet * 50);
         };
+        LinkedHashMap<Long, Boolean> unique = new LinkedHashMap<>();
+        unique.put(minBet, true);
+        for (Long chip : suggested) {
+            if (chip != null && chip >= minBet && chip <= maxBet) unique.put(chip, true);
+        }
+        if (unique.size() == 1 && maxBet > minBet) unique.put(maxBet, true);
+        return new ArrayList<>(unique.keySet());
     }
 
     private String buildAnnouncement(RoomRuntime runtime, DiceResult result, int totalPlayers, long totalBetAmount) {
         return switch (runtime.phase) {
-            case BETTING -> "Đặt cược trong 10 giây • " + totalPlayers + " người • " + totalBetAmount + " chip";
+            case BETTING -> "Đặt cược trong " + runtime.bettingSeconds + " giây • " + totalPlayers + " người • " + totalBetAmount + " chip";
             case REVEAL -> {
                 int left = secondsLeft(runtime);
                 if (left > 3) {
