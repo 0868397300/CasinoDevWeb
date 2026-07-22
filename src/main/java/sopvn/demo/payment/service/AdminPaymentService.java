@@ -482,14 +482,12 @@ public class AdminPaymentService {
     // ==========================================
 
     private long calculateChipFromOrder(DepositOrderEntity order) {
-        if (order.getDepositPackage() != null) {
-            long chip = order.getDepositPackage().getChipAmount() != null
-                    ? order.getDepositPackage().getChipAmount() : 0L;
-            long bonus = order.getDepositPackage().getBonusChip() != null
-                    ? order.getDepositPackage().getBonusChip() : 0L;
-            return chip + bonus;
-        }
-        // Tùy chỉnh: chia 1000 (1 VND = 0.001 chip, 1000 VND = 1 chip)
-        return order.getAmount().longValue() / 1000L;
+        long baseChip = DepositChipCalculator.baseChip(order.getAmount());
+        long packageBonus = order.getDepositPackage() == null
+                || order.getDepositPackage().getBonusChip() == null
+                ? 0L
+                : order.getDepositPackage().getBonusChip();
+        long paymentBonus = DepositChipCalculator.automaticBonusChip(baseChip);
+        return baseChip + packageBonus + paymentBonus;
     }
 }

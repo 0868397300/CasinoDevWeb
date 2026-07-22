@@ -9,6 +9,7 @@ public record MobileDepositPackageResponse(
         BigDecimal priceAmount,
         long chipAmount,
         long bonusChip,
+        long paymentBonusChip,
         long totalChip,
         BigDecimal bonusPercent,
         boolean active

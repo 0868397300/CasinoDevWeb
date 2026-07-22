@@ -94,115 +94,52 @@
 				<!-- Main -->
 				<div class="me-main">
 					<!-- Section: account/dashboard -->
-					<div th:if="${mcSection=='account'}" class="me-grid">
-						<div class="me-card me-card--profile">
-							<div class="me-profile">
-								<div class="me-avatar"
-									th:text="${#strings.toUpperCase(#strings.substring(mc.username,0,1))}">U</div>
-								<div class="me-profile__info">
-									<a class="me-profile__vip me-vip-link" th:href="@{/me/vip}"
-										th:text="${mc.vipName != null ? mc.vipName : 'VIP'}">VIP</a>
-									<div class="me-profile__sub"
-										th:text="${mc.vipPoints != null ? 'Điểm VIP: ' + mc.vipPoints : ''}"></div>
-								</div>
-							</div>
-
-							<div class="me-userline">
-								<div class="me-user" th:text="${mc.username}">username</div>
-								<div class="me-balance">
-									<div class="me-balance__label">CHIP</div>
-									<div class="me-balance__val"
-										th:text="${#numbers.formatInteger(mc.chipBalance,0,'COMMA')}">0</div>
-								</div>
-							</div>
-
-							<div class="me-mini">
-								<div class="me-mini__row">
-									<div class="me-mini__dot">💧</div>
-									<div class="me-mini__text">
-										<div>
-											<b th:text="${mc.pendingDepositCount}">0</b> đang được xử lý
-											nạp tiền
-										</div>
-									</div>
-								</div>
-								<div class="me-mini__row">
-									<div class="me-mini__dot">💸</div>
-									<div class="me-mini__text">
-										<div>
-											<b th:text="${mc.pendingWithdrawCount}">0</b> đang được xử lý
-											rút tiền
-										</div>
-									</div>
-								</div>
-								<div class="me-mini__hr"></div>
-								<div class="me-mini__meta">
-									<div>
-										<span class="me-mini__k">Thời gian đăng nhập lần trước:</span>
-										<span th:text="${mc.lastLoginAt}">-</span>
-									</div>
-									<div>
-										<span class="me-mini__k">IP đăng nhập lần trước:</span> <span
-											th:text="${mc.lastLoginIp}">-</span>
+					<div th:if="${mcSection=='account'}" class="account-center-section">
+						<section class="account-hero">
+							<div class="account-identity">
+								<div class="account-avatar" th:text="${#strings.toUpperCase(#strings.substring(mc.username,0,1))}">U</div>
+								<div class="account-identity__body">
+									<div class="account-eyebrow">Tài khoản của tôi</div>
+									<h1 th:text="${mc.username}">username</h1>
+									<div class="account-meta">
+										<a class="account-vip" th:href="@{/me/vip}" th:text="${mc.vipName != null ? mc.vipName : 'Thành viên'}">VIP</a>
+										<span th:text="${mc.vipPoints != null ? #numbers.formatInteger(mc.vipPoints,0,'COMMA') + ' điểm VIP' : '0 điểm VIP'}">0 điểm VIP</span>
+										<span th:if="${mc.createdAt != null}" th:text="${'Tham gia ' + #temporals.format(mc.createdAt,'dd/MM/yyyy')}">Tham gia</span>
 									</div>
 								</div>
 							</div>
-						</div>
+							<div class="account-hero__actions">
+								<a class="account-action account-action--primary" th:href="@{/me/deposit}"><span>＋</span>Nạp tiền</a>
+								<a class="account-action" th:href="@{/me/withdraw}"><span>↗</span>Rút tiền</a>
+							</div>
+						</section>
 
-						<div class="me-card me-card--score">
-							<div class="me-score">
-								<div class="me-score__title">Đánh giá an toàn</div>
-								<div class="me-score__big">Trung</div>
-								<div class="me-score__sub">(Demo) Bạn có thể thay bằng
-									logic thật sau</div>
-								<div class="me-score__line">
-									Số điểm là <b>62</b> điểm
-								</div>
-							</div>
-							<div class="me-score__suggest">Cách cài đặt được đề nghị</div>
-							<div class="me-score__actions">
-								<a th:href="@{/me/vip}" class="me-pill">Xem VIP</a> <a
-									th:href="@{/me/withdraw}" class="me-pill">Cài đặt rút tiền</a>
-							</div>
-						</div>
+						<section class="account-balance-grid">
+							<div class="account-balance-card account-balance-card--main"><span>Số dư khả dụng</span><strong th:text="${#numbers.formatInteger(mc.availableBalance,0,'COMMA')}">0</strong><small>CHIP có thể sử dụng ngay</small></div>
+							<div class="account-balance-card"><span>Đang giữ</span><strong th:text="${#numbers.formatInteger(mc.heldBalance,0,'COMMA')}">0</strong><small>CHIP trong lệnh đang xử lý</small></div>
+							<div class="account-balance-card"><span>Tổng số dư</span><strong th:text="${#numbers.formatInteger(mc.totalBalance,0,'COMMA')}">0</strong><small>Khả dụng + đang giữ</small></div>
+							<div class="account-balance-card"><span>Đang xử lý</span><strong th:text="${mc.pendingDepositCount + mc.pendingWithdrawCount}">0</strong><small th:text="${mc.pendingDepositCount + ' nạp • ' + mc.pendingWithdrawCount + ' rút'}">0 nạp • 0 rút</small></div>
+						</section>
 
-						<div class="me-card me-card--tasks">
-							<div class="me-task">
-								<div class="me-task__ico">✓</div>
-								<div class="me-task__body">
-									<div class="me-task__t">Thông tin của tôi</div>
-									<div class="me-task__d">Điền vào hồ sơ để tăng mức độ bảo
-										mật tài khoản.</div>
+						<div class="account-content-grid">
+							<section class="account-panel">
+								<div class="account-panel__head"><div><span class="account-panel__eyebrow">Bảo mật & thanh toán</span><h2>Trạng thái tài khoản</h2></div><a th:href="@{/me/security}">Xem lịch sử</a></div>
+								<div class="account-check-list">
+									<a class="account-check" th:classappend="${withdrawVm.bankLinked} ? ' is-complete'" th:href="@{/me/bank}"><i th:text="${withdrawVm.bankLinked ? '✓' : '!'}">!</i><div><b>Liên kết ngân hàng</b><span th:text="${withdrawVm.bankLinked ? 'Đã sẵn sàng nhận tiền rút' : 'Chưa có tài khoản nhận tiền'}">Chưa liên kết</span></div><em>›</em></a>
+									<a class="account-check" th:classappend="${withdrawVm.withdrawPasswordSet} ? ' is-complete'" th:href="@{/me/withdraw}"><i th:text="${withdrawVm.withdrawPasswordSet ? '✓' : '!'}">!</i><div><b>Mật khẩu rút tiền</b><span th:text="${withdrawVm.withdrawPasswordSet ? 'Đã thiết lập lớp bảo vệ lệnh rút' : 'Cần thiết lập trước khi rút tiền'}">Chưa thiết lập</span></div><em>›</em></a>
+									<a class="account-check is-complete" th:href="@{/me/password}"><i>✓</i><div><b>Mật khẩu đăng nhập</b><span>Đang được bảo vệ, nên đổi định kỳ</span></div><em>›</em></a>
 								</div>
-							</div>
-							<div class="me-task">
-								<div class="me-task__ico">✓</div>
-								<div class="me-task__body">
-									<div class="me-task__t">Mật khẩu đăng nhập</div>
-									<div class="me-task__d">Khuyến nghị kết hợp chữ cái và số
-										để tăng độ bảo mật.</div>
+							</section>
+							<section class="account-panel">
+								<div class="account-panel__head"><div><span class="account-panel__eyebrow">Hoạt động gần nhất</span><h2>Phiên đăng nhập</h2></div><a th:href="@{/me/devices}">Quản lý thiết bị</a></div>
+								<div class="account-login-card"><div><span>Thời gian đăng nhập gần nhất</span><b th:text="${mc.lastLoginAt != null ? #temporals.format(mc.lastLoginAt,'dd/MM/yyyy HH:mm:ss') : 'Chưa có dữ liệu'}">-</b></div><div><span>Địa chỉ IP gần nhất</span><b th:text="${mc.lastLoginIp != null ? mc.lastLoginIp : 'Chưa có dữ liệu'}">-</b></div></div>
+								<div class="account-shortcuts">
+									<a th:href="@{/me/bets}"><span>🧾</span><b>Lịch sử cược</b><small>Kiểm tra kết quả</small></a>
+									<a th:href="@{/me/transactions}"><span>📜</span><b>Giao dịch</b><small>Nạp, rút, hoàn</small></a>
+									<a th:href="@{/me/vip}"><span>⭐</span><b>Trung tâm VIP</b><small>Điểm & quyền lợi</small></a>
+									<a th:href="@{/me/support/tickets}"><span>🎧</span><b>Hỗ trợ</b><small>Gửi yêu cầu</small></a>
 								</div>
-							</div>
-							<div class="me-task">
-								<div class="me-task__ico">✓</div>
-								<div class="me-task__body">
-									<div class="me-task__t">Thêm thẻ ngân hàng</div>
-									<div class="me-task__d">Sử dụng thẻ ngân hàng chính chủ
-										để nạp và rút tiền.</div>
-								</div>
-							</div>
-							<div class="me-task">
-								<div class="me-task__ico">✓</div>
-								<div class="me-task__body">
-									<div class="me-task__t">Mật khẩu rút tiền</div>
-									<div class="me-task__d">Cài đặt mật khẩu rút tiền để an
-										toàn hơn.</div>
-								</div>
-							</div>
-
-							<form th:action="@{/auth/logout}" method="post" class="me-logout">
-								<button type="submit" class="me-logout__btn">Đăng xuất</button>
-							</form>
+							</section>
 						</div>
 					</div>
 
@@ -711,12 +648,17 @@
 								</div>
 							</div>
 
-							<div class="bet-pagination" th:if="${bh_totalPages > 1}">
-								<a class="bet-page-btn" th:classappend="${!bh_hasPrev} ? ' is-disabled'"
-									th:href="${bh_hasPrev} ? @{/me/bets(cat=${bh_cat},range=${bh_range},from=${bh_from},to=${bh_to},provider=${bh_provider},q=${bh_q},page=${bh_page - 1},size=${bh_size})} : '#'"><span>‹</span> Trước</a>
-								<div class="bet-page-info">Trang <b th:text="${bh_page}">1</b> / <b th:text="${bh_totalPages}">1</b></div>
-								<a class="bet-page-btn" th:classappend="${!bh_hasNext} ? ' is-disabled'"
-									th:href="${bh_hasNext} ? @{/me/bets(cat=${bh_cat},range=${bh_range},from=${bh_from},to=${bh_to},provider=${bh_provider},q=${bh_q},page=${bh_page + 1},size=${bh_size})} : '#'">Sau <span>›</span></a>
+							<div class="history-pagination" th:if="${bh_totalRows > 0}">
+								<div class="history-pagination__meta">Hiển thị <b th:text="${bh_fromRow}">1</b>–<b th:text="${bh_toRow}">20</b> trong <b th:text="${bh_totalRows}">0</b> dòng</div>
+								<div class="history-pagination__controls" th:if="${bh_totalPages > 1}">
+									<a class="history-page-btn history-page-btn--arrow" th:classappend="${!bh_hasPrev} ? ' is-disabled'" th:href="${bh_hasPrev} ? @{/me/bets(cat=${bh_cat},range=${bh_range},from=${bh_from},to=${bh_to},provider=${bh_provider},q=${bh_q},page=${bh_page - 1},size=${bh_size})} : '#'">‹</a>
+									<a class="history-page-btn" th:each="p : ${#numbers.sequence(bh_pageStart,bh_pageEnd)}" th:classappend="${p == bh_page} ? ' is-active'" th:text="${p}" th:href="@{/me/bets(cat=${bh_cat},range=${bh_range},from=${bh_from},to=${bh_to},provider=${bh_provider},q=${bh_q},page=${p},size=${bh_size})}">1</a>
+									<a class="history-page-btn history-page-btn--arrow" th:classappend="${!bh_hasNext} ? ' is-disabled'" th:href="${bh_hasNext} ? @{/me/bets(cat=${bh_cat},range=${bh_range},from=${bh_from},to=${bh_to},provider=${bh_provider},q=${bh_q},page=${bh_page + 1},size=${bh_size})} : '#'">›</a>
+								</div>
+								<form class="history-page-size" method="get" th:action="@{/me/bets}">
+									<input type="hidden" name="cat" th:value="${bh_cat}"><input type="hidden" name="range" th:value="${bh_range}"><input type="hidden" name="from" th:value="${bh_from}"><input type="hidden" name="to" th:value="${bh_to}"><input type="hidden" name="provider" th:value="${bh_provider}"><input type="hidden" name="q" th:value="${bh_q}">
+									<label>Số dòng <select name="size" onchange="this.form.submit()"><option value="10" th:selected="${bh_size==10}">10</option><option value="20" th:selected="${bh_size==20}">20</option><option value="50" th:selected="${bh_size==50}">50</option></select></label>
+								</form>
 							</div>
 						</div>
 					</div>
@@ -1055,24 +997,36 @@
 
 								<section class="deposit-6623-section">
 									<div class="deposit-6623-section__head">
-										<div><span class="deposit-6623-step">2</span><h3>Số tiền nạp</h3></div>
+										<div><span class="deposit-6623-step">2</span><h3>Số CHIP nạp</h3></div>
 										<small>1 CHIP = 1.000đ</small>
 									</div>
 
 									<div class="deposit-6623-packages">
 										<button type="button" class="deposit-6623-package" th:each="pkg : ${depositPackages}"
-											th:attr="data-package-id=${pkg.id},data-amount=${pkg.priceAmount},data-chip=${pkg.chipAmount},data-bonus=${pkg.bonusChip},data-label=${pkg.name}">
-											<strong th:text="${#numbers.formatDecimal(pkg.priceAmount,0,'COMMA',0,'POINT') + 'đ'}">100.000đ</strong>
-											<span th:text="${'Nhận ' + #numbers.formatInteger((pkg.chipAmount != null ? pkg.chipAmount : 0) + (pkg.bonusChip != null ? pkg.bonusChip : 0),0,'COMMA') + ' CHIP'}">Nhận 100 CHIP</span>
-											<em th:if="${pkg.bonusChip != null && pkg.bonusChip > 0}" th:text="${'+' + #numbers.formatInteger(pkg.bonusChip,0,'COMMA')}">+10</em>
+											th:attr="data-package-id=${pkg.id},data-amount=${pkg.priceAmount},data-bonus=${pkg.bonusChip},data-label=${pkg.name},data-chip=${pkg.priceAmount.longValue() / 1000},data-payment-bonus=${(pkg.priceAmount.longValue() / 1000) / 1000}">
+											<strong th:text="${#numbers.formatInteger(pkg.priceAmount.longValue() / 1000,0,'COMMA')}">100</strong>
+											<span>CHIP</span>
+											<small th:text="${'+' + #numbers.formatInteger((pkg.bonusChip != null ? pkg.bonusChip : 0) + ((pkg.priceAmount.longValue() / 1000) / 1000),0,'COMMA')}">+0</small>
+											<i th:text="${'≈ ' + #numbers.formatDecimal(pkg.priceAmount,0,'COMMA',0,'POINT') + 'đ'}">≈ 100.000đ</i>
 										</button>
 									</div>
 
 									<div class="deposit-6623-input-wrap">
 										<span class="deposit-6623-input-icon">◎</span>
-										<input id="depositAmount" name="amount" type="number" min="50000" max="300000000" step="1000" placeholder="Tối thiểu 50.000đ - Tối đa 300.000.000đ" autocomplete="off">
-										<b>VND</b>
+										<input id="depositChipInput" type="number" min="50" max="300000" step="1" placeholder="Nhập số CHIP muốn nạp" autocomplete="off">
+										<b>CHIP</b>
 									</div>
+									<div class="deposit-6623-inline-preview">
+										<div class="deposit-6623-inline-preview__top">
+											<span>Có thể nhận tối đa <b id="depositInlineTotal">0 CHIP</b> <em>(Nhớ nhận)</em></span>
+											<span>Thưởng thanh toán <b id="depositInlinePaymentBonus">+0 CHIP</b></span>
+										</div>
+										<div class="deposit-6623-inline-preview__bottom">
+											<span>1 CHIP = 1.000đ</span>
+											<b id="depositInlineApprox">≈ 0đ</b>
+										</div>
+									</div>
+									<input type="hidden" name="amount" id="depositAmount">
 									<input type="hidden" name="packageId" id="depositPackageId">
 									<div class="deposit-6623-rate">
 										<span>Tỷ giá hối đoái</span>
@@ -1119,8 +1073,10 @@
 									<div><span>Số tiền</span><b id="depositSummaryAmount">0đ</b></div>
 									<div><span>CHIP quy đổi</span><b id="depositSummaryBaseChip">0 CHIP</b></div>
 									<div><span>Thưởng gói</span><b id="depositSummaryPackageBonus">0 CHIP</b></div>
+									<div><span>Thưởng thanh toán</span><b id="depositSummaryPaymentBonus">0 CHIP</b></div>
 									<div><span>Khuyến mãi</span><b id="depositSummaryPromo">Không dùng</b></div>
 									<div><span>Thưởng khuyến mãi</span><b id="depositSummaryPromoBonus">0 CHIP</b></div>
+									<div><span>CHIP tặng thêm</span><b id="depositSummaryGiftChip">0 CHIP</b></div>
 								</div>
 								<div class="deposit-6623-total">
 									<span>Thực nhận dự kiến</span>
@@ -1134,7 +1090,7 @@
 
 
 					<!-- Section: BANK -->
-					<div th:if="${mcSection=='bank'}" class="bank-center-section">
+					<div th:if="${mcSection=='bank'}" class="me-card me-card--bank bank-center-section">
 						<style>
 .bank-center-section {
 	color: #fff
@@ -1390,6 +1346,113 @@
 	line-height: 1.4
 }
 
+.bank-name-field {
+	padding: 15px;
+	border-radius: 18px;
+	border: 1px solid rgba(250, 204, 21, .18);
+	background: linear-gradient(145deg, rgba(250, 204, 21, .055),
+		rgba(255, 255, 255, .025));
+}
+
+.bank-name-label-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px
+}
+
+.bank-name-label-row label {
+	margin: 0
+}
+
+.bank-name-format-badge {
+	display: inline-flex;
+	align-items: center;
+	min-height: 25px;
+	padding: 4px 9px;
+	border-radius: 999px;
+	font-size: 10px;
+	font-weight: 950;
+	letter-spacing: .06em;
+	color: #fde68a;
+	background: rgba(250, 204, 21, .10);
+	border: 1px solid rgba(250, 204, 21, .22)
+}
+
+.bank-name-format-badge.is-locked {
+	color: #86efac;
+	background: rgba(34, 197, 94, .10);
+	border-color: rgba(34, 197, 94, .22)
+}
+
+.bank-name-input-wrap {
+	position: relative
+}
+
+.bank-name-input-icon {
+	position: absolute;
+	left: 11px;
+	top: 50%;
+	transform: translateY(-50%);
+	display: grid;
+	place-items: center;
+	width: 31px;
+	height: 31px;
+	border-radius: 10px;
+	color: #111827;
+	background: linear-gradient(135deg, #fde68a, #facc15);
+	font-size: 13px;
+	font-weight: 1000;
+	pointer-events: none
+}
+
+.bank-name-input-wrap input {
+	padding-left: 52px;
+	text-transform: uppercase;
+	letter-spacing: .025em
+}
+
+.bank-name-rule {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px
+}
+
+.bank-name-rule-dot {
+	flex: 0 0 auto;
+	width: 8px;
+	height: 8px;
+	margin-top: 5px;
+	border-radius: 999px;
+	background: #facc15;
+	box-shadow: 0 0 0 4px rgba(250, 204, 21, .10)
+}
+
+.bank-name-preview {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 10px 12px;
+	border-radius: 13px;
+	background: rgba(0, 0, 0, .18);
+	border: 1px solid rgba(255, 255, 255, .07)
+}
+
+.bank-name-preview span {
+	color: rgba(255, 255, 255, .54);
+	font-size: 12px;
+	font-weight: 800
+}
+
+.bank-name-preview strong {
+	color: #fde68a;
+	font-size: 13px;
+	font-weight: 950;
+	text-align: right;
+	word-break: break-word
+}
+
 .bank-submit-btn {
 	grid-column: 1/-1;
 	min-height: 50px;
@@ -1506,6 +1569,10 @@
 							</div>
 						</div>
 
+						<div th:if="${bankNotice != null}"
+							class="withdraw-alert withdraw-alert--warn"
+							th:text="${bankNotice}">Bạn cần liên kết ngân hàng trước.</div>
+
 						<div th:if="${bankSuccess != null}"
 							class="withdraw-alert withdraw-alert--success"
 							th:text="${bankSuccess}">Đã lưu thành công.</div>
@@ -1581,17 +1648,36 @@
 
 								<form class="bank-form-grid" method="post"
 									th:action="@{/me/bank/save}" autocomplete="off">
-									<div class="bank-field bank-field--full">
-										<label>Tên chủ tài khoản</label> <input type="text"
-											name="bankAccountName" maxlength="120"
-											th:value="${withdrawVm.bankAccountName}"
-											th:readonly="${withdrawVm.bankAccountNameLocked}"
-											th:placeholder="${withdrawVm.bankAccountNameLocked ? '' : 'VD: NGO DANG HOANG'}">
+									<div class="bank-field bank-field--full bank-name-field">
+										<div class="bank-name-label-row">
+											<label for="bankAccountNameInput">Tên chủ tài khoản</label>
+											<span class="bank-name-format-badge"
+												th:classappend="${withdrawVm.bankAccountNameLocked} ? ' is-locked'"
+												th:text="${withdrawVm.bankAccountNameLocked ? 'ĐÃ KHÓA' : 'TỰ ĐỔI KHÔNG DẤU'}">TỰ ĐỔI KHÔNG DẤU</span>
+										</div>
 
-										<small th:if="${withdrawVm.bankAccountNameLocked}">Tên
-											chủ tài khoản đã khóa từ lần đầu để hạn chế rút tiền sai
-											người.</small> <small th:unless="${withdrawVm.bankAccountNameLocked}">Nên
-											nhập đúng theo app ngân hàng. Sau khi lưu lần đầu sẽ bị khóa.</small>
+										<div class="bank-name-input-wrap">
+											<span class="bank-name-input-icon">A</span>
+											<input type="text" id="bankAccountNameInput"
+												name="bankAccountName" maxlength="120" minlength="2"
+												th:value="${withdrawVm.bankAccountName}"
+												th:readonly="${withdrawVm.bankAccountNameLocked}"
+												th:required="${!withdrawVm.bankAccountNameLocked}"
+												th:placeholder="${withdrawVm.bankAccountNameLocked ? '' : 'VD: NGUYỄN VĂN B'}"
+												spellcheck="false" autocapitalize="characters">
+										</div>
+
+										<div class="bank-name-rule">
+											<span class="bank-name-rule-dot"></span>
+											<small th:if="${withdrawVm.bankAccountNameLocked}">Tên đã được lưu dạng KHÔNG DẤU, IN HOA và khóa sau lần liên kết đầu tiên.</small>
+											<small th:unless="${withdrawVm.bankAccountNameLocked}">Bạn có thể nhập có dấu. Hệ thống sẽ tự chuyển sang KHÔNG DẤU, IN HOA trước khi lưu.</small>
+										</div>
+
+										<div class="bank-name-preview">
+											<span>Tên sẽ lưu</span>
+											<strong id="bankAccountNamePreview"
+												th:text="${withdrawVm.bankAccountName != null ? withdrawVm.bankAccountName : 'CHƯA NHẬP'}">CHƯA NHẬP</strong>
+										</div>
 									</div>
 
 									<div class="bank-field">
@@ -1665,11 +1751,11 @@
 
 									<div class="bank-field bank-field--full">
 										<label>Số tài khoản</label> <input type="text"
-											name="bankAccountNo" inputmode="numeric" maxlength="50"
-											th:value="${withdrawVm.bankAccountNo}"
-											placeholder="Nhập số tài khoản nhận tiền"> <small>Số
-											tài khoản nên nhập đúng như app ngân hàng. Không nhập số thẻ
-											ATM.</small>
+                                                id="bankAccountNoInput" name="bankAccountNo" inputmode="numeric"
+                                                pattern="[0-9]{6,30}" minlength="6" maxlength="30" autocomplete="off" required
+                                                th:value="${withdrawVm.bankAccountNo}"
+                                                placeholder="Chỉ nhập số tài khoản"> <small>Chỉ được nhập
+                                                từ 6 đến 30 chữ số. Không nhập chữ, khoảng trắng, dấu gạch hoặc số thẻ ATM.</small>
 									</div>
 
 									<button class="bank-submit-btn" type="submit"
@@ -1700,8 +1786,13 @@
 
 									<div class="bank-check-item"
 										th:classappend="${withdrawVm.wageringCompleted} ? ' is-ok' : ' is-bad'">
-										<span></span> <b>Đã đủ cược theo khuyến mãi</b>
+										<span></span> <b>Đã đủ cược tiền nạp và khuyến mãi</b>
 									</div>
+
+                                        <div class="bank-check-item"
+                                            th:classappend="${withdrawVm.remainingWithdrawCount > 0} ? ' is-ok' : ' is-bad'">
+                                            <span></span> <b th:text="${'Còn ' + withdrawVm.remainingWithdrawCount + '/' + withdrawVm.dailyWithdrawLimit + ' lượt rút hôm nay (' + withdrawVm.vipCode + ')'}">Còn lượt rút hôm nay</b>
+                                        </div>
 								</div>
 							</div>
 
@@ -1725,6 +1816,16 @@
 											th:text="${withdrawVm.pendingWithdrawCount}">0</b>
 									</div>
 
+                                        <div>
+                                            <span>Lượt rút hôm nay</span> <b
+                                                th:text="${withdrawVm.todayWithdrawCount + '/' + withdrawVm.dailyWithdrawLimit + ' (' + withdrawVm.vipCode + ')'}">0/3</b>
+                                        </div>
+
+                                        <div>
+                                            <span>Cược tiền nạp còn thiếu</span> <b
+                                                th:text="${#numbers.formatInteger(withdrawVm.depositRemainingWager,0,'COMMA') + ' CHIP'}">0 CHIP</b>
+                                        </div>
+
 									<div>
 										<span>Còn thiếu cược</span> <b
 											th:text="${#numbers.formatInteger(withdrawVm.remainingWager,0,'COMMA') + ' CHIP'}">0
@@ -1738,389 +1839,205 @@
             (function () {
               const select = document.getElementById('bankCodeSelect');
               const bankNameInput = document.getElementById('bankNameInput');
+              const accountNameInput = document.getElementById('bankAccountNameInput');
+              const accountNamePreview = document.getElementById('bankAccountNamePreview');
+              const accountNoInput = document.getElementById('bankAccountNoInput');
+              const bankForm = accountNameInput ? accountNameInput.closest('form') : null;
 
-              if (!select || !bankNameInput) {
-                return;
+              function toBankAccountName(value) {
+                return String(value || '')
+                  .replace(/[Đ]/g, 'D')
+                  .replace(/[đ]/g, 'd')
+                  .normalize('NFD')
+                  .replace(/[\u0300-\u036f]/g, '')
+                  .replace(/[^a-zA-Z\s]/g, ' ')
+                  .replace(/\s+/g, ' ')
+                  .trim()
+                  .toUpperCase();
               }
 
-              select.addEventListener('change', function () {
-                const option = select.options[select.selectedIndex];
-                const name = option ? option.getAttribute('data-name') : '';
-
-                if (name) {
-                  bankNameInput.value = name;
+              function updateAccountNamePreview() {
+                if (!accountNameInput || !accountNamePreview) {
+                  return;
                 }
-              });
+                const normalized = toBankAccountName(accountNameInput.value);
+                accountNamePreview.textContent = normalized || 'CHƯA NHẬP';
+              }
+
+              if (select && bankNameInput) {
+                select.addEventListener('change', function () {
+                  const option = select.options[select.selectedIndex];
+                  const name = option ? option.getAttribute('data-name') : '';
+
+                  if (name) {
+                    bankNameInput.value = name;
+                  }
+                });
+              }
+
+              if (accountNoInput) {
+                const keepDigitsOnly = function () {
+                  accountNoInput.value = String(accountNoInput.value || '').replace(/\D/g, '').slice(0, 30);
+                };
+                accountNoInput.addEventListener('input', keepDigitsOnly);
+                accountNoInput.addEventListener('paste', function () {
+                  window.setTimeout(keepDigitsOnly, 0);
+                });
+                keepDigitsOnly();
+              }
+
+              if (accountNameInput) {
+                accountNameInput.addEventListener('input', updateAccountNamePreview);
+                accountNameInput.addEventListener('blur', function () {
+                  if (!accountNameInput.readOnly) {
+                    accountNameInput.value = toBankAccountName(accountNameInput.value);
+                    updateAccountNamePreview();
+                  }
+                });
+
+                if (bankForm) {
+                  bankForm.addEventListener('submit', function () {
+                    if (accountNoInput) {
+                      accountNoInput.value = String(accountNoInput.value || '').replace(/\D/g, '').slice(0, 30);
+                    }
+                    if (!accountNameInput.readOnly) {
+                      accountNameInput.value = toBankAccountName(accountNameInput.value);
+                    }
+                  });
+                }
+                updateAccountNamePreview();
+              }
             })();
           </script>
 					</div>
 
 
 					<!-- Section: WITHDRAW -->
-					<div th:if="${mcSection=='withdraw'}"
-						class="withdraw-center withdraw-page">
-						<div class="withdraw-hero withdraw-hero--real">
-							<div>
-								<div class="withdraw-hero__tag">RÚT TIỀN</div>
-								<div class="withdraw-hero__title">Rút tiền</div>
-							</div>
-							<div class="withdraw-hero__kpis withdraw-hero__kpis--real">
-								<div class="withdraw-kpi">
-									<span>Số dư khả dụng</span> <strong
-										th:text="${#numbers.formatInteger(withdrawVm.availableBalance,0,'COMMA') + ' CHIP'}">0
-										CHIP</strong> <small
-										th:text="${'≈ ' + #numbers.formatInteger(withdrawVm.availableBalance * 1000,0,'COMMA') + 'đ'}">≈
-										0đ</small>
+						<div th:if="${mcSection=='withdraw'}" class="withdraw-compact-page">
+							<div class="withdraw-compact-head">
+								<div>
+									<span class="withdraw-compact-eyebrow">RÚT TIỀN VỀ NGÂN HÀNG</span>
+									<h2>Rút tiền</h2>
+									<p>Chọn số CHIP, xác nhận mật khẩu rút và gửi lệnh xử lý.</p>
 								</div>
-								<div class="withdraw-kpi">
-									<span>Đang hold</span> <strong
-										th:text="${#numbers.formatInteger(withdrawVm.heldBalance,0,'COMMA') + ' CHIP'}">0
-										CHIP</strong> <small
-										th:text="${'≈ ' + #numbers.formatInteger(withdrawVm.heldBalance * 1000,0,'COMMA') + 'đ'}">≈
-										0đ</small>
-								</div>
-								<div class="withdraw-kpi">
-									<span>Lệnh đang chờ</span> <strong
-										th:text="${withdrawVm.pendingWithdrawCount}">0</strong> <small>Chỉ
-										nên để 1 lệnh đang xử lý</small>
+								<div class="withdraw-compact-balance">
+									<span>Số dư khả dụng</span>
+									<strong th:text="${#numbers.formatInteger(withdrawVm.availableBalance,0,'COMMA') + ' CHIP'}">0 CHIP</strong>
+                                        <small th:text="${'1 CHIP = 1.000đ • ' + withdrawVm.vipCode + ' • còn ' + withdrawVm.remainingWithdrawCount + '/' + withdrawVm.dailyWithdrawLimit + ' lượt hôm nay'}">1 CHIP = 1.000đ</small>
 								</div>
 							</div>
-						</div>
 
-						<div th:if="${withdrawSuccess != null}"
-							class="withdraw-alert withdraw-alert--success"
-							th:text="${withdrawSuccess}">Thành công</div>
-						<div th:if="${withdrawError != null}"
-							class="withdraw-alert withdraw-alert--error"
-							th:text="${withdrawError}">Lỗi</div>
+							<div th:if="${withdrawSuccess != null}" class="withdraw-alert withdraw-alert--success" th:text="${withdrawSuccess}">Thành công</div>
+							<div th:if="${withdrawError != null}" class="withdraw-alert withdraw-alert--error" th:text="${withdrawError}">Lỗi</div>
 
-						<div class="withdraw-grid withdraw-grid--top">
-							<div class="withdraw-card withdraw-card--bank">
-								<div class="withdraw-card__title">1. Liên kết tài khoản
-									nhận tiền</div>
-								<div class="withdraw-card__sub">Tên chủ tài khoản chỉ cho
-									nhập ở lần đầu. Những lần sau chỉ đổi ngân hàng hoặc số tài
-									khoản.</div>
-
-								<div class="withdraw-bank-preview"
-									th:classappend="${withdrawVm.bankLinked} ? ' is-linked' : ' is-empty'">
-									<div class="withdraw-bank-preview__label"
-										th:text="${withdrawVm.bankLinked} ? 'Tài khoản nhận tiền đang dùng' : 'Chưa có tài khoản nhận tiền'">Tài
-										khoản nhận tiền đang dùng</div>
-									<div class="withdraw-bank-preview__bank"
-										th:text="${withdrawVm.bankLinked} ? withdrawVm.bankName : 'Chưa liên kết ngân hàng'">Vietcombank</div>
-									<div class="withdraw-bank-preview__no"
-										th:text="${withdrawVm.bankLinked} ? withdrawVm.bankAccountNo : '------'">0123456789</div>
-									<div class="withdraw-bank-preview__name"
-										th:text="${withdrawVm.bankLinked && withdrawVm.bankAccountName != null ? withdrawVm.bankAccountName : 'Vui lòng nhập đúng họ tên chủ tài khoản'}">NGUYEN
-										VAN A</div>
-									<div class="withdraw-bank-preview__meta"
-										th:if="${withdrawVm.bankLinkedAt != null}">
-										Liên kết lúc <span
-											th:text="${#temporals.format(withdrawVm.bankLinkedAt, 'dd/MM/yyyy HH:mm')}">00/00/0000
-											00:00</span>
-									</div>
+							<div th:unless="${withdrawVm.withdrawPasswordSet}" class="withdraw-compact-password-setup">
+								<div class="withdraw-compact-section-head">
+									<span class="withdraw-compact-step">1</span>
+									<div><b>Cài mật khẩu rút 6 số</b><small>Thiết lập một lần trước khi tạo lệnh rút.</small></div>
 								</div>
-
-								<form class="withdraw-form" method="post"
-									th:action="@{/me/withdraw/bank}">
-									<div class="withdraw-form__grid">
-										<div class="withdraw-field">
-											<label>Tên chủ tài khoản</label> <input type="text"
-												name="bankAccountName" maxlength="120"
-												th:value="${withdrawVm.bankAccountName}"
-												th:readonly="${withdrawVm.bankAccountNameLocked}"
-												th:placeholder="${withdrawVm.bankAccountNameLocked} ? '' : 'Nhập đúng như trên app ngân hàng'">
-											<small th:if="${withdrawVm.bankAccountNameLocked}">Tên
-												chủ tài khoản đã khóa theo nghiệp vụ.</small>
-										</div>
-										<div class="withdraw-field">
-											<label>Mã ngân hàng</label> <input type="text"
-												name="bankCode" maxlength="50" placeholder="VD: VCB"
-												th:value="${withdrawVm.bankCode}">
-										</div>
-										<div class="withdraw-field">
-											<label>Tên ngân hàng</label> <input type="text"
-												name="bankName" maxlength="100"
-												placeholder="VD: Vietcombank"
-												th:value="${withdrawVm.bankName}">
-										</div>
-										<div class="withdraw-field">
-											<label>Số tài khoản</label> <input type="text"
-												name="bankAccountNo" maxlength="50"
-												placeholder="Nhập số tài khoản nhận tiền"
-												th:value="${withdrawVm.bankAccountNo}">
-										</div>
-									</div>
-									<button class="btn btn-success withdraw-btn" type="submit">Lưu
-										tài khoản nhận tiền</button>
+								<form method="post" th:action="@{/me/withdraw/password}" class="withdraw-compact-password-form">
+									<label><span>Mật khẩu rút mới</span><input type="password" name="newPassword" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="new-password" data-six-digit-only="true" placeholder="••••••" required></label>
+									<label><span>Nhập lại mật khẩu</span><input type="password" name="confirmPassword" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="new-password" data-six-digit-only="true" placeholder="••••••" required></label>
+									<button type="submit">Cài mật khẩu rút</button>
 								</form>
 							</div>
 
-							<div class="withdraw-card withdraw-card--security">
-								<div class="withdraw-card__title">2. Mật khẩu rút 6 số</div>
-								<div class="withdraw-card__sub">Dùng riêng cho thao tác
-									rút tiền. Sai nhiều lần sẽ bị khóa tạm để chống dò mật khẩu.</div>
-
-								<div
-									class="withdraw-password-state withdraw-password-state--real">
-									<div class="withdraw-password-badge"
-										th:classappend="${withdrawVm.withdrawPasswordSet} ? ' is-on' : ' is-off'">
-										<span
-											th:text="${withdrawVm.withdrawPasswordSet} ? 'Đã cài mật khẩu rút' : 'Chưa cài mật khẩu rút'">Trạng
-											thái</span>
-									</div>
-									<div class="withdraw-password-meta"
-										th:if="${withdrawVm.withdrawLockedUntil != null}">
-										Đang khóa đến <b
-											th:text="${#temporals.format(withdrawVm.withdrawLockedUntil, 'dd/MM/yyyy HH:mm')}">00/00/0000
-											00:00</b>
-									</div>
-									<div class="withdraw-password-meta">
-										Số lần nhập sai hiện tại: <b
-											th:text="${withdrawVm.withdrawFailedAttempts}">0</b>
-									</div>
-								</div>
-
-								<form class="withdraw-form" method="post"
-									th:action="@{/me/withdraw/password}">
-									<div class="withdraw-form__grid withdraw-form__grid--password">
-										<div class="withdraw-field"
-											th:if="${withdrawVm.withdrawPasswordSet}">
-											<label>Mật khẩu rút hiện tại</label> <input type="password"
-												name="currentPassword" inputmode="numeric"
-												pattern="[0-9]{6}" maxlength="6" placeholder="******">
-										</div>
-										<div class="withdraw-field">
-											<label>Mật khẩu rút mới</label> <input type="password"
-												name="newPassword" inputmode="numeric" pattern="[0-9]{6}"
-												maxlength="6" placeholder="6 chữ số">
-										</div>
-										<div class="withdraw-field">
-											<label>Xác nhận mật khẩu rút</label> <input type="password"
-												name="confirmPassword" inputmode="numeric"
-												pattern="[0-9]{6}" maxlength="6"
-												placeholder="Nhập lại 6 chữ số">
-										</div>
-									</div>
-									<button class="btn btn-outline-warning withdraw-btn"
-										type="submit"
-										th:text="${withdrawVm.withdrawPasswordSet ? 'Đổi mật khẩu rút' : 'Cài mật khẩu rút'}">Cài
-										mật khẩu rút</button>
-								</form>
-							</div>
-						</div>
-
-						<div class="withdraw-grid withdraw-grid--bottom">
-							<div class="withdraw-card withdraw-card--rule">
-								<div class="withdraw-card__title">3. Điều kiện đủ cược để
-									rút</div>
-								<div class="withdraw-card__sub">Hệ thống kiểm tra promo
-									claim, số lần rút đang chờ và trạng thái đủ cược trước khi cho
-									tạo lệnh.</div>
-
-								<div class="withdraw-wager withdraw-wager--real">
-									<div class="withdraw-wager__row">
-										<span>Tổng yêu cầu cược</span><b
-											th:text="${#numbers.formatInteger(withdrawVm.totalRequiredWager,0,'COMMA') + ' CHIP'}">0
-											CHIP</b>
-									</div>
-									<div class="withdraw-wager__row">
-										<span>Đã cược hợp lệ</span><b
-											th:text="${#numbers.formatInteger(withdrawVm.totalCurrentWager,0,'COMMA') + ' CHIP'}">0
-											CHIP</b>
-									</div>
-									<div class="withdraw-wager__row">
-										<span>Còn thiếu</span><b
-											th:text="${#numbers.formatInteger(withdrawVm.remainingWager,0,'COMMA') + ' CHIP'}">0
-											CHIP</b>
-									</div>
-								</div>
-
-								<div class="withdraw-progress">
-									<div class="withdraw-progress__bar">
-										<span
-											th:style="${withdrawVm.totalRequiredWager > 0 ? 'width:' + (withdrawVm.totalCurrentWager * 100 / withdrawVm.totalRequiredWager) + '%' : 'width:100%'}"></span>
-									</div>
-									<div class="withdraw-progress__text"
-										th:text="${withdrawVm.wageringCompleted} ? 'Đã đủ cược để rút.' : 'Chưa đủ cược, hệ thống sẽ chặn tạo lệnh rút.'">Trạng
-										thái</div>
-								</div>
-
-								<div class="withdraw-checklist">
-									<div class="withdraw-checklist__item"
-										th:classappend="${withdrawVm.bankLinked} ? ' is-ok' : ' is-bad'">
-										<span class="withdraw-checklist__dot"></span> <span>Đã
-											liên kết ngân hàng</span>
-									</div>
-									<div class="withdraw-checklist__item"
-										th:classappend="${withdrawVm.withdrawPasswordSet} ? ' is-ok' : ' is-bad'">
-										<span class="withdraw-checklist__dot"></span> <span>Đã
-											cài mật khẩu rút</span>
-									</div>
-									<div class="withdraw-checklist__item"
-										th:classappend="${withdrawVm.pendingWithdrawCount == 0} ? ' is-ok' : ' is-bad'">
-										<span class="withdraw-checklist__dot"></span> <span>Không
-											có lệnh rút đang chờ</span>
-									</div>
-									<div class="withdraw-checklist__item"
-										th:classappend="${withdrawVm.wageringCompleted} ? ' is-ok' : ' is-bad'">
-										<span class="withdraw-checklist__dot"></span> <span>Đã
-											đủ cược theo promo claim</span>
-									</div>
-								</div>
-							</div>
-
-							<div class="withdraw-card withdraw-card--create">
-								<div class="withdraw-card__title">4. Tạo lệnh rút</div>
-								<div class="withdraw-card__sub">Nhập số CHIP muốn rút, xác
-									nhận bằng mật khẩu rút rồi gửi lệnh cho admin xử lý.</div>
-
-								<form method="post" th:action="@{/me/withdraw/send-otp}"
-									class="withdraw-send-otp-form">
+							<div th:if="${withdrawVm.withdrawPasswordSet}" class="withdraw-compact-layout">
+								<form id="withdrawCompactForm" method="post" th:action="@{/me/withdraw/create}" class="withdraw-compact-form">
 									<input type="hidden" name="channel" value="EMAIL">
-									<div class="otp-channel-row otp-channel-row--withdraw">
-										<label class="is-active"><input type="radio"
-											name="otpChannelDisplay" value="EMAIL" checked disabled><span>Email
-												OTP thật</span></label>
-									</div>
-									<input type="number" name="amountChip" min="1" step="1"
-										placeholder="Nhập số CHIP cần rút để gửi OTP email">
-									<button type="submit" class="security-refresh">Gửi OTP
-										rút tiền lớn</button>
-								</form>
 
-								<form class="withdraw-form withdraw-form--create" method="post"
-									th:action="@{/me/withdraw/create}">
-									<input type="hidden" name="channel" value="EMAIL">
-									<div class="withdraw-quick-amounts">
-										<button type="button" class="withdraw-quick-amount"
-											data-amount="100">100 CHIP</button>
-										<button type="button" class="withdraw-quick-amount"
-											data-amount="500">500 CHIP</button>
-										<button type="button" class="withdraw-quick-amount"
-											data-amount="1000">1,000 CHIP</button>
-										<button type="button" class="withdraw-quick-amount"
-											data-amount="5000">5,000 CHIP</button>
-									</div>
-
-									<div class="withdraw-form__grid">
-										<div class="withdraw-field">
-											<label>Số CHIP muốn rút</label> <input
-												id="withdrawAmountChip" type="number" name="amountChip"
-												min="1" step="1" placeholder="Nhập số chip cần rút"
-												th:attr="data-available=${withdrawVm.availableBalance},data-bank-linked=${withdrawVm.bankLinked},data-wager-ok=${withdrawVm.wageringCompleted},data-pwd-ok=${withdrawVm.withdrawPasswordSet},data-pending=${withdrawVm.pendingWithdrawCount}">
+									<section class="withdraw-compact-section">
+										<div class="withdraw-compact-section-head">
+											<span class="withdraw-compact-step">1</span>
+											<div><b>Tài khoản nhận tiền</b><small>Tiền được chuyển về tài khoản đã liên kết.</small></div>
+											<a th:href="@{/me/bank}">Thay đổi</a>
 										</div>
-										<div class="withdraw-field">
-											<label>Mật khẩu rút</label> <input type="password"
-												name="withdrawPassword" inputmode="numeric"
-												pattern="[0-9]{6}" maxlength="6" placeholder="Nhập 6 chữ số">
-										</div>
-										<div class="withdraw-field">
-											<label>Kênh OTP</label>
-											<div class="otp-channel-row otp-channel-row--compact">
-												<label class="is-active"><input type="radio"
-													name="otpChannelDisplay" value="EMAIL" checked disabled><span>Email
-														OTP thật</span></label>
+										<div class="withdraw-compact-bank">
+											<div class="withdraw-compact-bank-icon">🏦</div>
+											<div class="withdraw-compact-bank-main">
+												<strong th:text="${withdrawVm.bankName}">TECHCOMBANK</strong>
+												<span th:text="${withdrawVm.bankAccountNo != null && #strings.length(withdrawVm.bankAccountNo) > 4 ? withdrawVm.bankCode + ' (••••' + #strings.substring(withdrawVm.bankAccountNo, #strings.length(withdrawVm.bankAccountNo) - 4) + ')' : withdrawVm.bankAccountNo}">TCB (••••3979)</span>
 											</div>
+											<div class="withdraw-compact-bank-owner"><span>Chủ tài khoản</span><b th:text="${withdrawVm.bankAccountName}">NGO DANG HOANG</b></div>
 										</div>
-										<div class="withdraw-field">
-											<label>OTP nếu rút lớn</label> <input type="text"
-												name="otpCode" inputmode="numeric" pattern="[0-9]{6}"
-												maxlength="6" placeholder="OTP nếu rút từ 5,000 CHIP">
-											<small
-												th:text="'Bắt buộc nếu rút từ ' + ${largeWithdrawThreshold} + ' CHIP trở lên.'">Bắt
-												buộc nếu rút lớn.</small>
-										</div>
-										<div class="withdraw-field withdraw-field--full">
-											<label>Ghi chú cho admin (không bắt buộc)</label>
-											<textarea name="note" rows="3" maxlength="400"
-												placeholder="Ví dụ: ưu tiên xử lý trong giờ hành chính"></textarea>
-										</div>
-									</div>
+									</section>
 
-									<div class="withdraw-livebox">
-										<div class="withdraw-livebox__row">
-											<span>Số CHIP rút</span><b id="withdrawSummaryChip">0
-												CHIP</b>
+									<section class="withdraw-compact-section">
+										<div class="withdraw-compact-section-head">
+											<span class="withdraw-compact-step">2</span>
+											<div><b>Số CHIP muốn rút</b><small th:text="${'Từ ' + #numbers.formatInteger(withdrawVm.minWithdrawAmount,0,'COMMA') + ' đến ' + #numbers.formatInteger(withdrawVm.maxWithdrawAmount,0,'COMMA') + ' CHIP mỗi lần.'}">Từ 100 đến 999.999 CHIP mỗi lần.</small></div>
 										</div>
-										<div class="withdraw-livebox__row">
-											<span>Quy đổi tiền thật</span><b id="withdrawSummaryVnd">≈
-												0đ</b>
+										<div class="withdraw-compact-amount-row">
+											<input id="withdrawAmountChip" type="number" name="amountChip" min="100" max="999999" step="1" placeholder="Nhập số CHIP cần rút" required
+												th:attr="min=${withdrawVm.minWithdrawAmount},max=${withdrawVm.maxWithdrawAmount},data-min=${withdrawVm.minWithdrawAmount},data-max=${withdrawVm.maxWithdrawAmount},data-effective-max=${withdrawVm.effectiveMaxWithdrawAmount},data-available=${withdrawVm.availableBalance},data-bank-linked=${withdrawVm.bankLinked},data-wager-ok=${withdrawVm.wageringCompleted},data-pwd-ok=${withdrawVm.withdrawPasswordSet},data-pending=${withdrawVm.pendingWithdrawCount},data-daily-remaining=${withdrawVm.remainingWithdrawCount},data-daily-limit=${withdrawVm.dailyWithdrawLimit},data-threshold=${largeWithdrawThreshold}">
+											<span>CHIP</span>
+											<button id="withdrawAllButton" type="button">Tất cả</button>
 										</div>
-										<div class="withdraw-livebox__row">
-											<span>Ngân hàng nhận</span><b id="withdrawSummaryBank"
-												th:text="${withdrawVm.bankLinked ? withdrawVm.bankName + ' - ' + withdrawVm.bankAccountNo : 'Chưa liên kết'}">Chưa
-												liên kết</b>
+										<div class="withdraw-compact-limits">
+											<span><small>Rút tối thiểu</small><b th:text="${#numbers.formatInteger(withdrawVm.minWithdrawAmount,0,'COMMA') + ' CHIP'}">100 CHIP</b></span>
+											<span><small>Rút tối đa / lần</small><b th:text="${#numbers.formatInteger(withdrawVm.maxWithdrawAmount,0,'COMMA') + ' CHIP'}">999.999 CHIP</b></span>
+											<span><small>Tối đa theo số dư</small><b th:text="${#numbers.formatInteger(withdrawVm.effectiveMaxWithdrawAmount,0,'COMMA') + ' CHIP'}">0 CHIP</b></span>
 										</div>
-										<div
-											class="withdraw-livebox__row withdraw-livebox__row--highlight">
-											<span>Trạng thái gửi lệnh</span><b id="withdrawSummaryState">Nhập
-												số CHIP để xem kiểm tra nhanh</b>
+										<div class="withdraw-quick-amounts withdraw-quick-amounts--compact">
+											<button type="button" class="withdraw-quick-amount" data-amount="100">100</button>
+											<button type="button" class="withdraw-quick-amount" data-amount="500">500</button>
+											<button type="button" class="withdraw-quick-amount" data-amount="1000">1.000</button>
+											<button type="button" class="withdraw-quick-amount" data-amount="5000">5.000</button>
 										</div>
-									</div>
+										<div class="withdraw-compact-convert"><span>Quy đổi dự kiến</span><b id="withdrawSummaryVnd">0đ</b></div>
+									</section>
 
-									<button
-										class="btn btn-warning btn-lg withdraw-btn withdraw-btn--primary"
-										type="submit">Gửi lệnh rút</button>
+									<section class="withdraw-compact-section">
+										<div class="withdraw-compact-section-head">
+											<span class="withdraw-compact-step">3</span>
+											<div><b>Xác nhận bảo mật</b><small>Nhập mật khẩu rút 6 số của bạn.</small></div>
+										</div>
+										<label class="withdraw-compact-pin"><span>Mật khẩu rút</span><input type="password" name="withdrawPassword" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="off" data-six-digit-only="true" aria-label="Mật khẩu rút gồm 6 chữ số" placeholder="••••••" required></label>
+										<div class="withdraw-compact-otp">
+											<label><span>OTP Email khi rút lớn</span><input type="text" name="otpCode" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" data-six-digit-only="true" aria-label="OTP Email gồm 6 chữ số" placeholder="Nhập OTP 6 số nếu được yêu cầu"></label>
+											<button id="withdrawSendOtpButton" type="submit" th:formaction="@{/me/withdraw/send-otp}" formmethod="post" formnovalidate>Gửi OTP</button>
+										</div>
+										<small id="withdrawOtpHint" class="withdraw-compact-hint" th:text="${'OTP chỉ bắt buộc khi rút từ ' + #numbers.formatInteger(largeWithdrawThreshold,0,'COMMA') + ' CHIP.'}">OTP chỉ bắt buộc khi rút lớn.</small>
+									</section>
+
+									<details class="withdraw-compact-note">
+										<summary>Thêm ghi chú cho admin</summary>
+										<textarea name="note" rows="2" maxlength="400" placeholder="Nội dung không bắt buộc"></textarea>
+									</details>
+
+									<div class="withdraw-compact-state" id="withdrawSummaryState">Nhập số CHIP để kiểm tra điều kiện rút.</div>
+									<button id="withdrawSubmitButton" class="withdraw-compact-submit" type="submit"
+										th:disabled="${!withdrawVm.wageringCompleted || withdrawVm.pendingWithdrawCount > 0 || withdrawVm.remainingWithdrawCount <= 0}">Xác nhận rút tiền</button>
 								</form>
+
+								<aside class="withdraw-compact-summary">
+									<h3>Thông tin lệnh rút</h3>
+									<div><span>Số CHIP rút</span><b id="withdrawSummaryChip">0 CHIP</b></div>
+									<div><span>Tiền dự kiến nhận</span><b id="withdrawSummaryVndAside">0đ</b></div>
+									<div><span>Số dư đang giữ</span><b th:text="${#numbers.formatInteger(withdrawVm.heldBalance,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
+									<div><span>Lệnh đang chờ</span><b th:text="${withdrawVm.pendingWithdrawCount}">0</b></div>
+                                        <div><span>Lượt rút hôm nay</span><b th:text="${withdrawVm.todayWithdrawCount + '/' + withdrawVm.dailyWithdrawLimit + ' • ' + withdrawVm.vipCode}">0/3</b></div>
+                                        <div><span>Cược tiền nạp còn thiếu</span><b th:text="${#numbers.formatInteger(withdrawVm.depositRemainingWager,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
+                                        <div><span>Cược khuyến mãi còn thiếu</span><b th:text="${#numbers.formatInteger(withdrawVm.promotionRemainingWager,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
+                                        <div><span>Tổng còn thiếu cược</span><b th:text="${#numbers.formatInteger(withdrawVm.remainingWager,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
+									<div class="withdraw-compact-summary-status" th:classappend="${withdrawVm.wageringCompleted && withdrawVm.pendingWithdrawCount == 0 && withdrawVm.remainingWithdrawCount > 0} ? ' is-ok' : ' is-blocked'">
+										<span>Trạng thái</span>
+										<b th:text="${!withdrawVm.wageringCompleted ? 'Chưa đủ cược' : (withdrawVm.pendingWithdrawCount > 0 ? 'Có lệnh đang chờ' : (withdrawVm.remainingWithdrawCount <= 0 ? 'Hết lượt rút hôm nay' : 'Có thể rút'))}">Có thể rút</b>
+									</div>
+									<p>Hệ thống giữ CHIP ngay khi tạo lệnh. Admin sẽ duyệt và cập nhật trạng thái sau.</p>
+								</aside>
 							</div>
+
+							<details th:if="${withdrawVm.withdrawPasswordSet}" class="withdraw-compact-change-password">
+								<summary>Đổi mật khẩu rút</summary>
+								<form method="post" th:action="@{/me/withdraw/password}">
+									<input type="password" name="currentPassword" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="current-password" data-six-digit-only="true" placeholder="Mật khẩu hiện tại" required>
+									<input type="password" name="newPassword" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="new-password" data-six-digit-only="true" placeholder="Mật khẩu mới" required>
+									<input type="password" name="confirmPassword" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="new-password" data-six-digit-only="true" placeholder="Nhập lại mật khẩu mới" required>
+									<button type="submit">Lưu mật khẩu mới</button>
+								</form>
+							</details>
 						</div>
-
-						<div class="withdraw-card withdraw-card--history">
-							<div class="withdraw-card__title">5. Lịch sử lệnh rút gần
-								đây</div>
-							<div class="withdraw-card__sub">Hiển thị snapshot ngân hàng
-								nhận tại thời điểm tạo lệnh để đối soát rõ ràng.</div>
-
-							<div class="withdraw-history"
-								th:if="${withdrawVm.recentRequests == null || #lists.isEmpty(withdrawVm.recentRequests)}">
-								Chưa có lệnh rút nào.</div>
-
-							<div class="withdraw-history-table"
-								th:if="${withdrawVm.recentRequests != null && !#lists.isEmpty(withdrawVm.recentRequests)}">
-								<table>
-									<thead>
-										<tr>
-											<th>Mã lệnh</th>
-											<th>Số CHIP</th>
-											<th>Ngân hàng nhận</th>
-											<th>Trạng thái</th>
-											<th>Ghi chú</th>
-											<th>Thời gian</th>
-										</tr>
-									</thead>
-									<tbody>
-										<tr th:each="r : ${withdrawVm.recentRequests}">
-											<td th:text="${'#WD' + r.id}">#WD1</td>
-											<td>
-												<div class="withdraw-history-amount"
-													th:text="${#numbers.formatInteger(r.amountChip,0,'COMMA') + ' CHIP'}">0
-													CHIP</div>
-												<div class="withdraw-history-amount is-sub"
-													th:text="${'≈ ' + #numbers.formatInteger(r.amountChip * 1000,0,'COMMA') + 'đ'}">≈
-													0đ</div>
-											</td>
-											<td>
-												<div class="withdraw-bank-line" th:text="${r.bankName}">Vietcombank</div>
-												<div class="withdraw-bank-line is-sub"
-													th:text="${r.bankAccountNo + ' | ' + r.bankAccountName}">0123456789
-													| NGUYEN VAN A</div>
-											</td>
-											<td><span class="withdraw-status"
-												th:classappend="${r.status == 'PAID'} ? ' is-paid' : (${r.status == 'REJECTED'} ? ' is-rejected' : (${r.status == 'APPROVED'} ? ' is-approved' : ' is-pending'))"
-												th:text="${r.status == 'PENDING_REVIEW' ? 'CHỜ DUYỆT' : (r.status == 'APPROVED' ? 'ĐÃ DUYỆT' : (r.status == 'PAID' ? 'HOÀN TẤT' : (r.status == 'REJECTED' ? 'TỪ CHỐI' : r.status)))}">CHỜ
-													DUYỆT</span></td>
-											<td th:text="${r.note != null ? r.note : '-'}">-</td>
-											<td
-												th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'dd/MM/yyyy HH:mm') : '-'}">00/00/0000
-												00:00</td>
-										</tr>
-									</tbody>
-								</table>
-							</div>
-						</div>
-					</div>
 
 					<!-- Section: FAVORITE GAMES -->
 					<div th:if="${mcSection=='favorites'}"
@@ -2239,644 +2156,110 @@
 
 
 					<!-- Section: REWARDS -->
-					<div th:if="${mcSection=='rewards'}"
-						class="me-card reward-progress-section">
+					<div th:if="${mcSection=='rewards'}" class="me-card mission-reward-center">
 						<style>
-.reward-progress-section {
-	padding: 24px;
-	border-radius: 26px;
-	background: linear-gradient(180deg, #151b27, #0f131d);
-	border: 1px solid rgba(245, 196, 81, .18);
-	box-shadow: 0 24px 70px rgba(0, 0, 0, .32);
-	color: #fff
-}
+.mission-reward-center{padding:0;overflow:hidden;border-radius:28px;background:#0d121c;border:1px solid rgba(246,196,81,.2);box-shadow:0 28px 80px rgba(0,0,0,.38);color:#fff}
+.mrc-hero{position:relative;padding:28px;background:radial-gradient(circle at 90% 0,rgba(255,209,87,.24),transparent 38%),linear-gradient(135deg,#202a3b,#101722 62%,#0c1119);overflow:hidden}
+.mrc-hero:after{content:"";position:absolute;width:240px;height:240px;border:1px solid rgba(255,214,112,.18);border-radius:50%;right:-80px;top:-120px;box-shadow:0 0 0 34px rgba(255,214,112,.04),0 0 0 68px rgba(255,214,112,.025)}
+.mrc-hero__content{position:relative;z-index:1;display:flex;justify-content:space-between;gap:20px;align-items:flex-start}
+.mrc-eyebrow{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:#f5c451;font-weight:900}.mrc-title{font-size:32px;font-weight:1000;color:#fff4c7;margin-top:6px}.mrc-sub{max-width:680px;margin-top:8px;color:#b8c4d6;line-height:1.6}
+.mrc-actions{display:flex;gap:10px;flex-wrap:wrap}.mrc-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:#fff;font-weight:900;text-decoration:none}.mrc-btn.is-gold{background:linear-gradient(180deg,#ffe18a,#d9a52b);color:#211503;border:0}
+.mrc-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px;position:relative;z-index:1}.mrc-stat{padding:14px 16px;border:1px solid rgba(255,255,255,.09);background:rgba(6,10,17,.45);border-radius:17px;backdrop-filter:blur(8px)}.mrc-stat b{display:block;font-size:24px;color:#ffe18a}.mrc-stat span{color:#9eabc0;font-size:12px}
+.mrc-flash{margin:18px 22px 0;padding:13px 16px;border-radius:14px;font-weight:850}.mrc-flash.ok{background:rgba(34,197,94,.13);border:1px solid rgba(34,197,94,.25);color:#9df2b8}.mrc-flash.err{background:rgba(239,68,68,.13);border:1px solid rgba(239,68,68,.25);color:#ffc0c0}
+.mrc-tabs{display:flex;gap:8px;padding:20px 22px 0;overflow-x:auto}.mrc-tab{white-space:nowrap;border:1px solid rgba(255,255,255,.09);background:#141b27;color:#aebbd0;padding:11px 16px;border-radius:13px;font-weight:900;cursor:pointer}.mrc-tab.is-active{background:linear-gradient(180deg,#ffe18a,#d7a328);color:#211503;border-color:transparent;box-shadow:0 10px 28px rgba(223,165,35,.18)}
+.mrc-panel{display:none;padding:20px 22px 28px}.mrc-panel.is-active{display:block}.mrc-panel-head{display:flex;justify-content:space-between;gap:14px;align-items:end;margin-bottom:15px}.mrc-panel-head h3{margin:0;color:#fff4c7;font-size:22px}.mrc-panel-head p{margin:5px 0 0;color:#8f9cb1;font-size:13px}
+.mrc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.mrc-card{position:relative;overflow:hidden;border-radius:22px;border:1px solid rgba(255,255,255,.09);background:linear-gradient(180deg,#182130,#111823);min-width:0}.mrc-card.is-claimable{border-color:rgba(245,196,81,.48);box-shadow:0 18px 50px rgba(245,196,81,.08)}
+.mrc-cover{height:128px;background-size:cover;background-position:center;position:relative;background-image:linear-gradient(135deg,#28364b,#101722)}.mrc-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,10,16,.08),#121925)}.mrc-badges{position:absolute;z-index:2;left:13px;right:13px;top:13px;display:flex;justify-content:space-between;gap:8px}.mrc-badge{padding:7px 10px;border-radius:999px;background:rgba(5,8,13,.68);border:1px solid rgba(255,255,255,.13);font-size:11px;font-weight:950;color:#e7edf7}.mrc-badge.status.is-completed{background:rgba(245,196,81,.92);color:#201400}.mrc-badge.status.is-claimed{background:rgba(34,197,94,.86);color:#06150b}
+.mrc-card-body{padding:16px}.mrc-card-title{font-size:18px;font-weight:1000;color:#fff4c7}.mrc-card-game{display:inline-flex;margin-top:7px;padding:5px 8px;border-radius:8px;background:rgba(59,130,246,.12);color:#9ac5ff;font-size:11px;font-weight:850}.mrc-card-desc{margin-top:9px;color:#c7d2e3;line-height:1.5;min-height:44px}.mrc-reward{margin-top:11px;display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border-radius:13px;background:rgba(245,196,81,.08);border:1px solid rgba(245,196,81,.14)}.mrc-reward span{color:#aeb9ca;font-size:12px}.mrc-reward b{color:#ffe18a;text-align:right}
+.mrc-progress{margin-top:13px}.mrc-progress-row{margin-top:10px}.mrc-progress-label{display:flex;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;margin-bottom:6px;color:#cbd5e1;font-size:12px}.mrc-progress-label b{overflow-wrap:anywhere;text-align:right}.mrc-bar{height:10px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}.mrc-bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#4f8cff,#67e8f9)}.mrc-progress-row.wager .mrc-bar>i{background:linear-gradient(90deg,#f6c451,#34d399)}
+.mrc-card-foot{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-top:15px}.mrc-card-foot form{margin-left:auto}.mrc-period-key{color:#728096;font-size:11px}.mrc-claim{border:0;border-radius:12px;padding:10px 14px;background:linear-gradient(180deg,#ffe18a,#d9a52b);color:#211503;font-weight:1000;cursor:pointer}.mrc-claim[disabled]{background:#263142;color:#7e899b;cursor:not-allowed}
+.mrc-empty{padding:24px;border:1px dashed rgba(255,255,255,.18);border-radius:18px;color:#aebbd0;text-align:center}.mrc-lb-list{display:grid;gap:12px}.mrc-lb{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:15px;border-radius:17px;background:#151d29;border:1px solid rgba(255,255,255,.08)}.mrc-rank{width:52px;height:52px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,#ffe18a,#b97813);color:#211503;font-weight:1000;font-size:18px}.mrc-lb h4{margin:0;color:#fff4c7}.mrc-lb p{margin:5px 0 0;color:#8f9cb1;font-size:12px}.mrc-lb-reward{text-align:right}.mrc-lb-reward b{display:block;color:#ffe18a}.mrc-lb-reward form{margin-top:7px}
+.mrc-promo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.mrc-promo{overflow:hidden;border-radius:18px;background:#151d29;border:1px solid rgba(255,255,255,.08);text-decoration:none;color:#fff}.mrc-promo-thumb{height:110px;background-size:cover;background-position:center}.mrc-promo-body{padding:13px}.mrc-promo-name{font-weight:950;color:#fff4c7}.mrc-promo-meta{margin-top:5px;color:#9aa8bc;font-size:12px}
+.spin-result{display:none;position:fixed;z-index:99999;inset:0;background:rgba(3,6,10,.8);backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:20px}.spin-result.is-open{display:flex}.spin-box{width:min(420px,100%);text-align:center;padding:28px;border-radius:28px;background:#121a27;border:1px solid rgba(245,196,81,.32);box-shadow:0 30px 100px rgba(0,0,0,.55)}.spin-wheel{width:190px;height:190px;margin:0 auto 20px;border-radius:50%;background:conic-gradient(#f5c451 0 45deg,#2d87ff 45deg 90deg,#ef476f 90deg 135deg,#34d399 135deg 180deg,#f5c451 180deg 225deg,#2d87ff 225deg 270deg,#ef476f 270deg 315deg,#34d399 315deg);border:9px solid #f8e4a1;box-shadow:0 0 0 5px #73520e,0 18px 45px rgba(0,0,0,.4);animation:missionSpin 2.2s cubic-bezier(.12,.62,.08,1) both}.spin-wheel:after{content:"★";display:grid;place-items:center;width:70px;height:70px;border-radius:50%;background:#101722;color:#ffe18a;font-size:34px;position:relative;left:51px;top:51px;border:4px solid #fff1bd}@keyframes missionSpin{from{transform:rotate(0)}to{transform:rotate(1580deg)}}.spin-box h3{color:#fff4c7;margin:0}.spin-amount{font-size:32px;font-weight:1000;color:#ffe18a;margin:10px 0}.spin-close{border:0;border-radius:13px;padding:11px 20px;background:#ffe18a;color:#211503;font-weight:950;cursor:pointer}
+@media(max-width:980px){.mrc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.mrc-promo-grid{grid-template-columns:1fr}.mrc-hero__content{flex-direction:column}}
+@media(max-width:700px){.mission-reward-center{border-radius:20px}.mrc-hero{padding:20px}.mrc-title{font-size:26px}.mrc-grid{grid-template-columns:1fr}.mrc-panel{padding:18px 14px 24px}.mrc-tabs{padding-left:14px;padding-right:14px}.mrc-lb{grid-template-columns:auto 1fr}.mrc-lb-reward{grid-column:1/-1;text-align:left;display:flex;justify-content:space-between;align-items:center}.mrc-card-desc{min-height:0}}
+						</style>
 
-.reward-head {
-	display: flex;
-	justify-content: space-between;
-	gap: 18px;
-	align-items: flex-start;
-	margin-bottom: 20px;
-	padding-bottom: 18px;
-	border-bottom: 1px solid rgba(255, 255, 255, .08)
-}
-
-.reward-title {
-	font-size: 28px;
-	font-weight: 1000;
-	color: #fff4c7
-}
-
-.reward-sub {
-	margin-top: 6px;
-	color: #aeb9cc;
-	line-height: 1.55
-}
-
-.reward-head-actions {
-	display: flex;
-	gap: 10px;
-	flex-wrap: wrap
-}
-
-.reward-btn {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	min-height: 42px;
-	padding: 10px 16px;
-	border-radius: 999px;
-	background: linear-gradient(180deg, #ffd76a, #d99b21);
-	color: #1b1204;
-	text-decoration: none;
-	font-weight: 950
-}
-
-.reward-btn--ghost {
-	background: rgba(255, 255, 255, .06);
-	color: #fff4c7;
-	border: 1px solid rgba(245, 196, 81, .22)
-}
-
-.reward-stat-grid {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 12px;
-	margin-bottom: 20px
-}
-
-.reward-stat {
-	padding: 17px;
-	border-radius: 18px;
-	background: rgba(255, 255, 255, .045);
-	border: 1px solid rgba(255, 255, 255, .08)
-}
-
-.reward-stat b {
-	display: block;
-	font-size: 28px;
-	color: #ffd76a;
-	line-height: 1
-}
-
-.reward-stat span {
-	display: block;
-	margin-top: 8px;
-	color: #aeb9cc;
-	font-size: 13px
-}
-
-.claim-list {
-	display: grid;
-	gap: 14px
-}
-
-.claim-card {
-	padding: 18px;
-	border-radius: 20px;
-	background: rgba(255, 255, 255, .045);
-	border: 1px solid rgba(255, 255, 255, .09)
-}
-
-.claim-card-top {
-	display: flex;
-	justify-content: space-between;
-	gap: 12px;
-	align-items: flex-start;
-	margin-bottom: 14px
-}
-
-.claim-name {
-	font-size: 19px;
-	font-weight: 1000;
-	color: #fff4c7
-}
-
-.claim-code {
-	margin-top: 4px;
-	color: #7f8da3;
-	font-size: 12px
-}
-
-.claim-status {
-	padding: 7px 11px;
-	border-radius: 999px;
-	font-size: 12px;
-	font-weight: 950;
-	background: rgba(59, 130, 246, .15);
-	color: #93c5fd;
-	border: 1px solid rgba(59, 130, 246, .22);
-	white-space: nowrap
-}
-
-.claim-status.is-completed {
-	background: rgba(34, 197, 94, .15);
-	color: #86efac;
-	border-color: rgba(34, 197, 94, .24)
-}
-
-.claim-status.is-expired {
-	background: rgba(239, 68, 68, .14);
-	color: #ffb4b4;
-	border-color: rgba(239, 68, 68, .24)
-}
-
-.claim-status.is-locked {
-	background: rgba(245, 196, 81, .14);
-	color: #ffd76a;
-	border-color: rgba(245, 196, 81, .22)
-}
-
-.claim-money-grid {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 10px;
-	margin-bottom: 14px
-}
-
-.claim-money {
-	padding: 12px;
-	border-radius: 15px;
-	background: rgba(0, 0, 0, .18);
-	border: 1px solid rgba(255, 255, 255, .07)
-}
-
-.claim-money span {
-	display: block;
-	color: #9aa8bc;
-	font-size: 12px;
-	font-weight: 800
-}
-
-.claim-money b {
-	display: block;
-	margin-top: 5px;
-	color: #fff;
-	font-size: 15px
-}
-
-.claim-money.is-main b {
-	color: #ffd76a
-}
-
-.claim-progress-wrap {
-	margin-top: 10px
-}
-
-.claim-progress-line {
-	display: flex;
-	justify-content: space-between;
-	gap: 10px;
-	color: #cbd5e1;
-	font-size: 13px;
-	margin-bottom: 8px
-}
-
-.claim-progress-bar {
-	height: 13px;
-	border-radius: 999px;
-	background: rgba(255, 255, 255, .08);
-	overflow: hidden;
-	border: 1px solid rgba(255, 255, 255, .08)
-}
-
-.claim-progress-fill {
-	height: 100%;
-	border-radius: 999px;
-	background: linear-gradient(90deg, #ffd76a, #22c55e);
-	box-shadow: 0 0 18px rgba(250, 204, 21, .25)
-}
-
-.claim-foot {
-	display: flex;
-	justify-content: space-between;
-	gap: 10px;
-	flex-wrap: wrap;
-	margin-top: 12px;
-	color: #7f8da3;
-	font-size: 12px
-}
-
-.reward-empty {
-	padding: 20px;
-	border-radius: 18px;
-	background: rgba(255, 255, 255, .035);
-	border: 1px dashed rgba(255, 255, 255, .18);
-	color: #c7d2e6
-}
-
-.reward-block-title {
-	display: flex;
-	justify-content: space-between;
-	gap: 12px;
-	align-items: end;
-	margin: 26px 0 14px
-}
-
-.reward-block-title h3 {
-	margin: 0;
-	color: #fff4c7;
-	font-size: 22px;
-	font-weight: 1000
-}
-
-.reward-block-title p {
-	margin: 5px 0 0;
-	color: #9aa8bc;
-	font-size: 13px
-}
-
-.mission-grid {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 14px
-}
-
-.mission-card {
-	overflow: hidden;
-	border-radius: 22px;
-	background: rgba(255, 255, 255, .045);
-	border: 1px solid rgba(255, 255, 255, .09)
-}
-
-.mission-thumb {
-	height: 120px;
-	background-size: cover;
-	background-position: center;
-	position: relative
-}
-
-.mission-thumb:after {
-	content: "";
-	position: absolute;
-	inset: 0;
-	background: linear-gradient(180deg, rgba(0, 0, 0, .05),
-		rgba(10, 14, 22, .82))
-}
-
-.mission-badge {
-	position: absolute;
-	z-index: 1;
-	left: 12px;
-	top: 12px;
-	padding: 7px 10px;
-	border-radius: 999px;
-	background: linear-gradient(180deg, #ffd76a, #d99b21);
-	color: #1b1204;
-	font-weight: 1000;
-	font-size: 12px
-}
-
-.mission-status {
-	position: absolute;
-	z-index: 1;
-	right: 12px;
-	top: 12px;
-	padding: 7px 10px;
-	border-radius: 999px;
-	background: rgba(59, 130, 246, .18);
-	color: #93c5fd;
-	border: 1px solid rgba(59, 130, 246, .25);
-	font-weight: 950;
-	font-size: 12px
-}
-
-.mission-status.is-completed {
-	background: rgba(34, 197, 94, .16);
-	color: #86efac;
-	border-color: rgba(34, 197, 94, .25)
-}
-
-.mission-status.is-claimed {
-	background: rgba(245, 196, 81, .16);
-	color: #ffd76a;
-	border-color: rgba(245, 196, 81, .25)
-}
-
-.mission-status.is-expired {
-	background: rgba(239, 68, 68, .14);
-	color: #ffb4b4;
-	border-color: rgba(239, 68, 68, .24)
-}
-
-.mission-body {
-	padding: 16px
-}
-
-.mission-name {
-	font-size: 18px;
-	font-weight: 1000;
-	color: #fff4c7
-}
-
-.mission-target {
-	margin-top: 8px;
-	color: #d7e1ef;
-	line-height: 1.45
-}
-
-.mission-reward {
-	margin-top: 8px;
-	color: #ffd76a;
-	font-weight: 950
-}
-
-.mission-progress-text {
-	display: flex;
-	justify-content: space-between;
-	gap: 10px;
-	margin-top: 13px;
-	margin-bottom: 7px;
-	color: #cbd5e1;
-	font-size: 13px
-}
-
-.mission-progress-bar {
-	height: 12px;
-	border-radius: 999px;
-	background: rgba(255, 255, 255, .08);
-	overflow: hidden;
-	border: 1px solid rgba(255, 255, 255, .08)
-}
-
-.mission-progress-fill {
-	height: 100%;
-	border-radius: 999px;
-	background: linear-gradient(90deg, #ffd76a, #22c55e)
-}
-
-.mission-foot {
-	margin-top: 10px;
-	color: #7f8da3;
-	font-size: 12px
-}
-
-.reward-promo-grid {
-	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 14px
-}
-
-.reward-promo-card {
-	overflow: hidden;
-	border-radius: 20px;
-	text-decoration: none;
-	color: #fff;
-	background: rgba(255, 255, 255, .045);
-	border: 1px solid rgba(255, 255, 255, .08)
-}
-
-.reward-promo-thumb {
-	height: 130px;
-	background-size: cover;
-	background-position: center;
-	position: relative
-}
-
-.reward-promo-thumb span {
-	position: absolute;
-	left: 12px;
-	top: 12px;
-	padding: 7px 10px;
-	border-radius: 999px;
-	background: linear-gradient(180deg, #ffd76a, #d99b21);
-	color: #1b1204;
-	font-weight: 1000
-}
-
-.reward-promo-body {
-	padding: 14px
-}
-
-.reward-promo-name {
-	font-weight: 1000;
-	color: #fff4c7
-}
-
-.reward-promo-reward {
-	margin-top: 5px;
-	color: #ffd76a;
-	font-weight: 900
-}
-
-.reward-promo-cond {
-	margin-top: 5px;
-	color: #9aa8bc;
-	font-size: 13px;
-	line-height: 1.45
-}
-
-@media ( max-width :992px) {
-	.reward-stat-grid, .claim-money-grid, .mission-grid {
-		grid-template-columns: repeat(2, minmax(0, 1fr))
-	}
-	.reward-promo-grid {
-		grid-template-columns: 1fr
-	}
-	.reward-head {
-		flex-direction: column
-	}
-}
-
-@media ( max-width :640px) {
-	.reward-stat-grid, .claim-money-grid, .mission-grid {
-		grid-template-columns: 1fr
-	}
-}
-</style>
-
-						<div class="reward-head">
-							<div>
-								<div class="reward-title">Nhận thưởng</div>
-								<div class="reward-sub">Theo dõi khuyến mãi đã nhận, tiến
-									độ cược và nhiệm vụ thưởng ngày / tuần / tháng.</div>
+						<section class="mrc-hero">
+							<div class="mrc-hero__content">
+								<div><div class="mrc-eyebrow">Trung tâm của tôi</div><div class="mrc-title">Nhận thưởng</div><div class="mrc-sub">Hoàn thành nhiệm vụ nạp và cược, thử vận may với vòng quay CHIP hoặc nhận thưởng từ bảng xếp hạng.</div></div>
+								<div class="mrc-actions"><a class="mrc-btn is-gold" th:href="@{/me/deposit}">Nạp tiền</a><a class="mrc-btn" th:href="@{/promotions}">Khuyến mãi</a></div>
 							</div>
-
-							<div class="reward-head-actions">
-								<a class="reward-btn" th:href="@{/promotions}">Xem khuyến
-									mãi</a> <a class="reward-btn reward-btn--ghost"
-									th:href="@{/me/deposit}">Nạp tiền</a>
+							<div class="mrc-stats">
+								<div class="mrc-stat"><b th:text="${missionCenter != null ? missionCenter.totalCount : 0}">0</b><span>Nhiệm vụ đang mở</span></div>
+								<div class="mrc-stat"><b th:text="${missionCenter != null ? missionCenter.claimableCount : 0}">0</b><span>Đang chờ nhận</span></div>
+								<div class="mrc-stat"><b th:text="${missionCenter != null ? missionCenter.claimedCount : 0}">0</b><span>Đã nhận nhiệm vụ</span></div>
+								<div class="mrc-stat"><b th:text="${leaderboardRewards != null ? #lists.size(leaderboardRewards) : 0}">0</b><span>Thưởng bảng xếp hạng</span></div>
 							</div>
+						</section>
+
+						<div th:if="${rewardMessage}" class="mrc-flash ok" th:text="${rewardMessage}"></div>
+						<div th:if="${rewardError}" class="mrc-flash err" th:text="${rewardError}"></div>
+
+						<div class="mrc-tabs" role="tablist">
+							<button type="button" class="mrc-tab is-active" data-reward-tab="missions">Nhiệm vụ</button>
+							<button type="button" class="mrc-tab" data-reward-tab="leaderboard">Thưởng BXH</button>
+							<button type="button" class="mrc-tab" data-reward-tab="promotions">Khuyến mãi</button>
 						</div>
 
-						<div class="reward-stat-grid">
-							<div class="reward-stat">
-								<b
-									th:text="${promoClaimProgress != null ? promoClaimProgress.totalCount : 0}">0</b>
-								<span>Khuyến mãi đã nhận</span>
+						<section class="mrc-panel is-active" data-reward-panel="missions">
+							<div class="mrc-panel-head"><div><h3>Nhiệm vụ của bạn</h3><p>Tiến độ được đối soát trực tiếp từ đơn nạp thành công và lịch sử cược.</p></div></div>
+							<div class="mrc-grid" th:if="${missionCenter != null and !#lists.isEmpty(missionCenter.rows)}">
+								<article class="mrc-card" th:each="m : ${missionCenter.rows}" th:classappend="${m.claimable} ? ' is-claimable'">
+									<div class="mrc-cover" th:style="${m.thumbnailUrl != null and !#strings.isEmpty(m.thumbnailUrl) ? 'background-image:url(' + m.thumbnailUrl + ')' : ''}">
+										<div class="mrc-badges"><span class="mrc-badge" th:text="${m.periodLabel}">Ngày</span><span class="mrc-badge status" th:classappend="${' ' + m.statusClass}" th:text="${m.statusLabel}">Đang làm</span></div>
+									</div>
+									<div class="mrc-card-body">
+										<div class="mrc-card-title" th:text="${m.name}">Nhiệm vụ</div>
+										<div class="mrc-card-game" th:if="${m.gameCode != null and !#strings.isEmpty(m.gameCode)}" th:text="${'Game: ' + m.gameName}">Game</div>
+										<div class="mrc-card-desc" th:text="${m.targetLabel}">Điều kiện</div>
+										<div class="mrc-reward"><span>Phần thưởng</span><b th:text="${m.rewardText}">0 CHIP</b></div>
+										<div class="mrc-progress">
+											<div class="mrc-progress-row" th:if="${m.depositTarget > 0}"><div class="mrc-progress-label"><span>Tiền nạp hợp lệ</span><b th:text="${#numbers.formatInteger(m.depositCurrent,0,'COMMA') + ' / ' + #numbers.formatInteger(m.depositTarget,0,'COMMA') + ' VND'}">0</b></div><div class="mrc-bar"><i th:style="${'width:' + m.depositPercent + '%'}"></i></div></div>
+											<div class="mrc-progress-row wager" th:if="${m.wagerTarget > 0}"><div class="mrc-progress-label"><span>Cược hợp lệ</span><b th:text="${#numbers.formatInteger(m.wagerCurrent,0,'COMMA') + ' / ' + #numbers.formatInteger(m.wagerTarget,0,'COMMA') + ' CHIP'}">0</b></div><div class="mrc-bar"><i th:style="${'width:' + m.wagerPercent + '%'}"></i></div></div>
+											<div class="mrc-progress-row wager" th:if="${m.depositTarget == 0 and m.wagerTarget == 0}"><div class="mrc-progress-label"><span th:text="${m.progressLabel}">Tiến độ</span><b th:text="${m.progressText}">0 / 0</b></div><div class="mrc-bar"><i th:style="${'width:' + m.progressPercent + '%'}"></i></div></div>
+										</div>
+										<div class="mrc-card-foot"><span class="mrc-period-key" th:text="${'Kỳ ' + m.periodKey}">Kỳ</span><form th:action="@{/me/rewards/missions/claim}" method="post"><input type="hidden" name="progressId" th:value="${m.progressId}"><button class="mrc-claim" type="submit" th:disabled="${!m.claimable}" th:text="${m.status == 'CLAIMED' ? 'Đã nhận' : (m.claimable ? (m.rewardType == 'LUCKY_SPIN' ? 'Quay ngay' : 'Nhận thưởng') : 'Chưa hoàn thành')}">Nhận thưởng</button></form></div>
+									</div>
+								</article>
 							</div>
+							<div class="mrc-empty" th:if="${missionCenter == null or #lists.isEmpty(missionCenter.rows)}">Chưa có nhiệm vụ nào đang mở. Admin có thể tạo tại mục Quản lý nhiệm vụ.</div>
+						</section>
 
-							<div class="reward-stat">
-								<b
-									th:text="${promoClaimProgress != null ? promoClaimProgress.pendingCount : 0}">0</b>
-								<span>Đang cần cược</span>
+						<section class="mrc-panel" data-reward-panel="leaderboard">
+							<div class="mrc-panel-head"><div><h3>Thưởng bảng xếp hạng</h3><p>Thưởng được tạo sau khi kỳ ngày, tuần hoặc tháng kết thúc.</p></div></div>
+							<div class="mrc-lb-list" th:if="${leaderboardRewards != null and !#lists.isEmpty(leaderboardRewards)}">
+								<div class="mrc-lb" th:each="r : ${leaderboardRewards}">
+									<div class="mrc-rank" th:text="${'#' + r.rank_no}">#1</div>
+									<div><h4 th:text="${r.mission_name}">Thưởng BXH</h4><p th:text="${r.scopeText + ' • ' + r.periodText + ' • ' + r.scoreText}">Kỳ</p></div>
+									<div class="mrc-lb-reward"><b th:text="${r.rewardText}">0 CHIP</b><span th:text="${r.statusText}">Trạng thái</span><form th:if="${r.claimable}" th:action="@{/me/rewards/leaderboard/claim}" method="post"><input type="hidden" name="progressId" th:value="${r.progress_id}"><button class="mrc-claim" type="submit">Nhận thưởng</button></form></div>
+								</div>
 							</div>
+							<div class="mrc-empty" th:if="${leaderboardRewards == null or #lists.isEmpty(leaderboardRewards)}">Chưa có thưởng bảng xếp hạng trong kỳ đã kết thúc.</div>
+						</section>
 
-							<div class="reward-stat">
-								<b
-									th:text="${missionCenter != null ? missionCenter.totalCount : 0}">0</b>
-								<span>Nhiệm vụ đang mở</span>
+						<section class="mrc-panel" data-reward-panel="promotions">
+							<div class="mrc-panel-head"><div><h3>Khuyến mãi đang mở</h3><p>Chọn chương trình phù hợp và xem đầy đủ điều kiện trước khi tham gia.</p></div></div>
+							<div class="mrc-promo-grid" th:if="${promoCards != null and !#lists.isEmpty(promoCards)}">
+								<a class="mrc-promo" th:each="p : ${promoCards}" th:href="@{'/promotions/' + ${p.code}}"><div class="mrc-promo-thumb" th:style="${p.thumbnailUrl != null ? 'background-image:url(' + p.thumbnailUrl + ')' : ''}"></div><div class="mrc-promo-body"><div class="mrc-promo-name" th:text="${p.name}">Khuyến mãi</div><div class="mrc-promo-meta" th:text="${p.rewardText + ' • ' + p.conditionText}">Điều kiện</div></div></a>
 							</div>
+							<div class="mrc-empty" th:if="${promoCards == null or #lists.isEmpty(promoCards)}">Hiện chưa có chương trình khuyến mãi đang mở.</div>
+						</section>
 
-							<div class="reward-stat">
-								<b
-									th:text="${missionCenter != null ? missionCenter.completedCount : 0}">0</b>
-								<span>Nhiệm vụ hoàn thành</span>
-							</div>
+						<div id="missionSpinResult" class="spin-result" th:classappend="${rewardType == 'LUCKY_SPIN'} ? ' is-open'">
+							<div class="spin-box"><div class="spin-wheel"></div><h3>Vòng quay may mắn</h3><div class="spin-amount" th:text="${rewardAmount != null ? #numbers.formatInteger(rewardAmount,0,'COMMA') + ' CHIP' : '0 CHIP'}">0 CHIP</div><p>Phần thưởng đã được cộng trực tiếp vào ví của bạn.</p><button type="button" class="spin-close" onclick="document.getElementById('missionSpinResult').classList.remove('is-open')">Tuyệt vời</button></div>
 						</div>
 
-						<div class="reward-block-title">
-							<div>
-								<h3>Tiến độ cược khuyến mãi</h3>
-								<p>Hiển thị required_wager, current_wager và
-									wagering_status.</p>
-							</div>
-						</div>
-
-						<div class="claim-list"
-							th:if="${promoClaimProgress != null and !#lists.isEmpty(promoClaimProgress.rows)}">
-							<div class="claim-card" th:each="c : ${promoClaimProgress.rows}">
-								<div class="claim-card-top">
-									<div>
-										<div class="claim-name" th:text="${c.promotionName}">Tên
-											khuyến mãi</div>
-										<div class="claim-code"
-											th:text="${'Claim #' + c.id + ' • ' + c.promotionCode}">Claim</div>
-									</div>
-
-									<div class="claim-status"
-										th:classappend="${' ' + c.statusClass}"
-										th:text="${c.statusLabel}">Đang cược</div>
-								</div>
-
-								<div class="claim-money-grid">
-									<div class="claim-money is-main">
-										<span>Thưởng nhận</span> <b
-											th:text="${#numbers.formatInteger(c.grantedChip,0,'COMMA') + ' CHIP'}">0
-											CHIP</b>
-									</div>
-
-									<div class="claim-money">
-										<span>Yêu cầu cược</span> <b
-											th:text="${#numbers.formatInteger(c.requiredWager,0,'COMMA') + ' CHIP'}">0
-											CHIP</b>
-									</div>
-
-									<div class="claim-money">
-										<span>Đã cược</span> <b
-											th:text="${#numbers.formatInteger(c.currentWager,0,'COMMA') + ' CHIP'}">0
-											CHIP</b>
-									</div>
-
-									<div class="claim-money">
-										<span>Còn thiếu</span> <b
-											th:text="${#numbers.formatInteger(c.remainingWager,0,'COMMA') + ' CHIP'}">0
-											CHIP</b>
-									</div>
-								</div>
-
-								<div class="claim-progress-wrap">
-									<div class="claim-progress-line">
-										<span>Tiến độ cược</span> <b
-											th:text="${c.progressPercent + '%'}">0%</b>
-									</div>
-
-									<div class="claim-progress-bar">
-										<div class="claim-progress-fill"
-											th:style="${'width:' + c.progressPercent + '%'}"></div>
-									</div>
-								</div>
-
-								<div class="claim-foot">
-									<span
-										th:text="${c.claimAt != null ? 'Nhận lúc ' + #temporals.format(c.claimAt, 'dd/MM/yyyy HH:mm') : 'Chưa rõ thời gian nhận'}">Nhận
-										lúc</span> <span
-										th:text="${c.expiresAt != null ? 'Hết hạn ' + #temporals.format(c.expiresAt, 'dd/MM/yyyy HH:mm') : 'Không có hạn'}">Hết
-										hạn</span>
-								</div>
-							</div>
-						</div>
-
-						<div class="reward-empty"
-							th:if="${promoClaimProgress == null or #lists.isEmpty(promoClaimProgress.rows)}">
-							Bạn chưa nhận khuyến mãi nào. Vào trang khuyến mãi hoặc nạp tiền
-							để nhận ưu đãi.</div>
-
-						<div class="reward-block-title">
-							<div>
-								<h3>Mission Center</h3>
-								<p>Nhiệm vụ lấy từ promo.missions và tiến độ lấy từ
-									promo.mission_progress.</p>
-							</div>
-						</div>
-
-						<div class="mission-grid"
-							th:if="${missionCenter != null and !#lists.isEmpty(missionCenter.rows)}">
-							<div class="mission-card" th:each="m : ${missionCenter.rows}">
-								<div class="mission-thumb"
-									th:style="${m.thumbnailUrl != null ? 'background-image:url(' + m.thumbnailUrl + ')' : ''}">
-									<span class="mission-badge" th:text="${m.periodLabel}">Ngày</span>
-									<span class="mission-status"
-										th:classappend="${' ' + m.statusClass}"
-										th:text="${m.statusLabel}">Đang làm</span>
-								</div>
-
-								<div class="mission-body">
-									<div class="mission-name" th:text="${m.name}">Tên nhiệm
-										vụ</div>
-									<div class="mission-target" th:text="${m.targetLabel}">Điều
-										kiện nhiệm vụ</div>
-									<div class="mission-reward"
-										th:text="${'Thưởng ' + #numbers.formatInteger(m.rewardChip,0,'COMMA') + ' CHIP'}">Thưởng</div>
-
-									<div class="mission-progress-text">
-										<span th:text="${m.progressText}">0 / 0</span> <b
-											th:text="${m.progressPercent + '%'}">0%</b>
-									</div>
-
-									<div class="mission-progress-bar">
-										<div class="mission-progress-fill"
-											th:style="${'width:' + m.progressPercent + '%'}"></div>
-									</div>
-
-									<div class="mission-foot"
-										th:text="${m.updatedAt != null ? 'Cập nhật ' + #temporals.format(m.updatedAt, 'dd/MM/yyyy HH:mm') : 'Chưa có tiến độ'}">
-										Chưa có tiến độ</div>
-								</div>
-							</div>
-						</div>
-
-						<div class="reward-empty"
-							th:if="${missionCenter == null or #lists.isEmpty(missionCenter.rows)}">
-							Chưa có nhiệm vụ nào đang mở.</div>
-
-						<div class="reward-block-title">
-							<div>
-								<h3>Khuyến mãi đang mở</h3>
-								<p>Các chương trình có thể tham gia.</p>
-							</div>
-						</div>
-
-						<div class="reward-promo-grid"
-							th:if="${promoCards != null and !#lists.isEmpty(promoCards)}">
-							<a class="reward-promo-card" th:each="p : ${promoCards}"
-								th:href="@{'/promotions/' + ${p.code}}">
-								<div class="reward-promo-thumb"
-									th:style="${p.thumbnailUrl != null ? 'background-image:url(' + p.thumbnailUrl + ')' : ''}">
-									<span th:text="${p.badge}">HOT</span>
-								</div>
-
-								<div class="reward-promo-body">
-									<div class="reward-promo-name" th:text="${p.name}">Khuyến
-										mãi</div>
-									<div class="reward-promo-reward" th:text="${p.rewardText}">Thưởng</div>
-									<div class="reward-promo-cond" th:text="${p.conditionText}">Điều
-										kiện</div>
-								</div>
-							</a>
-						</div>
+						<script>
+(function(){
+ const tabs=[...document.querySelectorAll('[data-reward-tab]')];
+ const panels=[...document.querySelectorAll('[data-reward-panel]')];
+ function openTab(name){tabs.forEach(t=>t.classList.toggle('is-active',t.dataset.rewardTab===name));panels.forEach(p=>p.classList.toggle('is-active',p.dataset.rewardPanel===name));}
+ tabs.forEach(t=>t.addEventListener('click',()=>openTab(t.dataset.rewardTab)));
+ const requested=new URLSearchParams(location.search).get('tab'); if(requested) openTab(requested);
+})();
+						</script>
 					</div>
-
 
 					<!-- Section: REFERRAL -->
 					<div th:if="${mcSection=='referral'}"
@@ -2919,20 +2302,20 @@
 									<h2 class="tx-head__title">Lịch sử giao dịch</h2>
 									<p class="tx-head__sub">Theo dõi nhanh các lệnh nạp, rút và hoàn trả của bạn.</p>
 								</div>
-								<a class="tx-refresh" th:href="@{/me/transactions(tab=${tx.tab},range=${tx.range},from=${tx.from},to=${tx.to},status=${tx.status},q=${tx.q})}">
+								<a class="tx-refresh" th:href="@{/me/transactions(tab=${tx.tab},range=${tx.range},from=${tx.from},to=${tx.to},status=${tx.status},q=${tx.q},page=${tx.page},size=${tx.size})}">
 									<span>↻</span> Làm mới
 								</a>
 							</div>
 
 							<div class="tx-tabs" role="tablist" aria-label="Loại giao dịch">
 								<a class="tx-tab" th:classappend="${tx.tab == 'all'} ? ' is-active'"
-									th:href="@{/me/transactions(tab='all',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}"><span>▦</span>Tất cả</a>
+									th:href="@{/me/transactions(tab='all',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q},size=${tx.size})}"><span>▦</span>Tất cả</a>
 								<a class="tx-tab" th:classappend="${tx.tab == 'deposit'} ? ' is-active'"
-									th:href="@{/me/transactions(tab='deposit',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}"><span>↓</span>Nạp tiền</a>
+									th:href="@{/me/transactions(tab='deposit',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q},size=${tx.size})}"><span>↓</span>Nạp tiền</a>
 								<a class="tx-tab" th:classappend="${tx.tab == 'withdraw'} ? ' is-active'"
-									th:href="@{/me/transactions(tab='withdraw',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}"><span>↑</span>Rút tiền</a>
+									th:href="@{/me/transactions(tab='withdraw',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q},size=${tx.size})}"><span>↑</span>Rút tiền</a>
 								<a class="tx-tab" th:classappend="${tx.tab == 'refund'} ? ' is-active'"
-									th:href="@{/me/transactions(tab='refund',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q})}"><span>↩</span>Hoàn trả</a>
+									th:href="@{/me/transactions(tab='refund',range=${tx.range},from=${tx.from},to=${tx.to},status='ALL',q=${tx.q},size=${tx.size})}"><span>↩</span>Hoàn trả</a>
 							</div>
 
 							<div class="tx-deposit-overview" th:if="${tx.tab == 'all' || tx.tab == 'deposit'}">
@@ -2944,6 +2327,7 @@
 
 							<form class="tx-filters" method="get" th:action="@{/me/transactions}">
 								<input type="hidden" name="tab" th:value="${tx.tab}">
+								<input type="hidden" name="size" th:value="${tx.size}">
 								<div class="tx-filter-top">
 									<div class="tx-range-row">
 										<label class="tx-pill"><input type="radio" name="range" value="today" th:checked="${tx.range == 'today'}"><span>Hôm nay</span></label>
@@ -2974,7 +2358,7 @@
 									</div>
 									<div class="tx-filter-actions">
 										<button class="tx-search-btn" type="submit">Tìm kiếm</button>
-										<a class="tx-reset-btn" th:href="@{/me/transactions(tab=${tx.tab})}">Đặt lại</a>
+										<a class="tx-reset-btn" th:href="@{/me/transactions(tab=${tx.tab},size=${tx.size})}">Đặt lại</a>
 									</div>
 								</div>
 							</form>
@@ -3001,7 +2385,7 @@
 												<div class="tx-info-sub" th:text="${r.subtitle}">Nội dung</div>
 												<button th:if="${r.type == 'deposit'}" type="button" class="tx-detail-toggle"
 													th:attr="data-target=|tx-deposit-detail-${r.orderId}|" aria-expanded="false">
-													<span>Xem chi tiết</span><b>⌄</b>
+													<span>Xem trạng thái chi tiết</span><b>⌄</b>
 												</button>
 											</div>
 										</div>
@@ -3054,6 +2438,18 @@
 										<span>Hoàn <b th:text="${#numbers.formatInteger(tx.summary.refundChip,0,'COMMA') + ' CHIP'}">0 CHIP</b></span>
 									</div>
 								</div>
+							</div>
+							<div class="history-pagination" th:if="${tx.totalRows > 0}">
+								<div class="history-pagination__meta">Hiển thị <b th:text="${tx.fromRow}">1</b>–<b th:text="${tx.toRow}">20</b> trong <b th:text="${tx.totalRows}">0</b> giao dịch</div>
+								<div class="history-pagination__controls" th:if="${tx.totalPages > 1}">
+									<a class="history-page-btn history-page-btn--arrow" th:classappend="${!tx.hasPrev} ? ' is-disabled'" th:href="${tx.hasPrev} ? @{/me/transactions(tab=${tx.tab},range=${tx.range},from=${tx.from},to=${tx.to},status=${tx.status},q=${tx.q},page=${tx.page - 1},size=${tx.size})} : '#'">‹</a>
+									<a class="history-page-btn" th:each="p : ${#numbers.sequence(tx.pageStart,tx.pageEnd)}" th:classappend="${p == tx.page} ? ' is-active'" th:text="${p}" th:href="@{/me/transactions(tab=${tx.tab},range=${tx.range},from=${tx.from},to=${tx.to},status=${tx.status},q=${tx.q},page=${p},size=${tx.size})}">1</a>
+									<a class="history-page-btn history-page-btn--arrow" th:classappend="${!tx.hasNext} ? ' is-disabled'" th:href="${tx.hasNext} ? @{/me/transactions(tab=${tx.tab},range=${tx.range},from=${tx.from},to=${tx.to},status=${tx.status},q=${tx.q},page=${tx.page + 1},size=${tx.size})} : '#'">›</a>
+								</div>
+								<form class="history-page-size" method="get" th:action="@{/me/transactions}">
+									<input type="hidden" name="tab" th:value="${tx.tab}"><input type="hidden" name="range" th:value="${tx.range}"><input type="hidden" name="from" th:value="${tx.from}"><input type="hidden" name="to" th:value="${tx.to}"><input type="hidden" name="status" th:value="${tx.status}"><input type="hidden" name="q" th:value="${tx.q}">
+									<label>Số dòng <select name="size" onchange="this.form.submit()"><option value="10" th:selected="${tx.size==10}">10</option><option value="20" th:selected="${tx.size==20}">20</option><option value="50" th:selected="${tx.size==50}">50</option></select></label>
+								</form>
 							</div>
 						</div>
 					</div>
@@ -3646,59 +3042,78 @@
 						class="me-card support-card mailbox-section">
 						<div class="support-head">
 							<div>
-								<div class="support-title">Hộp thư thông báo</div>
-								<div class="support-sub">Theo dõi thông báo hệ thống,
-									thưởng, hỗ trợ và giao dịch.</div>
+								<div class="support-title">Hộp thư hỗ trợ</div>
+								<div class="support-sub">Tin nhắn trao đổi giữa bạn và
+									admin. Mỗi cuộc trò chuyện được lưu theo một ticket hỗ trợ.</div>
 							</div>
 
-							<form th:if="${mailbox != null and mailbox.unreadCount > 0}"
-								th:action="@{/me/mailbox/read-all}" method="post">
-								<button class="support-btn support-btn--ghost" type="submit">Đánh
-									dấu tất cả đã đọc</button>
-							</form>
+							<a class="support-btn" th:href="@{/me/support/tickets}"> Tạo
+								yêu cầu mới </a>
 						</div>
 
 						<div class="support-stats">
 							<div>
-								<b th:text="${mailbox != null ? mailbox.totalCount : 0}">0</b> <span>Tổng
-									thông báo</span>
+								<b
+									th:text="${supportTickets != null ? supportTickets.totalCount : 0}">0</b>
+								<span>Tổng cuộc trò chuyện</span>
 							</div>
+
 							<div>
-								<b th:text="${mailbox != null ? mailbox.unreadCount : 0}">0</b>
-								<span>Chưa đọc</span>
+								<b
+									th:text="${supportTickets != null ? supportTickets.openCount : 0}">0</b>
+								<span>Mới mở</span>
+							</div>
+
+							<div>
+								<b
+									th:text="${supportTickets != null ? supportTickets.processingCount : 0}">0</b>
+								<span>Admin đang xử lý</span>
+							</div>
+
+							<div>
+								<b
+									th:text="${supportTickets != null ? supportTickets.resolvedCount : 0}">0</b>
+								<span>Đã xử lý</span>
 							</div>
 						</div>
 
 						<div class="mail-list"
-							th:if="${mailbox != null and !#lists.isEmpty(mailbox.notifications)}">
-							<div class="mail-item" th:each="n : ${mailbox.notifications}"
-								th:classappend="${!n.read} ? ' is-unread'">
+							th:if="${supportTickets != null and supportTickets.tickets != null and !#lists.isEmpty(supportTickets.tickets)}">
+
+							<a class="mail-item" th:each="t : ${supportTickets.tickets}"
+								th:href="@{/me/support/tickets/{id}(id=${t.id})}"
+								style="text-decoration: none; color: inherit">
+
 								<div class="mail-dot"></div>
 
 								<div class="mail-body">
 									<div class="mail-top">
-										<div class="mail-title" th:text="${n.title}">Thông báo</div>
+										<div class="mail-title"
+											th:text="${'#' + t.id + ' - ' + t.subject}">#1 Tiêu đề
+											ticket</div>
+
 										<div class="mail-time"
-											th:text="${n.createdAt != null ? #temporals.format(n.createdAt, 'dd/MM/yyyy HH:mm') : '-'}">-</div>
+											th:text="${t.createdAt != null ? #temporals.format(t.createdAt, 'dd/MM/yyyy HH:mm') : '-'}">
+											-</div>
 									</div>
 
-									<div class="mail-text" th:text="${n.body}">Nội dung thông
-										báo</div>
-
-									<div class="mail-actions" th:if="${!n.read}">
-										<form th:action="@{/me/mailbox/{id}/read(id=${n.id})}"
-											method="post">
-											<button class="support-link-btn" type="submit">Đánh
-												dấu đã đọc</button>
-										</form>
+									<div class="mail-text">
+										<span class="ticket-badge"
+											th:classappend="${' status-' + t.status}"
+											th:text="${t.statusLabel}"> Mới mở </span> <span
+											style="margin-left: 8px" th:text="${t.category}"> GAME
+										</span> <span style="margin-left: 8px"
+											th:text="${t.messageCount + ' tin nhắn'}"> 0 tin nhắn
+										</span>
 									</div>
 								</div>
-							</div>
+							</a>
 						</div>
 
 						<div class="support-empty"
-							th:if="${mailbox == null or #lists.isEmpty(mailbox.notifications)}">
-							Chưa có thông báo nào.</div>
+							th:if="${supportTickets == null or supportTickets.tickets == null or #lists.isEmpty(supportTickets.tickets)}">
+							Chưa có cuộc trò chuyện nào với admin. Bạn có thể tạo yêu cầu hỗ
+							trợ mới.</div>
 					</div>
 
 
@@ -4002,8 +3417,13 @@
 
 		<script th:if="${mcSection=='deposit'}">
   document.addEventListener('DOMContentLoaded', function () {
+    var VND_PER_CHIP = 1000;
+    var MIN_CHIP = 50;
+    var MAX_CHIP = 300000;
+
     var form = document.getElementById('depositCheckoutForm');
     var packButtons = Array.prototype.slice.call(document.querySelectorAll('.deposit-6623-package'));
+    var chipInput = document.getElementById('depositChipInput');
     var amountInput = document.getElementById('depositAmount');
     var packageInput = document.getElementById('depositPackageId');
     var methodCards = Array.prototype.slice.call(document.querySelectorAll('.deposit-6623-method'));
@@ -4016,9 +3436,14 @@
     var amountText = document.getElementById('depositSummaryAmount');
     var baseChipText = document.getElementById('depositSummaryBaseChip');
     var packageBonusText = document.getElementById('depositSummaryPackageBonus');
+    var paymentBonusText = document.getElementById('depositSummaryPaymentBonus');
     var promoText = document.getElementById('depositSummaryPromo');
     var promoBonusText = document.getElementById('depositSummaryPromoBonus');
+    var giftChipText = document.getElementById('depositSummaryGiftChip');
     var receiveText = document.getElementById('depositSummaryReceive');
+    var inlineTotalText = document.getElementById('depositInlineTotal');
+    var inlinePaymentBonusText = document.getElementById('depositInlinePaymentBonus');
+    var inlineApproxText = document.getElementById('depositInlineApprox');
 
     function numberValue(value) {
       var raw = String(value == null ? '0' : value).trim();
@@ -4036,8 +3461,12 @@
       return fmtNumber(value) + 'đ';
     }
 
-    function readAmount() {
-      return numberValue(amountInput ? amountInput.value : 0);
+    function readChip() {
+      return numberValue(chipInput ? chipInput.value : 0);
+    }
+
+    function amountFromChip(chip) {
+      return Math.max(0, chip || 0) * VND_PER_CHIP;
     }
 
     function activePackage() {
@@ -4083,7 +3512,7 @@
             status.textContent = 'Không khả dụng';
             status.classList.add('is-lock');
           } else if (!amountEligible) {
-            status.textContent = amount > 0 ? ('Cần ≥ ' + fmtMoney(minAmount)) : 'Chờ số tiền';
+            status.textContent = amount > 0 ? ('Cần ≥ ' + fmtMoney(minAmount)) : 'Chờ số CHIP';
             status.classList.add('is-wait');
           } else {
             status.textContent = 'Đủ điều kiện';
@@ -4113,51 +3542,55 @@
     }
 
     function syncSummary() {
-      var amount = readAmount();
+      var baseChip = readChip();
+      var amount = amountFromChip(baseChip);
       var activePack = activePackage();
       var method = activeMethod();
-      var baseChip = 0;
       var packageBonus = 0;
-      var packageLabel = 'Tự nhập';
+      var packageLabel = baseChip > 0 ? 'Tự nhập' : 'Chưa chọn';
+
+      if (amountInput) amountInput.value = baseChip > 0 ? String(amount) : '';
 
       if (activePack) {
-        baseChip = numberValue(activePack.getAttribute('data-chip'));
         packageBonus = numberValue(activePack.getAttribute('data-bonus'));
         packageLabel = activePack.getAttribute('data-label') || 'Gói nạp';
-      } else if (amount > 0) {
-        baseChip = Math.floor(amount / 1000);
-      } else {
-        packageLabel = 'Chưa chọn';
       }
 
       updatePromoEligibility(amount);
       var promo = activePromo();
+      var paymentBonus = Math.floor(baseChip / 1000); // 0,1%, ví lưu CHIP nguyên
       var promoBonus = promoBonusFor(promo, baseChip, amount);
-      var totalChip = baseChip + packageBonus + promoBonus;
-      var validAmount = amount >= 50000 && amount <= 300000000;
+      var giftChip = packageBonus + paymentBonus + promoBonus;
+      var totalChip = baseChip + giftChip;
+      var validChip = baseChip >= MIN_CHIP && baseChip <= MAX_CHIP;
 
       if (methodText) methodText.textContent = method ? (method.getAttribute('data-method-label') || 'QR VNPAY') : 'QR VNPAY';
       if (packageText) packageText.textContent = packageLabel;
       if (amountText) amountText.textContent = fmtMoney(amount);
       if (baseChipText) baseChipText.textContent = fmtNumber(baseChip) + ' CHIP';
-      if (packageBonusText) packageBonusText.textContent = fmtNumber(packageBonus) + ' CHIP';
+      if (packageBonusText) packageBonusText.textContent = '+' + fmtNumber(packageBonus) + ' CHIP';
+      if (paymentBonusText) paymentBonusText.textContent = '+' + fmtNumber(paymentBonus) + ' CHIP';
       if (promoText) promoText.textContent = promo ? (promo.getAttribute('data-promo-name') || 'Không dùng') : 'Không dùng';
-      if (promoBonusText) promoBonusText.textContent = fmtNumber(promoBonus) + ' CHIP';
+      if (promoBonusText) promoBonusText.textContent = '+' + fmtNumber(promoBonus) + ' CHIP';
+      if (giftChipText) giftChipText.textContent = '+' + fmtNumber(giftChip) + ' CHIP';
       if (receiveText) receiveText.textContent = fmtNumber(totalChip) + ' CHIP';
+      if (inlineTotalText) inlineTotalText.textContent = fmtNumber(totalChip) + ' CHIP';
+      if (inlinePaymentBonusText) inlinePaymentBonusText.textContent = '+' + fmtNumber(paymentBonus) + ' CHIP';
+      if (inlineApproxText) inlineApproxText.textContent = '≈ ' + fmtMoney(amount);
 
-      if (amountInput) amountInput.classList.toggle('is-invalid', amount > 0 && !validAmount);
+      if (chipInput) chipInput.classList.toggle('is-invalid', baseChip > 0 && !validChip);
       if (submitButton) {
-        submitButton.disabled = !validAmount;
-        submitButton.textContent = validAmount ? ('Nạp ' + fmtMoney(amount) + ' ngay') : 'Nạp tiền ngay';
+        submitButton.disabled = !validChip;
+        submitButton.textContent = validChip ? ('Nạp ' + fmtMoney(amount) + ' ngay') : 'Nạp tiền ngay';
       }
 
       if (promoHint) {
-        if (!validAmount && amount > 0) {
-          promoHint.textContent = 'Số tiền hợp lệ từ 50.000đ đến 300.000.000đ.';
+        if (!validChip && baseChip > 0) {
+          promoHint.textContent = 'Số CHIP hợp lệ từ ' + fmtNumber(MIN_CHIP) + ' đến ' + fmtNumber(MAX_CHIP) + ' CHIP.';
         } else if (promo && promo !== promoCards[0]) {
           promoHint.textContent = 'Ưu đãi được kiểm tra lại trên máy chủ trước khi chuyển sang VNPAY.';
         } else {
-          promoHint.textContent = 'Bạn có thể nạp thường hoặc chọn một ưu đãi đang đủ điều kiện.';
+          promoHint.textContent = 'Nhập CHIP hoặc chọn gói nhanh; hệ thống tự quy đổi 1 CHIP = 1.000đ.';
         }
       }
     }
@@ -4166,18 +3599,18 @@
       button.addEventListener('click', function () {
         packButtons.forEach(function (item) { item.classList.remove('is-active'); });
         button.classList.add('is-active');
-        if (amountInput) amountInput.value = numberValue(button.getAttribute('data-amount'));
+        if (chipInput) chipInput.value = numberValue(button.getAttribute('data-chip'));
         if (packageInput) packageInput.value = button.getAttribute('data-package-id') || '';
         syncSummary();
       });
     });
 
-    if (amountInput) {
-      amountInput.addEventListener('input', function () {
-        var amount = readAmount();
+    if (chipInput) {
+      chipInput.addEventListener('input', function () {
+        var chip = readChip();
         var matched = null;
         packButtons.forEach(function (button) {
-          var same = numberValue(button.getAttribute('data-amount')) === amount;
+          var same = numberValue(button.getAttribute('data-chip')) === chip;
           button.classList.toggle('is-active', same);
           if (same) matched = button;
         });
@@ -4208,17 +3641,19 @@
 
     if (form) {
       form.addEventListener('submit', function (event) {
-        var amount = readAmount();
-        if (amount < 50000 || amount > 300000000) {
+        var chip = readChip();
+        if (chip < MIN_CHIP || chip > MAX_CHIP) {
           event.preventDefault();
-          if (amountInput) amountInput.focus();
+          if (chipInput) chipInput.focus();
           syncSummary();
+          return;
         }
+        if (amountInput) amountInput.value = String(amountFromChip(chip));
       });
     }
 
     var defaultPack = packButtons.find(function (button) {
-      return numberValue(button.getAttribute('data-amount')) === 100000;
+      return numberValue(button.getAttribute('data-chip')) === 100;
     }) || packButtons[0];
 
     if (defaultPack) {
@@ -4228,7 +3663,6 @@
     }
   });
   </script>
-
 
 		<script th:if="${mcSection=='bets'}">
   document.addEventListener('DOMContentLoaded', function () {
@@ -4293,10 +3727,14 @@
     if (!amountInput) return;
 
     var quickButtons = document.querySelectorAll('.withdraw-quick-amount');
+    var allButton = document.getElementById('withdrawAllButton');
     var chipText = document.getElementById('withdrawSummaryChip');
     var vndText = document.getElementById('withdrawSummaryVnd');
-    var bankText = document.getElementById('withdrawSummaryBank');
+    var vndAside = document.getElementById('withdrawSummaryVndAside');
     var stateText = document.getElementById('withdrawSummaryState');
+    var submitButton = document.getElementById('withdrawSubmitButton');
+    var otpButton = document.getElementById('withdrawSendOtpButton');
+    var otpHint = document.getElementById('withdrawOtpHint');
 
     function fmtNumber(value) {
       return new Intl.NumberFormat('vi-VN').format(value || 0);
@@ -4319,34 +3757,63 @@
 
     function syncState() {
       var amount = parseInt(amountInput.value || '0', 10) || 0;
+      var minAmount = readIntAttr('data-min');
+      var maxAmount = readIntAttr('data-max');
       var available = readIntAttr('data-available');
       var bankLinked = readBoolAttr('data-bank-linked');
       var wagerOk = readBoolAttr('data-wager-ok');
       var pwdOk = readBoolAttr('data-pwd-ok');
       var pending = readIntAttr('data-pending');
+      var dailyRemaining = readIntAttr('data-daily-remaining');
+      var dailyLimit = readIntAttr('data-daily-limit');
+      var threshold = readIntAttr('data-threshold');
+      var converted = amount * 1000;
 
       if (chipText) chipText.textContent = fmtNumber(amount) + ' CHIP';
-      if (vndText) vndText.textContent = '≈ ' + fmtNumber(amount * 1000) + 'đ';
-      if (bankText && !bankText.textContent.trim()) bankText.textContent = 'Chưa liên kết';
+      if (vndText) vndText.textContent = fmtNumber(converted) + 'đ';
+      if (vndAside) vndAside.textContent = fmtNumber(converted) + 'đ';
       syncQuickButtons(amount);
 
-      var state = 'Nhập số CHIP để xem kiểm tra nhanh';
+      var state = 'Nhập từ ' + fmtNumber(minAmount) + ' đến ' + fmtNumber(maxAmount) + ' CHIP.';
+      var valid = false;
       if (amount > 0) {
-        if (!bankLinked) {
-          state = 'Chưa liên kết ngân hàng';
+        if (amount < minAmount) {
+          state = 'Số CHIP rút tối thiểu là ' + fmtNumber(minAmount) + ' CHIP.';
+        } else if (amount > maxAmount) {
+          state = 'Số CHIP rút tối đa mỗi lần là ' + fmtNumber(maxAmount) + ' CHIP.';
+        } else if (!bankLinked) {
+          state = 'Chưa liên kết ngân hàng.';
         } else if (!pwdOk) {
-          state = 'Chưa cài mật khẩu rút';
+          state = 'Chưa cài mật khẩu rút.';
         } else if (!wagerOk) {
-          state = 'Chưa đủ cược để rút';
+          state = 'Chưa đủ cược cho tiền nạp hoặc khuyến mãi.';
         } else if (pending > 0) {
-          state = 'Đang có lệnh rút chờ xử lý';
+          state = 'Bạn đang có lệnh rút chờ xử lý.';
+        } else if (dailyRemaining <= 0) {
+          state = 'Bạn đã dùng hết ' + fmtNumber(dailyLimit) + ' lượt rút hôm nay.';
         } else if (amount > available) {
-          state = 'Vượt số dư khả dụng';
+          state = 'Số CHIP rút vượt quá số dư khả dụng.';
         } else {
-          state = 'Có thể gửi lệnh rút';
+          state = 'Thông tin hợp lệ, bạn có thể xác nhận rút tiền.';
+          valid = true;
         }
       }
-      if (stateText) stateText.textContent = state;
+
+      if (stateText) {
+        stateText.textContent = state;
+        stateText.classList.toggle('is-ok', valid);
+        stateText.classList.toggle('is-bad', amount > 0 && !valid);
+      }
+      if (submitButton) submitButton.disabled = !valid;
+
+      var otpRequired = threshold > 0 && amount >= threshold;
+      if (otpButton) otpButton.disabled = !otpRequired || !valid;
+      if (otpHint) {
+        otpHint.textContent = otpRequired
+          ? 'Lệnh này cần OTP Email. Bấm “Gửi OTP” trước khi xác nhận.'
+          : 'OTP chỉ bắt buộc khi rút từ ' + fmtNumber(threshold) + ' CHIP.';
+        otpHint.classList.toggle('is-required', otpRequired);
+      }
     }
 
     quickButtons.forEach(function (btn) {
@@ -4356,24 +3823,36 @@
       });
     });
 
-    var withdrawBankCodeSelect = document.getElementById('withdrawBankCodeSelect');
-    var withdrawBankNameInput = document.getElementById('withdrawBankNameInput');
-
-    if (withdrawBankCodeSelect && withdrawBankNameInput) {
-      withdrawBankCodeSelect.addEventListener('change', function () {
-        var option = withdrawBankCodeSelect.options[withdrawBankCodeSelect.selectedIndex];
-        var name = option ? option.getAttribute('data-name') : '';
-
-        if (name) {
-          withdrawBankNameInput.value = name;
-        }
+    if (allButton) {
+      allButton.addEventListener('click', function () {
+        var effectiveMax = readIntAttr('data-effective-max');
+        amountInput.value = effectiveMax > 0 ? String(effectiveMax) : '';
+        syncState();
       });
     }
 
     amountInput.addEventListener('input', syncState);
     syncState();
   });
-  </script>
+
+  // Mật khẩu rút và OTP chỉ nhận tối đa 6 chữ số, kể cả khi dán nội dung.
+  document.querySelectorAll('input[data-six-digit-only="true"]').forEach(function (input) {
+    function keepOnlySixDigits() {
+      var digits = String(input.value || '').replace(/\D/g, '').slice(0, 6);
+      if (input.value !== digits) input.value = digits;
+    }
+
+    input.addEventListener('beforeinput', function (event) {
+      if (event.inputType === 'insertText' && event.data && /\D/.test(event.data)) {
+        event.preventDefault();
+      }
+    });
+    input.addEventListener('input', keepOnlySixDigits);
+    input.addEventListener('paste', function () {
+      window.setTimeout(keepOnlySixDigits, 0);
+    });
+  });
+  		</script>
 
 	</section>
 </body>
