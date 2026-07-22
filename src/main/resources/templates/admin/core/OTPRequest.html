@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
+<head>
+<meta charset="UTF-8">
+<title>OTP Request Manager</title>
+<style>
+
+/*pagination*/
+.pagination {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 10px;
+	margin: 25px 0;
+	width: 100%; /* Đảm bảo chiếm trọn chiều ngang chiếm chỗ */
+	clear: both; /* Ngắt toàn bộ float nếu layout tổng có dùng float */
+	position: relative;
+}
+
+.page-btn {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-width: 42px;
+	height: 42px;
+	padding: 0 14px;
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	background: white;
+	color: #444;
+	text-decoration: none;
+	font-weight: 600;
+	transition: .2s;
+}
+
+.page-btn:hover {
+	background: #f3f3f3;
+}
+
+.page-btn.active {
+	background: #1976d2;
+	color: #fff;
+	border-color: #1976d2;
+}
+
+.table tbody tr, .empty-row {
+	height: 63px;
+}
+
+.page-btn.disabled {
+	pointer-events: none;
+	opacity: .4;
+}
+
+/*css for search box*/
+/* Search Box */
+.search-card {
+	padding: 8px 12px;
+	margin: 8px 15px;
+	border: 1px solid #e0e0e0;
+	border-radius: 10px;
+	background: #fafafa;
+}
+
+.search-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	margin-bottom: 18px;
+}
+
+.search-group {
+	display: flex;
+	flex-direction: column;
+}
+
+.search-group label {
+	font-size: 13px;
+	font-weight: 600;
+	margin-bottom: 6px;
+	color: #555;
+}
+
+.search-group input, .search-group select {
+	height: 40px;
+	padding: 0 12px;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	outline: none;
+	transition: .2s;
+}
+
+.search-group input:focus, .search-group select:focus {
+	border-color: #1976d2;
+}
+
+.search-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+}
+</style>
+</head>
+
+
+
+
+<body>
+	<div layout:fragment="content">
+
+		<div
+			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+			<div class="mdc-card p-0">
+				<h6 class="card-title card-padding pb-0">OTP Request Manager</h6>
+				<div class="table-responsive">
+			<form th:action="@{/admin/OTP}" method="get" class="search-card">
+
+    <div class="search-grid">
+
+        <!-- Username -->
+        <div class="search-group">
+            <label>Username</label>
+            <input type="text"
+                   name="username"
+                   placeholder="Enter username"
+                   th:value="${param.username}">
+        </div>
+
+        <!-- Channel -->
+        <div class="search-group">
+            <label>Channel</label>
+            <select name="channel">
+
+                <option value="">All</option>
+
+                <option value="EMAIL"
+                        th:selected="${param.channel == 'EMAIL'}">
+                    EMAIL
+                </option>
+
+                <option value="SMS"
+                        th:selected="${param.channel == 'SMS'}">
+                    SMS
+                </option>
+
+            </select>
+        </div>
+
+    </div>
+
+    <div class="search-actions">
+
+        <button type="submit"
+                class="mdc-button mdc-button--raised">
+            Search
+        </button>
+
+        <a th:href="@{/admin/OTP}"
+           class="mdc-button mdc-button--outlined">
+            Reset
+        </a>
+
+    </div>
+
+</form>
+					<table class="table table-hoverable">
+						<thead>
+							<tr>
+								<th>No</th>
+								<th>User</th>
+								<th>Channel</th>
+								<th>Created</th>
+								<th>Expires</th>
+								<th>Consumed</th>
+
+							</tr>
+						</thead>
+						<tbody>
+							<tr th:each="otp, stat : ${otps.content}"
+							>
+								<td class="text-left" th:text="${otps.number * otps.size + stat.count}">87</td>
+
+								<td class="text-left" th:text="${otp.user.username}">Frozen
+									yogurt</td>
+								<td class="text-left" th:text="${otp.channel}">1.59</td>
+								<td class="text-left"
+									th:text="${#temporals.format(otp.createdAt,'dd/MM/yyyy HH:mm:ss')}">6.0</td>
+								<td
+									th:text="${#temporals.format(otp.expiresAt,'dd/MM/yyyy HH:mm:ss')}">50</td>
+								<td th:text="${otp.consumedAt != null ? #temporals.format(otp.consumedAt,'dd/MM/yyyy HH:mm:ss'):'Not used'}"
+								></td>
+							</tr>
+
+						</tbody>
+					</table>
+					<div class="d-flex justify-content-center mt-3">
+
+    <ul class="pagination" style="list-style: none; padding-left: 0;">
+
+        <!-- Previous -->
+        <li class="page-item" th:classappend="${otps.first} ? 'disabled'">
+
+            <a class="page-btn"
+            th:href="@{/admin/OTP(
+page=${otps.number-1},
+username=${param.username},
+channel=${param.channel} )}"
+               th:classappend="${otps.first} ? ' disabled'"> 
+                Previous
+            </a>
+
+        </li>
+
+        <!-- Page Number -->
+        <li class="page-item"
+            th:each="i : ${#numbers.sequence(0, otps.totalPages-1)}">
+
+            <a class="page-btn"
+               th:text="${i+1}"
+th:href="@{/admin/OTP(
+page=${i},
+username=${param.username},
+channel=${param.channel}
+)}"               th:classappend="${i == otps.number} ? ' active' : ''">
+            </a>
+
+        </li>
+
+        <!-- Next -->
+        <li class="page-item" th:classappend="${otps.last} ? 'disabled'">
+
+            <a class="page-btn"
+th:href="@{/admin/OTP(
+page=${otps.number+1},
+username=${param.username},
+channel=${param.channel}
+)}"               th:classappend="${otps.last} ? ' disabled'">
+                Next
+            </a>
+
+        </li>
+
+    </ul>
+
+</div>
+				</div>
+			</div>
+		</div>
+
+
+	</div>
+
+
+
+
+
+
+</body>
+</html>

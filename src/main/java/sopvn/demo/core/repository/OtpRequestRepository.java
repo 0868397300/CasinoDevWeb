@@ -1,11 +1,17 @@
 package sopvn.demo.core.repository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
 import sopvn.demo.core.entity.OtpRequestEntity;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,4 +32,43 @@ public interface OtpRequestRepository extends JpaRepository<OtpRequestEntity, UU
               and o.consumedAt is null
             """)
     int consumePending(Long userId, String channel, LocalDateTime now);
+    
+    
+    
+    
+    
+    
+    
+    
+    @Query("""
+    	    SELECT o
+    	    FROM OtpRequestEntity o
+    	    LEFT JOIN FETCH o.user
+    	    ORDER BY o.createdAt DESC
+    	""")
+    Page<OtpRequestEntity> findAllByOrderByCreatedAtDesc(Pageable pageable);    
+    
+    
+    
+    
+    
+    
+    @Query("""
+    	    SELECT o
+    	    FROM OtpRequestEntity o
+    	    LEFT JOIN FETCH o.user
+    	    WHERE (:username IS NULL OR :username = '' OR LOWER(o.user.username) LIKE LOWER(CONCAT('%', :username, '%')))
+    	      AND (:channel IS NULL OR :channel = '' OR o.channel = :channel)
+    	    ORDER BY o.createdAt DESC
+    	""")
+    	Page<OtpRequestEntity> searchOtpRequests(
+    	        @Param("username") String username,
+    	        @Param("channel") String channel,
+    	        Pageable pageable
+    	);
+    
+    
+    
+    
+    
 }
