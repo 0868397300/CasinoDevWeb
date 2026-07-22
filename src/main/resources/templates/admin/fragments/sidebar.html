@@ -278,9 +278,19 @@
                        th:classappend="${activeTab == 'LOG'} ? 'is-active' : ''">
                        Audit Log
                     </a>
+                       <a href="/admin/OTP" class="custom-sub-item"
+                       th:classappend="${activeTab == 'OTP'} ? 'is-active' : ''">
+                       OTP Request
+                       
+                    </a>
+                   
+                       <a href="/admin/refresh" class="custom-sub-item"
+                       th:classappend="${activeTab == 'REFRESH'} ? 'is-active' : ''">
+                       Refresh Token
+                    </a>
                 </div>
             </div>
-          </div>
+          </div>	
           
           
           
