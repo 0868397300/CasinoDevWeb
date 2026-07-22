@@ -52,6 +52,7 @@ public class FishArcadeService {
     private final WalletService walletService;
         private final GameRealtimePublisher realtimePublisher;
     private final GameRuleConfigRepository ruleConfigRepository;
+    private final GameConfigActivationService gameConfigActivationService;
     private final ObjectMapper mapper = new ObjectMapper();
 
     private final Map<String, RoomRuntime> runtimes = new ConcurrentHashMap<>();
@@ -61,12 +62,14 @@ public class FishArcadeService {
                              FishArcadeRepository repo,
                              WalletService walletService,
                              GameRealtimePublisher realtimePublisher,
-                             GameRuleConfigRepository ruleConfigRepository) {
+                             GameRuleConfigRepository ruleConfigRepository,
+                             GameConfigActivationService gameConfigActivationService) {
         this.gameCatalogService = gameCatalogService;
         this.repo = repo;
         this.walletService = walletService;
         this.realtimePublisher = realtimePublisher;
         this.ruleConfigRepository = ruleConfigRepository;
+        this.gameConfigActivationService = gameConfigActivationService;
     }
 
     public record FishLobbyRoom(
@@ -886,7 +889,6 @@ public class FishArcadeService {
             RoomRuntime runtime = runtimes.computeIfAbsent(room.roomCode(), code -> createRoomRuntime(room));
             synchronized (runtime.lock) {
                 runtime.meta = room;
-                refreshRuleConfig(runtime);
             }
         }
     }
@@ -907,7 +909,7 @@ public class FishArcadeService {
             Map<String, Object> oddsMap = parseJsonMap(cfg == null ? null : cfg.oddsParamsJson());
             runtime.rulePayload = cfg == null ? Map.of() : cfg.toPayload(ruleMap, oddsMap);
         } catch (Exception ex) {
-            runtime.rulePayload = Map.of();
+            throw new IllegalStateException("Không thể chốt cấu hình Bắn cá cho vòng mới. Vòng mới chưa được mở để tránh dùng sai cấu hình.", ex);
         }
     }
 
@@ -922,9 +924,7 @@ public class FishArcadeService {
     }
 
     private RoomRuntime createRoomRuntime(FishArcadeRepository.FishRoomRow room) {
-        RoomRuntime runtime = new RoomRuntime(room, repo.listTargets(GAME_CODE), repo.listSkills(GAME_CODE), repo.listJackpotTiers(GAME_CODE, room.roomId()));
-        refreshRuleConfig(runtime);
-        return runtime;
+        return new RoomRuntime(room, repo.listTargets(GAME_CODE), repo.listSkills(GAME_CODE), repo.listJackpotTiers(GAME_CODE, room.roomId()));
     }
 
     private RoomRuntime getRuntime(String roomCode) {
@@ -944,9 +944,12 @@ public class FishArcadeService {
             return;
         }
 
+        gameConfigActivationService.activateDueForNextRound(GAME_CODE, runtime.meta.roomCode());
+        refreshRuleConfig(runtime);
+
         long roundId = 0L;
         try {
-            roundId = repo.findOrCreateOpenRound(gameInfo.id(), runtime.meta.roomId());
+            roundId = repo.findOrCreateOpenRound(gameInfo.id(), runtime.meta.roomId(), runtime.ruleOddsConfig);
         } catch (Exception ignored) {
             roundId = 0L;
         }

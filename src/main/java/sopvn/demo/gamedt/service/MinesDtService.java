@@ -39,7 +39,7 @@ public class MinesDtService {
 
     @Transactional
     public MinesStateResponse start(long userId, MinesStartRequest req) {
-        MiniGameRuleConfigService.MiniRuleConfig cfg = ruleConfigService.load(GAME_CODE);
+        MiniGameRuleConfigService.MiniRuleConfig cfg = ruleConfigService.loadForNewRound(GAME_CODE);
         int gridSize = Math.max(9, cfg.intRule("gridSize", SIZE));
         int minMines = Math.max(1, cfg.intRule("minMines", 1));
         int maxMines = Math.min(gridSize - 1, cfg.intRule("maxMines", gridSize - 1));
@@ -64,9 +64,10 @@ public class MinesDtService {
         s.mines = mines;
         s.gridSize = gridSize;
         s.houseFactor = BigDecimal.valueOf(cfg.doubleOdds("houseFactor", 0.97));
+        s.ruleConfig = cfg;
         s.safeTotal = gridSize - mines;
         s.active = true;
-        s.betId = minesHistoryRepository.startBet(userId, bet, mines, gridSize);
+        s.betId = minesHistoryRepository.startBet(userId, bet, mines, gridSize, cfg.source());
 
         List<Integer> indexes = new ArrayList<>();
         for (int i = 0; i < gridSize; i++) indexes.add(i);
@@ -141,7 +142,9 @@ public class MinesDtService {
     }
 
     private MinesStateResponse toResponse(long userId, MinesSession s, String msg) {
-        MiniGameRuleConfigService.MiniRuleConfig cfg = ruleConfigService.load(GAME_CODE);
+        MiniGameRuleConfigService.MiniRuleConfig cfg = s != null && s.ruleConfig != null
+                ? s.ruleConfig
+                : ruleConfigService.load(GAME_CODE);
         MinesStateResponse r = new MinesStateResponse();
         r.setRuleConfig(cfg.payload());
 
@@ -208,6 +211,7 @@ public class MinesDtService {
         int mines;
         int gridSize = SIZE;
         BigDecimal houseFactor = new BigDecimal("0.97");
+        MiniGameRuleConfigService.MiniRuleConfig ruleConfig;
         int safeTotal;
         int found;
         boolean active;

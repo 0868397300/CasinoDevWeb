@@ -1,73 +1,68 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{admin/layout/master}">
-<head><title>Odds Profiles</title></head>
+<head><title>Tỷ lệ trả thưởng</title></head>
 <body>
-<div layout:fragment="content">
+<div layout:fragment="content" class="gcc-config-editor-page gcc-control-room-page">
     <div th:replace="~{admin/game-config/fragments :: nav}"></div>
-    <div class="gcc-two-col wide-left">
-        <div class="gcc-card">
-            <h3>Odds / Payout profiles</h3>
-            <p class="gcc-muted">Quản lý tỉ lệ cược, multiplier, paytable và RTP profile.</p>
-            <div class="gcc-table-wrap">
-                <table class="gcc-table">
-                    <thead><tr><th>Code</th><th>Tên</th><th>Loại</th><th>Đang dùng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
-                    <tbody>
-                    <tr th:each="o:${oddsProfiles}">
-                        <td><b th:text="${o.code}"></b></td>
-                        <td th:text="${o.name}"></td>
-                        <td><code th:text="${o.profile_type == null ? 'ODDS_PROFILE' : o.profile_type}"></code></td>
-                        <td th:text="${o.used_count + ' binding'}"></td>
-                        <td><span th:class="${o.is_active == true ? 'gcc-badge ok' : 'gcc-badge muted'}" th:text="${o.is_active == true ? 'Active' : 'Inactive/Draft'}"></span></td>
-                        <td class="gcc-actions">
-                            <a class="gcc-mini" th:href="@{/admin/game-config/odds-profiles(editId=${o.id})}">Sửa</a>
-                            <a class="gcc-mini warn" th:href="@{/admin/game-config/odds-profiles(cloneId=${o.id})}">Nhân bản</a>
-                            <form th:action="@{/admin/game-config/odds-profiles/{id}/toggle(id=${o.id})}" method="post" style="display:inline"><input type="hidden" name="active" th:value="${!(o.is_active == true)}"><button class="gcc-mini" type="submit" th:text="${o.is_active == true ? 'Tắt' : 'Kích hoạt'}"></button></form>
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
+
+    <section class="gcc-control-room" data-room-kind="odds">
+        <aside class="gcc-control-rail">
+            <div class="gcc-pane-head"><div><span class="gcc-pane-label">Bộ lọc</span><h3>Game</h3></div><span class="gcc-count" th:text="${#lists.size(games)}">0</span></div>
+            <div class="gcc-rail-scroll">
+                <button type="button" class="gcc-game-tile js-gcc-catalog-filter active" data-game-code="" data-game-id=""><span class="gcc-game-icon"><i class="material-icons">apps</i></span><span><b>Tất cả game</b><small>Xem mọi bộ tỷ lệ</small></span></button>
+                <button type="button" class="gcc-game-tile js-gcc-catalog-filter" th:each="g:${games}" th:attr="data-game-code=${g.code},data-game-id=${g.id}">
+                    <span class="gcc-game-icon" th:text="${#strings.substring(g.code,0,1)}">G</span><span><b th:text="${g.code}">GAME</b><small th:text="${g.name}">Tên game</small></span>
+                </button>
             </div>
-        </div>
-        <div class="gcc-card sticky-form">
-            <h3 th:text="${editOdds != null or oldOdds != null ? 'Sửa odds profile' : 'Tạo odds profile mới'}"></h3>
-            <p class="gcc-muted">Nhập bằng form. Hệ thống sẽ tự tạo params_json.</p>
-            <form method="post" action="/admin/game-config/odds-profiles/save" class="gcc-form gcc-json-builder-form" data-builder="odds">
-                <input type="hidden" name="id" th:value="${oldOdds != null ? oldOdds.id : (editOdds != null ? editOdds.id : '')}">
-                <label>Code</label>
-                <input name="code" required th:value="${oldOdds != null ? oldOdds.code : (editOdds != null ? editOdds.code : '')}" placeholder="Ví dụ: TAIXIU_LOW_180">
-                <label>Tên hiển thị</label>
-                <input name="name" required th:value="${oldOdds != null ? oldOdds.name : (editOdds != null ? editOdds.name : '')}" placeholder="Ví dụ: Tài Xỉu odds thấp x1.80">
-                <label>Loại profile</label>
-                <input class="js-odds-profile-type" placeholder="Ví dụ: BACCARAT_ODDS, TAIXIU_ODDS, SLOT_WAYS_PAYOUT">
-                <label>Tỉ lệ / multiplier chính</label>
-                <div class="gcc-form-help">Nhập các cửa cược hoặc multiplier chính. Ví dụ TAI=1.985, XIU=1.985, BANKER=1.95, PLAYER=2.0. Với game phức tạp như Plinko/Slot/Bắn Cá, có thể để một vài multiplier chính ở đây và đặt bảng chi tiết ở tham số bổ sung.</div>
-                <div class="gcc-kv-list js-odds-list"></div>
-                <button class="gcc-mini" type="button" data-add-odds>+ Thêm cửa cược / multiplier</button>
-                <label>Tham số bổ sung</label>
-                <div class="gcc-form-help">Dùng để nhập payout table/risk table nâng cao. Giá trị có thể là số, true/false hoặc JSON nhỏ. Ví dụ fishPayout={"SMALL":1.8,"BOSS":70}, houseFactor=0.97, jackpotChance=0.0001.</div>
-                <div class="gcc-param-cheatsheet">
-                    <details><summary>Gợi ý key odds/payout theo game</summary><code>Tài Xỉu: TAI=1.985, XIU=1.985
-Baccarat: PLAYER=2.0, BANKER=1.95, TIE=9.0, PLAYER_PAIR=12, BANKER_PAIR=12
-Bắn Cá: bulletCostMultiplier=1.25, fishPayout={"SMALL":1.8,"MEDIUM":3,"BIG":8,"BOSS":70}
-Mines: houseFactor=0.97
-Plinko: riskProfiles={"LOW":{"8":[0.5,0.8,1.2,2.0]},"HIGH":{"8":[0.2,0.5,3,12]}}
-HiLo: houseFactor=0.98, sameOdds=12
-Jewel: stage1Step=0.01, stage2Step=0.1, maxMultiplier=1000
-Slot/QC: payTable={"A":{"3":5,"4":20,"5":100}}, scatterPay={"3":10,"4":50}</code></details>
-                </div>
-                <div class="gcc-kv-list js-kv-list" data-target="odds"></div>
-                <button class="gcc-mini" type="button" data-add-kv="odds">+ Thêm tham số</button>
-                <details class="gcc-json-advanced">
-                    <summary>JSON nâng cao</summary>
-                    <textarea name="paramsJson" rows="12" required th:text="${oldOdds != null ? oldOdds.params_json : (editOdds != null ? editOdds.params_json : '')}" placeholder='{"odds":{"TAI":1.90,"XIU":1.90}}'></textarea>
-                    <div class="gcc-hint">Mặc định hệ thống tạo JSON từ form. Chỉ sửa phần này khi cần cấu hình phức tạp như paytable slot hoặc Plinko matrix.</div>
-                </details>
-                <label class="gcc-check"><input type="checkbox" name="active" th:checked="${oldOdds != null ? oldOdds.is_active : (editOdds != null ? editOdds.is_active : false)}"> Active</label>
-                <label class="gcc-check danger"><input type="checkbox" name="allowDirectEdit"> Tôi hiểu rủi ro và vẫn sửa trực tiếp profile đang dùng</label>
-                <button class="gcc-btn" type="submit">Lưu odds profile</button>
-            </form>
-        </div>
-    </div>
+        </aside>
+
+        <section class="gcc-version-browser">
+            <div class="gcc-pane-head gcc-pane-toolbar"><div><span class="gcc-pane-label">Kho phiên bản</span><h3>Bộ tỷ lệ</h3></div><a class="gcc-icon-action" href="/admin/game-config/odds-profiles" title="Tạo bộ tỷ lệ mới"><i class="material-icons">add</i></a></div>
+            <div class="gcc-browser-search"><i class="material-icons">search</i><input class="js-gcc-card-search" placeholder="Tìm mã, tên hoặc game"></div>
+            <div class="gcc-version-scroll js-gcc-card-catalog">
+                <article class="gcc-version-card js-gcc-version-card" th:each="o:${oddsProfiles}"
+                         th:attr="data-game-code=${o.game_code == null ? '' : o.game_code},data-search-text=${o.code + ' ' + o.name + ' ' + (o.game_code == null ? '' : o.game_code)}"
+                         th:classappend="${(editOdds != null and editOdds.id == o.id) or (oldOdds != null and oldOdds.id == o.id)} ? ' is-selected'">
+                    <div class="gcc-version-card-top"><div><span class="gcc-version-game" th:text="${o.game_code == null ? 'LEGACY' : o.game_code}">GAME</span><h4 th:text="${o.code}">MÃ</h4></div><span th:class="${o.is_active == true ? 'gcc-state-dot ready' : 'gcc-state-dot draft'}"></span></div>
+                    <p class="gcc-version-engine" th:text="${o.name}"></p>
+                    <div class="gcc-version-meta"><span><i class="material-icons">hub</i><b th:text="${o.used_count}">0</b> phạm vi</span><span th:if="${o.locked == true}"><i class="material-icons">lock</i>Đã khóa</span><span th:if="${o.locked != true}"><i class="material-icons">edit</i>Có thể sửa</span></div>
+                    <div class="gcc-card-actions">
+                        <a class="gcc-card-open" th:href="@{/admin/game-config/odds-profiles(editId=${o.id})}"><i class="material-icons" th:text="${o.locked == true ? 'visibility' : 'edit'}"></i><span th:text="${o.locked == true ? 'Xem' : 'Chỉnh sửa'}"></span></a>
+                        <a class="gcc-card-copy" th:href="@{/admin/game-config/odds-profiles(cloneId=${o.id})}" title="Tạo bản mới"><i class="material-icons">content_copy</i></a>
+                        <form th:if="${o.live_used_count == 0}" th:action="@{/admin/game-config/odds-profiles/{id}/toggle(id=${o.id})}" method="post"><input type="hidden" name="active" th:value="${!(o.is_active == true)}"><button class="gcc-card-toggle" type="submit" th:title="${o.is_active == true ? 'Ngừng cho chọn' : 'Cho phép dùng'}"><i class="material-icons" th:text="${o.is_active == true ? 'toggle_on' : 'toggle_off'}"></i></button></form>
+                    </div>
+                </article>
+                <div th:if="${#lists.isEmpty(oddsProfiles)}" class="gcc-browser-empty"><i class="material-icons">percent</i><b>Chưa có bộ tỷ lệ</b><span>Tạo bộ đầu tiên cho game.</span></div>
+                <div class="gcc-browser-empty js-gcc-no-filter-results" hidden><i class="material-icons">search_off</i><b>Không tìm thấy</b><span>Thử chọn game khác hoặc đổi từ khóa.</span></div>
+            </div>
+        </section>
+
+        <main class="gcc-workbench">
+            <div class="gcc-pane-head gcc-workbench-head"><div><span class="gcc-pane-label">Workbench</span><h3 th:text="${editOdds != null or oldOdds != null ? 'Chi tiết bộ tỷ lệ' : 'Tạo bộ tỷ lệ'}"></h3></div><a th:if="${editOdds != null or oldOdds != null}" class="gcc-icon-action subtle" href="/admin/game-config/odds-profiles" title="Đóng"><i class="material-icons">close</i></a></div>
+            <div class="gcc-workbench-scroll">
+                <div th:if="${editOdds != null and editOdds.locked == true}" class="gcc-workbench-notice locked"><i class="material-icons">lock</i><span><b>Bộ tỷ lệ chỉ đọc.</b> Hãy tạo bản mới nếu cần thay đổi.</span></div>
+                <div th:if="${editOdds == null or editOdds.locked != true}" class="gcc-workbench-notice"><i class="material-icons">calculate</i><span><b>Đang chỉnh bản nháp.</b> Backend sẽ kiểm tra đúng game và đúng cửa cược.</span></div>
+                <form method="post" action="/admin/game-config/odds-profiles/save" class="gcc-form gcc-json-builder-form gcc-studio-form" data-builder="odds">
+                    <input type="hidden" name="id" th:value="${oldOdds != null ? oldOdds.id : (editOdds != null ? editOdds.id : '')}">
+                    <input type="hidden" name="expectedRowVersion" th:value="${oldOdds != null ? oldOdds.row_version : (editOdds != null ? editOdds.row_version : '')}">
+                    <fieldset th:disabled="${editOdds != null and editOdds.locked == true}" class="gcc-edit-lock-wrapper">
+                        <section class="gcc-form-section"><div class="gcc-section-marker">A</div><div class="gcc-section-body"><h4>Nhận diện bộ tỷ lệ</h4><p>Mỗi bộ chỉ được dùng cho đúng game đã chọn.</p>
+                            <div class="gcc-form-grid">
+                                <label class="wide">Game áp dụng <span class="required">*</span><select name="gameCode" required class="js-definition-game"><option value="">Chọn game</option><option th:each="g:${games}" th:value="${g.code}" th:attr="data-code=${g.code}" th:selected="${(oldOdds != null and oldOdds.game_code == g.code) or (editOdds != null and editOdds.game_code == g.code)}" th:text="${g.code + ' - ' + g.name}"></option></select></label>
+                                <label>Mã cấu hình <span class="required">*</span><input name="code" required th:value="${oldOdds != null ? oldOdds.code : (editOdds != null ? editOdds.code : '')}" placeholder="TAIXIU_STANDARD_V2"></label>
+                                <label>Tên dễ hiểu <span class="required">*</span><input name="name" required th:value="${oldOdds != null ? oldOdds.name : (editOdds != null ? editOdds.name : '')}" placeholder="Tài Xỉu tiêu chuẩn 1.985x"></label>
+                            </div></div></section>
+                        <div class="gcc-definition-status js-definition-status"><i class="material-icons">percent</i><span>Chọn game để tải đúng các cửa cược backend hỗ trợ.</span></div>
+                        <div class="js-definition-fields" data-kind="odds"></div>
+                        <details class="gcc-json-advanced"><summary><i class="material-icons">code</i> JSON kỹ thuật</summary><textarea name="paramsJson" rows="12" required th:text="${oldOdds != null ? oldOdds.params_json : (editOdds != null ? editOdds.params_json : '')}" placeholder='{"profileType":"TAIXIU_ODDS"}'></textarea><div class="gcc-hint">Chỉ dùng với bảng payout phức tạp chưa có trên form.</div></details>
+                        <label class="gcc-publish-switch"><input type="checkbox" name="active" th:checked="${oldOdds != null ? oldOdds.is_active : (editOdds != null ? editOdds.is_active : false)}"><span><i class="material-icons">verified</i><b>Cho phép dùng ở bước Triển khai</b><small>Bật khi đã kiểm tra xong.</small></span></label>
+                        <div th:if="${editOdds == null or editOdds.locked != true}" class="gcc-studio-form-actions"><a class="gcc-action-secondary" href="/admin/game-config/odds-profiles">Hủy</a><button class="gcc-action-primary" type="submit"><i class="material-icons">save</i><span th:text="${editOdds != null or oldOdds != null ? 'Lưu bản nháp' : 'Tạo bộ tỷ lệ'}"></span></button></div>
+                    </fieldset>
+                    <div th:if="${editOdds != null and editOdds.locked == true}" class="gcc-studio-form-actions"><a class="gcc-action-secondary" href="/admin/game-config/odds-profiles">Đóng</a><a class="gcc-action-primary" th:href="@{/admin/game-config/odds-profiles(cloneId=${editOdds.id})}"><i class="material-icons">content_copy</i>Tạo bản mới</a></div>
+                </form>
+            </div>
+        </main>
+    </section>
 </div>
 </body>
 </html>

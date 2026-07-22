@@ -75,7 +75,7 @@ public class SlotsMahjongService {
         GameInfo game = gameCatalogService.findByCode(gameCode);
         if (game == null) throw new IllegalArgumentException("Game not found: " + gameCode);
 
-        MiniGameRuleConfigService.MiniRuleConfig dynamicCfg = ruleConfigService.load(gameCode);
+        MiniGameRuleConfigService.MiniRuleConfig dynamicCfg = ruleConfigService.loadForNewRound(gameCode);
 
         // Enforce per-request bounds from DB config, fallback to legacy constants.
         long minBet = dynamicCfg.longRule("minBet", MIN_BET);
@@ -126,7 +126,7 @@ public class SlotsMahjongService {
         }
 
         // Create round + bet
-        long roundId = repo.createRound(game.id());
+        long roundId = repo.createRound(game.id(), dynamicCfg.source());
         long betId = repo.createBet(roundId, userId, bet);
 
         // 1) Buy Scatter cost (only for purchase spin)

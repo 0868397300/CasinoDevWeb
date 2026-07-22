@@ -3,6 +3,7 @@ package sopvn.demo.gamedt.repository;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import sopvn.demo.game.dto.GameRuleOddsConfig;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -19,7 +20,11 @@ public class MinesHistoryRepository {
     }
 
     @Transactional
-    public Long startBet(long userId, long stake, int mines, int gridSize) {
+    public Long startBet(long userId,
+                         long stake,
+                         int mines,
+                         int gridSize,
+                         GameRuleOddsConfig config) {
         try {
             Long gameId = jdbcTemplate.query(
                     "SELECT TOP 1 id FROM [" + CORE_DB + "].[game].[games] WHERE code = N'MINES_DT_01'",
@@ -29,12 +34,22 @@ public class MinesHistoryRepository {
 
             Long roundId = jdbcTemplate.queryForObject("""
                 INSERT INTO [CasinoSimPlatform_History].[game].[game_rounds]
-                (game_id, room_id, round_no, status, opened_at, outcome_json)
+                (game_id, room_id, round_no, status, opened_at, outcome_json,
+                 binding_id, ruleset_id, odds_profile_id,
+                 rule_snapshot_json, odds_snapshot_json, config_applied_at)
                 OUTPUT INSERTED.id
                 VALUES (?, NULL,
                         ISNULL((SELECT MAX(round_no) + 1 FROM [CasinoSimPlatform_History].[game].[game_rounds] WHERE game_id = ? AND room_id IS NULL), 1),
-                        N'OPEN', SYSUTCDATETIME(), ?)
-            """, Long.class, gameId, gameId, "{\"game\":\"MINES\",\"mines\":" + mines + ",\"gridSize\":" + gridSize + "}");
+                        N'OPEN', SYSUTCDATETIME(), ?, ?, ?, ?, ?, ?, SYSUTCDATETIME())
+            """, Long.class,
+                    gameId,
+                    gameId,
+                    "{\"game\":\"MINES\",\"mines\":" + mines + ",\"gridSize\":" + gridSize + "}",
+                    config == null ? null : config.bindingId(),
+                    config == null ? null : config.ruleSetId(),
+                    config == null ? null : config.oddsProfileId(),
+                    config == null ? null : config.ruleConfigJson(),
+                    config == null ? null : config.oddsParamsJson());
 
             if (roundId == null) return null;
 

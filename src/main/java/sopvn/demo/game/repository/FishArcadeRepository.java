@@ -5,6 +5,7 @@ import jakarta.persistence.NoResultException;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import sopvn.demo.game.dto.GameRuleOddsConfig;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -235,6 +236,11 @@ public class FishArcadeRepository {
 
     @Transactional(transactionManager = "historyTransactionManager")
     public long findOrCreateOpenRound(long gameId, long roomId) {
+        return findOrCreateOpenRound(gameId, roomId, null);
+    }
+
+    @Transactional(transactionManager = "historyTransactionManager")
+    public long findOrCreateOpenRound(long gameId, long roomId, GameRuleOddsConfig config) {
         try {
             Object v = historyEm.createNativeQuery(
                             "SELECT TOP 1 id FROM game.game_rounds WHERE game_id=? AND room_id=? AND status IN (N'OPEN',N'BETTING') ORDER BY id DESC")
@@ -252,13 +258,19 @@ public class FishArcadeRepository {
             Object idObj = historyEm.createNativeQuery(
                             """
                             INSERT INTO game.game_rounds
-                            (game_id, room_id, round_no, status, opened_at, outcome_json)
+                            (game_id, room_id, round_no, status, opened_at, outcome_json,
+                             binding_id, ruleset_id, odds_profile_id, rule_snapshot_json, odds_snapshot_json, config_applied_at)
                             OUTPUT INSERTED.id
-                            VALUES (?, ?, ?, N'OPEN', SYSUTCDATETIME(), N'{"game":"FISH"}')
+                            VALUES (?, ?, ?, N'OPEN', SYSUTCDATETIME(), N'{"game":"FISH"}', ?, ?, ?, ?, ?, SYSUTCDATETIME())
                             """)
                     .setParameter(1, gameId)
                     .setParameter(2, roomId)
                     .setParameter(3, nextNo)
+                    .setParameter(4, config == null ? null : config.bindingId())
+                    .setParameter(5, config == null ? null : config.ruleSetId())
+                    .setParameter(6, config == null ? null : config.oddsProfileId())
+                    .setParameter(7, config == null ? null : config.ruleConfigJson())
+                    .setParameter(8, config == null ? null : config.oddsParamsJson())
                     .getSingleResult();
             return ((Number) idObj).longValue();
         } catch (Exception ex) {

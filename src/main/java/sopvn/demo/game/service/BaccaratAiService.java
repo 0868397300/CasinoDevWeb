@@ -63,6 +63,7 @@ public class BaccaratAiService {
     private final LeaderBoardService leaderBoardService;
         private final GameRealtimePublisher realtimePublisher;
     private final GameRuleConfigRepository ruleConfigRepository;
+    private final GameConfigActivationService gameConfigActivationService;
     private final ObjectMapper mapper = new ObjectMapper();
 
     private final Map<String, RoomRuntime> runtimes = new ConcurrentHashMap<>();
@@ -81,13 +82,15 @@ public class BaccaratAiService {
                              WalletService walletService,
                              GameRealtimePublisher realtimePublisher,
                              LeaderBoardService leaderBoardService,
-                             GameRuleConfigRepository ruleConfigRepository) {
+                             GameRuleConfigRepository ruleConfigRepository,
+                             GameConfigActivationService gameConfigActivationService) {
         this.gameCatalogService = gameCatalogService;
         this.repo = repo;
         this.walletService = walletService;
         this.leaderBoardService = leaderBoardService;
         this.realtimePublisher = realtimePublisher;
         this.ruleConfigRepository = ruleConfigRepository;
+        this.gameConfigActivationService = gameConfigActivationService;
     }
 
     public record TableSummary(
@@ -191,8 +194,17 @@ public class BaccaratAiService {
         final long roomId;
         final String roomCode;
         final String roomName;
-        final long minBet;
-        final long maxBet;
+        final long baseMinBet;
+        final long baseMaxBet;
+        long effectiveMinBet;
+        long effectiveMaxBet;
+        int bettingSeconds = BETTING_SECONDS;
+        int lockedSeconds = LOCKED_SECONDS;
+        int dealingSeconds = DEALING_SECONDS;
+        int settledSeconds = SETTLED_SECONDS;
+        boolean enablePairBets = true;
+        boolean enableSizeBets = true;
+        boolean enableDragonBets = true;
         final String dealerName;
         final Deque<Card> shoe = new ArrayDeque<>();
         final int maxPlayers;
@@ -216,8 +228,10 @@ public class BaccaratAiService {
             this.roomId = row.roomId();
             this.roomCode = row.roomCode();
             this.roomName = row.name();
-            this.minBet = row.minBet();
-            this.maxBet = row.maxBet();
+            this.baseMinBet = row.minBet();
+            this.baseMaxBet = row.maxBet();
+            this.effectiveMinBet = row.minBet();
+            this.effectiveMaxBet = row.maxBet();
             this.dealerName = dealerName;
             this.maxPlayers = row.maxPlayers() == null ? 0 : row.maxPlayers();
             this.status = row.status() == null ? "ACTIVE" : row.status();
@@ -376,8 +390,8 @@ public class BaccaratAiService {
                     runtime.currentRoundId,
                     runtime.currentRoundNo,
                     secondsLeft(runtime),
-                    runtime.minBet,
-                    runtime.maxBet,
+                    runtime.effectiveMinBet,
+                    runtime.effectiveMaxBet,
                     runtime.shoe.size(),
                     runtime.cutCardAt,
                     runtime.shufflePending,
@@ -440,12 +454,12 @@ public class BaccaratAiService {
                 throw new IllegalStateException("Hết thời gian cược cho bàn này.");
             }
 
-            List<BetChip> normalized = normalizeBets(req.chips());
+            List<BetChip> normalized = normalizeBets(runtime, req.chips());
             long totalStake = normalized.stream().mapToLong(BetChip::amount).sum();
-            if (totalStake < runtime.minBet) {
+            if (totalStake < runtime.effectiveMinBet) {
                 throw new IllegalArgumentException("Tổng cược nhỏ hơn mức tối thiểu của bàn.");
             }
-            if (totalStake > runtime.maxBet * 6L) {
+            if (totalStake > runtime.effectiveMaxBet * 6L) {
                 throw new IllegalArgumentException("Tổng cược vượt giới hạn cho phép.");
             }
 
@@ -453,7 +467,7 @@ public class BaccaratAiService {
                 if (chip.amount() <= 0) {
                     throw new IllegalArgumentException("Chip cược không hợp lệ.");
                 }
-                if (chip.amount() > runtime.maxBet) {
+                if (chip.amount() > runtime.effectiveMaxBet) {
                     throw new IllegalArgumentException("Một cửa cược đã vượt mức tối đa của bàn.");
                 }
             }
@@ -533,12 +547,11 @@ public class BaccaratAiService {
 
         AtomicInteger idx = new AtomicInteger(0);
         for (GameJdbcRepository.BaccaratRoomRow row : rows) {
-            RoomRuntime runtime = runtimes.computeIfAbsent(row.roomCode(), key -> {
+            runtimes.computeIfAbsent(row.roomCode(), key -> {
                 RoomRuntime created = new RoomRuntime(row, dealerNameFor(idx.incrementAndGet(), row.roomCode()));
                 shuffleShoe(created, true);
                 return created;
             });
-            refreshRuleConfig(runtime);
         }
         lastRoomReloadAt = now;
     }
@@ -549,12 +562,48 @@ public class BaccaratAiService {
             runtime.ruleOddsConfig = cfg;
             Map<String, Object> ruleMap = parseJsonMap(cfg == null ? null : cfg.ruleConfigJson());
             Map<String, Object> oddsMap = parseJsonMap(cfg == null ? null : cfg.oddsParamsJson());
+
+            // Đóng băng luật vận hành cho toàn bộ ván mới. Các giá trị này chỉ
+            // được nạp lại ở openRound, không thay đổi trong lúc nhận cược/chia bài.
+            runtime.effectiveMinBet = clampLong(ruleMap.get("minBet"), runtime.baseMinBet, 1L, 1_000_000_000L);
+            runtime.effectiveMaxBet = clampLong(ruleMap.get("maxBet"), runtime.baseMaxBet,
+                    runtime.effectiveMinBet, 1_000_000_000L);
+            runtime.bettingSeconds = clampInt(ruleMap.get("bettingSeconds"), BETTING_SECONDS, 5, 120);
+            runtime.lockedSeconds = clampInt(ruleMap.get("lockedSeconds"), LOCKED_SECONDS, 0, 20);
+            runtime.dealingSeconds = clampInt(ruleMap.get("dealingSeconds"), DEALING_SECONDS, 1, 30);
+            runtime.settledSeconds = clampInt(ruleMap.get("settledSeconds"), SETTLED_SECONDS, 1, 30);
+            runtime.enablePairBets = booleanValue(ruleMap.get("enablePairBets"), true);
+            runtime.enableSizeBets = booleanValue(ruleMap.get("enableSizeBets"), true);
+            runtime.enableDragonBets = booleanValue(ruleMap.get("enableDragonBets"), true);
+
             runtime.rulePayload = cfg == null ? Map.of() : cfg.toPayload(ruleMap, oddsMap);
             runtime.odds = toOddsMap(oddsMap);
         } catch (Exception ex) {
-            runtime.rulePayload = Map.of();
-            runtime.odds = defaultOddsMap();
+            throw new IllegalStateException("Không thể chốt cấu hình Baccarat cho ván mới. Ván mới chưa được mở để tránh dùng sai luật/tỷ lệ.", ex);
         }
+    }
+
+    private long clampLong(Object value, long fallback, long min, long max) {
+        long parsed = fallback;
+        if (value instanceof Number n) parsed = n.longValue();
+        else if (value != null) {
+            try { parsed = Long.parseLong(String.valueOf(value).trim()); } catch (Exception ignored) { }
+        }
+        return Math.max(min, Math.min(max, parsed));
+    }
+
+    private int clampInt(Object value, int fallback, int min, int max) {
+        long parsed = clampLong(value, fallback, min, max);
+        return (int) parsed;
+    }
+
+    private boolean booleanValue(Object value, boolean fallback) {
+        if (value instanceof Boolean b) return b;
+        if (value == null) return fallback;
+        String normalized = String.valueOf(value).trim().toLowerCase(Locale.ROOT);
+        if ("true".equals(normalized) || "1".equals(normalized)) return true;
+        if ("false".equals(normalized) || "0".equals(normalized)) return false;
+        return fallback;
     }
 
     private Map<String, Object> parseJsonMap(String json) {
@@ -617,7 +666,7 @@ public class BaccaratAiService {
             return;
         }
         if (runtime.phase == Phase.SETTLED && runtime.settledAt != null
-                && LocalDateTime.now().isBefore(runtime.settledAt.plusSeconds(SETTLED_SECONDS))) {
+                && LocalDateTime.now().isBefore(runtime.settledAt.plusSeconds(runtime.settledSeconds))) {
             return;
         }
         openRound(runtime);
@@ -632,9 +681,15 @@ public class BaccaratAiService {
             shuffleShoe(runtime, false);
         }
 
+        // Chỉ kích hoạt cấu hình chờ tại biên tạo ván mới. Ván cũ không bao giờ
+        // tải lại binding sau thời điểm này.
+        gameConfigActivationService.activateDueForNextRound(GAME_CODE, runtime.roomCode);
+        refreshRuleConfig(runtime);
+
         LocalDateTime now = LocalDateTime.now();
-        LocalDateTime closeBetsAt = now.plusSeconds(BETTING_SECONDS);
-        long roundId = repo.createBaccaratRound(game.id(), runtime.roomId, now, closeBetsAt, "BETTING");
+        LocalDateTime closeBetsAt = now.plusSeconds(runtime.bettingSeconds);
+        long roundId = repo.createBaccaratRound(
+                game.id(), runtime.roomId, now, closeBetsAt, "BETTING", runtime.ruleOddsConfig);
         long roundNo = repo.findRoundNo(roundId);
 
         runtime.currentRoundId = roundId;
@@ -666,7 +721,7 @@ public class BaccaratAiService {
             case BETTING -> {
                 if (runtime.closeBetsAt != null && !now.isBefore(runtime.closeBetsAt)) {
                     runtime.phase = Phase.LOCKED;
-                    runtime.dealingUntil = now.plusSeconds(LOCKED_SECONDS);
+                    runtime.dealingUntil = now.plusSeconds(runtime.lockedSeconds);
                     repo.updateRoundStatus(runtime.currentRoundId, "CLOSED");
                     repo.insertRoomEvent(runtime.roomId, runtime.currentRoundId, "BETS_LOCKED", json(Map.of(
                             "roundId", runtime.currentRoundId,
@@ -685,7 +740,7 @@ public class BaccaratAiService {
                     runtime.currentOutcome = dealOutcome(runtime);
                     runtime.phase = Phase.DEALING;
                     runtime.dealStartedAt = now;
-                    runtime.dealingUntil = now.plusSeconds(DEALING_SECONDS);
+                    runtime.dealingUntil = now.plusSeconds(runtime.dealingSeconds);
                     repo.updateRoundStatus(runtime.currentRoundId, "REVEAL");
                     repo.insertRoomEvent(runtime.roomId, runtime.currentRoundId, "DEAL_START", json(Map.of(
                             "playerCards", toCardMaps(runtime.currentOutcome.playerCards()),
@@ -841,23 +896,32 @@ public class BaccaratAiService {
         runtime.settledAt = settledAt;
     }
 
-    private List<BetChip> normalizeBets(List<BetChip> chips) {
+    private List<BetChip> normalizeBets(RoomRuntime runtime, List<BetChip> chips) {
         Map<String, Long> grouped = new LinkedHashMap<>();
         for (BetChip chip : chips) {
             if (chip == null || chip.selectionCode() == null || chip.selectionCode().isBlank()) {
                 continue;
             }
             String code = chip.selectionCode().trim().toUpperCase(Locale.ROOT);
-            validateSelection(code);
+            validateSelection(runtime, code);
             grouped.merge(code, Math.max(0L, chip.amount()), Long::sum);
         }
         return grouped.entrySet().stream().map(e -> new BetChip(e.getKey(), e.getValue())).toList();
     }
 
-    private void validateSelection(String code) {
+    private void validateSelection(RoomRuntime runtime, String code) {
         if (!(MAIN_SELECTIONS.contains(code) || PAIR_SELECTIONS.contains(code)
                 || SIZE_SELECTIONS.contains(code) || DRAGON_SELECTIONS.contains(code))) {
             throw new IllegalArgumentException("Cửa cược không hỗ trợ: " + code);
+        }
+        if (PAIR_SELECTIONS.contains(code) && !runtime.enablePairBets) {
+            throw new IllegalArgumentException("Cửa cược Đôi đang bị tắt trong luật của ván này.");
+        }
+        if (SIZE_SELECTIONS.contains(code) && !runtime.enableSizeBets) {
+            throw new IllegalArgumentException("Cửa cược Lớn/Nhỏ đang bị tắt trong luật của ván này.");
+        }
+        if (DRAGON_SELECTIONS.contains(code) && !runtime.enableDragonBets) {
+            throw new IllegalArgumentException("Cửa cược Dragon đang bị tắt trong luật của ván này.");
         }
     }
 
@@ -964,8 +1028,8 @@ public class BaccaratAiService {
                 runtime.roomCode,
                 runtime.roomName,
                 runtime.dealerName,
-                runtime.minBet,
-                runtime.maxBet,
+                runtime.effectiveMinBet,
+                runtime.effectiveMaxBet,
                 runtime.maxPlayers,
                 runtime.status,
                 roomFull,
@@ -1004,8 +1068,8 @@ public class BaccaratAiService {
                 runtime.roomCode,
                 runtime.roomName,
                 runtime.dealerName,
-                runtime.minBet,
-                runtime.maxBet,
+                runtime.effectiveMinBet,
+                runtime.effectiveMaxBet,
                 runtime.maxPlayers,
                 runtime.status,
                 runtime.maxPlayers > 0 && snapshot.totalPlayers() >= runtime.maxPlayers,
@@ -1049,8 +1113,8 @@ public class BaccaratAiService {
                 runtime.roomCode,
                 runtime.roomName,
                 runtime.dealerName,
-                runtime.minBet,
-                runtime.maxBet,
+                runtime.effectiveMinBet,
+                runtime.effectiveMaxBet,
                 runtime.maxPlayers,
                 runtime.status,
                 runtime.maxPlayers > 0 && totalPlayers >= runtime.maxPlayers,
@@ -1455,7 +1519,7 @@ public class BaccaratAiService {
             case BETTING -> runtime.closeBetsAt == null ? 0 : Math.max(0, (int) Duration.between(now, runtime.closeBetsAt).getSeconds());
             case LOCKED -> runtime.dealingUntil == null ? 0 : Math.max(0, (int) Duration.between(now, runtime.dealingUntil).getSeconds());
             case DEALING -> runtime.dealingUntil == null ? 0 : Math.max(0, (int) Duration.between(now, runtime.dealingUntil).getSeconds());
-            case SETTLED -> runtime.settledAt == null ? 0 : Math.max(0, (int) Duration.between(now, runtime.settledAt.plusSeconds(SETTLED_SECONDS)).getSeconds());
+            case SETTLED -> runtime.settledAt == null ? 0 : Math.max(0, (int) Duration.between(now, runtime.settledAt.plusSeconds(runtime.settledSeconds)).getSeconds());
         };
     }
 
