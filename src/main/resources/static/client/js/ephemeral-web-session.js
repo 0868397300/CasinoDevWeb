@@ -1,75 +1,43 @@
 (() => {
   'use strict';
 
-  const baseEpoch = Date.now();
-  const resumeEndpoint = `/auth/session/resume?epoch=${encodeURIComponent(baseEpoch)}`;
-  const closingEndpoint = `/auth/session/closing?epoch=${encodeURIComponent(baseEpoch)}`;
-  let closingSent = false;
+  // Do not use unload/pagehide/beforeunload here. Browsers fire those events for
+  // reload, internal navigation, opening VNPay and bfcache, not only for closing.
+  // The server keeps a short lease and the same browser can replace its stale
+  // session immediately by using the persistent CASINO_WEB_DEVICE cookie.
+  let heartbeatId = 0;
+  let requestRunning = false;
 
-  function resume() {
-    if (closingSent) return;
+  async function heartbeat() {
+    if (requestRunning || document.visibilityState === 'prerender') return;
+    requestRunning = true;
     try {
-      fetch(resumeEndpoint, {
+      const epoch = Date.now();
+      const response = await fetch(`/auth/session/resume?epoch=${epoch}`, {
         method: 'POST',
         credentials: 'same-origin',
         cache: 'no-store',
         headers: { 'X-Requested-With': 'XMLHttpRequest' },
-      }).then((response) => {
-        if (response.status === 401) {
-          window.location.replace('/auth/login?expired=1');
-        }
-      }).catch(() => {});
-    } catch (_) {
-      // The normal request filter still protects the session.
-    }
-  }
-
-  function markClosing(event) {
-    if (event && event.persisted) return;
-    if (closingSent) return;
-    closingSent = true;
-
-    try {
-      if (navigator.sendBeacon) {
-        const body = new Blob([], { type: 'text/plain;charset=UTF-8' });
-        if (navigator.sendBeacon(closingEndpoint, body)) return;
+      });
+      if (response.status === 401) {
+        window.location.replace('/auth/login?expired=1');
       }
     } catch (_) {
-      // Fall through to keepalive fetch.
-    }
-
-    try {
-      fetch(closingEndpoint, {
-        method: 'POST',
-        credentials: 'same-origin',
-        keepalive: true,
-        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-      }).catch(() => {});
-    } catch (_) {
-      // Browser is already terminating; the short server lease expires automatically.
+      // Offline/VNPay/background transitions must never force logout.
+    } finally {
+      requestRunning = false;
     }
   }
 
-  let heartbeat = 0;
-
-  function startHeartbeat() {
-    if (heartbeat) return;
-    heartbeat = window.setInterval(resume, 15000);
+  function start() {
+    if (!heartbeatId) heartbeatId = window.setInterval(heartbeat, 30000);
   }
 
-  resume();
-  startHeartbeat();
-  window.addEventListener('pageshow', () => {
-    closingSent = false;
-    resume();
-    startHeartbeat();
+  heartbeat();
+  start();
+  window.addEventListener('pageshow', heartbeat);
+  window.addEventListener('online', heartbeat);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') heartbeat();
   });
-  window.addEventListener('pagehide', (event) => {
-    if (event && event.persisted) return;
-    if (heartbeat) {
-      window.clearInterval(heartbeat);
-      heartbeat = 0;
-    }
-    markClosing(event);
-  }, { capture: true });
 })();

@@ -47,17 +47,18 @@ public class DeviceSessionTrackingFilter extends OncePerRequestFilter {
                 long now = System.currentTimeMillis();
                 Long singleTouch = (Long) session.getAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR);
                 if (singleTouch == null || now - singleTouch >= TOUCH_INTERVAL_MS) {
-                    boolean active;
                     try {
-                        active = singleLoginSessionService.touchWeb(userId, session.getId());
+                        boolean active = singleLoginSessionService.touchWeb(userId, session.getId());
+                        if (!active) {
+                            expireWebSession(request, response, session);
+                            return;
+                        }
+                        session.setAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR, now);
                     } catch (Exception ex) {
-                        active = false;
+                        // DB bận/mất kết nối tạm thời không được phép làm người dùng
+                        // bị logout hoặc tạo redirect loop ở Admin. Thử lại sau.
+                        session.setAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR, now - TOUCH_INTERVAL_MS + 5_000L);
                     }
-                    if (!active) {
-                        expireWebSession(request, response, session);
-                        return;
-                    }
-                    session.setAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR, now);
                 }
 
                 try {

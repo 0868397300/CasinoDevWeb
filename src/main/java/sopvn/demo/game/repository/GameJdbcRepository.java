@@ -15,6 +15,7 @@ import sopvn.demo.game.dto.GameRuleOddsConfig;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -679,6 +680,33 @@ public class GameJdbcRepository {
         long totalPayout = r[2] == null ? 0L : ((Number) r[2]).longValue();
         String status = r[3] == null ? null : r[3].toString();
         return new UserRoundSummary(betCount, totalStake, totalPayout, status);
+    }
+
+    public record BetItemSettlement(long itemId, long payout, String resultStatus) {}
+
+    @Transactional(transactionManager = "historyTransactionManager")
+    public void applyBetItemSettlementsAtomically(List<BetItemSettlement> settlements) {
+        if (settlements == null || settlements.isEmpty()) return;
+        for (BetItemSettlement settlement : settlements) {
+            historyEm.createNativeQuery("UPDATE game.bet_items SET payout=?, result_status=? WHERE id=?")
+                    .setParameter(1, settlement.payout())
+                    .setParameter(2, settlement.resultStatus())
+                    .setParameter(3, settlement.itemId())
+                    .executeUpdate();
+        }
+        historyEm.flush();
+    }
+
+    @Transactional(transactionManager = "historyTransactionManager")
+    public void markBetsSettledAtomically(Collection<Long> betIds) {
+        if (betIds == null || betIds.isEmpty()) return;
+        for (Long betId : betIds) {
+            if (betId == null) continue;
+            historyEm.createNativeQuery("UPDATE game.bets SET status=N'SETTLED', settled_at=SYSUTCDATETIME() WHERE id=? AND status=N'PLACED'")
+                    .setParameter(1, betId)
+                    .executeUpdate();
+        }
+        historyEm.flush();
     }
 
     @Transactional(transactionManager = "historyTransactionManager")

@@ -1,5 +1,6 @@
 package sopvn.demo.config;
 
+import com.zaxxer.hikari.HikariDataSource;
 import jakarta.persistence.EntityManagerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -41,10 +42,13 @@ public class CoreDbConfig {
         return new DataSourceProperties();
     }
 
-    @Bean
+    @Bean(name = "dataSource")
     @Primary
-    public DataSource dataSource(@Qualifier("coreDataSourceProperties") DataSourceProperties props) {
-        return props.initializeDataSourceBuilder().build();
+    @ConfigurationProperties("spring.datasource.hikari")
+    public HikariDataSource dataSource(@Qualifier("coreDataSourceProperties") DataSourceProperties props) {
+        return props.initializeDataSourceBuilder()
+                .type(HikariDataSource.class)
+                .build();
     }
 
     @Bean

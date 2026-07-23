@@ -1,17 +1,21 @@
 package sopvn.demo.game.crash.service;
 
 import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import sopvn.demo.core.service.WalletService;
 import sopvn.demo.game.dto.GameInfo;
 import sopvn.demo.game.dto.GameRuleOddsConfig;
 import sopvn.demo.game.repository.GameJdbcRepository;
 import sopvn.demo.game.repository.GameRuleConfigRepository;
 import sopvn.demo.game.service.GameConfigActivationService;
-import sopvn.demo.game.service.LeaderBoardService;
 import sopvn.demo.wallet.exception.InsufficientChipsException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
@@ -61,7 +65,8 @@ public class CrashService {
     private final GameJdbcRepository gameJdbcRepository;
     private final GameRuleConfigRepository gameRuleConfigRepository;
     private final GameConfigActivationService gameConfigActivationService;
-    private final LeaderBoardService leaderBoardService;
+    private final CrashLeaderboardRefreshService leaderboardRefreshService;
+    private final TransactionTemplate crashTransaction;
     private final ObjectMapper mapper = new ObjectMapper();
     private final Map<Long, CrashRoundConfig> roundConfigs = new ConcurrentHashMap<>();
 
@@ -73,7 +78,8 @@ public class CrashService {
                         GameJdbcRepository gameJdbcRepository,
                         GameRuleConfigRepository gameRuleConfigRepository,
                         GameConfigActivationService gameConfigActivationService,
-                        LeaderBoardService leaderBoardService) {
+                        CrashLeaderboardRefreshService leaderboardRefreshService,
+                        @Qualifier("transactionManager") PlatformTransactionManager transactionManager) {
         this.crashEngine = crashEngine;
         this.webSocketHandler = webSocketHandler;
         this.crashRoomLoopService = crashRoomLoopService;
@@ -82,7 +88,10 @@ public class CrashService {
         this.gameJdbcRepository = gameJdbcRepository;
         this.gameRuleConfigRepository = gameRuleConfigRepository;
         this.gameConfigActivationService = gameConfigActivationService;
-        this.leaderBoardService = leaderBoardService;
+        this.leaderboardRefreshService = leaderboardRefreshService;
+        this.crashTransaction = new TransactionTemplate(transactionManager);
+        this.crashTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.crashTransaction.setTimeout(5);
     }
 
     @PostConstruct
@@ -106,10 +115,19 @@ public class CrashService {
                 )
                     CREATE UNIQUE INDEX UQ_crash_cashouts_bet_id
                     ON [CasinoSimPlatform_History].[game].[crash_cashouts](bet_id);
+
+                IF NOT EXISTS (
+                    SELECT 1 FROM [CasinoSimPlatform_History].sys.indexes
+                    WHERE name=N'IX_crash_bets_round_auto'
+                      AND object_id=OBJECT_ID(N'[CasinoSimPlatform_History].[game].[bets]')
+                )
+                    CREATE INDEX IX_crash_bets_round_auto
+                    ON [CasinoSimPlatform_History].[game].[bets](round_id, status, auto_cashout_multiplier)
+                    INCLUDE (id, user_id, total_stake);
                 """);
     }
 
-    @Transactional
+    @Transactional(timeout = 5)
     public Long createAutoRound() {
         GameInfo game = gameJdbcRepository.findGameByCode(GAME_CODE);
         if (game == null) {
@@ -127,7 +145,7 @@ public class CrashService {
         return roundId;
     }
 
-    @Transactional
+    @Transactional(timeout = 5)
     public BigDecimal startAutoFlight(Long roundId) {
         String serverSeed = UUID.randomUUID().toString();
         String clientSeed = "room-auto";
@@ -162,7 +180,7 @@ public class CrashService {
         return crashPoint;
     }
 
-    @Transactional
+    @Transactional(timeout = 5)
     public PlaceBetResponse placeBet(Long userId, PlaceBetRequest request) {
         if (request == null || request.roundId() == null || request.stake() <= 0) {
             throw new IllegalArgumentException("Dữ liệu đặt cược không hợp lệ");
@@ -198,21 +216,34 @@ public class CrashService {
             throw new InsufficientChipsException(request.stake(), balance);
         }
 
-        long betId = gameJdbcRepository.createBet(request.roundId(), userId, request.stake());
-        jdbcTemplate.update(
-                "UPDATE [CasinoSimPlatform_History].[game].[bets] SET auto_cashout_multiplier=? WHERE id=?",
-                autoCashout,
-                betId
-        );
-
-        gameJdbcRepository.createBetItemDetailed(
-                betId,
-                "CRASH",
-                autoCashout == null ? "MANUAL" : "AUTO_" + autoCashout.toPlainString() + "X",
+        // IMPORTANT: create the parent bet, configure auto-cashout and create the child
+        // bet_item on the SAME Core SQL Server transaction/connection. The old flow mixed
+        // the Core transaction with two independent History transactions. The Core UPDATE
+        // held an X lock on game.bets while the History transaction tried to validate the
+        // bet_items FK, causing SQL Server error 1222 (lock timeout) on every Crash bet.
+        String clientRequestId = UUID.randomUUID().toString();
+        Long betId = jdbcTemplate.queryForObject(
+                "INSERT INTO [CasinoSimPlatform_History].[game].[bets] " +
+                        "(round_id, user_id, total_stake, status, client_request_id, auto_cashout_multiplier) " +
+                        "OUTPUT INSERTED.id VALUES (?, ?, ?, N'PLACED', ?, ?)",
+                Long.class,
+                request.roundId(),
+                userId,
                 request.stake(),
-                1.0,
-                0L,
-                "LOSE"
+                clientRequestId,
+                autoCashout
+        );
+        if (betId == null) {
+            throw new IllegalStateException("Không thể tạo vé cược Máy bay");
+        }
+
+        jdbcTemplate.update(
+                "INSERT INTO [CasinoSimPlatform_History].[game].[bet_items] " +
+                        "(bet_id, bet_type_code, selection_code, stake, odds, payout, result_status) " +
+                        "VALUES (?, N'CRASH', ?, ?, 1.000000, 0, N'LOSE')",
+                betId,
+                autoCashout == null ? "MANUAL" : "AUTO_" + autoCashout.toPlainString() + "X",
+                request.stake()
         );
 
         walletService.debit(
@@ -227,30 +258,22 @@ public class CrashService {
         return new PlaceBetResponse(request.roundId(), betId, request.stake(), autoCashout);
     }
 
-    @Transactional
     public CashoutResponse cashout(Long userId, Long roundId, CashoutRequest request) {
         if (request == null || request.betId() <= 0) {
             throw new IllegalArgumentException("Dữ liệu cashout không hợp lệ");
         }
-
         CrashWebSocketHandler.CrashRoundState state = requireFlyingRound(roundId);
         BigDecimal serverMultiplier = state.getCurrentMultiplier().setScale(2, RoundingMode.DOWN);
-        CashoutResponse response = settleCashout(
-                userId,
-                roundId,
-                request.betId(),
-                serverMultiplier,
-                false
-        );
-        leaderBoardService.rebuildDailyLeaderboardByPayout(GAME_CODE);
+        CashoutResponse response = settleCashoutInNewTransaction(
+                userId, roundId, request.betId(), serverMultiplier, false);
+        leaderboardRefreshService.requestRefresh();
         return response;
     }
 
     /**
-     * Được gọi từ engine mỗi nhịp. Server tự cashout tại đúng mức người chơi đã chọn,
-     * không phụ thuộc website/mobile còn mở hay WebSocket có đang kết nối hay không.
+     * Tick realtime chỉ đọc danh sách bằng READPAST, không mở transaction dài.
+     * Mỗi vé được xử lý trong một transaction REQUIRES_NEW tối đa 5 giây.
      */
-    @Transactional
     public List<CashoutResponse> processAutoCashouts(Long roundId,
                                                      BigDecimal reachedMultiplier,
                                                      BigDecimal crashPoint) {
@@ -258,53 +281,68 @@ public class CrashService {
             return List.of();
         }
 
-        List<Map<String, Object>> dueBets = jdbcTemplate.queryForList(
-                "SELECT b.id AS bet_id, b.user_id, b.auto_cashout_multiplier " +
-                        "FROM [CasinoSimPlatform_History].[game].[bets] b WITH (UPDLOCK, ROWLOCK) " +
-                        "WHERE b.round_id=? AND b.status=N'PLACED' " +
-                        "AND b.auto_cashout_multiplier IS NOT NULL " +
-                        "AND b.auto_cashout_multiplier<=? AND b.auto_cashout_multiplier<? " +
-                        "AND NOT EXISTS (SELECT 1 FROM [CasinoSimPlatform_History].[game].[crash_cashouts] c WHERE c.bet_id=b.id) " +
-                        "ORDER BY b.auto_cashout_multiplier ASC, b.id ASC",
-                roundId,
-                reachedMultiplier,
-                crashPoint
-        );
+        List<Map<String, Object>> dueBets;
+        try {
+            dueBets = jdbcTemplate.queryForList(
+                    "SELECT TOP 50 b.id AS bet_id, b.user_id, b.auto_cashout_multiplier " +
+                            "FROM [CasinoSimPlatform_History].[game].[bets] b " +
+                            "WHERE b.round_id=? AND b.status=N'PLACED' " +
+                            "AND b.auto_cashout_multiplier IS NOT NULL " +
+                            "AND b.auto_cashout_multiplier<=? AND b.auto_cashout_multiplier<? " +
+                            "AND NOT EXISTS (SELECT 1 FROM [CasinoSimPlatform_History].[game].[crash_cashouts] c WITH (READPAST) WHERE c.bet_id=b.id) " +
+                            "ORDER BY b.auto_cashout_multiplier ASC, b.id ASC",
+                    roundId, reachedMultiplier, crashPoint
+            );
+        } catch (DataAccessException ex) {
+            return List.of();
+        }
 
         List<CashoutResponse> responses = new ArrayList<>();
         for (Map<String, Object> row : dueBets) {
             long betId = ((Number) row.get("bet_id")).longValue();
             long userId = ((Number) row.get("user_id")).longValue();
-            BigDecimal target = ((BigDecimal) row.get("auto_cashout_multiplier"))
+            BigDecimal target = new BigDecimal(String.valueOf(row.get("auto_cashout_multiplier")))
                     .setScale(2, RoundingMode.DOWN);
             try {
-                CashoutResponse response = settleCashout(userId, roundId, betId, target, true);
+                CashoutResponse response = settleCashoutInNewTransaction(
+                        userId, roundId, betId, target, true);
                 responses.add(response);
-                webSocketHandler.broadcastAutoCashout(ROOM_CODE, response);
-            } catch (IllegalStateException ignored) {
-                // Manual cashout có thể vừa thắng race; vé đã được xử lý thì bỏ qua an toàn.
+                try {
+                    webSocketHandler.broadcastAutoCashout(ROOM_CODE, response);
+                } catch (Exception ignored) {
+                    // Gửi realtime lỗi không được rollback tiền thắng.
+                }
+            } catch (IllegalStateException | DataAccessException ignored) {
+                // Manual cashout có thể thắng race hoặc row đang bị khóa; tick sau sẽ thử lại.
             }
         }
 
-        if (!responses.isEmpty()) {
-            leaderBoardService.rebuildDailyLeaderboardByPayout(GAME_CODE);
-        }
+        if (!responses.isEmpty()) leaderboardRefreshService.requestRefresh();
         return responses;
     }
 
-    private CashoutResponse settleCashout(long userId,
-                                          Long roundId,
-                                          long betId,
-                                          BigDecimal multiplier,
-                                          boolean automatic) {
+    private CashoutResponse settleCashoutInNewTransaction(long userId,
+                                                           Long roundId,
+                                                           long betId,
+                                                           BigDecimal multiplier,
+                                                           boolean automatic) {
         requireFlyingRound(roundId);
+        CashoutResponse response = crashTransaction.execute(status ->
+                settleCashoutLocked(userId, roundId, betId, multiplier, automatic));
+        if (response == null) throw new IllegalStateException("Không thể xử lý cashout");
+        return response;
+    }
 
+    private CashoutResponse settleCashoutLocked(long userId,
+                                                 Long roundId,
+                                                 long betId,
+                                                 BigDecimal multiplier,
+                                                 boolean automatic) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT TOP 1 total_stake FROM [CasinoSimPlatform_History].[game].[bets] WITH (UPDLOCK, HOLDLOCK) " +
+                "SELECT TOP 1 total_stake FROM [CasinoSimPlatform_History].[game].[bets] " +
+                        "WITH (UPDLOCK, ROWLOCK, READPAST) " +
                         "WHERE id=? AND user_id=? AND round_id=? AND status=N'PLACED'",
-                betId,
-                userId,
-                roundId
+                betId, userId, roundId
         );
         if (rows.isEmpty()) {
             throw new IllegalStateException("Không tìm thấy cược hợp lệ hoặc cược đã được xử lý");
@@ -312,22 +350,18 @@ public class CrashService {
         long stake = ((Number) rows.get(0).get("total_stake")).longValue();
 
         Integer existingCashout = jdbcTemplate.queryForObject(
-                "SELECT COUNT(1) FROM [CasinoSimPlatform_History].[game].[crash_cashouts] WITH (UPDLOCK, HOLDLOCK) WHERE bet_id=?",
-                Integer.class,
-                betId
+                "SELECT COUNT(1) FROM [CasinoSimPlatform_History].[game].[crash_cashouts] WITH (READPAST) WHERE bet_id=?",
+                Integer.class, betId
         );
         if (existingCashout != null && existingCashout > 0) {
             throw new IllegalStateException("Cược này đã cashout rồi");
         }
 
         Long crashRoundPk = jdbcTemplate.queryForObject(
-                "SELECT TOP 1 id FROM [CasinoSimPlatform_History].[game].[crash_rounds] WHERE round_id=?",
-                Long.class,
-                roundId
+                "SELECT TOP 1 id FROM [CasinoSimPlatform_History].[game].[crash_rounds] WITH (READPAST) WHERE round_id=?",
+                Long.class, roundId
         );
-        if (crashRoundPk == null) {
-            throw new IllegalStateException("Không tìm thấy crash round");
-        }
+        if (crashRoundPk == null) throw new IllegalStateException("Không tìm thấy crash round");
 
         BigDecimal settledMultiplier = multiplier.setScale(2, RoundingMode.DOWN);
         long cashoutAmount = settledMultiplier.multiply(BigDecimal.valueOf(stake)).longValue();
@@ -336,36 +370,20 @@ public class CrashService {
         jdbcTemplate.update(
                 "INSERT INTO [CasinoSimPlatform_History].[game].[crash_cashouts] " +
                         "(crash_round_id, user_id, bet_id, cashout_multiplier, cashout_amount, cashout_at) " +
-                        "VALUES (?, ?, ?, ?, ?, ?)",
-                crashRoundPk,
-                userId,
-                betId,
-                settledMultiplier,
-                cashoutAmount,
-                LocalDateTime.now()
+                        "VALUES (?, ?, ?, ?, ?, SYSUTCDATETIME())",
+                crashRoundPk, userId, betId, settledMultiplier, cashoutAmount
         );
-
-        walletService.credit(
-                walletId,
-                "CRASH_WIN",
-                cashoutAmount,
-                "BET",
-                betId,
-                "CRASH_CASHOUT_" + betId
-        );
-
+        walletService.credit(walletId, "CRASH_WIN", cashoutAmount, "BET", betId, "CRASH_CASHOUT_" + betId);
         jdbcTemplate.update(
                 "UPDATE [CasinoSimPlatform_History].[game].[bet_items] " +
                         "SET payout=?, odds=?, result_status=N'WIN' WHERE bet_id=?",
-                cashoutAmount,
-                settledMultiplier,
-                betId
+                cashoutAmount, settledMultiplier, betId
         );
         jdbcTemplate.update(
-                "UPDATE [CasinoSimPlatform_History].[game].[bets] SET status=N'SETTLED', settled_at=SYSUTCDATETIME() WHERE id=?",
+                "UPDATE [CasinoSimPlatform_History].[game].[bets] " +
+                        "SET status=N'SETTLED', settled_at=SYSUTCDATETIME() WHERE id=? AND status=N'PLACED'",
                 betId
         );
-
         return new CashoutResponse(roundId, betId, settledMultiplier, cashoutAmount, automatic);
     }
 
@@ -380,61 +398,49 @@ public class CrashService {
         return state;
     }
 
-    @Transactional
-    public void completeRound(Long roundId, BigDecimal crashPoint) {
-        Long crashRoundPk = jdbcTemplate.queryForObject(
-                "SELECT TOP 1 id FROM [CasinoSimPlatform_History].[game].[crash_rounds] WHERE round_id=?",
-                Long.class,
-                roundId
-        );
-        if (crashRoundPk == null) {
-            return;
-        }
-
-        LocalDateTime now = LocalDateTime.now();
-        jdbcTemplate.update(
-                "UPDATE [CasinoSimPlatform_History].[game].[crash_rounds] SET crashed_at=?, is_completed=1 WHERE id=?",
-                now,
-                crashRoundPk
-        );
-        jdbcTemplate.update(
-                "INSERT INTO [CasinoSimPlatform_History].[game].[crash_history] " +
-                        "(round_id, crash_point, crashed_at, created_at) VALUES (?, ?, ?, ?)",
-                roundId,
-                crashPoint,
-                now,
-                now
-        );
-
-        List<Long> betIds = jdbcTemplate.queryForList(
-                "SELECT id FROM [CasinoSimPlatform_History].[game].[bets] WHERE round_id=?",
-                Long.class,
-                roundId
-        );
-        for (Long betId : betIds) {
-            Integer hasCashout = jdbcTemplate.queryForObject(
-                    "SELECT COUNT(1) FROM [CasinoSimPlatform_History].[game].[crash_cashouts] WHERE bet_id=?",
-                    Integer.class,
-                    betId
-            );
-            if (hasCashout == null || hasCashout == 0) {
+    public boolean completeRound(Long roundId, BigDecimal crashPoint) {
+        try {
+            Boolean completed = crashTransaction.execute(status -> {
+                LocalDateTime now = LocalDateTime.now();
                 jdbcTemplate.update(
-                        "UPDATE [CasinoSimPlatform_History].[game].[bet_items] SET payout=0, result_status=N'LOSE' WHERE bet_id=?",
-                        betId
+                        "UPDATE [CasinoSimPlatform_History].[game].[crash_rounds] " +
+                                "SET crashed_at=COALESCE(crashed_at, ?), is_completed=1 " +
+                                "WHERE round_id=? AND is_completed=0",
+                        now, roundId
                 );
                 jdbcTemplate.update(
-                        "UPDATE [CasinoSimPlatform_History].[game].[bets] SET status=N'SETTLED', settled_at=SYSUTCDATETIME() WHERE id=?",
-                        betId
+                        "IF NOT EXISTS (SELECT 1 FROM [CasinoSimPlatform_History].[game].[crash_history] WITH (UPDLOCK, HOLDLOCK) WHERE round_id=?) " +
+                                "INSERT INTO [CasinoSimPlatform_History].[game].[crash_history] " +
+                                "(round_id, crash_point, crashed_at, created_at) VALUES (?, ?, ?, ?)",
+                        roundId, roundId, crashPoint, now, now
                 );
-            }
+                jdbcTemplate.update(
+                        "UPDATE bi SET bi.payout=0, bi.result_status=N'LOSE' " +
+                                "FROM [CasinoSimPlatform_History].[game].[bet_items] bi " +
+                                "JOIN [CasinoSimPlatform_History].[game].[bets] b ON b.id=bi.bet_id " +
+                                "LEFT JOIN [CasinoSimPlatform_History].[game].[crash_cashouts] c ON c.bet_id=b.id " +
+                                "WHERE b.round_id=? AND c.bet_id IS NULL",
+                        roundId
+                );
+                jdbcTemplate.update(
+                        "UPDATE b SET b.status=N'SETTLED', b.settled_at=SYSUTCDATETIME() " +
+                                "FROM [CasinoSimPlatform_History].[game].[bets] b " +
+                                "LEFT JOIN [CasinoSimPlatform_History].[game].[crash_cashouts] c ON c.bet_id=b.id " +
+                                "WHERE b.round_id=? AND b.status=N'PLACED' AND c.bet_id IS NULL",
+                        roundId
+                );
+                jdbcTemplate.update(
+                        "UPDATE [CasinoSimPlatform_History].[game].[game_rounds] " +
+                                "SET status=N'SETTLED', settled_at=SYSUTCDATETIME(), outcome_json=? WHERE id=?",
+                        buildOutcomeJson(crashPoint, roundId), roundId
+                );
+                return Boolean.TRUE;
+            });
+            roundConfigs.remove(roundId);
+            return Boolean.TRUE.equals(completed);
+        } catch (DataAccessException ex) {
+            return false;
         }
-
-        jdbcTemplate.update(
-                "UPDATE [CasinoSimPlatform_History].[game].[game_rounds] " +
-                        "SET status=N'SETTLED', settled_at=SYSUTCDATETIME(), outcome_json=? WHERE id=?",
-                buildOutcomeJson(crashPoint, roundId),
-                roundId
-        );
     }
 
     public Map<String, Object> getRoomSnapshot(Long userId) {
@@ -497,7 +503,7 @@ public class CrashService {
     public List<Map<String, Object>> getRecentHistory() {
         return jdbcTemplate.queryForList(
                 "SELECT TOP 20 round_id, crash_point, crashed_at " +
-                        "FROM [CasinoSimPlatform_History].[game].[crash_history] ORDER BY crashed_at DESC"
+                        "FROM [CasinoSimPlatform_History].[game].[crash_history] WITH (READPAST) ORDER BY crashed_at DESC"
         );
     }
 

@@ -1,5 +1,5 @@
 <div xmlns:th="http://www.thymeleaf.org" th:fragment="content">
-  <link rel="stylesheet" th:href="@{/client/css/taixiu-room.css(v=20260721resultPopupHistoryBacSync1)}" />
+  <link rel="stylesheet" th:href="@{/client/css/taixiu-room.css(v=20260724TaiXiuPopupPayout2)}" />
 
   <section class="tx-room"
            th:attr="data-room=${roomCode != null ? roomCode : 'TX01'},data-balance=${chipBalance != null ? chipBalance : 0},data-user=${userId != null ? userId : 0}">
@@ -137,5 +137,5 @@
   </section>
 
   <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
-  <script th:src="@{/client/js/games/taixiu-room.js(v=20260721resultPopupHistoryBacSync1)}"></script>
+  <script th:src="@{/client/js/games/taixiu-room.js(v=20260724TaiXiuPopupPayout2)}"></script>
 </div>

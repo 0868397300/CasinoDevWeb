@@ -138,7 +138,7 @@
 
           <div class="mdc-list-item mdc-drawer-item" 
                th:classappend="${activeModule == 'DASHBOARD'} ? 'mdc-drawer-item--activated' : ''"
-               th:if="${authUserId != null}">
+               th:if="${authRoleCode == 'SYS_ADMIN'}">
             <a class="mdc-drawer-link" href="/admin/dashboard">
               <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">dashboard</i>
               Dashboard
