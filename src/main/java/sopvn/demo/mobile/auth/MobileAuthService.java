@@ -35,6 +35,7 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class MobileAuthService {
@@ -47,6 +48,8 @@ public class MobileAuthService {
     private final SingleLoginSessionService singleLoginSessionService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final Map<UUID, Long> validatedSessionsUntil = new ConcurrentHashMap<>();
+    private static final long SESSION_DB_CHECK_INTERVAL_MS = 15_000L;
 
     @PersistenceContext
     private EntityManager em;
@@ -157,6 +160,7 @@ public class MobileAuthService {
             throw new MobileAuthException(401, "Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.");
         }
 
+        validatedSessionsUntil.put(row.sessionId(), System.currentTimeMillis() + SESSION_DB_CHECK_INTERVAL_MS);
         touchDevice(row.deviceId(), request.platform(), httpRequest);
         writeSecurityEvent(row.userId(), "MOBILE_REFRESH", clientIp(httpRequest), userAgent(httpRequest));
         return rotateTokenPair(row.userId(), row.deviceId(), row.roleCode(), row.sessionId(), tokenHash);
@@ -177,6 +181,7 @@ public class MobileAuthService {
             revokeRefreshToken(tokenHash);
         }
         singleLoginSessionService.releaseMobile(userId, sessionId);
+        if (sessionId != null) validatedSessionsUntil.remove(sessionId);
         writeSecurityEvent(userId, "MOBILE_LOGOUT", clientIp(httpRequest), userAgent(httpRequest));
     }
 
@@ -229,16 +234,24 @@ public class MobileAuthService {
             String sessionIdText = String.valueOf(payload.getOrDefault("sid", ""));
             UUID deviceId = deviceIdText.isBlank() ? null : UUID.fromString(deviceIdText);
             UUID sessionId = sessionIdText.isBlank() ? null : UUID.fromString(sessionIdText);
-            if (sessionId == null || !isRefreshSessionActive(sessionId, userId, deviceId)) {
+            if (sessionId == null) {
                 throw new MobileAuthException(401, "Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.");
             }
-            if (!singleLoginSessionService.touchMobile(userId, sessionId, deviceId)) {
-                throw new MobileAuthException(401, "Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.");
-            }
-            if (deviceId != null) {
-                em.createNativeQuery("UPDATE core.user_devices SET last_seen_at=SYSUTCDATETIME() WHERE id=? AND status=N'ACTIVE'")
-                        .setParameter(1, deviceId)
-                        .executeUpdate();
+
+            long nowMs = System.currentTimeMillis();
+            long validUntil = validatedSessionsUntil.getOrDefault(sessionId, 0L);
+            if (nowMs >= validUntil) {
+                if (!isRefreshSessionActive(sessionId, userId, deviceId)
+                        || !singleLoginSessionService.touchMobile(userId, sessionId, deviceId)) {
+                    validatedSessionsUntil.remove(sessionId);
+                    throw new MobileAuthException(401, "Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.");
+                }
+                if (deviceId != null) {
+                    em.createNativeQuery("UPDATE core.user_devices SET last_seen_at=SYSUTCDATETIME() WHERE id=? AND status=N'ACTIVE'")
+                            .setParameter(1, deviceId)
+                            .executeUpdate();
+                }
+                validatedSessionsUntil.put(sessionId, nowMs + SESSION_DB_CHECK_INTERVAL_MS);
             }
             return new AccessClaims(userId, role, deviceId, sessionId);
         } catch (MobileAuthException ex) {
@@ -257,7 +270,9 @@ public class MobileAuthService {
         UUID sessionId = UUID.randomUUID();
         try {
             singleLoginSessionService.claimMobile(userId, sessionId, deviceId);
-            return createInitialTokenPair(userId, deviceId, roleCode, sessionId);
+            MobileAuthResponse response = createInitialTokenPair(userId, deviceId, roleCode, sessionId);
+            validatedSessionsUntil.put(sessionId, System.currentTimeMillis() + SESSION_DB_CHECK_INTERVAL_MS);
+            return response;
         } catch (ActiveLoginExistsException ex) {
             throw new MobileAuthException(409, ex.getMessage());
         } catch (RuntimeException ex) {
@@ -359,6 +374,28 @@ public class MobileAuthService {
         String platform = normalizePlatform(requestedPlatform, request);
 
         DeviceRow existing = findDevice(userId, fingerprint);
+
+        // Khi chạy Flutter Web bằng `flutter run -d chrome`, mỗi lần chạy thường
+        // dùng một localhost port khác. localStorage/secure-storage vì vậy sinh
+        // fingerprint mới dù vẫn là đúng Chrome trên cùng máy. Chỉ trong môi
+        // trường loopback development, tái sử dụng thiết bị WEB gần nhất để phiên
+        // mồ côi của lần chạy trước không chặn đăng nhập lại. Production không đi
+        // qua nhánh này.
+        if (existing == null && "WEB".equals(platform) && isLocalDevelopmentRequest(request)) {
+            existing = findMostRecentActiveWebDevice(userId);
+            if (existing != null) {
+                em.createNativeQuery("""
+                        UPDATE core.user_devices
+                        SET device_fingerprint=?, platform=N'WEB', last_seen_at=SYSUTCDATETIME()
+                        WHERE id=? AND user_id=? AND status=N'ACTIVE'
+                        """)
+                        .setParameter(1, fingerprint)
+                        .setParameter(2, existing.id())
+                        .setParameter(3, userId)
+                        .executeUpdate();
+            }
+        }
+
         if (existing != null) {
             if ("BLOCKED".equalsIgnoreCase(nullToEmpty(existing.status()))) {
                 writeSecurityEvent(userId, "MOBILE_DEVICE_BLOCKED", clientIp(request), userAgent(request));
@@ -402,6 +439,40 @@ public class MobileAuthService {
                 .setParameter(1, normalizePlatform(requestedPlatform, request))
                 .setParameter(2, deviceId)
                 .executeUpdate();
+    }
+
+    private DeviceRow findMostRecentActiveWebDevice(long userId) {
+        try {
+            Object[] row = (Object[]) em.createNativeQuery("""
+                            SELECT TOP 1 d.id, d.status
+                            FROM core.user_devices d
+                            LEFT JOIN core.active_login_sessions als
+                              ON als.user_id=d.user_id AND als.device_id=d.id AND als.channel=N'MOBILE'
+                            WHERE d.user_id=? AND d.platform=N'WEB' AND d.status=N'ACTIVE'
+                            ORDER BY CASE WHEN als.user_id IS NOT NULL THEN 0 ELSE 1 END,
+                                     d.last_seen_at DESC, d.created_at DESC
+                            """)
+                    .setParameter(1, userId)
+                    .getSingleResult();
+            return new DeviceRow(uuidFrom(row[0]), str(row[1]));
+        } catch (NoResultException ex) {
+            return null;
+        }
+    }
+
+    private boolean isLocalDevelopmentRequest(HttpServletRequest request) {
+        if (request == null) return false;
+        String remote = nullToEmpty(request.getRemoteAddr()).toLowerCase();
+        if (remote.equals("127.0.0.1") || remote.equals("::1")
+                || remote.equals("0:0:0:0:0:0:0:1")) {
+            return true;
+        }
+        String origin = nullToEmpty(request.getHeader("Origin")).toLowerCase();
+        String referer = nullToEmpty(request.getHeader("Referer")).toLowerCase();
+        return origin.startsWith("http://localhost:")
+                || origin.startsWith("http://127.0.0.1:")
+                || referer.startsWith("http://localhost:")
+                || referer.startsWith("http://127.0.0.1:");
     }
 
     private DeviceRow findDevice(long userId, String fingerprint) {

@@ -1,5 +1,6 @@
 package sopvn.demo.config;
 
+import com.zaxxer.hikari.HikariDataSource;
 import jakarta.persistence.EntityManagerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
@@ -33,8 +34,11 @@ public class HistoryDbConfig {
     }
 
     @Bean(name = "historyDataSource")
-    public DataSource historyDataSource(@Qualifier("historyDataSourceProperties") DataSourceProperties props) {
-        return props.initializeDataSourceBuilder().build();
+    @ConfigurationProperties("app.datasource.history.hikari")
+    public HikariDataSource historyDataSource(@Qualifier("historyDataSourceProperties") DataSourceProperties props) {
+        return props.initializeDataSourceBuilder()
+                .type(HikariDataSource.class)
+                .build();
     }
 
     @Bean(name = "historyEntityManagerFactory")

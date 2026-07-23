@@ -15,6 +15,7 @@
   let lastCountdownValue = null;
   let lastPhaseValue = null;
   let lastPopupRoundKey = null;
+  let pendingResultRoundId = null;
   let popupAutoTimer = null;
   let audioCtx = null;
   let bgFadeTimer = null;
@@ -330,9 +331,13 @@
       return;
     }
     els.historyGrid.innerHTML = history.map(item => {
-      const winner = item.winner || '--';
-      const winnerLabel = item.winnerLabel || labelText(winner);
-      const dice = Array.isArray(item.dice) ? item.dice : [];
+      const dice = Array.isArray(item.dice) ? item.dice.map(Number).filter(Number.isFinite) : [];
+      const sum = dice.length >= 3 ? dice.slice(0, 3).reduce((total, value) => total + value, 0) : Number(item.sum || 0);
+      const isBao = dice.length >= 3
+        ? dice[0] === dice[1] && dice[1] === dice[2]
+        : Boolean(item.bao);
+      const winner = isBao ? 'BAO' : (sum > 0 ? (sum >= 11 ? 'TAI' : 'XIU') : (item.winner || '--'));
+      const winnerLabel = labelText(winner);
       return `
         <div class="tx-history-item tx-history-item--${winner}">
           <div class="tx-history-item__top">
@@ -340,7 +345,7 @@
             <span class="tx-history-item__badge">${winnerLabel}</span>
           </div>
           <strong>${winnerLabel}</strong>
-          <div class="tx-history-item__meta">Tổng ${item.sum || 0}${item.bao ? ' • Bộ ba' : ''}</div>
+          <div class="tx-history-item__meta">Tổng ${sum}${isBao ? ' • Bộ ba' : ''}</div>
           <div class="tx-history-item__dice">
             ${(dice.length ? dice : ['?','?','?']).map(v => `<span class="tx-history-die">${typeof v === 'number' ? dieUnicode(v) : v}</span>`).join('')}
           </div>
@@ -490,6 +495,7 @@
     const popupKey = `${state.roundId || 0}:${status}:${net}`;
     if (popupKey === lastPopupRoundKey) return;
     lastPopupRoundKey = popupKey;
+    pendingResultRoundId = null;
 
     // Tài/Xỉu chỉ hiện popup thắng hoặc thua. Trường hợp hoàn/không phát sinh
     // chênh lệch số dư không mở popup ±0 gây hiểu nhầm.
@@ -521,7 +527,8 @@
   }
 
 
-  function schedulePersonalRefresh(delays = [220, 900]) {
+  function schedulePersonalRefresh(delays = [220, 700, 1400, 2400, 3600]) {
+    if (!pendingResultRoundId) return;
     const queue = Array.isArray(delays) ? delays : [delays];
     queue.forEach(delay => {
       setTimeout(async () => {
@@ -542,6 +549,11 @@
     const prevWinner = currentState?.winner;
     currentState = state;
     currentRoom = state.roomCode || currentRoom;
+    const personalStatus = String(state.userBetStatus || '').toUpperCase();
+    if ((personalStatus === 'PLACED' || personalStatus === 'SETTLED') && Number(state.userStake || 0) > 0
+        && lastPopupRoundKey == null) {
+      pendingResultRoundId = Number(state.roundId || 0);
+    }
 
     chipOptions = (state.chipOptions || []).map(Number).filter(Boolean);
     renderDynamicRules(state.ruleConfig || {});
@@ -586,8 +598,10 @@
     maybeCountdownBeep(state);
 
     if (prevPhase !== state.phase) {
-      if (state.phase === 'REVEAL' || state.phase === 'SETTLED') {
-        schedulePersonalRefresh(state.phase === 'SETTLED' ? [180, 700, 1400] : [450, 1200]);
+      if ((state.phase === 'REVEAL' || state.phase === 'SETTLED') && pendingResultRoundId === Number(state.roundId || 0)) {
+        schedulePersonalRefresh(state.phase === 'SETTLED'
+          ? [100, 350, 800, 1500, 2400]
+          : [250, 650, 1100, 1800, 2800, 4000]);
       }
       if (state.phase === 'REVEAL') {
         if (!shouldOpen) safePlay(els.rollAudio, true);
@@ -720,11 +734,13 @@
         throw err;
       }
       const data = await res.json();
+      pendingResultRoundId = Number(data.roundId || currentState?.roundId || 0);
       resetPending();
       safePlay(els.chipAudio, true);
       els.statusBar.textContent = `Đặt cược thành công ${fmt(data.totalStake)} chip. Còn lại ${fmt(data.balanceAfter)} chip.`;
       const state = await fetchState();
       queueRealtimeState(state);
+      schedulePersonalRefresh([500, 1200, 2200, 3400, 4800, 6500]);
     } catch (err) {
       const isClosedRound = Number(err?.httpStatus) === 409;
       if (isClosedRound) {

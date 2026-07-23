@@ -40,6 +40,7 @@ public class TaiXiuService {
     private static final String GAME_CODE = "TAIXIU_01";
     private static final int BETTING_SECONDS = 10;
     private static final int REVEAL_SECONDS = 5;
+    private static final int SETTLED_SECONDS = 3;
     private static final BigDecimal MAIN_ODDS = new BigDecimal("1.985");
     private static final Set<String> SELECTIONS = Set.of("TAI", "XIU");
     private static final long ROOM_RELOAD_INTERVAL_MS = 5_000L;
@@ -334,7 +335,8 @@ public class TaiXiuService {
             }
 
             DiceResult result = runtime.currentResult;
-            boolean showDice = result != null && runtime.phase == Phase.REVEAL && secondsLeft(runtime) <= 3;
+            boolean showDice = result != null && ((runtime.phase == Phase.REVEAL && secondsLeft(runtime) <= 3)
+                    || runtime.phase == Phase.SETTLED);
             List<Integer> dice = showDice ? result.asList() : List.of();
             int sum = showDice ? result.sum() : 0;
             boolean bao = showDice && result.isTriple();
@@ -519,7 +521,7 @@ public class TaiXiuService {
             return;
         }
         if (runtime.phase == Phase.SETTLED && runtime.settledAt != null
-                && LocalDateTime.now().isBefore(runtime.settledAt.plusSeconds(1))) {
+                && LocalDateTime.now().isBefore(runtime.settledAt.plusSeconds(SETTLED_SECONDS))) {
             return;
         }
         openRound(runtime);
@@ -604,15 +606,20 @@ public class TaiXiuService {
         }
 
         List<GameJdbcRepository.PendingBetItemRow> items = repo.findPendingBetItems(runtime.currentRoundId);
-        Map<Long, Long> betCredits = new HashMap<>();
-        Map<Long, Long> betUsers = new HashMap<>();
+        Map<Long, Long> betCredits = new LinkedHashMap<>();
+        Map<Long, Long> betUsers = new LinkedHashMap<>();
+        List<GameJdbcRepository.BetItemSettlement> itemSettlements = new ArrayList<>();
         for (GameJdbcRepository.PendingBetItemRow item : items) {
             long payout = payoutFor(runtime, item.selectionCode(), item.stake(), result);
             String resultStatus = payout > 0 ? "WIN" : "LOSE";
-            repo.applyBetItemSettlement(item.itemId(), payout, resultStatus);
+            itemSettlements.add(new GameJdbcRepository.BetItemSettlement(item.itemId(), payout, resultStatus));
             betCredits.merge(item.betId(), payout, Long::sum);
             betUsers.putIfAbsent(item.betId(), item.userId());
         }
+
+        // Ghi payout cho toàn bộ item trong một transaction History. Trạng thái bet
+        // vẫn là PLACED nên client không thể đọc trúng snapshot nửa vời rồi báo thua sai.
+        repo.applyBetItemSettlementsAtomically(itemSettlements);
 
         for (Map.Entry<Long, Long> entry : betCredits.entrySet()) {
             long betId = entry.getKey();
@@ -622,8 +629,11 @@ public class TaiXiuService {
                 long walletId = walletService.ensureWallet(userId);
                 walletService.credit(walletId, "TAIXIU_WIN", credit, "ROUND", runtime.currentRoundId, "TX_WIN_" + betId);
             }
-            repo.markBetSettled(betId);
         }
+
+        // Chỉ công bố SETTLED sau khi payout item và cộng ví đã hoàn tất. Nhờ vậy
+        // website/mobile luôn nhận cùng một kết quả và cùng số dư.
+        repo.markBetsSettledAtomically(new ArrayList<>(betCredits.keySet()));
 
         Long jackpotWinnerUserId = null;
         long jackpotWin = 0L;
@@ -894,7 +904,7 @@ public class TaiXiuService {
         int bao = 0;
         int total = 0;
         for (GameJdbcRepository.RoundOutcomeRow row : historyRows) {
-            String winner = parseWinner(row.outcomeJson());
+            String winner = resolveHistoryWinner(parseOutcome(row.outcomeJson()));
             if (winner == null) continue;
             total++;
             if ("TAI".equalsIgnoreCase(winner)) tai++;
@@ -914,7 +924,7 @@ public class TaiXiuService {
     private List<String> buildRecentResults(List<GameJdbcRepository.RoundOutcomeRow> historyRows, int limit) {
         List<String> out = new ArrayList<>();
         for (GameJdbcRepository.RoundOutcomeRow row : historyRows) {
-            String winner = parseWinner(row.outcomeJson());
+            String winner = resolveHistoryWinner(parseOutcome(row.outcomeJson()));
             if (winner != null) {
                 out.add(winner);
             }
@@ -930,11 +940,12 @@ public class TaiXiuService {
             Map<String, Object> item = parseOutcome(row.outcomeJson());
             if (item.isEmpty()) continue;
             Map<String, Object> m = new LinkedHashMap<>();
+            String resolvedWinner = resolveHistoryWinner(item);
             m.put("roundNo", row.roundNo());
-            m.put("winner", item.getOrDefault("winner", "--"));
-            m.put("winnerLabel", item.getOrDefault("winnerLabel", "--"));
-            m.put("sum", item.getOrDefault("sum", 0));
-            m.put("bao", item.getOrDefault("bao", false));
+            m.put("winner", resolvedWinner == null ? "--" : resolvedWinner);
+            m.put("winnerLabel", resolvedWinner == null ? "--" : winnerLabel(resolvedWinner));
+            m.put("sum", resolvedHistorySum(item));
+            m.put("bao", "BAO".equals(resolvedWinner));
             m.put("dice", item.getOrDefault("dice", List.of()));
             m.put("settledAt", row.settledAt() == null ? null : row.settledAt().toString());
             out.add(m);
@@ -952,9 +963,52 @@ public class TaiXiuService {
         }
     }
 
+    private int resolvedHistorySum(Map<String, Object> item) {
+        if (item == null || item.isEmpty()) return 0;
+        Object diceRaw = item.get("dice");
+        if (diceRaw instanceof List<?> dice && dice.size() >= 3) {
+            int total = 0;
+            int count = 0;
+            for (Object value : dice) {
+                if (count >= 3) break;
+                try {
+                    total += Integer.parseInt(String.valueOf(value));
+                    count++;
+                } catch (Exception ignored) { }
+            }
+            if (count == 3) return total;
+        }
+        Object sumRaw = item.get("sum");
+        if (sumRaw instanceof Number number) return number.intValue();
+        try { return Integer.parseInt(String.valueOf(sumRaw)); }
+        catch (Exception ignored) { return 0; }
+    }
+
+    private String resolveHistoryWinner(Map<String, Object> item) {
+        if (item == null || item.isEmpty()) return null;
+        Object diceRaw = item.get("dice");
+        if (diceRaw instanceof List<?> dice && dice.size() >= 3) {
+            try {
+                int d1 = Integer.parseInt(String.valueOf(dice.get(0)));
+                int d2 = Integer.parseInt(String.valueOf(dice.get(1)));
+                int d3 = Integer.parseInt(String.valueOf(dice.get(2)));
+                if (d1 == d2 && d2 == d3) return "BAO";
+                return d1 + d2 + d3 >= 11 ? "TAI" : "XIU";
+            } catch (Exception ignored) { }
+        }
+        int sum = resolvedHistorySum(item);
+        Object baoRaw = item.get("bao");
+        boolean bao = Boolean.TRUE.equals(baoRaw) || "true".equalsIgnoreCase(String.valueOf(baoRaw));
+        if (bao) return "BAO";
+        if (sum > 0) return sum >= 11 ? "TAI" : "XIU";
+        Object value = item.get("winner");
+        if (value == null) return null;
+        String normalized = value.toString().trim().toUpperCase(Locale.ROOT);
+        return Set.of("TAI", "XIU", "BAO").contains(normalized) ? normalized : null;
+    }
+
     private String parseWinner(String json) {
-        Object value = parseOutcome(json).get("winner");
-        return value == null ? null : value.toString();
+        return resolveHistoryWinner(parseOutcome(json));
     }
 
     private int secondsLeft(RoomRuntime runtime) {

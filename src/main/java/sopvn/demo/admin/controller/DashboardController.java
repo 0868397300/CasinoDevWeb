@@ -1,10 +1,13 @@
 package sopvn.demo.admin.controller;
 
+import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import sopvn.demo.admin.service.AdminDashboardService;
+import sopvn.demo.auth.rbac.AdminAccessPolicy;
+import sopvn.demo.auth.session.AuthSession;
 import java.util.Map;
 
 @Controller
@@ -31,7 +34,7 @@ public class DashboardController {
     
     // Redirect mặc định /admin -> /admin/dashboard
     @GetMapping
-    public String adminHome() {
-        return "redirect:/admin/dashboard";
+    public String adminHome(HttpSession session) {
+        return "redirect:" + AdminAccessPolicy.defaultLandingPath(AuthSession.getRoleCode(session));
     }
 }

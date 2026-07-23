@@ -1,6 +1,8 @@
 package sopvn.demo.auth.controller;
 
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +24,8 @@ import sopvn.demo.auth.rbac.AdminAccessPolicy;
 import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.core.service.HomeService;
 import sopvn.demo.game.service.GameRoomPresenceService;
+
+import java.util.UUID;
 
 @Controller
 public class AuthController {
@@ -103,6 +107,7 @@ public class AuthController {
             BindingResult binding,
             @RequestParam(value = "next", required = false) String next,
             HttpServletRequest request,
+            HttpServletResponse response,
             HttpSession session,
             RedirectAttributes redirect,
             Model model
@@ -125,13 +130,21 @@ public class AuthController {
 
             // Khóa phiên trước khi ghi vào HttpSession để hai request đăng nhập đồng thời
             // không thể cùng vượt qua. Website và mobile dùng chung bảng phiên hoạt động.
-            singleLoginSessionService.claimWeb(userId, session.getId());
+            UUID webDeviceId = resolveWebDeviceId(request, response);
+            session.setAttribute("WEB_DEVICE_ID", webDeviceId);
+
+            // Nếu người dùng đang đổi tài khoản ngay trong cùng một JSESSIONID,
+            // phải nhả khóa của tài khoản cũ trước. Bảng active_login_sessions có
+            // unique(session_key), nên claim tài khoản mới trước sẽ tự gây lỗi.
+            if (previousUserId != null && !previousUserId.equals(userId)) {
+                singleLoginSessionService.releaseWeb(previousUserId, session.getId());
+                AuthSession.clear(session);
+            }
+
+            singleLoginSessionService.claimWeb(userId, session.getId(), webDeviceId);
             claimedUserId = userId;
 
             authService.markLoginSuccess(userId, request);
-            if (previousUserId != null && !previousUserId.equals(userId)) {
-                singleLoginSessionService.releaseWeb(previousUserId, session.getId());
-            }
             AuthSession.setUserId(session, userId);
             AuthSession.setRoleCode(session, roleCode);
 
@@ -168,7 +181,7 @@ public class AuthController {
             }
         }
 
-        return adminRole ? "/admin/dashboard" : "/";
+        return adminRole ? AdminAccessPolicy.defaultLandingPath(normalizedRole) : "/";
     }
 
     private static final String EPHEMERAL_WEB_EPOCH_ATTR = "EPHEMERAL_WEB_EPOCH";
@@ -234,4 +247,30 @@ public class AuthController {
         }
         return "redirect:/auth/login?logout=1";
     }
+    private static final String WEB_DEVICE_COOKIE = "CASINO_WEB_DEVICE";
+
+    private UUID resolveWebDeviceId(HttpServletRequest request, HttpServletResponse response) {
+        if (request.getCookies() != null) {
+            for (Cookie cookie : request.getCookies()) {
+                if (WEB_DEVICE_COOKIE.equals(cookie.getName())) {
+                    try {
+                        return UUID.fromString(cookie.getValue());
+                    } catch (IllegalArgumentException ignored) {
+                        break;
+                    }
+                }
+            }
+        }
+
+        UUID deviceId = UUID.randomUUID();
+        Cookie cookie = new Cookie(WEB_DEVICE_COOKIE, deviceId.toString());
+        cookie.setPath("/");
+        cookie.setHttpOnly(true);
+        cookie.setSecure(request.isSecure());
+        cookie.setMaxAge(365 * 24 * 60 * 60);
+        cookie.setAttribute("SameSite", "Lax");
+        response.addCookie(cookie);
+        return deviceId;
+    }
+
 }
