@@ -35,6 +35,8 @@ import java.util.stream.Collectors;
 public class FishArcadeService {
 
     private static final String GAME_CODE = "FISH_01";
+    private static final String APEX_TARGET_CODE = "BOSS_OCEAN_KRAKEN";
+    private static final int MAX_ACTIVE_APEX_BOSSES = 2;
     private static final int MAX_TARGETS = 42;
     private static final int MIN_TARGETS = 30;
     private static final int FEED_LIMIT = 12;
@@ -177,8 +179,10 @@ public class FishArcadeService {
                 ensureRound(runtime);
                 pruneInactivePlayers(runtime);
                 if (runtime.players.isEmpty()) {
-                    // Keep the room warm without simulating an invisible ocean.
-                    runtime.lastAdvanceNanos = System.nanoTime();
+                    // Keep every ocean alive even when nobody is inside. A new
+                    // player therefore joins an already-running scene instead of
+                    // watching a fresh school enter together from the borders.
+                    advanceTargets(runtime);
                     ensureTargetPopulation(runtime);
                     continue;
                 }
@@ -571,10 +575,23 @@ public class FishArcadeService {
             switch (skill.skillCode()) {
                 case "FURY_MODE" -> {
                     ensureTargetPopulation(runtime);
+                    double centerX = request.clickX() == null ? 800d : request.clickX();
+                    double centerY = request.clickY() == null ? 420d : request.clickY();
+                    double blastRadius = 190d;
                     List<SpawnedTarget> victims = runtime.targets.stream()
-                            .sorted(Comparator.comparingDouble(SpawnedTarget::averageMultiplier).reversed())
+                            .filter(t -> Math.hypot(t.x - centerX, t.y - centerY) <= blastRadius)
+                            .sorted(Comparator
+                                    .comparingDouble(SpawnedTarget::averageMultiplier)
+                                    .reversed()
+                                    .thenComparingDouble(t -> Math.hypot(t.x - centerX, t.y - centerY)))
                             .limit(Math.min(3, runtime.targets.size()))
                             .toList();
+                    if (victims.isEmpty()) {
+                        victims = runtime.targets.stream()
+                                .sorted(Comparator.comparingDouble(t -> Math.hypot(t.x - centerX, t.y - centerY)))
+                                .limit(Math.min(3, runtime.targets.size()))
+                                .toList();
+                    }
                     long roomBet = Math.max(1L, player.bulletCost);
                     for (SpawnedTarget victim : victims) {
                         long single = Math.max(roomBet * 4L, Math.round(roomBet * victim.averageMultiplier() * 0.82d));
@@ -592,6 +609,9 @@ public class FishArcadeService {
                         }
                     }
                     runtime.announcement = "Ngư lôi đã phát nổ, quét sạch đàn cá gần mục tiêu.";
+                    result.put("centerX", centerX);
+                    result.put("centerY", centerY);
+                    result.put("radius", blastRadius);
                     result.put("victimCount", victims.size());
                     result.put("victimIds", victims.stream().map(SpawnedTarget::instanceId).toList());
                 }
@@ -924,7 +944,17 @@ public class FishArcadeService {
     }
 
     private RoomRuntime createRoomRuntime(FishArcadeRepository.FishRoomRow room) {
-        return new RoomRuntime(room, repo.listTargets(GAME_CODE), repo.listSkills(GAME_CODE), repo.listJackpotTiers(GAME_CODE, room.roomId()));
+        RoomRuntime runtime = new RoomRuntime(
+                room,
+                repo.listTargets(GAME_CODE),
+                repo.listSkills(GAME_CODE),
+                repo.listJackpotTiers(GAME_CODE, room.roomId())
+        );
+        // Scatter the first school across the visible ocean. Later replacements
+        // still enter naturally from a random border.
+        ensureTargetPopulation(runtime, true);
+        runtime.lastAdvanceNanos = System.nanoTime();
+        return runtime;
     }
 
     private RoomRuntime getRuntime(String roomCode) {
@@ -1051,14 +1081,41 @@ public class FishArcadeService {
     }
 
     private void ensureTargetPopulation(RoomRuntime runtime) {
+        ensureTargetPopulation(runtime, false);
+    }
+
+    private void ensureTargetPopulation(RoomRuntime runtime, boolean scatterInitialSchool) {
         int targetGoal = Math.min(MAX_TARGETS, Math.max(MIN_TARGETS, 30 + runtime.players.size() * 3));
         while (runtime.targets.size() < targetGoal) {
-            runtime.targets.add(spawnTarget(runtime));
+            SpawnedTarget spawned = spawnTarget(runtime, scatterInitialSchool);
+            if (spawned == null) {
+                // Không có loại cá hợp lệ để sinh thêm. Dừng để tránh vòng lặp vô hạn.
+                break;
+            }
+            runtime.targets.add(spawned);
         }
     }
 
+    private boolean isApexTargetCode(String targetCode) {
+        return APEX_TARGET_CODE.equalsIgnoreCase(targetCode == null ? "" : targetCode.trim());
+    }
+
+    private long countActiveApexBosses(RoomRuntime runtime) {
+        return runtime.targets.stream()
+                .filter(target -> isApexTargetCode(target.targetCode))
+                .count();
+    }
+
     private SpawnedTarget spawnTarget(RoomRuntime runtime) {
-        FishArcadeRepository.FishTargetRow def = weightedTarget(runtime);
+        return spawnTarget(runtime, false);
+    }
+
+    private SpawnedTarget spawnTarget(RoomRuntime runtime, boolean scatterInside) {
+        boolean allowApexBoss = countActiveApexBosses(runtime) < MAX_ACTIVE_APEX_BOSSES;
+        FishArcadeRepository.FishTargetRow def = weightedTarget(runtime, allowApexBoss);
+        if (def == null) {
+            return null;
+        }
         int hp = nextIntInclusive(def.baseHpMin(), def.baseHpMax());
         String group = def.targetGroup().toUpperCase(Locale.ROOT);
         hp = (int) Math.round(hp * switch (group) {
@@ -1068,7 +1125,10 @@ public class FishArcadeService {
             case "GOLD", "GOLDEN" -> 2.6d;
             default -> 2.2d;
         });
+        boolean apexKraken = isApexTargetCode(def.targetCode());
         double size = switch (group) {
+            // Kraken cao cấp dùng lại kích thước boss chuẩn. Hiệu ứng hào quang
+            // vẫn được client vẽ riêng nhưng không làm thân cá lớn gấp ba nữa.
             case "BOSS" -> 2.45d;
             case "JACKPOT" -> 2.1d;
             case "SPECIAL" -> 1.65d;
@@ -1124,6 +1184,16 @@ public class FishArcadeService {
             pathType = ThreadLocalRandom.current().nextDouble() < 0.42d ? "ARC" : "VERTICAL";
         }
 
+        if (scatterInside) {
+            // Preserve the randomly chosen heading/speed but place the initial
+            // school at independent visible positions. Kraken vẫn cách mép một
+            // khoảng vừa đủ để hào quang không bị cắt khi người chơi mới vào.
+            double marginX = apexKraken ? 175d : 110d;
+            double marginY = apexKraken ? 120d : 85d;
+            x = ThreadLocalRandom.current().nextDouble(marginX, 1600d - marginX);
+            y = ThreadLocalRandom.current().nextDouble(marginY, 900d - marginY);
+        }
+
         double seed = ThreadLocalRandom.current().nextDouble(0d, 1000d);
         double amp = switch (group) {
             case "BOSS" -> 10d;
@@ -1140,12 +1210,18 @@ public class FishArcadeService {
         );
     }
 
-    private FishArcadeRepository.FishTargetRow weightedTarget(RoomRuntime runtime) {
-        List<FishArcadeRepository.FishTargetRow> seed = runtime.targetSeed;
+    private FishArcadeRepository.FishTargetRow weightedTarget(RoomRuntime runtime, boolean allowApexBoss) {
+        List<FishArcadeRepository.FishTargetRow> eligibleTargets = runtime.targetSeed.stream()
+                .filter(row -> allowApexBoss || !isApexTargetCode(row.targetCode()))
+                .toList();
+        if (eligibleTargets.isEmpty()) {
+            return null;
+        }
+
         long roomPower = Math.max(runtime.meta.maxBet(), runtime.meta.minBet());
         int total = 0;
         List<Integer> weights = new ArrayList<>();
-        for (FishArcadeRepository.FishTargetRow row : seed) {
+        for (FishArcadeRepository.FishTargetRow row : eligibleTargets) {
             int weight = Math.max(1, row.spawnWeight());
             String group = row.targetGroup().toUpperCase(Locale.ROOT);
             double avg = row.payoutMinMult().doubleValue() + row.payoutMaxMult().doubleValue();
@@ -1164,11 +1240,11 @@ public class FishArcadeService {
         }
         int roll = ThreadLocalRandom.current().nextInt(total);
         int acc = 0;
-        for (int i = 0; i < seed.size(); i++) {
+        for (int i = 0; i < eligibleTargets.size(); i++) {
             acc += weights.get(i);
-            if (roll < acc) return seed.get(i);
+            if (roll < acc) return eligibleTargets.get(i);
         }
-        return seed.get(0);
+        return eligibleTargets.get(0);
     }
 
     private SpawnedTarget resolveTarget(RoomRuntime runtime, PlayerRuntime player, FishFireRequest request) {

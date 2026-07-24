@@ -155,7 +155,7 @@ public class MobileAuthService {
             writeSecurityEvent(row.userId(), "MOBILE_REFRESH_ROLE_BLOCKED", clientIp(httpRequest), userAgent(httpRequest));
             throw new MobileAuthException(403, "Tài khoản quản trị nội bộ chỉ đăng nhập trên website Admin.");
         }
-        if (!singleLoginSessionService.touchMobile(row.userId(), row.sessionId(), row.deviceId())) {
+        if (!singleLoginSessionService.touchOrReclaimMobile(row.userId(), row.sessionId(), row.deviceId())) {
             revokeRefreshToken(tokenHash);
             throw new MobileAuthException(401, "Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.");
         }
@@ -242,7 +242,7 @@ public class MobileAuthService {
             long validUntil = validatedSessionsUntil.getOrDefault(sessionId, 0L);
             if (nowMs >= validUntil) {
                 if (!isRefreshSessionActive(sessionId, userId, deviceId)
-                        || !singleLoginSessionService.touchMobile(userId, sessionId, deviceId)) {
+                        || !singleLoginSessionService.touchOrReclaimMobile(userId, sessionId, deviceId)) {
                     validatedSessionsUntil.remove(sessionId);
                     throw new MobileAuthException(401, "Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.");
                 }

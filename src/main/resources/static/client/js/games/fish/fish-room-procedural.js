@@ -154,7 +154,7 @@ function buildJelly(PIXI, root, target, p, scale) {
     .bezierCurveTo(-34 * scale, -30 * scale, 34 * scale, -30 * scale, 34 * scale, 8 * scale)
     .quadraticCurveTo(18 * scale, 25 * scale, 0, 12 * scale)
     .quadraticCurveTo(-18 * scale, 25 * scale, -34 * scale, 8 * scale)
-    .close();
+    .closePath();
   fillStroke(bell, p[0], p[2], .5, 2.2);
   const core = new PIXI.Graphics();
   core.ellipse(0, -4 * scale, 20 * scale, 12 * scale).fill({ color: p[2], alpha: .26 });
@@ -179,7 +179,7 @@ function buildSquid(PIXI, root, target, p, scale) {
   mantle.moveTo(42 * scale, 0)
     .bezierCurveTo(20 * scale, -32 * scale, -28 * scale, -30 * scale, -35 * scale, 0)
     .bezierCurveTo(-28 * scale, 30 * scale, 20 * scale, 32 * scale, 42 * scale, 0)
-    .close();
+    .closePath();
   fillStroke(mantle, p[0], p[2], .44, 2.1);
   const fins = [];
   [-1, 1].forEach((sign) => {
@@ -211,7 +211,7 @@ function buildRay(PIXI, root, target, p, scale) {
   body.moveTo(48 * scale, 0)
     .quadraticCurveTo(2, -42 * scale, -50 * scale, -3 * scale)
     .quadraticCurveTo(0, 42 * scale, 48 * scale, 0)
-    .close();
+    .closePath();
   fillStroke(body, p[0], p[2], .45, 2.0);
   const tail = new PIXI.Container();
   tail.x = -47 * scale;

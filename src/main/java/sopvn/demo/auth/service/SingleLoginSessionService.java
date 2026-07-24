@@ -31,9 +31,9 @@ public class SingleLoginSessionService {
     public static final String CHANNEL_MOBILE = "MOBILE";
 
     /** Heartbeat web chạy mỗi 30 giây. */
-    private static final int WEB_LEASE_SECONDS = 120;
+    private static final int WEB_LEASE_SECONDS = 45;
     /** Cho phép app nằm nền lâu mà không bị đá phiên. */
-    private static final int MOBILE_LEASE_SECONDS = 30 * 60;
+    private static final int MOBILE_LEASE_SECONDS = 90;
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -185,9 +185,71 @@ public class SingleLoginSessionService {
         ) > 0;
     }
 
-    /** Giữ endpoint cũ an toàn với cache trình duyệt, nhưng không rút lease nữa. */
+    /**
+     * Re-acquire an expired mobile lease only when no other device currently owns
+     * the account. This keeps Home/lock-screen transitions usable while still
+     * releasing a killed app quickly enough for another device to sign in.
+     */
+    @Transactional(timeout = 5)
+    public boolean touchOrReclaimMobile(long userId, UUID mobileSessionId, UUID deviceId) {
+        if (mobileSessionId == null) {
+            return false;
+        }
+        if (touchMobile(userId, mobileSessionId, deviceId)) {
+            return true;
+        }
+
+        lockUser(userId);
+        purgeExpiredLocked(userId);
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+                "SELECT TOP 1 session_key, channel, device_id " +
+                        "FROM core.active_login_sessions WITH (UPDLOCK, HOLDLOCK) WHERE user_id=?",
+                userId
+        );
+        if (!rows.isEmpty()) {
+            String activeKey = String.valueOf(rows.get(0).get("session_key"));
+            String activeChannel = String.valueOf(rows.get(0).get("channel"));
+            UUID activeDevice = asUuid(rows.get(0).get("device_id"));
+            if (CHANNEL_MOBILE.equalsIgnoreCase(activeChannel)
+                    && mobileSessionId.toString().equals(activeKey)
+                    && (activeDevice == null || deviceId == null || activeDevice.equals(deviceId))) {
+                touchLocked(userId, activeKey, MOBILE_LEASE_SECONDS);
+                return true;
+            }
+            return false;
+        }
+
+        jdbcTemplate.update(
+                "INSERT INTO core.active_login_sessions " +
+                        "(user_id, session_key, channel, device_id, created_at, last_seen_at, expires_at) " +
+                        "VALUES (?, ?, N'MOBILE', ?, SYSUTCDATETIME(), SYSUTCDATETIME(), " +
+                        "DATEADD(SECOND, ?, SYSUTCDATETIME()))",
+                userId,
+                mobileSessionId.toString(),
+                deviceId,
+                MOBILE_LEASE_SECONDS
+        );
+        return true;
+    }
+
+    /**
+     * Page close is best-effort: browsers also emit pagehide for reload and internal
+     * navigation, therefore we shorten the lease instead of deleting immediately.
+     * The next page's resume heartbeat has a newer epoch and expands the lease again.
+     */
+    @Transactional(timeout = 5)
     public void markWebClosing(Long userId, String httpSessionId) {
-        // no-op by design
+        if (userId == null || httpSessionId == null || httpSessionId.isBlank()) {
+            return;
+        }
+        jdbcTemplate.update(
+                "UPDATE core.active_login_sessions " +
+                        "SET expires_at=CASE WHEN expires_at>DATEADD(SECOND, 12, SYSUTCDATETIME()) " +
+                        "THEN DATEADD(SECOND, 12, SYSUTCDATETIME()) ELSE expires_at END " +
+                        "WHERE user_id=? AND session_key=? AND channel=N'WEB'",
+                userId,
+                httpSessionId
+        );
     }
 
     @Transactional(timeout = 5)
@@ -229,13 +291,9 @@ public class SingleLoginSessionService {
     @Scheduled(fixedDelay = 60_000L, initialDelay = 60_000L)
     public void cleanupExpiredSessions() {
         try {
-            jdbcTemplate.update("""
-                    UPDATE rt
-                    SET revoked_at=COALESCE(rt.revoked_at, SYSUTCDATETIME())
-                    FROM core.refresh_tokens rt
-                    JOIN core.active_login_sessions als ON als.session_key=CONVERT(nvarchar(128), rt.id)
-                    WHERE als.channel=N'MOBILE' AND als.expires_at<=SYSUTCDATETIME()
-                    """);
+            // Lease expiry only releases the single-device lock. It must not revoke
+            // the refresh token because an app returning from the background may
+            // legitimately reclaim the lease on the same physical device.
             jdbcTemplate.update(
                     "DELETE FROM core.active_login_sessions WHERE expires_at<=SYSUTCDATETIME()"
             );
@@ -268,16 +326,8 @@ public class SingleLoginSessionService {
     }
 
     private void purgeExpiredLocked(long userId) {
-        List<Map<String, Object>> expired = jdbcTemplate.queryForList(
-                "SELECT session_key, channel FROM core.active_login_sessions WITH (UPDLOCK, HOLDLOCK) " +
-                        "WHERE user_id=? AND expires_at<=SYSUTCDATETIME()",
-                userId
-        );
-        for (Map<String, Object> row : expired) {
-            if (CHANNEL_MOBILE.equalsIgnoreCase(String.valueOf(row.get("channel")))) {
-                revokeMobileRefreshSession(String.valueOf(row.get("session_key")));
-            }
-        }
+        // Expired rows are leases, not refresh-token revocations. Explicit logout
+        // or same-device replacement still revokes the old mobile refresh token.
         jdbcTemplate.update(
                 "DELETE FROM core.active_login_sessions WHERE user_id=? AND expires_at<=SYSUTCDATETIME()",
                 userId
