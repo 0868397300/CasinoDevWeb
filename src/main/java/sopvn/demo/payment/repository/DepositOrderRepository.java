@@ -178,6 +178,34 @@ public interface DepositOrderRepository extends JpaRepository<DepositOrderEntity
             Pageable pageable
     );
 
+
+    @Query(value = """
+            SELECT d
+            FROM DepositOrderEntity d
+            LEFT JOIN FETCH d.depositPackage dp
+            LEFT JOIN FETCH d.selectedPromotion sp
+            WHERE d.user.id = :userId
+              AND d.status IN :statuses
+              AND (:fromAt IS NULL OR d.createdAt >= :fromAt)
+              AND (:toAt IS NULL OR d.createdAt < :toAt)
+            ORDER BY d.createdAt DESC, d.id DESC
+            """,
+            countQuery = """
+            SELECT COUNT(d)
+            FROM DepositOrderEntity d
+            WHERE d.user.id = :userId
+              AND d.status IN :statuses
+              AND (:fromAt IS NULL OR d.createdAt >= :fromAt)
+              AND (:toAt IS NULL OR d.createdAt < :toAt)
+            """)
+    Page<DepositOrderEntity> findHistoryPageByUserIdAndStatusesAndCreatedAt(
+            @Param("userId") Long userId,
+            @Param("statuses") List<String> statuses,
+            @Param("fromAt") LocalDateTime fromAt,
+            @Param("toAt") LocalDateTime toAt,
+            Pageable pageable
+    );
+
     /**
      * Khóa các đơn PENDING quá hạn trước khi chuyển trạng thái để tránh scheduler và
      * callback VNPAY cùng xử lý một đơn tại cùng thời điểm.

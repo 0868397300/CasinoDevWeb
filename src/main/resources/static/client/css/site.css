@@ -10098,3 +10098,36 @@ body.lobby-modal-open{ overflow:hidden; }
 @media (max-width:360px){
   .deposit-6623-packages{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
+
+/* Unified date-range popup for bet and wallet transaction histories. */
+.history-date-filter-host{position:relative;display:flex;align-items:center;max-width:420px}
+.history-date-filter-trigger{width:100%;min-height:48px;display:flex;align-items:center;gap:10px;padding:11px 14px;border:1px solid rgba(242,193,78,.42);border-radius:14px;background:#171717;color:#f8f1df;cursor:pointer;text-align:left;transition:.18s ease}
+.history-date-filter-trigger:hover{border-color:#f2c14e;background:#1e1a10}
+.history-date-filter-trigger__icon{color:#f2c14e;font-size:17px}
+.history-date-filter-trigger strong{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.history-date-filter-trigger__arrow{color:#bdb7a5;font-size:18px}
+.history-date-modal{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.72);opacity:0;transition:opacity .16s ease}
+.history-date-modal.is-open{opacity:1}
+.history-date-dialog{width:min(458px,calc(100vw - 24px));overflow:hidden;padding:14px;border:1px solid #453a20;border-radius:14px;background:#171717;color:#f7f1de;box-shadow:0 30px 90px rgba(0,0,0,.65);transform:translateY(10px) scale(.985);transition:transform .16s ease}
+.history-date-modal.is-open .history-date-dialog{transform:translateY(0) scale(1)}
+.history-date-dialog__head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.history-date-dialog__head b{font-size:17px}
+.history-date-dialog__head button{border:0;background:transparent;color:#f2c14e;font-weight:800;cursor:pointer}
+.history-date-quick{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.history-date-quick button{min-height:46px;border:1px solid #343434;border-radius:10px;background:#191919;color:#e8e2d4;font-size:15px;cursor:pointer}
+.history-date-quick button.is-active{border-color:#e0b744;background:#1d1a11;color:#f4cc67}
+.history-date-custom-title{margin:14px 0 8px;font-weight:800}
+.history-date-custom{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.history-date-custom label{display:grid;gap:8px;color:#aaa59a;font-size:13px;font-weight:800;text-align:center}
+.history-date-custom input{width:100%;min-height:116px;padding:12px;border:0;border-top:1px solid #353535;border-bottom:1px solid #353535;background:#171717;color:#f7f1de;color-scheme:dark;text-align:center;font-size:16px;outline:none}
+.history-date-custom input:focus{border-color:#d9b64d}
+.history-date-dialog__actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.history-date-dialog__actions button{min-height:52px;border-radius:10px;font-weight:850;cursor:pointer}
+.history-date-dialog__actions .is-cancel{border:1px solid #d9b64d;background:#171717;color:#e5bf57}
+.history-date-dialog__actions .is-confirm{border:1px solid #d9b64d;background:#d9b64d;color:#5c3b00}
+@media(max-width:620px){.history-date-filter-host{max-width:none}.history-date-custom{gap:8px}.history-date-custom input{min-height:82px;padding:8px;font-size:14px}}
+
+/* Bộ lọc ngày dùng chung cho lịch sử Ví. */
+body.history-date-filter-open{overflow:hidden}
+.history-date-custom input[type="date"]{cursor:pointer;color-scheme:dark}
+.history-date-custom input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;filter:invert(88%) sepia(63%) saturate(641%) hue-rotate(338deg) brightness(104%)}

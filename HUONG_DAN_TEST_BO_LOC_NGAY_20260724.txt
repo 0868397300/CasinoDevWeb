@@ -1,0 +1,65 @@
+HƯỚNG DẪN TEST BỘ LỌC NGÀY DẠNG POPUP - 24/07/2026
+=====================================================
+
+PHẠM VI ĐÃ ÁP DỤNG
+------------------
+MOBILE:
+1. Ví -> Lịch sử giao dịch
+2. Ví -> Lịch sử đặt cược
+3. Nạp tiền -> Lịch sử nạp
+4. Rút tiền -> Lịch sử rút
+
+WEBSITE:
+1. Trung tâm của tôi -> Lịch sử đặt cược
+2. Trung tâm của tôi -> Lịch sử giao dịch (Tất cả/Nạp/Rút/Hoàn trả)
+
+GIAO DIỆN
+---------
+- Bấm ô lọc thời gian để mở popup.
+- Có hai nút nhanh: Hôm Nay, Hôm Qua.
+- Phần Tùy chỉnh có Ngày bắt đầu và Ngày kết thúc.
+- Nút Hủy Bỏ không thay đổi bộ lọc.
+- Nút Xác nhận áp dụng khoảng thời gian.
+- Nút Tất cả ở đầu popup xóa lọc thời gian.
+- Không cho chọn ngày tương lai.
+- Nếu ngày kết thúc trước ngày bắt đầu, hệ thống tự cân lại trên Mobile và chặn xác nhận trên Website.
+
+TEST MOBILE
+-----------
+1. Khởi động Spring Boot bằng CasinoWeb mới.
+2. Chạy Flutter Mobile mới.
+3. Vào từng màn lịch sử nêu trên.
+4. Chọn Hôm Nay -> chỉ thấy dữ liệu trong ngày hiện tại.
+5. Chọn Hôm Qua -> chỉ thấy dữ liệu ngày hôm qua.
+6. Chọn khoảng tùy chỉnh, ví dụ 01/07/2026 đến 24/07/2026.
+7. Nhấn Xác nhận -> danh sách tải lại từ trang 0.
+8. Nhấn Xem thêm -> trang tiếp theo phải giữ nguyên khoảng ngày đã chọn.
+9. Nhấn Tất cả -> danh sách trở lại toàn bộ thời gian.
+
+TEST WEBSITE
+------------
+1. Vào /me/bets.
+2. Bấm bộ lọc thời gian, chọn Hôm Nay/Hôm Qua hoặc khoảng tùy chỉnh.
+3. Nhấn Xác nhận -> form tự gửi và trang tải lại.
+4. Đổi trang phân trang -> tham số range/from/to phải được giữ nguyên.
+5. Vào /me/transactions và lặp lại cho tab Tất cả, Nạp tiền, Rút tiền, Hoàn trả.
+
+API MOBILE
+----------
+- Ví ledger:
+  GET /api/mobile/me/wallet/ledger?dateFrom=yyyy-MM-dd&dateTo=yyyy-MM-dd&page=0&size=10
+
+- Đặt cược:
+  GET /api/mobile/me/bets?dateFrom=yyyy-MM-dd&dateTo=yyyy-MM-dd&page=0&size=20
+
+- Lịch sử nạp:
+  GET /api/mobile/me/deposit/history?dateFrom=yyyy-MM-dd&dateTo=yyyy-MM-dd&page=0&size=20
+
+- Lịch sử rút:
+  GET /api/mobile/me/withdraw/history?dateFrom=yyyy-MM-dd&dateTo=yyyy-MM-dd&page=0&size=20
+
+GHI CHÚ
+-------
+- Không cần chạy thêm SQL cho thay đổi bộ lọc này.
+- Phân trang vẫn thực hiện ở backend; khi đổi ngày, Mobile reset về trang đầu.
+- Website giữ ngày lọc khi chuyển trang hoặc đổi số dòng mỗi trang.

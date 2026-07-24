@@ -30,6 +30,7 @@ import java.sql.Timestamp;
 import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -41,11 +42,10 @@ public class WithdrawClientService {
     public static final long MIN_WITHDRAW_AMOUNT_CHIP = 100L;
     public static final long MAX_WITHDRAW_AMOUNT_CHIP = 999_999L;
 
-    private static final int MAX_WITHDRAW_FAILED_ATTEMPTS = 5;
-    private static final int WITHDRAW_LOCK_MINUTES = 15;
     private static final int BASE_DAILY_WITHDRAW_LIMIT = 3;
     private static final int MAX_DAILY_WITHDRAW_LIMIT = 15;
     private static final Pattern VIP_LEVEL_PATTERN = Pattern.compile("^VIP\\s*(\\d+)$", Pattern.CASE_INSENSITIVE);
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final UserRepository userRepository;
     private final UserCredentialsRepository userCredentialsRepository;
@@ -57,6 +57,7 @@ public class WithdrawClientService {
     private final PromotionClaimRepository promotionClaimRepository;
     private final SupportNotificationService supportNotificationService;
     private final DepositWagerRequirementService depositWagerRequirementService;
+    private final WithdrawPasswordAttemptService withdrawPasswordAttemptService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @PersistenceContext(unitName = "core")
@@ -74,7 +75,8 @@ public class WithdrawClientService {
                                  WalletLedgerEntryRepository walletLedgerEntryRepository,
                                  PromotionClaimRepository promotionClaimRepository,
                                  SupportNotificationService supportNotificationService,
-                                 DepositWagerRequirementService depositWagerRequirementService) {
+                                 DepositWagerRequirementService depositWagerRequirementService,
+                                 WithdrawPasswordAttemptService withdrawPasswordAttemptService) {
         this.userRepository = userRepository;
         this.userCredentialsRepository = userCredentialsRepository;
         this.walletRepository = walletRepository;
@@ -85,6 +87,7 @@ public class WithdrawClientService {
         this.promotionClaimRepository = promotionClaimRepository;
         this.supportNotificationService = supportNotificationService;
         this.depositWagerRequirementService = depositWagerRequirementService;
+        this.withdrawPasswordAttemptService = withdrawPasswordAttemptService;
     }
 
     @Transactional
@@ -239,7 +242,7 @@ public class WithdrawClientService {
                 .orElseThrow(() -> new IllegalStateException("Không tìm thấy ví của người dùng."));
 
         if (!hasLinkedBank(user)) {
-            throw new IllegalArgumentException("Bạn phải liên kết ngân hàng trước khi nạp hoặc rút.");
+            throw new IllegalArgumentException("Bạn phải liên kết ngân hàng trước khi rút.");
         }
 
         validateWithdrawAmount(amountChip);
@@ -362,7 +365,7 @@ public class WithdrawClientService {
     public void ensureBankLinkedForDeposit(long userId) {
         UserEntity user = getUser(userId);
         if (!hasLinkedBank(user)) {
-            throw new IllegalArgumentException("Bạn phải liên kết ngân hàng trước khi nạp hoặc rút.");
+            throw new IllegalArgumentException("Bạn phải liên kết ngân hàng trước khi rút.");
         }
     }
 
@@ -405,44 +408,8 @@ public class WithdrawClientService {
         return new long[]{required, Math.min(current, required)};
     }
 
-    @Transactional
     public WithdrawPasswordVerificationResult verifyWithdrawPassword(long userId, String withdrawPassword) {
-        UserCredentialsEntity credentials = getCredentials(userId);
-        LocalDateTime now = LocalDateTime.now();
-        if (credentials.getWithdrawLockedUntil() != null && now.isBefore(credentials.getWithdrawLockedUntil())) {
-            return new WithdrawPasswordVerificationResult(false,
-                    "Mật khẩu rút đang bị khóa tạm thời đến " + credentials.getWithdrawLockedUntil() + ".");
-        }
-
-        String hash = credentials.getWithdrawPasswordHash();
-        if (hash == null || hash.isBlank()) {
-            return new WithdrawPasswordVerificationResult(false, "Bạn chưa cài mật khẩu rút 6 số.");
-        }
-
-        String normalizedPassword = normalize(withdrawPassword);
-        if (normalizedPassword == null || !normalizedPassword.matches("\\d{6}")) {
-            return new WithdrawPasswordVerificationResult(false, "Mật khẩu rút phải đúng 6 chữ số.");
-        }
-        if (!passwordEncoder.matches(normalizedPassword, hash)) {
-            int failed = (credentials.getWithdrawFailedAttempts() == null ? 0 : credentials.getWithdrawFailedAttempts()) + 1;
-            if (failed >= MAX_WITHDRAW_FAILED_ATTEMPTS) {
-                credentials.setWithdrawFailedAttempts(0);
-                credentials.setWithdrawLockedUntil(now.plusMinutes(WITHDRAW_LOCK_MINUTES));
-                userCredentialsRepository.save(credentials);
-                return new WithdrawPasswordVerificationResult(false,
-                        "Bạn nhập sai quá nhiều lần. Mật khẩu rút đã bị khóa tạm thời " + WITHDRAW_LOCK_MINUTES + " phút.");
-            }
-            credentials.setWithdrawFailedAttempts(failed);
-            credentials.setWithdrawLockedUntil(null);
-            userCredentialsRepository.save(credentials);
-            return new WithdrawPasswordVerificationResult(false,
-                    "Mật khẩu rút không đúng. Còn " + (MAX_WITHDRAW_FAILED_ATTEMPTS - failed) + " lần thử.");
-        }
-
-        credentials.setWithdrawFailedAttempts(0);
-        credentials.setWithdrawLockedUntil(null);
-        userCredentialsRepository.save(credentials);
-        return new WithdrawPasswordVerificationResult(true, "OK");
+        return withdrawPasswordAttemptService.verify(userId, withdrawPassword);
     }
 
     private CombinedWagerProgress calculateCombinedWagerProgress(long userId) {
@@ -487,7 +454,7 @@ public class WithdrawClientService {
         int vipLevel = parseVipLevel(vipCode);
         int limit = Math.min(MAX_DAILY_WITHDRAW_LIMIT, BASE_DAILY_WITHDRAW_LIMIT + Math.max(0, vipLevel));
 
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(BUSINESS_ZONE);
         LocalDateTime start = today.atStartOfDay();
         LocalDateTime end = today.plusDays(1).atStartOfDay();
         Object value = coreEm.createNativeQuery("""

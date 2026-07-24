@@ -558,18 +558,36 @@
 							<form class="bet-filters" method="get" th:action="@{/me/bets}">
 								<input type="hidden" name="cat" th:value="${bh_cat}">
 								<input type="hidden" name="size" th:value="${bh_size}">
+								<div class="history-date-filter-host" data-date-filter-host="bet">
+									<input type="hidden" name="range" data-date-filter-range th:value="${bh_range}">
+									<input type="hidden" name="from" data-date-filter-from th:value="${bh_from}">
+									<input type="hidden" name="to" data-date-filter-to th:value="${bh_to}">
+									<button type="button" class="history-date-filter-trigger" data-date-filter-open>
+										<span class="history-date-filter-trigger__icon">▣</span>
+										<strong data-date-filter-label>Tất cả thời gian</strong>
+										<span class="history-date-filter-trigger__arrow">⌄</span>
+									</button>
 
-								<div class="bet-filter-top">
-									<div class="bet-range-row">
-										<label class="bet-pill"><input type="radio" name="range" value="today" th:checked="${bh_range=='today'}"><span>Hôm nay</span></label>
-										<label class="bet-pill"><input type="radio" name="range" value="yesterday" th:checked="${bh_range=='yesterday'}"><span>Hôm qua</span></label>
-										<label class="bet-pill"><input type="radio" name="range" value="7d" th:checked="${bh_range=='7d'}"><span>7 ngày</span></label>
-										<label class="bet-pill"><input type="radio" name="range" value="custom" th:checked="${bh_range=='custom'}"><span>Tùy chọn</span></label>
-									</div>
-									<div class="bet-date-range">
-										<label><span>Từ ngày</span><input class="bet-date" type="date" name="from" th:value="${bh_from}"></label>
-										<span class="bet-range-sep">→</span>
-										<label><span>Đến ngày</span><input class="bet-date" type="date" name="to" th:value="${bh_to}"></label>
+									<div class="history-date-modal" data-date-filter-modal hidden>
+										<div class="history-date-dialog" role="dialog" aria-modal="true" aria-label="Lọc theo thời gian">
+											<div class="history-date-dialog__head">
+												<b>Lọc theo thời gian</b>
+												<button type="button" data-date-filter-all>Tất cả</button>
+											</div>
+											<div class="history-date-quick">
+												<button type="button" data-date-filter-quick="today">Hôm Nay</button>
+												<button type="button" data-date-filter-quick="yesterday">Hôm Qua</button>
+											</div>
+											<div class="history-date-custom-title">Tùy chỉnh</div>
+											<div class="history-date-custom">
+												<label><span>Ngày bắt đầu</span><input type="date" data-date-filter-start></label>
+												<label><span>Ngày kết thúc</span><input type="date" data-date-filter-end></label>
+											</div>
+											<div class="history-date-dialog__actions">
+												<button type="button" class="is-cancel" data-date-filter-cancel>Hủy Bỏ</button>
+												<button type="button" class="is-confirm" data-date-filter-confirm>Xác nhận</button>
+											</div>
+										</div>
 									</div>
 								</div>
 
@@ -1001,25 +1019,41 @@
 										<small>1 CHIP = 1.000đ</small>
 									</div>
 
-									<div class="deposit-6623-packages">
-										<button type="button" class="deposit-6623-package" th:each="pkg : ${depositPackages}"
-											th:attr="data-package-id=${pkg.id},data-amount=${pkg.priceAmount},data-bonus=${pkg.bonusChip},data-label=${pkg.name},data-chip=${pkg.priceAmount.longValue() / 1000},data-payment-bonus=${(pkg.priceAmount.longValue() / 1000) / 1000}">
-											<strong th:text="${#numbers.formatInteger(pkg.priceAmount.longValue() / 1000,0,'COMMA')}">100</strong>
-											<span>CHIP</span>
-											<small th:text="${'+' + #numbers.formatInteger((pkg.bonusChip != null ? pkg.bonusChip : 0) + ((pkg.priceAmount.longValue() / 1000) / 1000),0,'COMMA') + ' CHIP'}">+0 CHIP</small>
-											<i th:text="${'≈ ' + #numbers.formatDecimal(pkg.priceAmount,0,'COMMA',0,'POINT') + 'đ'}">≈ 100.000đ</i>
+									<div class="deposit-6623-packages" aria-label="Các mốc CHIP nạp nhanh">
+										<!--
+										  Các nút nhanh được cố định theo nghiệp vụ 1 CHIP = 1.000đ.
+										  Không phụ thuộc dữ liệu gói cũ trong DB, tránh trường hợp Website
+										  hiển thị 10.000 / 21.000 / 55.000 CHIP sai với Mobile.
+										-->
+										<button type="button" class="deposit-6623-package" data-package-id="" data-amount="100000" data-bonus="0" data-label="100 CHIP" data-chip="100">
+											<strong>100</strong><span>CHIP</span><small>+0,40 CHIP</small><i>≈ 100.000đ</i>
+										</button>
+										<button type="button" class="deposit-6623-package" data-package-id="" data-amount="200000" data-bonus="0" data-label="200 CHIP" data-chip="200">
+											<strong>200</strong><span>CHIP</span><small>+0,80 CHIP</small><i>≈ 200.000đ</i>
+										</button>
+										<button type="button" class="deposit-6623-package" data-package-id="" data-amount="500000" data-bonus="0" data-label="500 CHIP" data-chip="500">
+											<strong>500</strong><span>CHIP</span><small>+2 CHIP</small><i>≈ 500.000đ</i>
+										</button>
+										<button type="button" class="deposit-6623-package" data-package-id="" data-amount="1000000" data-bonus="0" data-label="1.000 CHIP" data-chip="1000">
+											<strong>1.000</strong><span>CHIP</span><small>+4 CHIP</small><i>≈ 1.000.000đ</i>
+										</button>
+										<button type="button" class="deposit-6623-package" data-package-id="" data-amount="5000000" data-bonus="0" data-label="5.000 CHIP" data-chip="5000">
+											<strong>5.000</strong><span>CHIP</span><small>+20 CHIP</small><i>≈ 5.000.000đ</i>
+										</button>
+										<button type="button" class="deposit-6623-package" data-package-id="" data-amount="10000000" data-bonus="0" data-label="10.000 CHIP" data-chip="10000">
+											<strong>10.000</strong><span>CHIP</span><small>+40 CHIP</small><i>≈ 10.000.000đ</i>
 										</button>
 									</div>
 
 									<div class="deposit-6623-input-wrap">
 										<span class="deposit-6623-input-icon">◎</span>
-										<input id="depositChipInput" type="number" min="50" max="300000" step="1" placeholder="Nhập số CHIP muốn nạp" autocomplete="off">
+										<input id="depositChipInput" type="number" min="20" max="30000" step="1" placeholder="Nhập số CHIP muốn nạp" autocomplete="off">
 										<b>CHIP</b>
 									</div>
 									<div class="deposit-6623-inline-preview">
 										<div class="deposit-6623-inline-preview__top">
 											<span>Có thể nhận tối đa <b id="depositInlineTotal">0 CHIP</b> <em>(Nhớ nhận)</em></span>
-											<span>Thưởng thanh toán <b id="depositInlinePaymentBonus">+0 CHIP</b></span>
+											<span>Thưởng thanh toán 0,4% <b id="depositInlinePaymentBonus">+0 CHIP</b></span>
 										</div>
 										<div class="deposit-6623-inline-preview__bottom">
 											<span>1 CHIP = 1.000đ</span>
@@ -1073,7 +1107,7 @@
 									<div><span>Số tiền</span><b id="depositSummaryAmount">0đ</b></div>
 									<div><span>CHIP quy đổi</span><b id="depositSummaryBaseChip">0 CHIP</b></div>
 									<div><span>Thưởng gói</span><b id="depositSummaryPackageBonus">0 CHIP</b></div>
-									<div><span>Thưởng thanh toán</span><b id="depositSummaryPaymentBonus">0 CHIP</b></div>
+									<div><span>Thưởng thanh toán 0,4%</span><b id="depositSummaryPaymentBonus">0 CHIP</b></div>
 									<div><span>Khuyến mãi</span><b id="depositSummaryPromo">Không dùng</b></div>
 									<div><span>Thưởng khuyến mãi</span><b id="depositSummaryPromoBonus">0 CHIP</b></div>
 									<div><span>CHIP tặng thêm</span><b id="depositSummaryGiftChip">0 CHIP</b></div>
@@ -2328,17 +2362,36 @@
 							<form class="tx-filters" method="get" th:action="@{/me/transactions}">
 								<input type="hidden" name="tab" th:value="${tx.tab}">
 								<input type="hidden" name="size" th:value="${tx.size}">
-								<div class="tx-filter-top">
-									<div class="tx-range-row">
-										<label class="tx-pill"><input type="radio" name="range" value="today" th:checked="${tx.range == 'today'}"><span>Hôm nay</span></label>
-										<label class="tx-pill"><input type="radio" name="range" value="yesterday" th:checked="${tx.range == 'yesterday'}"><span>Hôm qua</span></label>
-										<label class="tx-pill"><input type="radio" name="range" value="7days" th:checked="${tx.range == '7days'}"><span>7 ngày</span></label>
-										<label class="tx-pill"><input type="radio" name="range" value="custom" th:checked="${tx.range == 'custom'}"><span>Tùy chọn</span></label>
-									</div>
-									<div class="tx-date-range">
-										<label><span>Từ ngày</span><input class="tx-date" type="date" name="from" th:value="${tx.from}"></label>
-										<span class="tx-range-sep">→</span>
-										<label><span>Đến ngày</span><input class="tx-date" type="date" name="to" th:value="${tx.to}"></label>
+								<div class="history-date-filter-host" data-date-filter-host="tx">
+									<input type="hidden" name="range" data-date-filter-range th:value="${tx.range}">
+									<input type="hidden" name="from" data-date-filter-from th:value="${tx.from}">
+									<input type="hidden" name="to" data-date-filter-to th:value="${tx.to}">
+									<button type="button" class="history-date-filter-trigger" data-date-filter-open>
+										<span class="history-date-filter-trigger__icon">▣</span>
+										<strong data-date-filter-label>Tất cả thời gian</strong>
+										<span class="history-date-filter-trigger__arrow">⌄</span>
+									</button>
+
+									<div class="history-date-modal" data-date-filter-modal hidden>
+										<div class="history-date-dialog" role="dialog" aria-modal="true" aria-label="Lọc theo thời gian">
+											<div class="history-date-dialog__head">
+												<b>Lọc theo thời gian</b>
+												<button type="button" data-date-filter-all>Tất cả</button>
+											</div>
+											<div class="history-date-quick">
+												<button type="button" data-date-filter-quick="today">Hôm Nay</button>
+												<button type="button" data-date-filter-quick="yesterday">Hôm Qua</button>
+											</div>
+											<div class="history-date-custom-title">Tùy chỉnh</div>
+											<div class="history-date-custom">
+												<label><span>Ngày bắt đầu</span><input type="date" data-date-filter-start></label>
+												<label><span>Ngày kết thúc</span><input type="date" data-date-filter-end></label>
+											</div>
+											<div class="history-date-dialog__actions">
+												<button type="button" class="is-cancel" data-date-filter-cancel>Hủy Bỏ</button>
+												<button type="button" class="is-confirm" data-date-filter-confirm>Xác nhận</button>
+											</div>
+										</div>
 									</div>
 								</div>
 
@@ -3418,8 +3471,8 @@
 		<script th:if="${mcSection=='deposit'}">
   document.addEventListener('DOMContentLoaded', function () {
     var VND_PER_CHIP = 1000;
-    var MIN_CHIP = 50;
-    var MAX_CHIP = 300000;
+    var MIN_CHIP = 20;
+    var MAX_CHIP = 30000;
 
     var form = document.getElementById('depositCheckoutForm');
     var packButtons = Array.prototype.slice.call(document.querySelectorAll('.deposit-6623-package'));
@@ -3459,6 +3512,15 @@
 
     function fmtMoney(value) {
       return fmtNumber(value) + 'đ';
+    }
+
+    function fmtPaymentBonusExact(baseChip) {
+      var value = Math.max(0, Number(baseChip || 0)) * 0.004;
+      if (Number.isInteger(value)) return fmtNumber(value);
+      return new Intl.NumberFormat('vi-VN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(value);
     }
 
     function readChip() {
@@ -3542,9 +3604,13 @@
     }
 
     function syncSummary() {
-      var baseChip = readChip();
-      var amount = amountFromChip(baseChip);
       var activePack = activePackage();
+      var baseChip = activePack
+        ? numberValue(activePack.getAttribute('data-chip'))
+        : readChip();
+      var amount = activePack
+        ? numberValue(activePack.getAttribute('data-amount'))
+        : amountFromChip(baseChip);
       var method = activeMethod();
       var packageBonus = 0;
       var packageLabel = baseChip > 0 ? 'Tự nhập' : 'Chưa chọn';
@@ -3558,7 +3624,8 @@
 
       updatePromoEligibility(amount);
       var promo = activePromo();
-      var paymentBonus = Math.floor(baseChip / 1000); // 0,1%, ví lưu CHIP nguyên
+      var paymentBonus = Math.floor(baseChip * 0.004); // CHIP thực cộng vào ví (BIGINT)
+      var paymentBonusDisplay = fmtPaymentBonusExact(baseChip);
       var promoBonus = promoBonusFor(promo, baseChip, amount);
       var giftChip = packageBonus + paymentBonus + promoBonus;
       var totalChip = baseChip + giftChip;
@@ -3569,13 +3636,13 @@
       if (amountText) amountText.textContent = fmtMoney(amount);
       if (baseChipText) baseChipText.textContent = fmtNumber(baseChip) + ' CHIP';
       if (packageBonusText) packageBonusText.textContent = '+' + fmtNumber(packageBonus) + ' CHIP';
-      if (paymentBonusText) paymentBonusText.textContent = '+' + fmtNumber(paymentBonus) + ' CHIP';
+      if (paymentBonusText) paymentBonusText.textContent = '+' + paymentBonusDisplay + ' CHIP';
       if (promoText) promoText.textContent = promo ? (promo.getAttribute('data-promo-name') || 'Không dùng') : 'Không dùng';
       if (promoBonusText) promoBonusText.textContent = '+' + fmtNumber(promoBonus) + ' CHIP';
       if (giftChipText) giftChipText.textContent = '+' + fmtNumber(giftChip) + ' CHIP';
       if (receiveText) receiveText.textContent = fmtNumber(totalChip) + ' CHIP';
       if (inlineTotalText) inlineTotalText.textContent = fmtNumber(totalChip) + ' CHIP';
-      if (inlinePaymentBonusText) inlinePaymentBonusText.textContent = '+' + fmtNumber(paymentBonus) + ' CHIP';
+      if (inlinePaymentBonusText) inlinePaymentBonusText.textContent = '+' + paymentBonusDisplay + ' CHIP';
       if (inlineApproxText) inlineApproxText.textContent = '≈ ' + fmtMoney(amount);
 
       if (chipInput) chipInput.classList.toggle('is-invalid', baseChip > 0 && !validChip);
@@ -3640,6 +3707,7 @@
     });
 
     if (form) {
+      var submitting = false;
       form.addEventListener('submit', function (event) {
         var chip = readChip();
         if (chip < MIN_CHIP || chip > MAX_CHIP) {
@@ -3648,7 +3716,24 @@
           syncSummary();
           return;
         }
-        if (amountInput) amountInput.value = String(amountFromChip(chip));
+        if (submitting) {
+          event.preventDefault();
+          return;
+        }
+        var selectedPack = activePackage();
+        if (amountInput) {
+          amountInput.value = selectedPack
+            ? String(numberValue(selectedPack.getAttribute('data-amount')))
+            : String(amountFromChip(chip));
+        }
+        // Các nút nhanh dùng custom amount để luôn giữ đúng 1 CHIP = 1.000đ,
+        // không phụ thuộc gói cũ trong database.
+        if (packageInput) packageInput.value = '';
+        submitting = true;
+        if (submitButton) {
+          submitButton.disabled = true;
+          submitButton.textContent = 'Đang tạo lệnh mô phỏng...';
+        }
       });
     }
 
@@ -3661,6 +3746,201 @@
     } else {
       syncSummary();
     }
+  });
+  </script>
+
+
+		<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    function isoLocal(date) {
+      var y = date.getFullYear();
+      var m = String(date.getMonth() + 1).padStart(2, '0');
+      var d = String(date.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + d;
+    }
+
+    function displayDate(value) {
+      if (!value) return '--/--/----';
+      var parts = value.split('-');
+      return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : value;
+    }
+
+    function submitForm(form) {
+      if (!form) return;
+      var pageInput = form.querySelector('input[name="page"]');
+      if (pageInput) pageInput.value = '1';
+      if (typeof form.requestSubmit === 'function') form.requestSubmit();
+      else form.submit();
+    }
+
+    document.querySelectorAll('[data-date-filter-host]').forEach(function (host) {
+      var form = host.closest('form');
+      var modal = host.querySelector('[data-date-filter-modal]');
+      var openButton = host.querySelector('[data-date-filter-open]');
+      var rangeInput = host.querySelector('[data-date-filter-range]');
+      var fromInput = host.querySelector('[data-date-filter-from]');
+      var toInput = host.querySelector('[data-date-filter-to]');
+      var startInput = host.querySelector('[data-date-filter-start]');
+      var endInput = host.querySelector('[data-date-filter-end]');
+      var label = host.querySelector('[data-date-filter-label]');
+      var confirmButton = host.querySelector('[data-date-filter-confirm]');
+      var cancelButton = host.querySelector('[data-date-filter-cancel]');
+      var allButton = host.querySelector('[data-date-filter-all]');
+      var quickButtons = Array.prototype.slice.call(host.querySelectorAll('[data-date-filter-quick]'));
+
+      if (!modal || !openButton || !rangeInput || !fromInput || !toInput ||
+          !startInput || !endInput || !label || !confirmButton || !cancelButton || !allButton) {
+        return;
+      }
+
+      var today = new Date();
+      today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      var yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+      var maxDate = isoLocal(today);
+      var selectedRange = String(rangeInput.value || 'all').toLowerCase();
+      var closingTimer = null;
+
+      startInput.max = maxDate;
+      endInput.max = maxDate;
+
+      function normalizedRange(value) {
+        value = String(value || '').toLowerCase();
+        return ['all', 'today', 'yesterday', 'custom'].indexOf(value) >= 0 ? value : 'all';
+      }
+
+      function syncLabel() {
+        var range = normalizedRange(rangeInput.value);
+        if (range === 'today') label.textContent = 'Hôm nay';
+        else if (range === 'yesterday') label.textContent = 'Hôm qua';
+        else if (range === 'custom' && fromInput.value && toInput.value) {
+          label.textContent = displayDate(fromInput.value) + ' - ' + displayDate(toInput.value);
+        } else label.textContent = 'Tất cả thời gian';
+      }
+
+      function syncQuickState() {
+        quickButtons.forEach(function (button) {
+          button.classList.toggle(
+            'is-active',
+            button.getAttribute('data-date-filter-quick') === selectedRange
+          );
+        });
+      }
+
+      function setDraftRange(range) {
+        selectedRange = normalizedRange(range);
+        if (selectedRange === 'today' || selectedRange === 'yesterday') {
+          var date = selectedRange === 'yesterday' ? isoLocal(yesterday) : isoLocal(today);
+          startInput.value = date;
+          endInput.value = date;
+        }
+        syncQuickState();
+      }
+
+      function openModal() {
+        if (closingTimer) window.clearTimeout(closingTimer);
+        selectedRange = normalizedRange(rangeInput.value);
+        if (selectedRange === 'all') selectedRange = 'today';
+        var fallback = selectedRange === 'yesterday' ? isoLocal(yesterday) : isoLocal(today);
+        startInput.value = fromInput.value || fallback;
+        endInput.value = toInput.value || fallback;
+        syncQuickState();
+        modal.hidden = false;
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('history-date-filter-open');
+        window.requestAnimationFrame(function () {
+          modal.classList.add('is-open');
+        });
+      }
+
+      function closeModal() {
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('history-date-filter-open');
+        closingTimer = window.setTimeout(function () { modal.hidden = true; }, 170);
+      }
+
+      function applyAll() {
+        rangeInput.value = 'all';
+        fromInput.value = '';
+        toInput.value = '';
+        syncLabel();
+        closeModal();
+        submitForm(form);
+      }
+
+      function applySelection() {
+        if (!startInput.value || !endInput.value) {
+          window.alert('Vui lòng chọn đủ ngày bắt đầu và ngày kết thúc.');
+          return;
+        }
+        if (startInput.value > endInput.value) {
+          window.alert('Ngày kết thúc không được trước ngày bắt đầu.');
+          return;
+        }
+        if (startInput.value > maxDate || endInput.value > maxDate) {
+          window.alert('Không thể lọc theo ngày trong tương lai.');
+          return;
+        }
+
+        var todayText = isoLocal(today);
+        var yesterdayText = isoLocal(yesterday);
+        if (startInput.value === todayText && endInput.value === todayText && selectedRange !== 'custom') {
+          selectedRange = 'today';
+        } else if (startInput.value === yesterdayText && endInput.value === yesterdayText && selectedRange !== 'custom') {
+          selectedRange = 'yesterday';
+        } else {
+          selectedRange = 'custom';
+        }
+
+        rangeInput.value = selectedRange;
+        fromInput.value = startInput.value;
+        toInput.value = endInput.value;
+        syncLabel();
+        closeModal();
+        submitForm(form);
+      }
+
+      openButton.addEventListener('click', openModal);
+      cancelButton.addEventListener('click', closeModal);
+      allButton.addEventListener('click', applyAll);
+      confirmButton.addEventListener('click', applySelection);
+
+      modal.addEventListener('click', function (event) {
+        if (event.target === modal) closeModal();
+      });
+
+      modal.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeModal();
+        if (event.key === 'Enter' && event.target !== cancelButton && event.target !== allButton) {
+          event.preventDefault();
+          applySelection();
+        }
+      });
+
+      quickButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+          setDraftRange(button.getAttribute('data-date-filter-quick'));
+        });
+      });
+
+      [startInput, endInput].forEach(function (input) {
+        input.addEventListener('input', function () {
+          selectedRange = 'custom';
+          syncQuickState();
+        });
+        input.addEventListener('change', function () {
+          selectedRange = 'custom';
+          syncQuickState();
+        });
+        input.addEventListener('click', function () {
+          if (typeof input.showPicker === 'function') {
+            try { input.showPicker(); } catch (ignored) {}
+          }
+        });
+      });
+
+      syncLabel();
+    });
   });
   </script>
 

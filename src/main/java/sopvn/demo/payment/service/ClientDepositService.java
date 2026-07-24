@@ -543,11 +543,11 @@ public class ClientDepositService {
         } catch (ArithmeticException ex) {
             throw new IllegalArgumentException("Số tiền nạp phải là số VND nguyên.");
         }
-        if (amount.compareTo(BigDecimal.valueOf(50_000L)) < 0) {
-            throw new IllegalArgumentException("Số tiền nạp tối thiểu là 50.000đ.");
+        if (amount.compareTo(BigDecimal.valueOf(20_000L)) < 0) {
+            throw new IllegalArgumentException("Số tiền nạp tối thiểu là 20.000đ (20 CHIP).");
         }
-        if (amount.compareTo(BigDecimal.valueOf(300_000_000L)) > 0) {
-            throw new IllegalArgumentException("Số tiền nạp tối đa là 300.000.000đ.");
+        if (amount.compareTo(BigDecimal.valueOf(30_000_000L)) > 0) {
+            throw new IllegalArgumentException("Số tiền nạp tối đa là 30.000.000đ (30.000 CHIP).");
         }
         if (amount.remainder(BigDecimal.valueOf(1_000L)).compareTo(BigDecimal.ZERO) != 0) {
             throw new IllegalArgumentException("Số tiền nạp phải là bội số của 1.000đ.");
@@ -555,14 +555,41 @@ public class ClientDepositService {
     }
 
     private long calculateDepositChip(DepositOrderEntity order) {
-        // Không tin chip_amount cũ trong DB để quy đổi tiền. CHIP gốc luôn được
-        // tính từ amount theo tỷ giá duy nhất 1 CHIP = 1.000 VND.
-        long baseChip = DepositChipCalculator.baseChip(order.getAmount());
-        long packageBonus = order.getDepositPackage() == null
-                ? 0L
-                : nvl(order.getDepositPackage().getBonusChip());
+        DepositPackageEntity depositPackage = order.getDepositPackage();
+        long baseChip = DepositChipCalculator.resolveBaseChip(
+                order.getAmount(),
+                depositPackage == null ? null : depositPackage.getChipAmount());
+        long packageBonus = depositPackage == null ? 0L : nvl(depositPackage.getBonusChip());
         long paymentBonus = DepositChipCalculator.automaticBonusChip(baseChip);
         return baseChip + packageBonus + paymentBonus;
+    }
+
+
+    @Transactional
+    public DepositOrderEntity findUserOrder(Long userId, String orderCode) {
+        String normalized = orderCode == null ? "" : orderCode.trim();
+        if (normalized.isEmpty()) {
+            throw new IllegalArgumentException("Mã đơn nạp không hợp lệ.");
+        }
+        depositOrderLifecycleService.expireStalePendingOrdersForUser(userId);
+        return depositOrderRepository.findDetailedByUserIdAndOrderCode(userId, normalized)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn nạp của tài khoản này."));
+    }
+
+    @Transactional(readOnly = true)
+    public OrderChipBreakdown calculateOrderChipBreakdown(DepositOrderEntity order) {
+        if (order == null) {
+            return new OrderChipBreakdown(0L, 0L, 0L, 0L, 0L);
+        }
+        DepositPackageEntity depositPackage = order.getDepositPackage();
+        long baseChip = DepositChipCalculator.resolveBaseChip(
+                order.getAmount(),
+                depositPackage == null ? null : depositPackage.getChipAmount());
+        long packageBonus = depositPackage == null ? 0L : nvl(depositPackage.getBonusChip());
+        long paymentBonus = DepositChipCalculator.automaticBonusChip(baseChip);
+        long promotionBonus = promotionRewardService.previewSelectedDepositPromotionBonus(order);
+        long totalChip = baseChip + packageBonus + paymentBonus + promotionBonus;
+        return new OrderChipBreakdown(baseChip, packageBonus, paymentBonus, promotionBonus, totalChip);
     }
 
     private String generateOrderCode() {
@@ -575,6 +602,14 @@ public class ClientDepositService {
 
     private long nvl(Long value) {
         return value == null ? 0L : value;
+    }
+
+
+    public record OrderChipBreakdown(long baseChip,
+                                     long packageBonusChip,
+                                     long paymentBonusChip,
+                                     long promotionBonusChip,
+                                     long totalChip) {
     }
 
     public record PaymentCreationResult(String paymentUrl,

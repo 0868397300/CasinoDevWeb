@@ -1,0 +1,68 @@
+HUONG DAN CAP NHAT VA TEST - NAP NHANH / LENH NAP MO PHONG / LOC NGAY
+======================================================================
+
+1. DATABASE
+-----------
+Nếu đang dùng database hiện tại, chạy file:
+  deposit_history_filter_fix_20260725.sql
+
+Patch sẽ:
+- Đồng bộ 6 mốc 100 / 200 / 500 / 1.000 / 5.000 / 10.000 CHIP.
+- Áp dụng 1 CHIP = 1.000đ.
+- Tắt các gói nạp cũ đang active để không còn 10.000 / 21.000 / 55.000 CHIP sai.
+- Thêm index cho lịch sử nạp, rút và ledger nếu chưa có.
+
+2. WEBSITE
+----------
+- Thay bằng project CasinoWeb mới.
+- Dừng Spring cũ rồi Run lại, không chỉ Refresh trình duyệt.
+- Trên Chrome bấm Ctrl + F5 để bỏ cache CSS/JS.
+
+Test /me/deposit:
+- Có đúng 6 nút CHIP: 100, 200, 500, 1.000, 5.000, 10.000.
+- 100 CHIP = 100.000đ; 200 CHIP = 200.000đ; ...
+- Nhập tay tối thiểu 20, tối đa 30.000 CHIP.
+- Bấm Nạp tiền: phải sang màn "Mô phỏng lệnh nạp", KHÔNG sang VNPAY ngay.
+- Màn mô phỏng phải có mã lệnh, PENDING, số tiền, gói CHIP, khuyến mãi,
+  CHIP dự kiến, đồng hồ 15 phút và nút "Tiếp tục thanh toán VNPAY".
+- Bấm nhanh nhiều lần: backend dùng lại đơn PENDING phù hợp, không tạo đơn trùng.
+
+Test bộ lọc Web:
+- /me/bets và /me/transactions.
+- Bấm nút lịch -> chọn Hôm Nay hoặc Hôm Qua -> Xác nhận.
+- Chọn Ngày bắt đầu và Ngày kết thúc -> Xác nhận.
+- URL phải có range=today/yesterday/custom và from/to.
+- Chuyển trang vẫn giữ range/from/to.
+- Nút Tất cả trả về toàn bộ thời gian, không còn bị hiểu nhầm thành Hôm nay.
+
+3. MOBILE
+---------
+- Thay project Casino Mobile mới.
+- Chạy flutter clean, flutter pub get, sau đó chạy app lại hoàn toàn.
+- Không chỉ Hot reload nếu đã đổi nhiều file.
+
+Test bộ lọc Mobile tại:
+- Lịch sử giao dịch.
+- Lịch sử đặt cược.
+- Lịch sử nạp.
+- Lịch sử rút.
+
+Cách dùng:
+- Bấm bộ lọc thời gian.
+- Hôm Nay / Hôm Qua: chọn nút rồi Xác nhận.
+- Tùy chỉnh: chạm ô Ngày bắt đầu và Ngày kết thúc để mở lịch Android,
+  chọn ngày rồi Xác nhận.
+- Bấm Tất cả để xóa lọc.
+- Khi đổi ngày, danh sách quay về trang đầu; nút Xem thêm vẫn tiếp tục đúng bộ lọc.
+
+4. KET QUA MONG DOI GOI NAP
+----------------------------
+100 CHIP    = 100.000đ    | bonus hiển thị +0,40 CHIP
+200 CHIP    = 200.000đ    | bonus hiển thị +0,80 CHIP
+500 CHIP    = 500.000đ    | bonus +2 CHIP
+1.000 CHIP  = 1.000.000đ  | bonus +4 CHIP
+5.000 CHIP  = 5.000.000đ  | bonus +20 CHIP
+10.000 CHIP = 10.000.000đ | bonus +40 CHIP
+
+Lưu ý kỹ thuật: wallet hiện dùng BIGINT nên bonus thực cộng vào ví là số CHIP nguyên,
+0,40 và 0,80 được hiển thị theo tỷ lệ 0,4% nhưng phần cộng ví làm tròn xuống.
