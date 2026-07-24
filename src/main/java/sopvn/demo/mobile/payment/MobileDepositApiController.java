@@ -38,6 +38,9 @@ import sopvn.demo.promo.viewmodel.PromotionCardVm;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
@@ -48,9 +51,10 @@ import java.util.Map;
 public class MobileDepositApiController {
 
     private static final long EXCHANGE_RATE_VND_PER_CHIP = DepositChipCalculator.VND_PER_CHIP;
-    private static final BigDecimal MIN_AMOUNT = BigDecimal.valueOf(50_000L);
-    private static final BigDecimal MAX_AMOUNT = BigDecimal.valueOf(300_000_000L);
+    private static final BigDecimal MIN_AMOUNT = BigDecimal.valueOf(20_000L);
+    private static final BigDecimal MAX_AMOUNT = BigDecimal.valueOf(30_000_000L);
     private static final int RECENT_ORDER_LIMIT = 10;
+    private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final MobileAuthService mobileAuthService;
     private final DepositPackageRepository depositPackageRepository;
@@ -140,7 +144,10 @@ public class MobileDepositApiController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "ALL") String status
+            @RequestParam(defaultValue = "ALL") String status,
+            @RequestParam(defaultValue = "ALL") String period,
+            @RequestParam(defaultValue = "") String dateFrom,
+            @RequestParam(defaultValue = "") String dateTo
     ) {
         MobileAuthService.AccessClaims claims = mobileAuthService.validateAccessToken(authorization);
         depositOrderLifecycleService.expireStalePendingOrdersForUser(claims.userId());
@@ -155,10 +162,13 @@ public class MobileDepositApiController {
             default -> List.of("PENDING", "SUCCESS", "FAILED", "EXPIRED");
         };
 
+        DateRange dateRange = resolvePeriod(period, dateFrom, dateTo);
         Page<DepositOrderEntity> result = depositOrderRepository
-                .findHistoryPageByUserIdAndStatuses(
+                .findHistoryPageByUserIdAndStatusesAndCreatedAt(
                         claims.userId(),
                         databaseStatuses,
+                        dateRange.fromAt(),
+                        dateRange.toAtExclusive(),
                         PageRequest.of(safePage, safeSize)
                 );
 
@@ -232,7 +242,8 @@ public class MobileDepositApiController {
         MobileDepositOrderResponse status = toOrderResponse(order);
         DepositPackageEntity resolvedPackage = order.getDepositPackage();
         BigDecimal paidAmount = order.getAmount();
-        long chipAmount = DepositChipCalculator.baseChip(paidAmount);
+        long chipAmount = DepositChipCalculator.resolveBaseChip(
+                paidAmount, resolvedPackage == null ? null : resolvedPackage.getChipAmount());
         long packageBonusChip = resolvedPackage == null ? 0L : nvl(resolvedPackage.getBonusChip());
         long paymentBonusChip = DepositChipCalculator.automaticBonusChip(chipAmount);
         long promotionBonusChip = promotionRewardService.previewSelectedDepositPromotionBonus(order);
@@ -284,7 +295,8 @@ public class MobileDepositApiController {
     }
 
     private MobileDepositPackageResponse toPackageResponse(DepositPackageEntity entity) {
-        long chipAmount = DepositChipCalculator.baseChip(entity.getPriceAmount());
+        long chipAmount = DepositChipCalculator.resolveBaseChip(
+                entity.getPriceAmount(), entity.getChipAmount());
         long bonusChip = nvl(entity.getBonusChip());
         long paymentBonusChip = DepositChipCalculator.automaticBonusChip(chipAmount);
         BigDecimal bonusPercent = chipAmount <= 0L
@@ -378,6 +390,48 @@ public class MobileDepositApiController {
             case "EXPIRED" -> "Đơn đã quá thời hạn thanh toán 15 phút.";
             default -> "Đơn đã ghi nhận, đang chờ VNPAY xác nhận thanh toán.";
         };
+    }
+
+    private DateRange resolvePeriod(String period, String dateFrom, String dateTo) {
+        LocalDate today = LocalDate.now(VIETNAM);
+        String fromText = dateFrom == null ? "" : dateFrom.trim();
+        String toText = dateTo == null ? "" : dateTo.trim();
+        if (!fromText.isBlank() || !toText.isBlank()) {
+            if (fromText.isBlank() || toText.isBlank()) {
+                throw new IllegalArgumentException("Vui lòng chọn đủ ngày bắt đầu và ngày kết thúc.");
+            }
+            LocalDate from = parseDate(fromText, "Ngày bắt đầu");
+            LocalDate toInclusive = parseDate(toText, "Ngày kết thúc");
+            if (toInclusive.isBefore(from)) {
+                throw new IllegalArgumentException("Ngày kết thúc không được trước ngày bắt đầu.");
+            }
+            if (toInclusive.isAfter(today)) {
+                throw new IllegalArgumentException("Ngày kết thúc không được lớn hơn hôm nay.");
+            }
+            return new DateRange(from.atStartOfDay(), toInclusive.plusDays(1).atStartOfDay());
+        }
+
+        String value = period == null ? "ALL" : period.trim().toUpperCase(Locale.ROOT);
+        return switch (value) {
+            case "TODAY" -> new DateRange(today.atStartOfDay(), today.plusDays(1).atStartOfDay());
+            case "YESTERDAY" -> new DateRange(today.minusDays(1).atStartOfDay(), today.atStartOfDay());
+            case "7D" -> new DateRange(today.minusDays(6).atStartOfDay(), today.plusDays(1).atStartOfDay());
+            case "30D" -> new DateRange(today.minusDays(29).atStartOfDay(), today.plusDays(1).atStartOfDay());
+            case "MONTH" -> new DateRange(today.withDayOfMonth(1).atStartOfDay(), today.plusMonths(1).withDayOfMonth(1).atStartOfDay());
+            case "YEAR" -> new DateRange(today.withDayOfYear(1).atStartOfDay(), today.plusYears(1).withDayOfYear(1).atStartOfDay());
+            default -> new DateRange(null, null);
+        };
+    }
+
+    private LocalDate parseDate(String value, String fieldLabel) {
+        try {
+            return LocalDate.parse(value);
+        } catch (DateTimeParseException ex) {
+            throw new IllegalArgumentException(fieldLabel + " không đúng định dạng yyyy-MM-dd.");
+        }
+    }
+
+    private record DateRange(LocalDateTime fromAt, LocalDateTime toAtExclusive) {
     }
 
     private String normalizeHistoryStatus(String raw) {

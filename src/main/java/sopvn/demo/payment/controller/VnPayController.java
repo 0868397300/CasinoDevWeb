@@ -3,10 +3,12 @@ package sopvn.demo.payment.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
@@ -40,6 +42,7 @@ public class VnPayController {
     @PostMapping("/me/deposit/vnpay/create")
     public String createPayment(HttpSession session,
                                 HttpServletRequest request,
+                                Model model,
                                 RedirectAttributes redirectAttributes,
                                 @RequestParam(name = "packageId", required = false) Long packageId,
                                 @RequestParam(name = "amount", required = false) BigDecimal amount,
@@ -55,12 +58,52 @@ public class VnPayController {
         }
 
         try {
-            String paymentUrl = clientDepositService.createPaymentUrl(
+            ClientDepositService.PaymentCreationResult creation = clientDepositService.createPayment(
                     userId, packageId, amount, bankCode, promotionId, request);
-            return "redirect:" + paymentUrl;
+            ClientDepositService.OrderChipBreakdown chips =
+                    clientDepositService.calculateOrderChipBreakdown(creation.order());
+
+            model.addAttribute("pageTitle", "Mô phỏng lệnh nạp");
+            model.addAttribute("contentTemplate", "client/pages/deposit-simulation");
+            model.addAttribute("contentFragment", "content");
+            model.addAttribute("depositSimulationOrder", creation.order());
+            model.addAttribute("depositSimulationPaymentUrl", creation.paymentUrl());
+            model.addAttribute("depositSimulationReused", creation.duplicate());
+            model.addAttribute("depositSimulationChips", chips);
+            model.addAttribute("depositSimulationWindowMinutes", 15);
+            return "client/layout";
         } catch (Exception ex) {
             redirectAttributes.addFlashAttribute("depositError", ex.getMessage());
             return "redirect:/me/deposit";
+        }
+    }
+
+    @GetMapping("/me/deposit/orders/{orderCode}/status")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> webDepositOrderStatus(
+            HttpSession session,
+            @PathVariable String orderCode) {
+        Long userId = AuthSession.getUserId(session);
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("status", "UNAUTHORIZED", "message", "Phiên đăng nhập đã hết hạn."));
+        }
+        try {
+            var order = clientDepositService.findUserOrder(userId, orderCode);
+            var chips = clientDepositService.calculateOrderChipBreakdown(order);
+            return ResponseEntity.ok(Map.of(
+                    "orderCode", order.getOrderCode(),
+                    "status", order.getStatus(),
+                    "completedAt", order.getCompletedAt() == null ? "" : order.getCompletedAt().toString(),
+                    "baseChip", chips.baseChip(),
+                    "bonusChip", chips.packageBonusChip() + chips.paymentBonusChip() + chips.promotionBonusChip(),
+                    "totalChip", chips.totalChip()
+            ));
+        } catch (Exception ex) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "status", "ERROR",
+                    "message", ex.getMessage() == null ? "Không tải được trạng thái đơn nạp." : ex.getMessage()
+            ));
         }
     }
 

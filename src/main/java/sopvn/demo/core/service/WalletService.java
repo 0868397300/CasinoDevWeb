@@ -179,12 +179,7 @@ public class WalletService {
                   AND (:direction = '' OR direction = :direction)
                   AND (:dateFrom = '' OR CONVERT(date, created_at) >= TRY_CONVERT(date, :dateFrom))
                   AND (:dateTo = '' OR CONVERT(date, created_at) <= TRY_CONVERT(date, :dateTo))
-                  AND (:source = ''
-                       OR (:source = 'WALLET' AND (
-                            type LIKE '%DEPOSIT%' OR ref_type LIKE '%DEPOSIT%'
-                            OR type IN ('REFUND','BONUS','PROMOTION','ADMIN_ADJUST','ADJUSTMENT')
-                            OR ref_type LIKE '%PROMO%' OR ref_type LIKE '%REFUND%'
-                            OR ref_type LIKE '%ADJUST%'))
+                  AND (:source IN ('', 'ALL', 'WALLET')
                        OR (:source = 'DEPOSIT' AND (type LIKE '%DEPOSIT%' OR ref_type LIKE '%DEPOSIT%'))
                        OR (:source = 'WITHDRAW' AND (type LIKE '%WITHDRAW%' OR ref_type LIKE '%WITHDRAW%'))
                        OR (:source = 'REFUND' AND (type = 'REFUND' OR ref_type LIKE '%REFUND%'))
@@ -217,27 +212,58 @@ public class WalletService {
                 .setParameter("keyword", q);
         long total = toLong(countQuery.getSingleResult());
 
+        String ledgerRowsSql;
+        if (hasLedgerBalanceSnapshotColumns()) {
+            ledgerRowsSql = """
+                    SELECT id, type, direction, amount, ref_type, ref_id, created_at,
+                           balance_before, balance_after
+                    FROM wallet.wallet_ledger_entries
+                    """ + where;
+        } else {
+            // Tương thích database chưa chạy patch balance_before/balance_after:
+            // tính snapshot từ toàn bộ ledger của ví, không để API lịch sử bị lỗi 500.
+            ledgerRowsSql = """
+                    WITH ledger_running AS (
+                        SELECT e.id, e.wallet_id, e.type, e.direction, e.amount,
+                               e.ref_type, e.ref_id, e.created_at,
+                               CASE
+                                   WHEN UPPER(e.direction) = 'CREDIT' THEN e.amount
+                                   WHEN UPPER(e.direction) = 'DEBIT' THEN -e.amount
+                                   ELSE 0
+                               END AS delta,
+                               COALESCE(
+                                   SUM(CASE
+                                           WHEN UPPER(e.direction) = 'CREDIT' THEN e.amount
+                                           WHEN UPPER(e.direction) = 'DEBIT' THEN -e.amount
+                                           ELSE 0
+                                       END) OVER (
+                                           PARTITION BY e.wallet_id
+                                           ORDER BY e.created_at DESC, e.id DESC
+                                           ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+                                       ),
+                                   0
+                               ) AS newer_delta
+                        FROM wallet.wallet_ledger_entries e
+                        WHERE e.wallet_id = :walletId
+                    ), ledger_snapshot AS (
+                        SELECT r.id, r.wallet_id, r.type, r.direction, r.amount,
+                               r.ref_type, r.ref_id, r.created_at,
+                               w.available_balance - r.newer_delta - r.delta AS balance_before,
+                               w.available_balance - r.newer_delta AS balance_after
+                        FROM ledger_running r
+                        INNER JOIN wallet.wallets w ON w.id = r.wallet_id
+                    )
+                    SELECT id, type, direction, amount, ref_type, ref_id, created_at,
+                           balance_before, balance_after
+                    FROM ledger_snapshot
+                    """ + where;
+        }
+
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery("""
-                WITH ledger_calc AS (
-                    SELECT e.id, e.wallet_id, e.type, e.direction, e.amount, e.ref_type, e.ref_id, e.created_at,
-                           CASE WHEN UPPER(e.direction) = 'CREDIT' THEN e.amount ELSE -e.amount END AS delta,
-                           w.available_balance
-                    FROM wallet.wallet_ledger_entries e
-                    JOIN wallet.wallets w ON w.id = e.wallet_id
-                ), balance_calc AS (
-                    SELECT *,
-                           available_balance - COALESCE(SUM(delta) OVER (
-                               PARTITION BY wallet_id ORDER BY created_at DESC, id DESC
-                               ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
-                           ), 0) AS balance_after_calc
-                    FROM ledger_calc
-                )
-                SELECT id, type, direction, amount, ref_type, ref_id, created_at,
-                       balance_after_calc - delta AS balance_before_calc,
-                       balance_after_calc
-                FROM balance_calc
-                """ + where + " ORDER BY created_at DESC, id DESC OFFSET :offset ROWS FETCH NEXT :size ROWS ONLY")
+        List<Object[]> rows = em.createNativeQuery(
+                        ledgerRowsSql
+                                + " ORDER BY created_at DESC, id DESC"
+                                + " OFFSET :offset ROWS FETCH NEXT :size ROWS ONLY")
                 .setParameter("walletId", walletId)
                 .setParameter("direction", dir)
                 .setParameter("source", src)
@@ -256,6 +282,18 @@ public class WalletService {
         )).toList();
         int totalPages = total == 0 ? 0 : (int) Math.ceil((double) total / size);
         return new WalletLedgerPage(entries, page, size, total, totalPages, page + 1 >= totalPages);
+    }
+
+
+    private boolean hasLedgerBalanceSnapshotColumns() {
+        Object value = em.createNativeQuery("""
+                SELECT CASE
+                    WHEN COL_LENGTH(N'wallet.wallet_ledger_entries', N'balance_before') IS NOT NULL
+                     AND COL_LENGTH(N'wallet.wallet_ledger_entries', N'balance_after') IS NOT NULL
+                    THEN 1 ELSE 0
+                END
+                """).getSingleResult();
+        return toLong(value) == 1L;
     }
 
     @Transactional
