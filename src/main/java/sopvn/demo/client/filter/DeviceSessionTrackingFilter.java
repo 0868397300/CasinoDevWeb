@@ -22,7 +22,7 @@ public class DeviceSessionTrackingFilter extends OncePerRequestFilter {
     private static final String DEVICE_ID_ATTR = "CURRENT_DEVICE_ID";
     private static final String DEVICE_TRACK_LAST_ATTR = "DEVICE_TRACK_LAST";
     private static final String SINGLE_LOGIN_TOUCH_LAST_ATTR = "SINGLE_LOGIN_TOUCH_LAST";
-    private static final long TOUCH_INTERVAL_MS = 20_000L;
+    private static final long TOUCH_INTERVAL_MS = 15_000L;
 
     private final UserDeviceService userDeviceService;
     private final ActiveSessionRegistry activeSessionRegistry;

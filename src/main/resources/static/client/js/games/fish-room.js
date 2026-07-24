@@ -1,5 +1,5 @@
-import { buildFishAssetHelpers } from './fish/fish-room-assets.js?v=20260720restore5games1';
-import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-room-paths.js?v=20260720restore5games1';
+import { buildFishAssetHelpers } from './fish/fish-room-assets.js?v=20260724fishscaleorientationcors1';
+import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-room-paths.js?v=20260724fishscaleorientationcors1';
 
 (() => {
   const root = document.querySelector('.fish-room');
@@ -71,6 +71,9 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   const prewarmFishFrames = typeof fishAssetHelpers.prewarmFishFrames === 'function'
     ? fishAssetHelpers.prewarmFishFrames
     : (async () => {});
+  const animateFishSprite = typeof fishAssetHelpers.animateFishSprite === 'function'
+    ? fishAssetHelpers.animateFishSprite
+    : (() => {});
 
   const BASE_W = 1600;
   const BASE_H = 900;
@@ -84,6 +87,9 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   let decorLayer = null;
   let fishMap = new Map();
   let bubbleParticles = [];
+  let marineSnowParticles = [];
+  let ambientLightRays = [];
+  let distantSchool = [];
   let lastTick = performance.now();
   let autoTimer = null;
   let syncTimer = null;
@@ -94,6 +100,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   let audioCtx = null;
   let pointer = { x: BASE_W / 2, y: BASE_H * 0.6 };
   let torpedoAim = false;
+  let lightningAim = false;
   let vortexAim = false;
   let lightningCasting = false;
   let lightningMoveHandler = null;
@@ -134,6 +141,33 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     return fmt(n);
   }
   function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+  function nextFrame() { return new Promise((resolve) => requestAnimationFrame(() => resolve())); }
+
+  // Match Flutter's fish sizing in the shared 1600x900 world. The previous
+  // web-only 92px base plus payout boosts made COMMON fish nearly boss-sized.
+  function fishVisualWidth(target = {}) {
+    const stageScale = clamp(Math.min(BASE_W / 1100, BASE_H / 560), .72, 1.35);
+    const base = target.isBoss ? 92 : target.isJackpot ? 76 : 50;
+    const size = clamp(Number(target.size || 1), .65, 2.25);
+    return clamp(base * size * stageScale, 42, 190);
+  }
+
+  function updateFishFacing(entity, vx) {
+    if (!Number.isFinite(entity.facing) || entity.facing === 0) {
+      entity.facing = Number(vx || 0) < 0 ? -1 : 1;
+    }
+    // Hysteresis prevents rapid left/right flicker on near-vertical curves.
+    if (vx > 18) entity.facing = 1;
+    else if (vx < -18) entity.facing = -1;
+    return entity.facing;
+  }
+
+  function fishVisualTilt(entity, motion, phase = 0) {
+    if (isApexBoss(entity?.target)) return Math.sin(phase * .38) * .045;
+    const horizontal = Math.max(34, Math.abs(Number(motion?.vx || 0)));
+    return clamp(Math.atan2(Number(motion?.vy || 0), horizontal), -.36, .36);
+  }
+
   function limitVector(x, y, maxLength) {
     const length = Math.hypot(x, y);
     if (length <= maxLength || length <= 0.001) return { x, y };
@@ -145,6 +179,11 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   function stableUnit(seed, salt = 0) {
     const value = Math.sin((Number(seed || 0) + salt * 91.173) * 12.9898) * 43758.5453;
     return value - Math.floor(value);
+  }
+
+  function independentSwimRate(target = {}) {
+    const base = target.isBoss ? 2.7 : target.isJackpot ? 3.5 : 4.2;
+    return base + stableUnit(target.seed, 1) * (target.isBoss ? 0.8 : 2.0);
   }
 
   function shortestAngleDelta(from, to) {
@@ -162,16 +201,18 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   function stepFishEntity(entity, now, frozen) {
     const target = entity.target || {};
     if (!entity.motionReady) {
-      entity.visualX = Number(entity.anchorX || target.x || 0);
-      entity.visualY = Number(entity.anchorY || target.y || 0);
+      entity.visualX = Number(entity.anchorX ?? target.x ?? 0);
+      entity.visualY = Number(entity.anchorY ?? target.y ?? 0);
       entity.visualVx = Number(target.vx || 0);
       entity.visualVy = Number(target.vy || 0);
-      entity.visualRotation = Math.atan2(entity.visualVy, entity.visualVx) + Math.PI;
+      entity.visualRotation = Math.atan2(entity.visualVy, entity.visualVx || 1);
       entity.lastMotionAt = now;
       entity.motionReady = true;
     }
 
-    const dt = clamp((now - Number(entity.lastMotionAt || now)) / 1000, 0.001, 0.05);
+    // A long frame must not turn into a large position jump. The visual clock
+    // stays continuous while the authoritative room still advances at 20 Hz.
+    const dt = clamp((now - Number(entity.lastMotionAt || now)) / 1000, 1 / 240, 1 / 24);
     entity.lastMotionAt = now;
     if (frozen) {
       return {
@@ -184,44 +225,62 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       };
     }
 
-    entity.life += dt * Number(entity.swimRate || 1);
-    const authorityVx = Number(target.vx ?? (Math.cos(Number(target.heading || 0)) * Number(target.speed || 0)));
-    const authorityVy = Number(target.vy ?? (Math.sin(Number(target.heading || 0)) * Number(target.speed || 0)));
-    const packetAge = clamp((now - Number(entity.syncedAt || now)) / 1000, 0, 0.42);
+    entity.life += dt;
+    const serverVx = Number(target.vx ?? (Math.cos(Number(target.heading || 0)) * Number(target.speed || 0)));
+    const serverVy = Number(target.vy ?? (Math.sin(Number(target.heading || 0)) * Number(target.speed || 0)));
+
+    // Snapshot-to-snapshot measured velocity also contains the server path sway
+    // that base vx/vy cannot describe. Blending both prevents the visible
+    // "stop, nudge, stop" motion on curved paths.
+    const measuredVx = Number.isFinite(entity.measuredVx) ? entity.measuredVx : serverVx;
+    const measuredVy = Number.isFinite(entity.measuredVy) ? entity.measuredVy : serverVy;
+    const blended = limitVector(
+      serverVx * 0.62 + measuredVx * 0.38,
+      serverVy * 0.62 + measuredVy * 0.38,
+      620
+    );
+    const authorityVx = blended.x;
+    const authorityVy = blended.y;
+
+    // Do not freeze prediction after 420 ms. A browser can briefly miss one
+    // WebSocket frame; continuing along velocity is much smoother than being
+    // pulled back to an expired anchor until the next packet arrives.
+    const packetAge = clamp((now - Number(entity.syncedAt || now)) / 1000, 0, 1.6);
     const desiredX = Number(entity.anchorX || 0) + authorityVx * packetAge;
     const desiredY = Number(entity.anchorY || 0) + authorityVy * packetAge;
 
-    const velocityFollow = 1 - Math.exp(-Number(entity.velocityResponse || 6.2) * dt);
+    const velocityFollow = 1 - Math.exp(-Number(entity.velocityResponse || 4.2) * dt);
     entity.visualVx += (authorityVx - entity.visualVx) * velocityFollow;
     entity.visualVy += (authorityVy - entity.visualVy) * velocityFollow;
-
-    const errorX = desiredX - entity.visualX;
-    const errorY = desiredY - entity.visualY;
-    const positionGain = Number(entity.positionGain || 8.5);
-    entity.visualVx += errorX * positionGain * dt;
-    entity.visualVy += errorY * positionGain * dt;
-
-    const authoritySpeed = Math.max(22, Math.hypot(authorityVx, authorityVy));
-    const maxVisualSpeed = Math.max(110, authoritySpeed * 2.35);
-    const limited = limitVector(entity.visualVx, entity.visualVy, maxVisualSpeed);
-    entity.visualVx = limited.x;
-    entity.visualVy = limited.y;
-
     entity.visualX += entity.visualVx * dt;
     entity.visualY += entity.visualVy * dt;
 
-    // A very large discrepancy means a reconnect/room reset. Correct it softly
-    // over several frames instead of teleporting every fish together.
+    const errorX = desiredX - entity.visualX;
+    const errorY = desiredY - entity.visualY;
     const errorLength = Math.hypot(errorX, errorY);
-    if (errorLength > 320) {
-      const recovery = 1 - Math.exp(-3.4 * dt);
+    if (errorLength > 0.75) {
+      const correctionRate = errorLength > 180 ? 5.4 : errorLength > 55 ? 3.0 : 1.35;
+      const correctionFactor = 1 - Math.exp(-correctionRate * dt);
+      const correction = limitVector(
+        errorX * correctionFactor,
+        errorY * correctionFactor,
+        (errorLength > 180 ? 520 : 150) * dt
+      );
+      entity.visualX += correction.x;
+      entity.visualY += correction.y;
+    }
+
+    // Only reconnect-sized errors receive extra recovery. Normal 4 Hz packets
+    // never restart the fish or inject error into velocity.
+    if (errorLength > 520) {
+      const recovery = 1 - Math.exp(-3.2 * dt);
       entity.visualX += errorX * recovery;
       entity.visualY += errorY * recovery;
     }
 
-    const desiredRotation = Math.atan2(entity.visualVy || authorityVy, entity.visualVx || authorityVx) + Math.PI;
+    const desiredRotation = Math.atan2(entity.visualVy || authorityVy, entity.visualVx || authorityVx || 1);
     entity.visualRotation += shortestAngleDelta(entity.visualRotation, desiredRotation) *
-      (1 - Math.exp(-Number(entity.turnResponse || 7.5) * dt));
+      (1 - Math.exp(-Number(entity.turnResponse || 6.6) * dt));
 
     return {
       x: entity.visualX,
@@ -363,7 +422,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     const variant = variantForLevel(lv);
     mainCannon.className = `fish-main-cannon fish-main-cannon--v${variant}`;
     mainCannon.style.setProperty('--bullet-scale', bulletScaleForLevel(lv).toFixed(2));
-    mainCannon.classList.toggle('is-lightning', isEnergyReady(player()) || lightningCasting);
+    mainCannon.classList.toggle('is-lightning', isEnergyReady(player()) || lightningAim || lightningCasting);
     const lbl = document.getElementById('fishBulletCostLabel');
     if (lbl) { lbl.textContent = ''; lbl.parentElement?.setAttribute('hidden', 'hidden'); }
     const leftBet = document.getElementById('fishLeftBet');
@@ -398,27 +457,26 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
 
   function updateSkillLabels() {
     const mapping = [
-      [els.furyBtn, 'Ngư lôi', 'FURY_MODE'],
-      [els.freezeBtn, 'Đóng băng', 'FREEZE_BOMB'],
-      [els.lightningBtn, 'Lôi ngư sét', 'LIGHTNING_NET'],
-      [els.drillBtn, 'Vực Xoáy', 'DRILL_BULLET']
+      [els.furyBtn, 'Ngư lôi', 'FURY_MODE', 'torpedo'],
+      [els.freezeBtn, 'Đóng băng', 'FREEZE_BOMB', 'freeze'],
+      [els.lightningBtn, 'Lôi ngư sét', 'LIGHTNING_NET', 'lightning'],
+      [els.drillBtn, 'Vực Xoáy', 'DRILL_BULLET', 'vortex']
     ];
-    mapping.forEach(([btn, label, code]) => {
+    mapping.forEach(([btn, label, code, kind]) => {
       if (!btn) return;
       const cost = skillChipCost(code);
       const remain = Math.ceil((Number(cooldowns()[code] || 0)) / 1000);
-      const icon = btn.dataset.icon || btn.querySelector('span')?.textContent || '';
-      btn.dataset.icon = icon;
       const extra = code === 'LIGHTNING_NET'
-        ? `<small>${isEnergyReady(player()) || lightningCasting ? 'SẴN SÀNG' : 'ĐANG TÍCH'}</small>`
+        ? `<small>${lightningAim ? 'CHỌN ĐIỂM' : (isEnergyReady(player()) || lightningCasting ? 'SẴN SÀNG' : 'ĐANG TÍCH')}</small>`
         : remain > 0 ? `<small>CD ${remain}s</small>` : `<small>${fmt(cost)} chip</small>`;
-      btn.innerHTML = `<span>${icon}</span><b>${label}</b>${extra}`;
+      btn.innerHTML = `<span class="fish-skill-emblem fish-skill-emblem--${kind}" aria-hidden="true"><i></i></span><b>${label}</b>${extra}`;
       btn.classList.toggle('is-active', code === 'FREEZE_BOMB' && !!player().freezeActive);
       btn.classList.toggle('is-active', code === 'DRILL_BULLET' && vortexAim);
-      btn.classList.toggle('is-active', code === 'LIGHTNING_NET' && (lightningCasting || isEnergyReady(player())));
+      btn.classList.toggle('is-active', code === 'LIGHTNING_NET' && lightningCasting);
       btn.disabled = code !== 'LIGHTNING_NET' && remain > 0;
     });
     els.furyBtn?.classList.toggle('is-armed', torpedoAim);
+    els.lightningBtn?.classList.toggle('is-armed', lightningAim);
     els.drillBtn?.classList.toggle('is-armed', vortexAim);
   }
 
@@ -428,7 +486,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
         throw new Error('PixiJS chưa sẵn sàng');
       }
       app = new PIXI.Application();
-      await app.init({ width: BASE_W, height: BASE_H, backgroundAlpha: 0, antialias: true, resolution: Math.min(window.devicePixelRatio || 1, 1.5) });
+      await app.init({ width: BASE_W, height: BASE_H, backgroundAlpha: 0, antialias: true, autoDensity: true, preference: 'webgl', powerPreference: 'high-performance', resolution: Math.min(window.devicePixelRatio || 1, 1.0) });
       stageHost.innerHTML = '';
       stageHost.appendChild(app.canvas);
 
@@ -437,6 +495,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       fishLayer = new PIXI.Container();
       bulletLayer = new PIXI.Container();
       fxLayer = new PIXI.Container();
+      app.stage.eventMode = 'none';
       app.stage.addChild(decorLayer, bubbleLayer, fishLayer, bulletLayer, fxLayer);
 
       buildDecor();
@@ -453,6 +512,19 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     }
   }
 
+  function syncDomFallbackScale() {
+    if (!domFallback || !domFishLayer || !domFxLayer) return;
+    const rect = stageRect();
+    if (!rect.width || !rect.height) return;
+    const transform = `scale(${rect.width / BASE_W}, ${rect.height / BASE_H})`;
+    [domFishLayer, domFxLayer].forEach((layer) => {
+      layer.style.width = `${BASE_W}px`;
+      layer.style.height = `${BASE_H}px`;
+      layer.style.transformOrigin = '0 0';
+      layer.style.transform = transform;
+    });
+  }
+
   function initDomFallback() {
     if (domFallback && domFishLayer?.isConnected) return;
     domFallback = true;
@@ -464,6 +536,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     domFxLayer = document.createElement('div');
     domFxLayer.className = 'fish-dom-layer fish-dom-layer--fx';
     stageHost.append(domFishLayer, domFxLayer);
+    syncDomFallbackScale();
     if (!domAnimationFrame) domAnimationFrame = requestAnimationFrame(domFallbackTick);
     setStatus('Đang dùng bộ dựng cá nội bộ — không phụ thuộc CDN.');
   }
@@ -477,28 +550,35 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       if (!entity || entity.removed || entity.deathLock || !entity.dom) return;
       const motion = stepFishEntity(entity, now, frozen);
       const target = entity.target || {};
-      const normalX = -motion.vy / motion.speed;
-      const normalY = motion.vx / motion.speed;
-      const swimWave = frozen ? 0 : Math.sin(entity.life * 3.1 + entity.wobbleSeed) *
-        Math.min(5, Number(target.pathAmp || 12) * 0.22);
-      entity.container.x = motion.x + normalX * swimWave;
-      entity.container.y = motion.y + normalY * swimWave;
-      entity.container.rotation = motion.rotation;
+      const phase = entity.life * Number(entity.swimRate || 4.2) + entity.wobbleSeed;
+      entity.container.x = motion.x;
+      entity.container.y = motion.y;
+      entity.container.rotation = fishVisualTilt(entity, motion, phase);
+      const facing = isApexBoss(target) ? 1 : updateFishFacing(entity, motion.vx);
       const size = domFishSize(target);
       entity.dom.style.width = `${size.w}px`;
       entity.dom.style.height = `${size.h}px`;
+      entity.dom.style.setProperty('--fish-facing', String(facing));
       entity.dom.style.transform = `translate3d(${entity.container.x - size.w / 2}px, ${entity.container.y - size.h / 2}px, 0) rotate(${entity.container.rotation}rad)`;
-      entity.dom.style.setProperty('--fish-speed', `${Math.max(.42, 1.2 - Math.min(1, motion.speed / 130))}s`);
+      const bodyCycle = (Math.PI * 2) / Math.max(0.1, Number(entity.swimRate || 4.2) * 1.72);
+      entity.dom.style.setProperty('--fish-speed', `${clamp(bodyCycle, .48, 1.2).toFixed(3)}s`);
+      entity.dom.style.setProperty('--fish-bob', `${(Math.sin(phase * .78) * size.h * .018).toFixed(2)}px`);
+      if (entity.bossAuraDom) {
+        const auraPulse = 1 + Math.sin(phase * .72) * .075;
+        entity.bossAuraDom.style.transform = `translate(-50%,-50%) rotate(${-entity.container.rotation}rad) scale(${auraPulse})`;
+      }
     });
     domAnimationFrame = requestAnimationFrame(domFallbackTick);
   }
 
+  function isApexBoss(target = {}) {
+    return String(target.targetCode || '').toUpperCase() === 'BOSS_OCEAN_KRAKEN';
+  }
+
   function domFishSize(target) {
-    const group = String(target?.targetGroup || '').toUpperCase();
-    const mul = Number(target?.size || 1);
-    const base = group === 'BOSS' ? 190 : group === 'JACKPOT' || group === 'LEGENDARY' ? 160 : group === 'SPECIAL' ? 128 : group === 'GOLD' ? 112 : 92;
-    const w = clamp(base * Math.min(1.45, Math.max(.72, mul)), 68, 250);
-    return { w, h: w * .62 };
+    const w = fishVisualWidth(target);
+    const apex = isApexBoss(target);
+    return { w, h: w * (apex ? .98 : .72) };
   }
 
   function fishPalette(target) {
@@ -524,7 +604,22 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
 
   function createDomFishEntity(target, serverTimeMs) {
     const dom = document.createElement('div');
-    dom.className = `fish-dom-entity ${target?.isBoss ? 'is-boss' : ''}`;
+    const apexBoss = isApexBoss(target);
+    dom.className = `fish-dom-entity ${target?.isBoss ? 'is-boss' : ''} ${apexBoss ? 'is-apex-boss' : ''}`;
+    let bossAuraDom = null;
+    if (apexBoss) {
+      bossAuraDom = document.createElement('div');
+      bossAuraDom.className = 'fish-apex-aura';
+      bossAuraDom.innerHTML = `
+        <i class="fish-apex-aura__ring fish-apex-aura__ring--cyan"></i>
+        <i class="fish-apex-aura__ring fish-apex-aura__ring--gold"></i>
+        <i class="fish-apex-aura__ring fish-apex-aura__ring--violet"></i>
+        <b class="fish-apex-aura__spark s1"></b><b class="fish-apex-aura__spark s2"></b>
+        <b class="fish-apex-aura__spark s3"></b><b class="fish-apex-aura__spark s4"></b>
+        <b class="fish-apex-aura__spark s5"></b><b class="fish-apex-aura__spark s6"></b>
+        <b class="fish-apex-aura__spark s7"></b><b class="fish-apex-aura__spark s8"></b>`;
+      dom.appendChild(bossAuraDom);
+    }
     const img = document.createElement('img');
     img.className = 'fish-dom-sprite';
     img.src = spritePathFor(target);
@@ -538,21 +633,22 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     domFishLayer.appendChild(dom);
     const x = Number(target.x || 0), y = Number(target.y || 0);
     return {
-      id: target.instanceId, target, dom,
+      id: target.instanceId, target, dom, bossAuraDom,
       container: { x, y, rotation: 0, alpha: 1, scale: { x: 1, y: 1 } },
       procedural: null, sprite: null, aura: null, bodyFallback: null, shadow: null,
-      life: 0, wobbleSeed: Number(target.seed || 0) + Math.random() * Math.PI * 2,
+      life: 0, wobbleSeed: Number(target.seed || 0) * .017,
       removed: false, deathLock: false, lastServerHp: Number(target.hp || target.maxHp || 1),
       serverTimeMs, syncedAt: performance.now(), anchorX: x, anchorY: y,
       visualX: x, visualY: y,
       visualVx: Number(target.vx || 0), visualVy: Number(target.vy || 0),
-      visualRotation: Math.atan2(Number(target.vy || 0), Number(target.vx || 1)) + Math.PI,
+      facing: Number(target.vx || 0) < 0 ? -1 : 1,
+      measuredVx: Number(target.vx || 0), measuredVy: Number(target.vy || 0),
+      visualRotation: Math.atan2(Number(target.vy || 0), Number(target.vx || 1)),
       lastMotionAt: performance.now(), motionReady: true,
-      swimRate: (target.isBoss ? 0.74 : 0.92) + stableUnit(target.seed, 1) * 0.34,
-      spriteFrameRate: (target.isBoss ? 7.2 : 9.1) + stableUnit(target.seed, 2) * 2.8,
-      velocityResponse: 5.2 + stableUnit(target.seed, 3) * 2.7,
-      positionGain: 7.0 + stableUnit(target.seed, 4) * 3.8,
-      turnResponse: 6.2 + stableUnit(target.seed, 5) * 3.4
+      swimRate: independentSwimRate(target),
+      velocityResponse: 5.0 + stableUnit(target.seed, 3) * 2.5,
+      positionGain: 6.8 + stableUnit(target.seed, 4) * 3.2,
+      turnResponse: 6.0 + stableUnit(target.seed, 5) * 3.0
     };
   }
 
@@ -572,35 +668,198 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   }
 
   function buildDecor() {
+    ambientLightRays = [];
+    distantSchool = [];
+
     const glow1 = new PIXI.Graphics();
-    glow1.circle(360, 160, 180).fill({ color: 0x8feaff, alpha: 0.08 });
+    glow1.circle(360, 160, 220).fill({ color: 0x8feaff, alpha: 0.055 });
     const glow2 = new PIXI.Graphics();
-    glow2.circle(1250, 250, 150).fill({ color: 0xffd16e, alpha: 0.07 });
-    const coralL = new PIXI.Graphics();
-    coralL.roundRect(0, 760, 330, 160, 64).fill({ color: 0x163c4a, alpha: 0.58 });
-    const coralR = new PIXI.Graphics();
-    coralR.roundRect(1260, 760, 340, 160, 64).fill({ color: 0x10384d, alpha: 0.56 });
-    decorLayer.addChild(glow1, glow2, coralL, coralR);
+    glow2.circle(1250, 250, 190).fill({ color: 0xffd16e, alpha: 0.045 });
+    decorLayer.addChild(glow1, glow2);
+
+    // Moving volumetric light columns. They are very low-alpha and stay behind
+    // fish, so the ocean feels deep without washing out the gameplay.
+    for (let i = 0; i < 6; i++) {
+      const ray = new PIXI.Graphics();
+      const width = 125 + i * 23;
+      ray.poly([
+        -width * .18, -40,
+        width * .18, -40,
+        width * .62, BASE_H + 40,
+        -width * .44, BASE_H + 40
+      ]).fill({ color: i % 2 ? 0x8ceaff : 0xb9f7ff, alpha: .024 + (i % 3) * .012 });
+      ray.blendMode = 'add';
+      ray.x = 140 + i * 285;
+      ray.y = -10;
+      decorLayer.addChild(ray);
+      ambientLightRays.push({ sprite: ray, baseX: ray.x, seed: i * 1.27, speed: .00018 + i * .00001 });
+    }
+
+    // Seabed silhouettes and sea grass create parallax like the reference clip.
+    const seabed = new PIXI.Graphics();
+    seabed.moveTo(0, 830)
+      .bezierCurveTo(180, 742, 325, 900, 510, 818)
+      .bezierCurveTo(710, 735, 910, 895, 1115, 808)
+      .bezierCurveTo(1300, 742, 1460, 875, 1600, 810)
+      .lineTo(1600, 930).lineTo(0, 930).closePath()
+      .fill({ color: 0x071d31, alpha: .72 });
+    decorLayer.addChild(seabed);
+
+    for (let i = 0; i < 18; i++) {
+      const grass = new PIXI.Graphics();
+      const h = 42 + (i % 5) * 18;
+      grass.moveTo(0, 0)
+        .bezierCurveTo(-8, -h * .36, 13, -h * .72, (i % 2 ? 6 : -6), -h)
+        .stroke({ color: i % 3 ? 0x0f5362 : 0x2b6a63, width: 4 + (i % 2), alpha: .38 });
+      grass.x = 25 + i * 92;
+      grass.y = 868 + Math.sin(i) * 10;
+      decorLayer.addChild(grass);
+    }
+
+    // Tiny distant schools move slowly and remain intentionally blurred/small.
+    for (let i = 0; i < 16; i++) {
+      const silhouette = new PIXI.Graphics();
+      const sc = .55 + (i % 4) * .13;
+      silhouette.ellipse(0, 0, 11 * sc, 4.2 * sc).fill({ color: 0x7ad8e9, alpha: .12 });
+      silhouette.poly([-10 * sc, 0, -17 * sc, -5 * sc, -17 * sc, 5 * sc])
+        .fill({ color: 0x7ad8e9, alpha: .10 });
+      silhouette.x = (i * 137) % BASE_W;
+      silhouette.y = 120 + (i * 83) % 520;
+      decorLayer.addChild(silhouette);
+      distantSchool.push({
+        sprite: silhouette,
+        speed: .12 + (i % 5) * .045,
+        seed: i * 2.13,
+        baseY: silhouette.y
+      });
+    }
   }
 
   function buildBubbles() {
     bubbleParticles = [];
-    for (let i = 0; i < 20; i++) {
+    marineSnowParticles = [];
+    for (let i = 0; i < 22; i++) {
       const g = new PIXI.Graphics();
-      const r = 2 + Math.random() * 6;
-      g.circle(0, 0, r).stroke({ color: 0xd9fbff, width: 1, alpha: 0.45 }).fill({ color: 0xffffff, alpha: 0.06 });
+      const r = 1.8 + Math.random() * 5.2;
+      g.circle(0, 0, r)
+        .stroke({ color: 0xd9fbff, width: 1, alpha: 0.38 })
+        .fill({ color: 0xffffff, alpha: 0.035 });
       g.x = Math.random() * BASE_W;
       g.y = Math.random() * BASE_H;
-      g.alpha = 0.2 + Math.random() * 0.45;
-      bubbleParticles.push({ sprite: g, speed: 0.5 + Math.random() * 1.6, sway: Math.random() * 2, seed: Math.random() * Math.PI * 2 });
+      g.alpha = 0.15 + Math.random() * 0.38;
+      bubbleParticles.push({
+        sprite: g,
+        speed: 0.38 + Math.random() * 1.25,
+        sway: .6 + Math.random() * 1.7,
+        seed: Math.random() * Math.PI * 2
+      });
       bubbleLayer.addChild(g);
+    }
+
+    for (let i = 0; i < 46; i++) {
+      const p = new PIXI.Graphics();
+      const r = .7 + Math.random() * 1.8;
+      p.circle(0, 0, r).fill({
+        color: i % 5 === 0 ? 0xffe8a5 : 0xc7f7ff,
+        alpha: .10 + Math.random() * .20
+      });
+      p.blendMode = 'add';
+      p.x = Math.random() * BASE_W;
+      p.y = Math.random() * BASE_H;
+      bubbleLayer.addChild(p);
+      marineSnowParticles.push({
+        sprite: p,
+        speedX: -.10 + Math.random() * .20,
+        speedY: .08 + Math.random() * .26,
+        seed: Math.random() * 20
+      });
     }
   }
 
   function rewardLabel(t) {
     const minM = Number(t.payoutMinMult || 0);
-    const maxM = Number(t.payoutMaxMult || 0);
-    return Math.abs(minM - maxM) < 0.001 ? `${minM}x` : `${minM}-${maxM}x`;
+    const maxM = Number(t.payoutMaxMult || minM || 0);
+    // A long range such as 40-250x becomes unreadable while the fish turns and
+    // was mistaken for a broken font. Match the mobile presentation by showing
+    // one stable representative multiplier (the rounded midpoint).
+    const value = Math.abs(minM - maxM) < 0.001 ? minM : (minM + maxM) / 2;
+    const rounded = Math.abs(value - Math.round(value)) < 0.05
+      ? Math.round(value)
+      : Math.round(value * 10) / 10;
+    return `${rounded}x`;
+  }
+
+  function createRewardBadge(target, spriteHeight, apexBoss) {
+    const root = new PIXI.Container();
+    root.eventMode = 'none';
+    root.roundPixels = true;
+
+    const text = new PIXI.Text({
+      text: rewardLabel(target),
+      style: {
+        fontFamily: 'Arial Black, Arial, sans-serif',
+        fontSize: target.isBoss ? 17 : 13,
+        fontWeight: '900',
+        fill: 0xffef92,
+        stroke: { color: 0x020b13, width: 2 },
+        align: 'center',
+        letterSpacing: 0
+      }
+    });
+    text.anchor.set(.5);
+    text.resolution = Math.min(2, Math.max(1, Number(window.devicePixelRatio || 1)));
+
+    const badgeWidth = Math.max(34, Math.ceil(text.width + 16));
+    const badgeHeight = target.isBoss ? 26 : 22;
+    const background = new PIXI.Graphics();
+    background
+      .roundRect(-badgeWidth / 2, -badgeHeight / 2, badgeWidth, badgeHeight, badgeHeight / 2)
+      .fill({ color: 0x061625, alpha: .94 })
+      .stroke({ color: target.isBoss ? 0xffd45d : 0x6fefff, width: 1.5, alpha: .82 });
+
+    root.addChild(background, text);
+    root.y = Math.max(30, spriteHeight * (apexBoss ? .48 : .50));
+    root.badgeText = text;
+    return root;
+  }
+
+  function createApexBossFx(visualWidth) {
+    const root = new PIXI.Container();
+    root.eventMode = 'none';
+    root.blendMode = 'add';
+
+    const glow = new PIXI.Graphics();
+    glow.ellipse(0, 0, visualWidth * .74, visualWidth * .45).fill({ color: 0x67f6ff, alpha: .085 });
+    glow.ellipse(0, 0, visualWidth * .58, visualWidth * .34).fill({ color: 0x9a6bff, alpha: .09 });
+
+    const outer = new PIXI.Graphics();
+    outer.ellipse(0, 0, visualWidth * .66, visualWidth * .37).stroke({ color: 0x67f6ff, width: Math.max(3, visualWidth * .007), alpha: .72 });
+    const middle = new PIXI.Graphics();
+    middle.ellipse(0, 0, visualWidth * .58, visualWidth * .32).stroke({ color: 0xffd966, width: Math.max(3, visualWidth * .006), alpha: .72 });
+    const inner = new PIXI.Graphics();
+    inner.ellipse(0, 0, visualWidth * .50, visualWidth * .27).stroke({ color: 0x9a6bff, width: Math.max(2, visualWidth * .005), alpha: .66 });
+
+    const rays = new PIXI.Graphics();
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI * 2 * i) / 6;
+      rays.moveTo(Math.cos(a) * visualWidth * .45, Math.sin(a) * visualWidth * .25);
+      rays.lineTo(Math.cos(a) * visualWidth * .68, Math.sin(a) * visualWidth * .39);
+      rays.stroke({ color: i % 2 ? 0xffd966 : 0x67f6ff, width: Math.max(2, visualWidth * .004), alpha: .42 });
+    }
+
+    const sparks = Array.from({ length: 8 }, (_, i) => {
+      const spark = new PIXI.Graphics();
+      const color = i % 3 === 0 ? 0xffd966 : i % 3 === 1 ? 0x67f6ff : 0x9a6bff;
+      spark.circle(0, 0, Math.max(5, visualWidth * .018)).fill({ color, alpha: .23 });
+      spark.circle(0, 0, Math.max(2, visualWidth * .006)).fill({ color: 0xffffff, alpha: .95 });
+      spark.blendMode = 'add';
+      root.addChild(spark);
+      return spark;
+    });
+
+    root.addChildAt(glow, 0);
+    root.addChild(outer, middle, inner, rays);
+    return { root, glow, outer, middle, inner, rays, sparks };
   }
 
   function createFishEntity(target, serverTimeMs = Number(state?.serverTimeMs || Date.now())) {
@@ -618,23 +877,26 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
 
     const sprite = PIXI.Sprite.from(path);
     sprite.anchor.set(.5);
-    const avg = ((Number(target.payoutMinMult || 0) + Number(target.payoutMaxMult || 0)) / 2) || 0;
-    const base = target.isBoss ? 188 : target.isJackpot ? 158 : String(target.targetGroup || '').toUpperCase() === 'SPECIAL' ? 128 : avg >= 80 ? 118 : 92;
-    const visualWidth = clamp(base * Number(target.size || 1) * Number(style.sizeMul || 1), 62, target.isBoss ? 270 : 220);
+    const apexBoss = isApexBoss(target);
+    // Use the same size curve as Flutter. Payout range changes the badge/aura,
+    // never the animal's body size, so a 5x puffer cannot inflate like a boss.
+    const visualWidth = fishVisualWidth(target);
     sprite.width = visualWidth;
-    sprite.height = visualWidth * .68;
+    sprite.height = visualWidth * (apexBoss ? .98 : .72);
+    sprite.roundPixels = false;
+    const group = String(target.targetGroup || '').toUpperCase();
+    const auraAlpha = target.isBoss ? (apexBoss ? .075 : .11) : target.isJackpot ? .085 : group === 'SPECIAL' ? .052 : group === 'GOLD' || group === 'GOLDEN' ? .032 : 0;
+    aura.clear()
+      .ellipse(0, 0, visualWidth * (apexBoss ? .72 : .56), visualWidth * (apexBoss ? .48 : .30))
+      .fill({ color: style.glow, alpha: auraAlpha });
+    shadow.clear()
+      .ellipse(0, visualWidth * .18, visualWidth * .43, visualWidth * .12)
+      .fill({ color: 0x001426, alpha: .25 });
 
-    const label = new PIXI.Text({
-      text: rewardLabel(target),
-      style: {
-        fontFamily: 'Arial, sans-serif', fontSize: target.isBoss ? 17 : 13,
-        fontWeight: '900', fill: 0xffef92,
-        stroke: { color: 0x02101e, width: 4 }, align: 'center'
-      }
-    });
-    label.anchor.set(.5);
-    label.y = Math.max(30, sprite.height * .46);
+    const label = createRewardBadge(target, sprite.height, apexBoss);
 
+    const bossFx = apexBoss ? createApexBossFx(visualWidth) : null;
+    if (bossFx) container.addChild(bossFx.root);
     container.addChild(aura, shadow, sprite, label);
     fishLayer.addChild(container);
 
@@ -647,13 +909,15 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       procedural: null,
       sprite,
       aura,
+      auraBaseScale: 1,
+      bossFx,
       label,
       bodyFallback: null,
       shadow,
       visualWidth,
       spritePath: path,
       life: 0,
-      wobbleSeed: Number(target.seed || 0) + Math.random() * Math.PI * 2,
+      wobbleSeed: Number(target.seed || 0) * .017,
       removed: false,
       deathLock: false,
       lastServerHp: Number(target.hp || target.maxHp || 1),
@@ -665,16 +929,18 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       visualY: startY,
       visualVx: Number(target.vx || 0),
       visualVy: Number(target.vy || 0),
-      visualRotation: Math.atan2(Number(target.vy || 0), Number(target.vx || 1)) + Math.PI,
+      facing: Number(target.vx || 0) < 0 ? -1 : 1,
+      measuredVx: Number(target.vx || 0),
+      measuredVy: Number(target.vy || 0),
+      visualRotation: Math.atan2(Number(target.vy || 0), Number(target.vx || 1)),
       lastMotionAt: performance.now(),
       motionReady: true,
       // Independent cadence and spring response are deterministic per fish.
       // They do not alter authoritative hit/payout logic.
-      swimRate: (target.isBoss ? 0.74 : 0.92) + stableUnit(target.seed, 1) * 0.34,
-      spriteFrameRate: (target.isBoss ? 7.2 : 9.1) + stableUnit(target.seed, 2) * 2.8,
-      velocityResponse: 5.2 + stableUnit(target.seed, 3) * 2.7,
-      positionGain: 7.0 + stableUnit(target.seed, 4) * 3.8,
-      turnResponse: 6.2 + stableUnit(target.seed, 5) * 3.4
+      swimRate: independentSwimRate(target),
+      velocityResponse: 5.0 + stableUnit(target.seed, 3) * 2.5,
+      positionGain: 6.8 + stableUnit(target.seed, 4) * 3.2,
+      turnResponse: 6.0 + stableUnit(target.seed, 5) * 3.0
     };
 
     container.x = startX;
@@ -686,14 +952,29 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
 
   function syncFishVisual(entity, target, initial = false, serverTimeMs = Number(state?.serverTimeMs || Date.now())) {
     const incomingServerTime = Number(serverTimeMs || Date.now());
+    const receivedAt = performance.now();
     const nextX = Number(target.x || 0);
     const nextY = Number(target.y || 0);
     const previousTarget = entity.target || {};
     if (initial || incomingServerTime >= Number(entity.serverTimeMs || 0)) {
+      if (!initial && Number.isFinite(entity.anchorX) && Number.isFinite(entity.anchorY)) {
+        const elapsed = clamp((receivedAt - Number(entity.syncedAt || receivedAt)) / 1000, 0.04, 1.5);
+        const measured = limitVector(
+          (nextX - Number(entity.anchorX || 0)) / elapsed,
+          (nextY - Number(entity.anchorY || 0)) / elapsed,
+          620
+        );
+        entity.measuredVx = Number.isFinite(entity.measuredVx)
+          ? entity.measuredVx * 0.28 + measured.x * 0.72
+          : measured.x;
+        entity.measuredVy = Number.isFinite(entity.measuredVy)
+          ? entity.measuredVy * 0.28 + measured.y * 0.72
+          : measured.y;
+      }
       entity.anchorX = nextX;
       entity.anchorY = nextY;
       entity.serverTimeMs = incomingServerTime;
-      entity.syncedAt = performance.now();
+      entity.syncedAt = receivedAt;
     }
     entity.target = { ...previousTarget, ...target };
     if (initial) {
@@ -701,7 +982,10 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       entity.visualY = nextY;
       entity.visualVx = Number(target.vx || 0);
       entity.visualVy = Number(target.vy || 0);
-      entity.visualRotation = Math.atan2(entity.visualVy, entity.visualVx || 1) + Math.PI;
+      entity.measuredVx = entity.visualVx;
+      entity.measuredVy = entity.visualVy;
+      entity.facing = entity.visualVx < 0 ? -1 : 1;
+      entity.visualRotation = Math.atan2(entity.visualVy, entity.visualVx || 1);
       entity.container.x = nextX;
       entity.container.y = nextY;
     }
@@ -944,17 +1228,33 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     setTimeout(() => { if (wrap.innerHTML.includes(text)) wrap.innerHTML = ''; }, 1400);
   }
 
-  function cannonMuzzlePoint() {
+  function cannonMuzzlePoint(aimPoint = pointer) {
+    const pivot = cannonPivotPoint();
+    const dx = Number(aimPoint?.x || pivot.x) - pivot.x;
+    const dy = Number(aimPoint?.y || 0) - pivot.y;
+    const distance = Math.max(0.001, Math.hypot(dx, dy));
     const stage = stageHost?.getBoundingClientRect?.();
-    const muzzle = mainCannonMuzzle?.getBoundingClientRect?.();
-    const turret = mainCannonBarrel?.getBoundingClientRect?.();
-    const source = muzzle && muzzle.width > 0 && muzzle.height > 0 ? muzzle : turret;
-    if (!stage || !source || stage.width <= 0 || stage.height <= 0) {
-      return { x: BASE_W / 2, y: BASE_H - 42 };
+    const cannon = mainCannon?.getBoundingClientRect?.();
+    // Use the rendered cannon size but compute the tip mathematically on the
+    // exact aim vector. Transparent padding inside the turret PNG can no longer
+    // move the bullet origin off-axis.
+    const barrelPx = cannon ? Math.max(38, Math.min(cannon.width, cannon.height) * 0.68) : 72;
+    const barrelStage = stage && stage.height > 0 ? barrelPx * (BASE_H / stage.height) : 84;
+    const travel = Math.min(barrelStage, distance * 0.42);
+    return {
+      x: clamp(pivot.x + (dx / distance) * travel, 0, BASE_W),
+      y: clamp(pivot.y + (dy / distance) * travel, 0, BASE_H)
+    };
+  }
+
+  function cannonPivotPoint() {
+    const stage = stageHost?.getBoundingClientRect?.();
+    const cannon = mainCannon?.getBoundingClientRect?.();
+    if (!stage || !cannon || stage.width <= 0 || stage.height <= 0) {
+      return { x: BASE_W / 2, y: BASE_H - 28 };
     }
-    const clientX = source.left + source.width / 2;
-    // The dedicated muzzle node is already placed at the physical barrel tip.
-    const clientY = source.top + source.height / 2;
+    const clientX = cannon.left + cannon.width * .5;
+    const clientY = cannon.bottom - cannon.height * .14;
     return {
       x: clamp(((clientX - stage.left) / stage.width) * BASE_W, 0, BASE_W),
       y: clamp(((clientY - stage.top) / stage.height) * BASE_H, 0, BASE_H)
@@ -962,8 +1262,8 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   }
   function rotateCannonTo(x, y) {
     if (!mainCannonBarrel) return;
-    const base = cannonMuzzlePoint();
-    const angle = Math.atan2(y - base.y, x - base.x) * 180 / Math.PI + 90;
+    const pivot = cannonPivotPoint();
+    const angle = Math.atan2(y - pivot.y, x - pivot.x) * 180 / Math.PI + 90;
     mainCannonBarrel.style.transform = `translateX(-50%) rotate(${angle}deg)`;
   }
 
@@ -1048,32 +1348,40 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   }
 
   function createBullet(from, to, level = 1) {
+    const distance = Math.hypot(to.x - from.x, to.y - from.y);
+    const duration = clamp(distance / 3100, .20, .36);
     if (domFallback) {
       const bullet = document.createElement('div');
       bullet.className = 'fish-dom-bullet';
       bullet.style.left = `${from.x}px`; bullet.style.top = `${from.y}px`;
       const angle = Math.atan2(to.y - from.y, to.x - from.x);
-      const distance = Math.hypot(to.x - from.x, to.y - from.y);
       bullet.style.width = `${distance}px`;
       bullet.style.transform = `translateY(-50%) rotate(${angle}rad) scaleX(0)`;
       domFxLayer.appendChild(bullet);
       bullet.animate([
-        { transform: `translateY(-50%) rotate(${angle}rad) scaleX(0)`, opacity: 1 },
-        { transform: `translateY(-50%) rotate(${angle}rad) scaleX(1)`, opacity: 1, offset: .72 },
+        { transform: `translateY(-50%) rotate(${angle}rad) scaleX(0)`, opacity: .35 },
+        { transform: `translateY(-50%) rotate(${angle}rad) scaleX(1)`, opacity: 1, offset: .82 },
         { transform: `translateY(-50%) rotate(${angle}rad) scaleX(1)`, opacity: 0 }
-      ], { duration: 190, easing: 'ease-out', transformOrigin: 'left center' }).finished.finally(() => { bullet.remove(); spawnWebNet(to.x, to.y, level); });
+      ], { duration: duration * 1000, easing: 'cubic-bezier(.16,.84,.3,1)', transformOrigin: 'left center' })
+        .finished.finally(() => { bullet.remove(); spawnWebNet(to.x, to.y, level); });
       return;
     }
+
+    const trail = new PIXI.Graphics();
+    trail.moveTo(from.x, from.y).lineTo(to.x, to.y).stroke({ color: 0x9cf5ff, width: 3.2, alpha: .34 });
+    trail.moveTo(from.x, from.y).lineTo(to.x, to.y).stroke({ color: 0xffffff, width: 1.1, alpha: .72 });
+    bulletLayer.addChild(trail);
+    gsap.to(trail, { alpha: 0, duration: duration + .12, ease: 'power1.out', onComplete: () => destroyDisplayObjectSafe(trail) });
+
     const g = acquireBulletGraphic();
     g.x = from.x;
     g.y = from.y;
     bulletLayer.addChild(g);
-
     gsap.to(g, {
       x: to.x,
       y: to.y,
-      duration: 0.16,
-      ease: 'power1.out',
+      duration,
+      ease: 'power2.out',
       onComplete: () => {
         spawnWebNet(to.x, to.y, level);
         releaseBulletGraphic(g);
@@ -1081,19 +1389,139 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     });
   }
 
-  function createCoinBurst(x, y, count = 9) {
-    if (domFallback) { domBurst('coins', x, y, '#ffd45c', 60 + Math.min(60, count * 3)); return; }
-    for (let i = 0; i < count; i++) {
-      const coin = new PIXI.Graphics();
-      coin.circle(0, 0, 6).fill({ color: 0xffd45c, alpha: 0.96 }).stroke({ color: 0xffefb0, width: 1, alpha: 0.9 });
-      coin.x = x; coin.y = y;
-      fxLayer.addChild(coin);
-      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.38;
-      const dist = 45 + Math.random() * 65;
-      gsap.to(coin, { x: x + Math.cos(ang) * dist, y: y + Math.sin(ang) * dist - 18, duration: 0.48, ease: 'power2.out' });
-      gsap.to(coin, { alpha: 0, duration: 0.52, delay: 0.12, onComplete: () => destroyDisplayObjectSafe(coin, { children: true }) });
-    }
+  function balanceStagePoint() {
+    const rect = els.balancePocket?.getBoundingClientRect?.();
+    if (!rect || rect.width <= 0) return { x: 120, y: BASE_H - 72 };
+    return toStagePoint(rect.left + rect.width * .5, rect.top + rect.height * .55);
   }
+
+  function rewardCoinCount(payout = 0, target = {}) {
+    const reward = Math.max(0, Number(payout || 0));
+    const multiplier = Math.max(1, Number(target?.payoutMaxMult || target?.payoutMinMult || 1));
+    const amountWeight = reward > 0 ? Math.log2(reward + 1) * 1.9 : Math.log2(multiplier + 1) * 2.1;
+    return Math.round(clamp(9 + amountWeight * 1.08 + (target?.isBoss ? 14 : target?.isJackpot ? 10 : 0), 10, 56));
+  }
+
+  function pulseWallet() {
+    const card = els.balancePocket?.closest?.('.fish-wallet-card');
+    if (!card) return;
+    card.classList.remove('is-coin-arrival');
+    void card.offsetWidth;
+    card.classList.add('is-coin-arrival');
+    setTimeout(() => card.classList.remove('is-coin-arrival'), 760);
+  }
+
+  function createDomCoinFlight(x, y, count, flyToWallet) {
+    if (!floatingLayer) return;
+    const start = fromStagePoint(x, y);
+    const stage = stageRect();
+    const wallet = els.balancePocket?.getBoundingClientRect?.();
+    const end = wallet
+      ? { x: wallet.left + wallet.width * .5, y: wallet.top + wallet.height * .55 }
+      : { x: stage.left + 100, y: stage.bottom - 70 };
+    const visible = Math.min(count, 38);
+    for (let i = 0; i < visible; i++) {
+      const coin = document.createElement('i');
+      coin.className = 'fish-reward-coin';
+      coin.style.left = `${start.x}px`;
+      coin.style.top = `${start.y}px`;
+      floatingLayer.appendChild(coin);
+      const angle = (Math.PI * 2 * i) / visible + Math.random() * .45;
+      const spread = 36 + Math.random() * 78;
+      const sx = Math.cos(angle) * spread;
+      const sy = Math.sin(angle) * spread - 24 - Math.random() * 34;
+      const delay = i * 22;
+      if (flyToWallet) {
+        coin.animate([
+          { transform: 'translate(-50%,-50%) scale(.45) rotateY(0deg)', opacity: 0 },
+          { transform: `translate(calc(-50% + ${sx}px),calc(-50% + ${sy}px)) scale(1) rotateY(360deg)`, opacity: 1, offset: .35 },
+          { transform: `translate(calc(-50% + ${end.x - start.x}px),calc(-50% + ${end.y - start.y}px)) scale(.35) rotateY(900deg)`, opacity: .2 }
+        ], { duration: 1280 + (i % 6) * 75, delay, easing: 'cubic-bezier(.16,.68,.24,1)', fill: 'forwards' })
+          .finished.finally(() => coin.remove());
+      } else {
+        coin.animate([
+          { transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 },
+          { transform: `translate(calc(-50% + ${sx}px),calc(-50% + ${sy}px)) scale(1) rotateY(540deg)`, opacity: 1, offset: .45 },
+          { transform: `translate(calc(-50% + ${sx * 1.15}px),calc(-50% + ${sy * .7 + 80}px)) scale(.55) rotateY(900deg)`, opacity: 0 }
+        ], { duration: 1050, delay, easing: 'cubic-bezier(.2,.75,.3,1)', fill: 'forwards' })
+          .finished.finally(() => coin.remove());
+      }
+    }
+    if (flyToWallet) setTimeout(() => { pulseWallet(); playFx('coin'); }, 1320);
+  }
+
+  function createCoinBurst(x, y, count = 9, flyToWallet = false) {
+    if (domFallback) {
+      createDomCoinFlight(x, y, count, flyToWallet);
+      domBurst('coins', x, y, '#ffd45c', 60 + Math.min(60, count * 2));
+      return;
+    }
+    const destination = balanceStagePoint();
+    const visible = Math.min(count, 52);
+    for (let i = 0; i < visible; i++) {
+      const coin = new PIXI.Container();
+      const disc = new PIXI.Graphics();
+      disc.circle(0, 0, 10)
+        .fill({ color: 0xffc83e, alpha: .98 })
+        .stroke({ color: 0xfff1a4, width: 1.5, alpha: .96 });
+      disc.circle(-1.5, -1.5, 5.3).stroke({ color: 0xffe16d, width: 1, alpha: .9 });
+      disc.moveTo(-2.2, -4).lineTo(2.2, -4).lineTo(3.6, 0).lineTo(2.2, 4).lineTo(-2.2, 4).lineTo(-3.6, 0).closePath()
+        .stroke({ color: 0xfff3b0, width: .7, alpha: .65 });
+      const shine = new PIXI.Graphics();
+      shine.ellipse(-3.2, -3.8, 3.0, 1.55).fill({ color: 0xffffff, alpha: .78 });
+      coin.addChild(disc, shine);
+      coin.x = x;
+      coin.y = y;
+      coin.alpha = 0;
+      coin.blendMode = 'normal';
+      fxLayer.addChild(coin);
+
+      const angle = (Math.PI * 2 * i) / visible + Math.random() * .48;
+      const spread = 42 + Math.random() * 72;
+      const scatterX = x + Math.cos(angle) * spread;
+      const scatterY = y + Math.sin(angle) * spread - 22 - Math.random() * 30;
+      const delay = i * .019;
+      gsap.to(coin, { alpha: 1, duration: .08, delay });
+      gsap.to(coin, { rotation: (i % 2 ? 1 : -1) * (Math.PI * 5 + Math.random() * 4), duration: 1.25 + Math.random() * .35, delay, ease: 'none' });
+      gsap.to(coin.scale, { x: 1.08, y: .72, duration: .16, repeat: 3, yoyo: true, delay, ease: 'sine.inOut' });
+
+      if (!flyToWallet) {
+        gsap.to(coin, {
+          x: scatterX,
+          y: scatterY + 62,
+          alpha: 0,
+          duration: .96 + Math.random() * .24,
+          delay,
+          ease: 'power2.out',
+          onComplete: () => destroyDisplayObjectSafe(coin, { children: true })
+        });
+        continue;
+      }
+
+      const controlX = scatterX + (destination.x - scatterX) * .35 + (Math.random() * 120 - 60);
+      const controlY = Math.min(scatterY, destination.y) - 65 - Math.random() * 75;
+      const proxy = { t: 0 };
+      gsap.to(coin, { x: scatterX, y: scatterY, duration: .40, delay, ease: 'power2.out' });
+      gsap.to(proxy, {
+        t: 1,
+        duration: .88 + Math.random() * .30,
+        delay: .36 + delay,
+        ease: 'power2.in',
+        onUpdate: () => {
+          const t = proxy.t;
+          const u = 1 - t;
+          coin.x = u * u * scatterX + 2 * u * t * controlX + t * t * destination.x;
+          coin.y = u * u * scatterY + 2 * u * t * controlY + t * t * destination.y;
+          coin.alpha = t > .82 ? (1 - t) / .18 : 1;
+          const scale = 1 - t * .58;
+          coin.scale.set(Math.max(.22, scale), Math.max(.22, scale * (.72 + Math.abs(Math.sin(t * 22)) * .28)));
+        },
+        onComplete: () => destroyDisplayObjectSafe(coin, { children: true })
+      });
+    }
+    if (flyToWallet) setTimeout(() => { pulseWallet(); playFx('coin'); }, 1480);
+  }
+
 
   function createImpact(x, y, color = 0xffdf72) {
     if (domFallback) { domBurst('impact', x, y, `#${Number(color).toString(16).padStart(6, '0')}`, 54); return; }
@@ -1110,7 +1538,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     if (domFallback) {
       playFx('kill');
       const reward = Math.max(0, Number(payout || 0));
-      createCoinBurst(entity.container.x, entity.container.y, entity.target?.isBoss ? 20 : 12);
+      createCoinBurst(entity.container.x, entity.container.y, rewardCoinCount(reward, entity.target || {}), reward > 0);
       createImpact(entity.container.x, entity.container.y, entity.target?.isBoss ? 0xff8c5a : 0xffdf72);
       if (reward > 0) { showFloat(reward, entity.container.x, entity.container.y - 24, 'plus'); showCenterReward(reward); }
       entity.dom?.animate([
@@ -1128,9 +1556,31 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     halo.y = container.y;
     fxLayer.addChild(halo);
     const reward = Math.max(0, Number(payout || 0));
-    createCoinBurst(container.x, container.y, target.isBoss ? 20 : 12);
+    createCoinBurst(container.x, container.y, rewardCoinCount(reward, target), reward > 0);
     createImpact(container.x, container.y, target.isBoss ? 0xff8c5a : 0xffdf72);
     createImpact(container.x, container.y, 0xffffff);
+    const shardCount = target.isBoss ? 34 : 18;
+    for (let i = 0; i < shardCount; i++) {
+      const shard = new PIXI.Graphics();
+      const hue = i % 4 === 0 ? 0xffffff : i % 3 === 0 ? 0xff8b43 : 0xffda55;
+      const radius = 1.5 + Math.random() * (target.isBoss ? 4.4 : 3.1);
+      shard.star(0, 0, i % 3 === 0 ? 4 : 3, radius * 1.8, radius * .42).fill({ color: hue, alpha: .96 });
+      shard.x = container.x;
+      shard.y = container.y;
+      shard.blendMode = 'add';
+      fxLayer.addChild(shard);
+      const angle = Math.random() * Math.PI * 2;
+      const distance = 34 + Math.random() * (target.isBoss ? 135 : 82);
+      gsap.to(shard, {
+        x: container.x + Math.cos(angle) * distance,
+        y: container.y + Math.sin(angle) * distance + 18,
+        alpha: 0,
+        rotation: Math.random() * Math.PI * 5,
+        duration: .48 + Math.random() * .42,
+        ease: 'power2.out',
+        onComplete: () => destroyDisplayObjectSafe(shard, { children: true })
+      });
+    }
     if (reward > 0) {
       showFloat(reward, container.x, container.y - 24, 'plus');
       showCenterReward(reward);
@@ -1341,30 +1791,80 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       }
     });
 
+    marineSnowParticles.forEach((p) => {
+      if (!p?.sprite || p.sprite.destroyed) return;
+      p.sprite.x += p.speedX + Math.sin(now * .00042 + p.seed) * .055;
+      p.sprite.y += p.speedY;
+      if (p.sprite.y > BASE_H + 8) p.sprite.y = -8;
+      if (p.sprite.x < -8) p.sprite.x = BASE_W + 8;
+      else if (p.sprite.x > BASE_W + 8) p.sprite.x = -8;
+      p.sprite.alpha = .12 + (Math.sin(now * .001 + p.seed) + 1) * .07;
+    });
+
+    ambientLightRays.forEach((ray) => {
+      if (!ray?.sprite || ray.sprite.destroyed) return;
+      ray.sprite.x = ray.baseX + Math.sin(now * ray.speed + ray.seed) * 56;
+      ray.sprite.alpha = .72 + Math.sin(now * .00031 + ray.seed) * .18;
+    });
+
+    distantSchool.forEach((f) => {
+      if (!f?.sprite || f.sprite.destroyed) return;
+      f.sprite.x += f.speed;
+      f.sprite.y = f.baseY + Math.sin(now * .0007 + f.seed) * 9;
+      if (f.sprite.x > BASE_W + 30) f.sprite.x = -30;
+    });
+
     const frozen = !!player().freezeActive || !!state?.globalFreezeActive;
     fishMap.forEach((entity) => {
       if (!entity?.container || entity.container.destroyed || !entity.sprite || entity.sprite.destroyed) return;
       if (entity.deathLock) return;
 
       const motion = stepFishEntity(entity, now, frozen);
-      if (!frozen && entity.sprite?.textures?.length && entity.spriteFrameRate) {
-        const frame = Math.floor(entity.life * entity.spriteFrameRate) % entity.sprite.textures.length;
-        if (entity.sprite.currentFrame !== frame) entity.sprite.gotoAndStop(frame);
+      const phase = entity.life * Number(entity.swimRate || 4.2) + entity.wobbleSeed;
+      // Lightweight segmented rigs replace the old 24-32 canvas-frame
+      // AnimatedSprite pipeline. The same ticker now bends the tail/tentacles
+      // without creating hundreds of GPU textures when a room opens.
+      animateFishSprite(entity, phase, frozen);
+
+      entity.container.x = motion.x;
+      entity.container.y = motion.y;
+      entity.container.rotation = fishVisualTilt(entity, motion, phase);
+      const facing = isApexBoss(entity.target) ? 1 : updateFishFacing(entity, motion.vx);
+
+      const breathe = frozen ? 1 : 1 + Math.sin(phase * .54) * (isApexBoss(entity.target) ? .012 : .018);
+      // Keep labels, reward badges and shadows readable. Only the animal body
+      // breathes; scaling the whole entity made every badge wobble and rotate.
+      entity.container.scale.set(1);
+      if (entity.sprite && !entity.sprite.destroyed) {
+        // Assets face right. Flip only on the X axis instead of rotating the
+        // whole sprite by PI, which previously made fish swim upside-down.
+        entity.sprite.scale.set(facing * breathe, 1 / breathe);
+        entity.sprite.y = frozen ? 0 : Math.sin(phase * .78) * Number(entity.visualWidth || entity.sprite.width || 90) * .018;
       }
-
-      const target = entity.target || {};
-      const normalX = -motion.vy / motion.speed;
-      const normalY = motion.vx / motion.speed;
-      const independentWave = frozen ? 0 : Math.sin(entity.life * 3.1 + entity.wobbleSeed) *
-        Math.min(5, Number(target.pathAmp || 12) * 0.22);
-      entity.container.x = motion.x + normalX * independentWave;
-      entity.container.y = motion.y + normalY * independentWave;
-      entity.container.rotation = motion.rotation;
-
-      const breathe = frozen ? 1 : 1 + Math.sin(entity.life * 2.2 + entity.wobbleSeed) * .018;
-      entity.container.scale.set(breathe, 1 / breathe);
+      if (entity.label && !entity.label.destroyed) entity.label.rotation = -entity.container.rotation;
+      if (entity.shadow && !entity.shadow.destroyed) entity.shadow.rotation = -entity.container.rotation;
+      if (entity.aura && !entity.aura.destroyed) entity.aura.rotation = -entity.container.rotation;
       if (entity.aura && !entity.aura.destroyed) {
-        entity.aura.scale.set(1 + Math.sin(entity.life * 1.9 + entity.wobbleSeed) * .055);
+        const auraScale = Number(entity.auraBaseScale || 1) * (1 + Math.sin(phase * .7) * .055);
+        entity.aura.scale.set(auraScale);
+      }
+      if (entity.bossFx?.root && !entity.bossFx.root.destroyed) {
+        const bossFx = entity.bossFx;
+        const pulse = 1 + Math.sin(phase * .72) * .075;
+        // Counter-rotate the halo so it remains an independent ocean energy
+        // field while the Kraken turns underneath it.
+        bossFx.root.rotation = -entity.container.rotation;
+        bossFx.root.scale.set(pulse);
+        bossFx.outer.rotation = phase * .10;
+        bossFx.middle.rotation = -phase * .135;
+        bossFx.inner.rotation = phase * .17;
+        bossFx.rays.rotation = -phase * .13;
+        bossFx.sparks.forEach((spark, i) => {
+          const a = phase * .22 + (Math.PI * 2 * i) / bossFx.sparks.length;
+          spark.x = Math.cos(a) * Number(entity.visualWidth || 810) * (.64 + (i % 2 ? 0 : .025));
+          spark.y = Math.sin(a) * Number(entity.visualWidth || 810) * .37;
+          spark.alpha = .62 + Math.sin(phase * 1.7 + i) * .22;
+        });
       }
     });
   }
@@ -1401,11 +1901,18 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   }
 
   async function doFire(targetId = null, aimPoint = null) {
-    if (lightningCasting || torpedoAim || vortexAim) return;
+    if (lightningCasting || torpedoAim || lightningAim || vortexAim) return;
     const ps = player();
-    const muzzle = cannonMuzzlePoint();
     const lockedEntity = targetId && fishMap.get(targetId) ? fishMap.get(targetId) : null;
-    const aim = aimPoint || (lockedEntity ? { x: lockedEntity.container.x, y: lockedEntity.container.y } : { ...pointer });
+    const rawAim = aimPoint || (lockedEntity ? { x: lockedEntity.container.x, y: lockedEntity.container.y } : { ...pointer });
+    const aim = { x: Number(rawAim.x), y: Number(rawAim.y) };
+
+    // Rotate to the immutable click point first, let CSS apply the transform,
+    // then read the real barrel tip. This keeps the projectile path exactly on
+    // the cursor even when the user clicks immediately after a fast mouse move.
+    rotateCannonTo(aim.x, aim.y);
+    await nextFrame();
+    const muzzle = cannonMuzzlePoint(aim);
 
     // Input must feel immediate. The projectile is visual prediction only; kill and
     // payout still come exclusively from Spring's authoritative response.
@@ -1592,10 +2099,13 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
 
   function armTorpedo() {
     if (Number(cooldowns().FURY_MODE || 0) > 0) return;
+    lightningAim = false;
     vortexAim = false;
+    stageWrap.classList.remove('is-lightning-aim', 'is-vortex-aim');
     torpedoAim = !torpedoAim;
     stageWrap.classList.toggle('is-torpedo-aim', torpedoAim);
     updateSkillLabels();
+    applyCannonSkin();
     setStatus(torpedoAim ? 'Ngắm điểm nổ cho ngư lôi rồi click vào màn chơi.' : 'Đã hủy ngắm ngư lôi.');
   }
 
@@ -1604,7 +2114,11 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     stageWrap.classList.remove('is-torpedo-aim');
     updateSkillLabels();
     try {
-      const payload = await api(`/api/games/FISH_01/rooms/${roomCode}/skill`, 'POST', { skillCode: 'FURY_MODE' });
+      const payload = await api(`/api/games/FISH_01/rooms/${roomCode}/skill`, 'POST', {
+        skillCode: 'FURY_MODE',
+        clickX: point.x,
+        clickY: point.y
+      });
       fireTorpedoTo(point);
       playFx('skill');
       const victimIds = payload?.result?.victimIds || [];
@@ -1617,7 +2131,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       localVictims.forEach((entity, idx) => setTimeout(() => {
         if (entity && !entity.deathLock && !entity.removed) animateFishDeath(entity, 0);
       }, idx * 45));
-      if (payload?.result?.payout > 0) showCenterReward(payload.result.payout);
+      if (payload?.result?.payout > 0) { showCenterReward(payload.result.payout); createCoinBurst(point.x, point.y, rewardCoinCount(payload.result.payout, { payoutMaxMult: 80 }), true); }
       mergeActionState(payload.state);
       renderUi();
       syncTargets(state.targets || state.fishes || []);
@@ -1686,9 +2200,24 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     });
   }
 
+  function armLightning() {
+    if (lightningCasting) return;
+    if (!isEnergyReady(player())) return setStatus('Thanh điện kích chưa đầy.');
+    torpedoAim = false;
+    vortexAim = false;
+    stageWrap.classList.remove('is-torpedo-aim', 'is-vortex-aim');
+    lightningAim = !lightningAim;
+    stageWrap.classList.toggle('is-lightning-aim', lightningAim);
+    updateSkillLabels();
+    applyCannonSkin();
+    setStatus(lightningAim ? 'Chọn vị trí phóng Lôi ngư sét.' : 'Đã hủy ngắm Lôi ngư sét.');
+  }
+
   async function castLightning(point) {
     if (lightningCasting || !isEnergyReady(player())) return setStatus('Thanh điện kích chưa đầy.');
 
+    lightningAim = false;
+    stageWrap.classList.remove('is-lightning-aim');
     lightningCasting = true;
     stageWrap.classList.add('is-lightning-cast');
     mainCannon?.classList.add('is-lightning');
@@ -1754,7 +2283,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
           animateFishDeath(entity, 0);
         }
       });
-      if (payload?.result?.payout > 0) showCenterReward(payload.result.payout);
+      if (payload?.result?.payout > 0) { showCenterReward(payload.result.payout); createCoinBurst(target.x, target.y, rewardCoinCount(payload.result.payout, { payoutMaxMult: 120 }), true); }
     }, 520);
 
     setTimeout(() => {
@@ -1832,14 +2361,18 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   function armVortex() {
     if (Number(cooldowns().DRILL_BULLET || 0) > 0) return;
     torpedoAim = false;
-    stageWrap.classList.remove('is-torpedo-aim');
+    lightningAim = false;
+    stageWrap.classList.remove('is-torpedo-aim', 'is-lightning-aim');
     vortexAim = !vortexAim;
+    stageWrap.classList.toggle('is-vortex-aim', vortexAim);
     updateSkillLabels();
+    applyCannonSkin();
     setStatus(vortexAim ? 'Chọn vị trí thả Vực Xoáy Hải Vương.' : 'Đã hủy ngắm Vực Xoáy Hải Vương.');
   }
 
   async function castVortex(point) {
     vortexAim = false;
+    stageWrap.classList.remove('is-vortex-aim');
     updateSkillLabels();
     rotateCannonTo(point.x, point.y);
     try {
@@ -1862,7 +2395,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
             animateFishDeath(entity, 0);
           }
         });
-        if (payload?.result?.payout > 0) showCenterReward(payload.result.payout);
+        if (payload?.result?.payout > 0) { showCenterReward(payload.result.payout); createCoinBurst(point.x, point.y, rewardCoinCount(payload.result.payout, { payoutMaxMult: 100 }), true); }
       }, 860);
       mergeActionState(payload.state);
       syncTargets(state.targets || state.fishes || []);
@@ -1898,6 +2431,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   }
 
   function bindEvents() {
+    window.addEventListener('resize', syncDomFallbackScale, { passive: true });
     if (leftDock) {
       menuToggleBtn = document.createElement('button');
       menuToggleBtn.type = 'button';
@@ -1918,23 +2452,32 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     stageHost.addEventListener('pointerenter', (e) => updateCrosshair(e.clientX, e.clientY));
     stageHost.addEventListener('pointerleave', () => { crosshair.style.display = 'none'; });
     stageHost.addEventListener('click', async (e) => {
-      pointer = toStagePoint(e.clientX, e.clientY);
+      const exactAim = toStagePoint(e.clientX, e.clientY);
+      pointer = exactAim;
+      rotateCannonTo(exactAim.x, exactAim.y);
 
-      if (torpedoAim) return castTorpedo(pointer);
-      if (vortexAim) return castVortex(pointer);
+      if (lightningAim) return castLightning(exactAim);
+      if (torpedoAim) return castTorpedo(exactAim);
+      if (vortexAim) return castVortex(exactAim);
 
       let nearest = null;
       let dist = Infinity;
       fishMap.forEach((entity) => {
         if (entity.deathLock || entity.removed) return;
         const d = Math.hypot(entity.container.x - pointer.x, entity.container.y - pointer.y);
-        if (d < dist) {
+        const renderedWidth = Number(entity.visualWidth || domFishSize(entity.target || {}).w || 92);
+        const hitRadius = Math.max(
+          120,
+          netRadiusForLevel(player().cannonLevel || 1) + 24,
+          renderedWidth * .52
+        );
+        if (d <= hitRadius && d < dist) {
           dist = d;
           nearest = entity;
         }
       });
 
-      await doFire(dist <= Math.max(120, netRadiusForLevel(player().cannonLevel || 1) + 24) ? nearest?.id || null : null, pointer);
+      await doFire(nearest?.id || null, exactAim);
     });
 
     els.minus?.addEventListener('click', () => changeCannon(-1));
@@ -1943,16 +2486,13 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     els.lockBtn?.addEventListener('click', toggleLock);
     els.furyBtn?.addEventListener('click', armTorpedo);
     els.freezeBtn?.addEventListener('click', useFreeze);
-    const triggerLightning = (e) => {
-      if (!isEnergyReady(player()) || lightningCasting) return;
+    const triggerLightningAim = (e) => {
       e?.preventDefault?.();
       e?.stopPropagation?.();
-      castLightning(pointer);
+      armLightning();
     };
-    els.lightningBtn?.addEventListener('pointerdown', triggerLightning);
-    els.lightningBtn?.addEventListener('click', triggerLightning);
-    els.energyWrap?.addEventListener('pointerdown', triggerLightning);
-    els.energyWrap?.addEventListener('click', triggerLightning);
+    els.lightningBtn?.addEventListener('click', triggerLightningAim);
+    els.energyWrap?.addEventListener('click', triggerLightningAim);
     els.drillBtn?.addEventListener('click', armVortex);
     els.soundBtn?.addEventListener('click', () => {
       audioEnabled = !audioEnabled;
