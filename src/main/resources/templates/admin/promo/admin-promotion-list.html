@@ -928,22 +928,27 @@
                         </div>
 
                         <div class="row">
-                            <div class="col-md-4 mb-2">
+                            <div class="col-md-3 mb-2">
                                 <label class="modal-label">Min Deposit (VND)</label>
-                                <input type="number" class="form-control modal-form-control w-100" id="ruleMinAmount" step="1000" min="0" placeholder="e.g., 100000">
+                                <input type="number" class="form-control modal-form-control w-100" id="ruleMinAmount" step="1000" min="0" placeholder="e.g., 100000" oninput="updateConversion()">
                                 <span class="hint-text" style="font-size: 10.5px; color: #94a3b8; display: block; margin-top: 4px;">≈ <span id="minAmountChipEquiv" class="font-weight-bold text-dark">0</span> CHIPs</span>
                             </div>
-                            <div class="col-md-4 mb-2" id="promoCodeSection" style="display:none;">
+                            <div class="col-md-3 mb-2" id="promoCodeSection" style="display:none;">
                                 <label class="modal-label">Promo Code <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control modal-form-control w-100" id="rulePromoCode" placeholder="e.g., BONUS200" oninput="this.value=this.value.toUpperCase(); checkPromoCode();">
                                 <div id="promoCodeLookupResult" class="mt-1" style="font-size: 11px;"></div>
                             </div>
-                            <div class="col-md-4 mb-2">
+                            <div class="col-md-3 mb-2">
                                 <label class="modal-label">Bonus CHIPs <span class="text-danger">*</span></label>
-                                <input type="number" class="form-control modal-form-control w-100" id="ruleBonusChip" min="1" placeholder="e.g., 50">
+                                <input type="number" class="form-control modal-form-control w-100" id="ruleBonusChip" min="1" placeholder="e.g., 50" oninput="updateConversion()">
                                 <span class="hint-text" style="font-size: 10.5px; color: #94a3b8; display: block; margin-top: 4px;">≈ <span id="bonusChipVndEquiv" class="font-weight-bold text-success">0 VND</span></span>
                             </div>
-                            <div class="col-md-4 mb-2">
+                            <div class="col-md-3 mb-2">
+                                <label class="modal-label">Wager Multiplier (x)</label>
+                                <input type="number" class="form-control modal-form-control w-100" id="ruleWagerMultiplier" min="0" placeholder="e.g., 3" oninput="updateConversion()">
+                                <span class="hint-text" style="font-size: 10.5px; color: #94a3b8; display: block; margin-top: 4px;">Use 0 for no wagering</span>
+                            </div>
+                            <div class="col-md-3 mb-2">
                                 <label class="modal-label">Max Claims/User <span class="text-danger">*</span></label>
                                 <input type="number" class="form-control modal-form-control w-100" name="maxClaimsPerUser" id="ruleMaxClaims" min="0" value="1">
                                 <span class="hint-text" style="font-size: 10.5px; color: #94a3b8; display: block; margin-top: 4px;">Use 0 for unlimited claims</span>
@@ -1352,6 +1357,9 @@ function renderRules(rules) {
                 const ratio = (p.minAmount > 0) ? Math.round(p.bonusChip * 1000 / p.minAmount * 100) : 0;
                 pts.push('Reward: <strong class="text-success font-weight-bold">+' + Number(p.bonusChip).toLocaleString('en-US') + ' CHIP</strong> <small class="text-muted">(≈' + Number(vndEquiv).toLocaleString('en-US') + ' VND' + (ratio > 0 ? `, ${ratio}%` : '') + ')</small>');
             }
+            if (p.wagerMultiplier !== undefined && p.wagerMultiplier > 0) {
+                pts.push('Wagering: <strong class="text-warning font-weight-bold">' + p.wagerMultiplier + 'x</strong>');
+            }
             if (pts.length) paramHtml = pts.join(' <span class="text-muted mx-1">→</span> ');
         } catch(e) {
             paramHtml = `<code>${r.paramsJson}</code>`;
@@ -1455,10 +1463,11 @@ function checkPromoCode() {
 }
 
 function updateConversion() {
-    const minVnd    = parseInt(document.getElementById('ruleMinAmount').value) || 0;
-    const bonusChip = parseInt(document.getElementById('ruleBonusChip').value) || 0;
-    const chipEquiv = Math.round(minVnd / CHIP_RATE);
-    const vndEquiv  = bonusChip * CHIP_RATE;
+    const minVnd          = parseInt(document.getElementById('ruleMinAmount').value) || 0;
+    const bonusChip       = parseInt(document.getElementById('ruleBonusChip').value) || 0;
+    const wagerMultiplier = parseInt(document.getElementById('ruleWagerMultiplier').value) || 0;
+    const chipEquiv       = Math.round(minVnd / CHIP_RATE);
+    const vndEquiv        = bonusChip * CHIP_RATE;
     const fmt = n => n.toLocaleString('en-US');
 
     document.getElementById('minAmountChipEquiv').textContent = fmt(chipEquiv);
@@ -1473,7 +1482,9 @@ function updateConversion() {
         ratioEl.textContent = '—';
         ratioEl.style.color = '#28a745';
     }
-    document.getElementById('jsonPreview').textContent = JSON.stringify({ minAmount: minVnd, bonusChip });
+    const previewObj = { minAmount: minVnd, bonusChip: bonusChip };
+    if (wagerMultiplier > 0) previewObj.wagerMultiplier = wagerMultiplier;
+    document.getElementById('jsonPreview').textContent = JSON.stringify(previewObj);
 }
 
 function buildRuleJson(form) {
@@ -1483,6 +1494,11 @@ function buildRuleJson(form) {
     if (!chip || chip <= 0) { alert('Please enter a valid chip reward (> 0)!'); return false; }
 
     let params = { bonusChip: chip };
+
+    const wagerMultiplier = parseInt(document.getElementById('ruleWagerMultiplier').value);
+    if (!isNaN(wagerMultiplier) && wagerMultiplier > 0) {
+        params.wagerMultiplier = wagerMultiplier;
+    }
 
     if (type === 'PROMO_CODE') {
         const code = document.getElementById('rulePromoCode').value.trim();
