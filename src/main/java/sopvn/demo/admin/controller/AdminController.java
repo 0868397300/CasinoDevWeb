@@ -78,7 +78,7 @@ public class AdminController {
 		model.addAttribute("currentPage", page);
 		model.addAttribute("pageSize", 8);
 		model.addAttribute("actions", actions);
-		model.addAttribute("activeModule", "USERS");
+		model.addAttribute("activeModule", "AUDIT");
 		model.addAttribute("activeTab", "ACTION");
 		return "admin/admin/AdminActionIndex";
 	}
@@ -148,7 +148,7 @@ public class AdminController {
 
 		model.addAttribute("pageSize", 7);
 
-		model.addAttribute("activeModule", "USERS");
+		model.addAttribute("activeModule", "AUDIT");
 		model.addAttribute("activeTab", "LOG");
 
 		return "admin/admin/AdminAuditLog";
