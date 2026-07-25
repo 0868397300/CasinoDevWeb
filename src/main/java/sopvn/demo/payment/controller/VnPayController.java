@@ -16,6 +16,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.HtmlUtils;
 import org.springframework.web.util.UriComponentsBuilder;
 import sopvn.demo.auth.session.AuthSession;
+import sopvn.demo.auth.service.SingleLoginSessionService;
 import sopvn.demo.payment.service.ClientDepositService;
 import sopvn.demo.payment.service.WithdrawClientService;
 
@@ -32,11 +33,22 @@ public class VnPayController {
 
     private final ClientDepositService clientDepositService;
     private final WithdrawClientService withdrawClientService;
+    private final SingleLoginSessionService singleLoginSessionService;
 
     public VnPayController(ClientDepositService clientDepositService,
-                           WithdrawClientService withdrawClientService) {
+                           WithdrawClientService withdrawClientService,
+                           SingleLoginSessionService singleLoginSessionService) {
         this.clientDepositService = clientDepositService;
         this.withdrawClientService = withdrawClientService;
+        this.singleLoginSessionService = singleLoginSessionService;
+    }
+
+    private void protectExternalPaymentSession(HttpSession session, Long userId) {
+        if (session == null || userId == null) return;
+        long until = System.currentTimeMillis() + 20 * 60 * 1000L;
+        session.setAttribute("EXTERNAL_PAYMENT_UNTIL", until);
+        session.setAttribute("SINGLE_LOGIN_TOUCH_LAST", System.currentTimeMillis());
+        singleLoginSessionService.extendWebForExternalPayment(userId, session.getId(), 20 * 60);
     }
 
     @PostMapping("/me/deposit/vnpay/create")
@@ -71,6 +83,7 @@ public class VnPayController {
             model.addAttribute("depositSimulationReused", creation.duplicate());
             model.addAttribute("depositSimulationChips", chips);
             model.addAttribute("depositSimulationWindowMinutes", 15);
+            protectExternalPaymentSession(session, userId);
             return "client/layout";
         } catch (Exception ex) {
             redirectAttributes.addFlashAttribute("depositError", ex.getMessage());
@@ -102,6 +115,7 @@ public class VnPayController {
             model.addAttribute("depositSimulationReused", true);
             model.addAttribute("depositSimulationChips", chips);
             model.addAttribute("depositSimulationWindowMinutes", 15);
+            protectExternalPaymentSession(session, userId);
             return "client/layout";
         } catch (Exception ex) {
             redirectAttributes.addFlashAttribute("depositError", ex.getMessage());
@@ -156,7 +170,13 @@ public class VnPayController {
     }
 
     @GetMapping("/payment/vnpay/return")
-    public String paymentReturn(@RequestParam Map<String, String> params, Model model) {
+    public String paymentReturn(@RequestParam Map<String, String> params,
+                                Model model,
+                                HttpSession session) {
+        Long userId = AuthSession.getUserId(session);
+        if (userId != null) {
+            protectExternalPaymentSession(session, userId);
+        }
         ClientDepositService.CallbackResult result = clientDepositService.handleReturn(params);
         String orderStatus = normalizeOrderStatus(result);
 

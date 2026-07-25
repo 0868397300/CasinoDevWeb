@@ -61,7 +61,7 @@
       <div class="deposit-sim-row"><span>Thưởng khuyến mãi</span><b th:text="${'+' + #numbers.formatInteger(depositSimulationChips.promotionBonusChip,0,'COMMA') + ' CHIP'}">0</b></div>
       <div class="deposit-sim-total"><span>Thực nhận khi thành công</span><strong id="depositSimTotalChip" th:text="${#numbers.formatInteger(depositSimulationChips.totalChip,0,'COMMA') + ' CHIP'}">0 CHIP</strong></div>
       <div class="deposit-sim-actions">
-        <a class="deposit-sim-pay" id="depositSimPayButton" th:href="${depositSimulationPaymentUrl}">Tiếp tục thanh toán VNPAY</a>
+        <a class="deposit-sim-pay" id="depositSimPayButton" data-external-payment-link th:href="${depositSimulationPaymentUrl}">Tiếp tục thanh toán VNPAY</a>
         <a class="deposit-sim-back" th:href="@{/me/transactions(tab='deposit',range='today',status='ALL',q=${depositSimulationOrder.orderCode})}">Xem lịch sử lệnh nạp</a>
         <a class="deposit-sim-back" th:href="@{/me/deposit}">Quay lại chỉnh đơn</a>
       </div>
@@ -109,6 +109,16 @@
           .then(function(r){ return r.json(); })
           .then(function(data){ renderStatus(data.status); })
           .catch(function(){});
+      }
+      if(payButton){
+        payButton.addEventListener('click', function(event){
+          if(!payButton.getAttribute('href') || !window.CasinoSessionLease) return;
+          event.preventDefault();
+          var href = payButton.href;
+          window.CasinoSessionLease.prepareExternalPayment().finally(function(){
+            window.location.assign(href);
+          });
+        });
       }
       tick(); setInterval(tick,1000); setInterval(poll,5000); poll();
     })();

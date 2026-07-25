@@ -316,7 +316,7 @@ public class ClientDepositService {
                 markFailedIfPending(result.order(), params);
             }
         }
-
+      
         CallbackResult refreshed = analyzeCallback(params, config.getSecret());
         // Ghi event sau bước khóa/chốt đơn để tránh RETURN và IPN cùng giữ khóa FK rồi chờ nâng cấp khóa.
         logEvent(refreshed.order(), "USER_RETURN", params, refreshed.signatureValid());
@@ -537,13 +537,11 @@ public class ClientDepositService {
                         && ("localhost".equalsIgnoreCase(configuredHost)
                         || "127.0.0.1".equals(configuredHost)
                         || "::1".equals(configuredHost));
-                boolean incomingLoopback = "localhost".equalsIgnoreCase(incomingHostOnly)
-                        || "127.0.0.1".equals(incomingHostOnly)
-                        || "::1".equals(incomingHostOnly);
-
-                // Khi mobile gọi backend qua IP Wi-Fi, không được trả return_url localhost
-                // vì localhost trong trình duyệt điện thoại là chính điện thoại.
-                if (configuredLoopback && !incomingLoopback) {
+                // Với môi trường local, callback phải quay về ĐÚNG host đã tạo phiên.
+                // localhost, 127.0.0.1 và IP LAN là các cookie-domain khác nhau.
+                // Dùng URL cấu hình localhost khi người dùng đang mở 127.0.0.1 sẽ làm
+                // mất JSESSIONID sau khi VNPAY redirect về và phát sinh 401.
+                if (configuredLoopback) {
                     String path = configured.getRawPath();
                     if (path == null || path.isBlank()) {
                         path = request.getContextPath() + fallbackPath;

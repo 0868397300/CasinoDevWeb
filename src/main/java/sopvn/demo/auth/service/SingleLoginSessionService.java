@@ -33,7 +33,7 @@ public class SingleLoginSessionService {
     /** Heartbeat web chạy mỗi 30 giây. */
     private static final int WEB_LEASE_SECONDS = 45;
     /** Cho phép app nằm nền lâu mà không bị đá phiên. */
-    private static final int MOBILE_LEASE_SECONDS = 90;
+    private static final int MOBILE_LEASE_SECONDS = 20 * 60;
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -249,6 +249,24 @@ public class SingleLoginSessionService {
                         "WHERE user_id=? AND session_key=? AND channel=N'WEB'",
                 userId,
                 httpSessionId
+        );
+    }
+
+    /**
+     * Giữ phiên web trong lúc người dùng đang thanh toán ở cổng ngoài.
+     * Không dùng heartbeat vì trang Casino không còn chạy khi điều hướng cùng tab sang VNPAY.
+     */
+    @Transactional(timeout = 5)
+    public void extendWebForExternalPayment(Long userId, String httpSessionId, int seconds) {
+        if (userId == null || httpSessionId == null || httpSessionId.isBlank()) {
+            return;
+        }
+        int safeSeconds = Math.max(60, Math.min(seconds, 30 * 60));
+        jdbcTemplate.update(
+                "UPDATE core.active_login_sessions " +
+                        "SET last_seen_at=SYSUTCDATETIME(), expires_at=DATEADD(SECOND, ?, SYSUTCDATETIME()) " +
+                        "WHERE user_id=? AND session_key=? AND channel=N'WEB'",
+                safeSeconds, userId, httpSessionId
         );
     }
 
