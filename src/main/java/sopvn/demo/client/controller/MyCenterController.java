@@ -559,6 +559,26 @@ public class MyCenterController {
     public String mailbox(HttpSession session, Model model) {
         return render(session, model, "mailbox");
     }
+    
+    @GetMapping("/me/mailbox/tickets/{ticketId}")
+    public String mailboxTicketDetail(HttpSession session,
+                                      Model model,
+                                      RedirectAttributes ra,
+                                      @PathVariable Long ticketId) {
+        Long uid = AuthSession.getUserId(session);
+
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+
+        try {
+            model.addAttribute("support_ticket_id", ticketId);
+            return render(session, model, "support-ticket-detail");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("supportError", ex.getMessage());
+            return "redirect:/me/mailbox";
+        }
+    }
 
     @PostMapping("/me/mailbox/{notificationId}/read")
     public String markNotificationRead(HttpSession session,
@@ -662,6 +682,51 @@ public class MyCenterController {
 
         return "redirect:/me/support/tickets/" + ticketId;
     }
+    
+    
+    @PostMapping("/me/mailbox/tickets/{ticketId}/message")
+    public String addMailboxTicketMessage(HttpSession session,
+                                          RedirectAttributes ra,
+                                          @PathVariable Long ticketId,
+                                          @RequestParam(required = false) String message,
+                                          @RequestParam(required = false) MultipartFile file) {
+        Long uid = AuthSession.getUserId(session);
+
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+
+        try {
+            supportCenterService.addUserMessage(uid, ticketId, message, file);
+            ra.addFlashAttribute("supportSuccess", "Đã gửi phản hồi.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("supportError", ex.getMessage());
+        }
+
+        return "redirect:/me/mailbox/tickets/" + ticketId;
+    }
+    
+    
+    @PostMapping("/me/mailbox/tickets/{ticketId}/delete")
+    public String deleteMailboxTicket(HttpSession session,
+                                      RedirectAttributes ra,
+                                      @PathVariable Long ticketId) {
+        Long uid = AuthSession.getUserId(session);
+
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+
+        try {
+            supportCenterService.deleteTicketConversation(uid, ticketId);
+            ra.addFlashAttribute("supportSuccess", "Đã dừng và xóa cuộc trò chuyện.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("supportError", ex.getMessage());
+        }
+
+        return "redirect:/me/mailbox";
+    }
+    
 
     @GetMapping("/me/cashback")
     public String cashback(HttpSession session, Model model) {
