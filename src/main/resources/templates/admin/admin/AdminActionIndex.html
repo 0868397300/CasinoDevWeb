@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
+<head>
+<meta charset="UTF-8">
+<title>Operations Management</title>
+<style>
+
+/*pagination*/
+.pagination {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 10px;
+	margin: 25px 0;
+	width: 100%; /* Đảm bảo chiếm trọn chiều ngang chiếm chỗ */
+	clear: both; /* Ngắt toàn bộ float nếu layout tổng có dùng float */
+	position: relative;
+}
+
+.page-btn {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-width: 42px;
+	height: 42px;
+	padding: 0 14px;
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	background: white;
+	color: #444;
+	text-decoration: none;
+	font-weight: 600;
+	transition: .2s;
+}
+
+.page-btn:hover {
+	background: #f3f3f3;
+}
+
+.page-btn.active {
+	background: #1976d2;
+	color: #fff;
+	border-color: #1976d2;
+}
+
+.table tbody tr, .empty-row {
+	height: 63px;
+}
+
+.page-btn.disabled {
+	pointer-events: none;
+	opacity: .4;
+}
+
+/*search box*/
+
+/* Search Box */
+.search-card {
+	padding: 8px 12px;
+	margin: 8px 15px;
+	border: 1px solid #e0e0e0;
+	border-radius: 10px;
+	background: #fafafa;
+}
+
+.search-grid {
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	gap: 15px;
+	margin-bottom: 18px;
+}
+
+.search-group {
+	display: flex;
+	flex-direction: column;
+}
+
+.search-group label {
+	font-size: 13px;
+	font-weight: 600;
+	margin-bottom: 6px;
+	color: #555;
+}
+
+.search-group input, .search-group select {
+	height: 40px;
+	padding: 0 12px;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	outline: none;
+	transition: .2s;
+}
+
+.search-group input:focus, .search-group select:focus {
+	border-color: #1976d2;
+}
+
+.search-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+}
+</style>
+
+
+</head>
+<body>
+	<div layout:fragment="content">
+		<div
+			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+			<div class="mdc-card p-0">
+				<h6 class="card-title card-padding pb-0">Admin Action Manager</h6>
+
+				<form th:action="@{/admin/audit_action}" method="get"
+					class="search-card">
+
+					<div class="search-grid">
+
+						<!-- Action -->
+						<div class="search-group">
+							<label>Action</label> <select name="action">
+								<option value="">All</option>
+
+								<option th:each="a : ${allActions}" th:value="${a}"
+									th:text="${a}" th:selected="${param.action == a}"></option>
+							</select>
+						</div>
+
+						<!-- Target -->
+						<div class="search-group">
+						<label>Target</label>
+							<select name="target">
+								<option value="">All</option>
+
+								<option th:each="t : ${allTargets}" th:value="${t}"
+									th:text="${t}" th:selected="${param.target == t}"></option>
+						
+						</select>
+						</div>
+						<!-- Admin -->
+						<div class="search-group">
+							<label>Admin</label> <select name="admin">
+
+								<option value="">All</option>
+
+								<option th:each="admin : ${allAdmins}" th:value="${admin.id}"
+									th:text="${admin.username}"
+									th:selected="${param.admin == admin.id}"></option>
+
+							</select>
+						</div>
+
+						<!-- From -->
+						<div class="search-group">
+							<label>From</label> <input type="date" name="from"
+								th:value="${param.from}">
+						</div>
+
+						<!-- To -->
+						<div class="search-group">
+							<label>To</label> <input type="date" name="to"
+								th:value="${param.to}">
+						</div>
+
+					</div>
+
+					<div class="search-actions">
+
+						<button type="submit" class="mdc-button mdc-button--raised">
+							Search</button>
+
+						<a th:href="@{/admin/audit_action}"
+							class="mdc-button mdc-button--outlined"> Reset </a>
+
+					</div>
+
+				</form>
+
+
+				<div class="table-responsive">
+					<table class="table table-hoverable">
+						<thead>
+							<tr>
+								<th class="text-left">Admin</th>
+								<th class="text-left">Action</th>
+								<th class="text-left">Target</th>
+								<th class="text-left">Target ID</th>
+								<th class="text-left">Reason</th>
+								<th class="text-left">
+								Created
+								    <a class="sort-btn"
+       th:href="@{/admin/audit_action(
+            page=0,
+            action=${param.action},
+            target=${param.target},
+            admin=${param.admin},
+            from=${param.from},
+            to=${param.to},
+            sort=${sort == 'desc' ? 'asc' : 'desc'}
+       )}">
+
+         <i class="material-icons"
+           style="font-size:20px; vertical-align:middle;"
+           th:text="${sort == 'asc'} 
+                    ? 'arrow_drop_up' 
+                    : 'arrow_drop_down'">
+        </i>
+
+    </a>
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr th:each="action : ${actions.content}">
+								<td class="text-left" th:text="${action.adminUser.username}">Admin
+									1</td>
+								<td class="text-left" th:text="${action.actionType}">Lock
+									user</td>
+								<td class="text-left" th:text="${action.targetType}">user</td>
+								<td th:text="${action.targetId}">1</td>
+								<td class="text-left" th:text="${action.reason}">spam</td>
+								<td
+									th:text="${#temporals.format(action.createdAt,'dd/MM/yyyy HH:mm')}">20:10:2022</td>
+
+
+							</tr>
+							<tr th:if="${actions.content.isEmpty()}">
+								<td colspan="7" class="text-center">No audit logs found.</td>
+							</tr>
+							<tr class="empty-row"
+								th:each="i : ${#numbers.sequence(actions.numberOfElements + 1, pageSize)}"
+								th:if="${actions.numberOfElements < pageSize}">
+								<td colspan="4">&nbsp;</td>
+							</tr>
+						</tbody>
+					</table>
+					<div class="d-flex justify-content-center mt-3">
+
+						<ul class="pagination" style="list-style: none; padding-left: 0;">
+
+							<li class="page-item"
+								th:classappend="${actions.first} ? 'disabled'"><a
+								class="page-btn"
+								th:href="@{/admin/audit_action(
+    page=${actions.number-1},
+    action=${param.action},
+    target=${param.target},
+    admin=${param.admin},
+    from=${param.from},
+    to=${param.to}
+)}"
+								th:classappend="${actions.first} ? ' disabled'"> Previous </a></li>
+
+							<li class="page-item"
+								th:each="i : ${#numbers.sequence(0, actions.totalPages-1)}">
+
+								<a class="page-btn" th:text="${i+1}"
+								th:href="@{/admin/audit_action(
+    page=${i},
+    action=${param.action},
+    target=${param.target},
+    admin=${param.admin},
+    from=${param.from},
+    to=${param.to}
+)}"
+								th:classappend="${i==currentPage} ? ' active' : ''"> </a>
+
+							</li>
+
+							<li class="page-item"
+								th:classappend="${actions.last} ? 'disabled'"><a
+								class="page-btn"
+								th:href="@{/admin/audit_action(
+    page=${actions.number+1},
+    action=${param.action},
+    target=${param.target},
+    admin=${param.admin},
+    from=${param.from},
+    to=${param.to}
+)}"
+								th:classappend="${actions.last} ? ' disabled'"> Next </a></li>
+
+						</ul>
+
+					</div>
+				</div>
+			</div>
+		</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+		<script>
+			
+		</script>
+
+
+	</div>
+
+
+
+
+
+
+
+
+
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{admin/layout/master}">
+<head>
+    <title>Không có quyền truy cập</title>
+    <style>
+        .denied-wrap{min-height:62vh;display:grid;place-items:center;padding:24px}.denied-card{width:min(720px,100%);background:#fff;border:1px solid #fee2e2;border-radius:24px;padding:34px;text-align:center;box-shadow:0 20px 55px rgba(127,29,29,.12)}.denied-icon{width:82px;height:82px;margin:0 auto 18px;border-radius:24px;background:#fef2f2;color:#dc2626;display:grid;place-items:center}.denied-icon i{font-size:44px}.denied-card h1{font-size:27px;margin:0 0 10px;color:#7f1d1d}.denied-card p{color:#64748b;line-height:1.6}.denied-meta{margin:18px 0;padding:14px;border-radius:12px;background:#f8fafc;color:#334155;text-align:left}.denied-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.denied-actions a{padding:11px 18px;border-radius:11px;text-decoration:none!important;font-weight:800}.denied-primary{background:#6200ee;color:#fff!important}.denied-secondary{background:#f1f5f9;color:#334155!important}
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="denied-wrap">
+        <div class="denied-card">
+            <div class="denied-icon"><i class="material-icons">lock</i></div>
+            <h1>Không có quyền truy cập package này</h1>
+            <p>Menu đã được ẩn theo vai trò và backend cũng chặn trực tiếp URL. Việc nhập đường dẫn thủ công không thể vượt qua phân quyền.</p>
+            <div class="denied-meta">
+                <div><strong>Vai trò:</strong> <span th:text="${roleName}">Role</span></div>
+                <div th:if="${attemptedPath != null and !attemptedPath.isBlank()}"><strong>URL bị chặn:</strong> <code th:text="${attemptedPath}">/admin/...</code></div>
+                <div th:if="${module != null}"><strong>Package được phép:</strong> <span th:text="${module.code + ' - ' + module.title}">Module</span></div>
+            </div>
+            <div class="denied-actions">
+                <a class="denied-primary" th:href="${landingPath}">Về khu vực được phân quyền</a>
+                <a class="denied-secondary" href="/admin/dashboard">Dashboard</a>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

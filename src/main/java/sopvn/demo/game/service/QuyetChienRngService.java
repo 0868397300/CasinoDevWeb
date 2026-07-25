@@ -20,7 +20,7 @@ import java.util.*;
 
 /**
  * Quyết chiến (QC_01) - RNG slot simulation
- * - 3600 ways: 6×5×6×5×4 (cột 1..5 active heights: 6,5,6,5,4)
+ * - full active grid: 6×6×6×6×6 (all displayed cells are active and counted)
  * - Cascade (nổ)
  * - FreeSpins start at x8 for each spin
  */
@@ -31,7 +31,7 @@ public class QuyetChienRngService {
 
     private static final int COLS = 5;
     private static final int ROWS = 6;
-    private static final int[] COL_HEIGHTS = new int[]{6, 5, 6, 5, 4};
+    private static final int[] COL_HEIGHTS = new int[]{6, 6, 6, 6, 6};
 
     // Session keys
     private static final String SKEY_FS_REMAIN = "QC_FS_REMAIN";
@@ -150,7 +150,7 @@ public class QuyetChienRngService {
             throw new IllegalArgumentException("Game not found: " + GAME_CODE);
         }
 
-        MiniGameRuleConfigService.MiniRuleConfig dynamicCfg = ruleConfigService.load(GAME_CODE);
+        MiniGameRuleConfigService.MiniRuleConfig dynamicCfg = ruleConfigService.loadForNewRound(GAME_CODE);
         long minBetCfg = dynamicCfg.longRule("minBet", MIN_BET);
         long maxBetCfg = dynamicCfg.longRule("maxBet", MAX_BET);
         int buyCostX = dynamicCfg.intRule("buyFeatureCostX", BUY_COST_X);
@@ -195,7 +195,7 @@ public class QuyetChienRngService {
             if (available < betUsed) throw new InsufficientChipsException(betUsed, available);
         }
 
-        long roundId = repo.createRound(game.id());
+        long roundId = repo.createRound(game.id(), dynamicCfg.source());
         long betId = repo.createBet(roundId, userId, betUsed);
 
         if (purchaseSpin) {

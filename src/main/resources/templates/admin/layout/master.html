@@ -463,6 +463,7 @@
             .btn-premium, .mdc-button {
                 width: 100% !important;
                 margin-bottom: 8px !important;
+            }
         }
 
         /* Global Custom Glassmorphic Toast Notification Styles */
@@ -621,6 +622,14 @@
         };
     </script>
 
+    <script th:if="${adminAccessDeniedMessage != null}" th:inline="javascript">
+        document.addEventListener('DOMContentLoaded', function () {
+            const message = /*[[${adminAccessDeniedMessage}]]*/ 'Bạn không có quyền truy cập chức năng này.';
+            window.alert(message);
+        });
+    </script>
+
     <th:block layout:fragment="script"></th:block>
+  <script th:if="${session.AUTH_USER_ID != null}" th:src="@{/client/js/ephemeral-web-session.js(v=20260724smartlease3)}"></script>
 </body>
 </html>

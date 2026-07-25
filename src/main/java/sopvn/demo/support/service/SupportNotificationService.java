@@ -44,7 +44,7 @@ public class SupportNotificationService {
                 SELECT DISTINCT ur.user_id
                 FROM core.user_roles ur
                 JOIN core.roles r ON r.id = ur.role_id
-                WHERE UPPER(r.code) NOT IN (N'PLAYER', N'CMS_ADMIN')
+                WHERE UPPER(r.code) NOT IN (N'PLAYER', N'CMS_ADMIN', N'MARKETING_ADMIN')
                 """).getResultList();
         return rows.stream().map(Number::longValue).toList();
     }

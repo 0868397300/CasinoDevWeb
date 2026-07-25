@@ -81,6 +81,66 @@ public interface DepositOrderRepository extends JpaRepository<DepositOrderEntity
     Optional<DepositOrderEntity> findDetailedByOrderCode(@Param("orderCode") String orderCode);
 
     /**
+     * Khóa đơn trong lúc xử lý callback RETURN/IPN. Nếu VNPAY gửi RETURN và IPN
+     * gần như đồng thời thì chỉ một transaction được phép chốt trạng thái/cộng CHIP.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT d
+            FROM DepositOrderEntity d
+            JOIN FETCH d.user u
+            LEFT JOIN FETCH d.depositPackage dp
+            LEFT JOIN FETCH d.selectedPromotion sp
+            WHERE d.orderCode = :orderCode
+            """)
+    Optional<DepositOrderEntity> findDetailedByOrderCodeForUpdate(@Param("orderCode") String orderCode);
+
+
+    /**
+     * Tìm đơn PENDING cùng nội dung còn hiệu lực để tái sử dụng thay vì tạo bản ghi trùng.
+     * User row đã được khóa PESSIMISTIC_WRITE ở service trước khi chạy truy vấn này.
+     */
+    @Query("""
+            SELECT d
+            FROM DepositOrderEntity d
+            LEFT JOIN FETCH d.depositPackage dp
+            LEFT JOIN FETCH d.selectedPromotion sp
+            WHERE d.user.id = :userId
+              AND d.status = 'PENDING'
+              AND d.createdAt >= :cutoff
+              AND d.amount = :amount
+              AND ((:packageId IS NULL AND d.depositPackage IS NULL) OR dp.id = :packageId)
+              AND ((:promotionId IS NULL AND d.selectedPromotion IS NULL) OR sp.id = :promotionId)
+            ORDER BY d.createdAt DESC, d.id DESC
+            """)
+    List<DepositOrderEntity> findReusablePendingOrder(@Param("userId") Long userId,
+                                                       @Param("packageId") Long packageId,
+                                                       @Param("promotionId") Long promotionId,
+                                                       @Param("amount") BigDecimal amount,
+                                                       @Param("cutoff") LocalDateTime cutoff,
+                                                       Pageable pageable);
+
+    @Query("""
+            SELECT DISTINCT d
+            FROM DepositOrderEntity d
+            LEFT JOIN FETCH d.depositPackage dp
+            LEFT JOIN FETCH d.selectedPromotion sp
+            WHERE d.user.id = :userId
+            ORDER BY d.createdAt DESC, d.id DESC
+            """)
+    List<DepositOrderEntity> findRecentByUserId(@Param("userId") Long userId, Pageable pageable);
+
+    @Query("""
+            SELECT d
+            FROM DepositOrderEntity d
+            LEFT JOIN FETCH d.depositPackage dp
+            LEFT JOIN FETCH d.selectedPromotion sp
+            WHERE d.user.id = :userId AND d.orderCode = :orderCode
+            """)
+    Optional<DepositOrderEntity> findDetailedByUserIdAndOrderCode(@Param("userId") Long userId,
+                                                                  @Param("orderCode") String orderCode);
+
+    /**
      * Lịch sử nạp của một người chơi, nạp luôn gói và khuyến mãi đã chọn để render chi tiết.
      */
     @Query("""
@@ -92,6 +152,59 @@ public interface DepositOrderRepository extends JpaRepository<DepositOrderEntity
             ORDER BY d.createdAt DESC, d.id DESC
             """)
     List<DepositOrderEntity> findHistoryByUserId(@Param("userId") Long userId);
+
+    /**
+     * Lịch sử nạp mobile có phân trang và lọc trạng thái. SUCCESS được hiển thị
+     * ngoài app dưới tên COMPLETED; EXPIRED được gom vào nhóm FAILED.
+     */
+    @Query(value = """
+            SELECT d
+            FROM DepositOrderEntity d
+            LEFT JOIN FETCH d.depositPackage dp
+            LEFT JOIN FETCH d.selectedPromotion sp
+            WHERE d.user.id = :userId
+              AND d.status IN :statuses
+            ORDER BY d.createdAt DESC, d.id DESC
+            """,
+            countQuery = """
+            SELECT COUNT(d)
+            FROM DepositOrderEntity d
+            WHERE d.user.id = :userId
+              AND d.status IN :statuses
+            """)
+    Page<DepositOrderEntity> findHistoryPageByUserIdAndStatuses(
+            @Param("userId") Long userId,
+            @Param("statuses") List<String> statuses,
+            Pageable pageable
+    );
+
+
+    @Query(value = """
+            SELECT d
+            FROM DepositOrderEntity d
+            LEFT JOIN FETCH d.depositPackage dp
+            LEFT JOIN FETCH d.selectedPromotion sp
+            WHERE d.user.id = :userId
+              AND d.status IN :statuses
+              AND (:fromAt IS NULL OR d.createdAt >= :fromAt)
+              AND (:toAt IS NULL OR d.createdAt < :toAt)
+            ORDER BY d.createdAt DESC, d.id DESC
+            """,
+            countQuery = """
+            SELECT COUNT(d)
+            FROM DepositOrderEntity d
+            WHERE d.user.id = :userId
+              AND d.status IN :statuses
+              AND (:fromAt IS NULL OR d.createdAt >= :fromAt)
+              AND (:toAt IS NULL OR d.createdAt < :toAt)
+            """)
+    Page<DepositOrderEntity> findHistoryPageByUserIdAndStatusesAndCreatedAt(
+            @Param("userId") Long userId,
+            @Param("statuses") List<String> statuses,
+            @Param("fromAt") LocalDateTime fromAt,
+            @Param("toAt") LocalDateTime toAt,
+            Pageable pageable
+    );
 
     /**
      * Khóa các đơn PENDING quá hạn trước khi chuyển trạng thái để tránh scheduler và

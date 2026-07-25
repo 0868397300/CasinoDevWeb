@@ -25,6 +25,7 @@ import sopvn.demo.core.service.OtpService;
 import sopvn.demo.payment.service.DepositOrderLifecycleService;
 import sopvn.demo.payment.service.WithdrawClientService;
 import sopvn.demo.promo.service.PromotionPageService;
+import sopvn.demo.promo.service.MissionRewardService;
 import sopvn.demo.support.service.SupportCenterService;
 
 import java.util.List;
@@ -47,6 +48,7 @@ public class MyCenterController {
     private final UserFavoriteGameService userFavoriteGameService;
     private final SupportCenterService supportCenterService;
     private final LeaderboardRewardService leaderboardRewardService;
+    private final MissionRewardService missionRewardService;
     private final DepositOrderLifecycleService depositOrderLifecycleService;
 
     public MyCenterController(MyCenterService myCenterService,
@@ -63,6 +65,7 @@ public class MyCenterController {
                               UserFavoriteGameService userFavoriteGameService,
                               SupportCenterService supportCenterService,
                               LeaderboardRewardService leaderboardRewardService,
+                              MissionRewardService missionRewardService,
                               DepositOrderLifecycleService depositOrderLifecycleService) {
         this.myCenterService = myCenterService;
         this.betHistoryService = betHistoryService;
@@ -78,6 +81,7 @@ public class MyCenterController {
         this.userFavoriteGameService = userFavoriteGameService;
         this.supportCenterService = supportCenterService;
         this.leaderboardRewardService = leaderboardRewardService;
+        this.missionRewardService = missionRewardService;
         this.depositOrderLifecycleService = depositOrderLifecycleService;
     }
 
@@ -440,7 +444,7 @@ public class MyCenterController {
     public String bets(HttpSession session,
                        Model model,
                        @RequestParam(name = "cat", required = false) String cat,
-                       @RequestParam(name = "range", required = false, defaultValue = "7d") String range,
+                       @RequestParam(name = "range", required = false, defaultValue = "all") String range,
                        @RequestParam(name = "from", required = false) String from,
                        @RequestParam(name = "to", required = false) String to,
                        @RequestParam(name = "provider", required = false) Long providerId,
@@ -468,7 +472,7 @@ public class MyCenterController {
     public String transactions(HttpSession session,
                                Model model,
                                @RequestParam(name = "tab", required = false, defaultValue = "all") String tab,
-                               @RequestParam(name = "range", required = false, defaultValue = "today") String range,
+                               @RequestParam(name = "range", required = false, defaultValue = "all") String range,
                                @RequestParam(name = "from", required = false) String from,
                                @RequestParam(name = "to", required = false) String to,
                                @RequestParam(name = "status", required = false, defaultValue = "ALL") String status,
@@ -518,6 +522,32 @@ public class MyCenterController {
         }
 
         return "redirect:/me/rewards";
+    }
+
+    @PostMapping("/me/rewards/missions/claim")
+    public String claimMissionReward(HttpSession session,
+                                     @RequestParam("progressId") Long progressId,
+                                     RedirectAttributes redirectAttributes) {
+        Long uid = AuthSession.getUserId(session);
+
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+
+        try {
+            MissionRewardService.MissionClaimResult result =
+                    missionRewardService.claim(uid, progressId == null ? 0L : progressId);
+            redirectAttributes.addFlashAttribute("rewardMessage", result.message());
+            redirectAttributes.addFlashAttribute("rewardAmount", result.rewardAmount());
+            redirectAttributes.addFlashAttribute("rewardType", result.rewardType());
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute(
+                    "rewardError",
+                    ex.getMessage() == null ? "Không nhận được thưởng nhiệm vụ." : ex.getMessage()
+            );
+        }
+
+        return "redirect:/me/rewards?tab=missions";
     }
 
     @GetMapping("/me/referral")
@@ -736,7 +766,7 @@ public class MyCenterController {
 
         if ("rewards".equals(section)) {
             model.addAttribute("promoClaimProgress", promotionPageService.getClaimProgress(uid));
-            model.addAttribute("missionCenter", promotionPageService.getMissionCenter(uid));
+            model.addAttribute("missionCenter", missionRewardService.getMissionCenter(uid));
             model.addAttribute("leaderboardRewards", leaderboardRewardService.findUserLeaderboardRewards(uid));
         }
 

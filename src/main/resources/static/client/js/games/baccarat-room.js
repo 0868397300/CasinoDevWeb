@@ -26,7 +26,17 @@
     cardHashes: { player: '', banker: '' },
     chipOptions: loadChipOptions(),
     chipOptionBuffer: [],
-    personalRefreshTimer: null
+    personalRefreshTimer: null,
+    speechQueue: [],
+    speechSeen: new Set(),
+    speechActive: false,
+    speechCurrent: null,
+    speechGeneration: 0,
+    pendingRealtimeState: null,
+    realtimeFrame: null,
+    pendingTables: null,
+    tablesFrame: null,
+    reconnectTimer: null
   };
 
   const els = {
@@ -101,7 +111,11 @@
 
   const fmt = n => Number(n || 0).toLocaleString('en-US');
   const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
-  const DEALING_VOICE_KEYS = new Set(['check_third_card', 'player_third_card', 'banker_third_card']);
+  const DEALING_VOICE_KEYS = new Set([
+    'dealing_start', 'first_card_player', 'first_card_banker',
+    'second_card_player', 'second_card_banker', 'natural',
+    'check_third_card', 'player_third_card', 'banker_third_card', 'reveal_result'
+  ]);
 
 
   function oddsValue(ruleConfig, code, fallback) {
@@ -242,16 +256,112 @@
     } catch (e) {}
   }
 
-  function speak(text, key) {
-    if (!state.voiceEnabled || !text || !('speechSynthesis' in window)) return;
-    if (state.lastSpeechKey === key) return;
-    state.lastSpeechKey = key;
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
+  function cancelCurrentSpeech(clearQueue = false) {
+    state.speechGeneration += 1;
+    if (clearQueue) state.speechQueue = [];
+    state.speechActive = false;
+    state.speechCurrent = null;
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+  }
+
+  function drainSpeechQueue() {
+    if (!state.voiceEnabled || state.speechActive || !('speechSynthesis' in window)) return;
+    const cue = state.speechQueue.shift();
+    if (!cue) return;
+
+    const generation = state.speechGeneration;
+    state.speechActive = true;
+    state.speechCurrent = cue;
+    const utter = new SpeechSynthesisUtterance(cue.text);
     utter.lang = 'vi-VN';
-    utter.rate = 1.03;
+    utter.rate = 1.22;
     utter.pitch = 1;
+    utter.volume = 1;
+    const finish = () => {
+      if (generation !== state.speechGeneration) return;
+      state.speechActive = false;
+      state.speechCurrent = null;
+      window.setTimeout(drainSpeechQueue, 20);
+    };
+    utter.onend = finish;
+    utter.onerror = finish;
     window.speechSynthesis.speak(utter);
+  }
+
+  function speak(text, key, roundId = 0) {
+    if (!state.voiceEnabled || !text || !('speechSynthesis' in window)) return;
+    const normalizedKey = String(key || '').trim();
+    const normalizedRoundId = Number(roundId || 0);
+    const token = `${normalizedRoundId}:${normalizedKey || text}`;
+    if (state.speechSeen.has(token)) return;
+    state.speechSeen.add(token);
+    if (state.speechSeen.size > 160) {
+      const keep = Array.from(state.speechSeen).slice(-80);
+      state.speechSeen = new Set(keep);
+    }
+
+    const isDealing = DEALING_VOICE_KEYS.has(normalizedKey);
+    const isResult = normalizedKey === 'settled' || normalizedKey.startsWith('result_');
+    const cue = { text, token, key: normalizedKey, roundId: normalizedRoundId, isDealing, isResult };
+
+    // Không giữ hàng loạt câu lật bài cũ. Chỉ giữ câu mới nhất đang chờ.
+    if (isDealing) {
+      state.speechQueue = state.speechQueue.filter(item => !(item.roundId === normalizedRoundId && item.isDealing));
+    }
+
+    // Khi đã có kết quả, cắt ngay câu chia bài còn dang dở để không đọc trễ.
+    if (isResult) {
+      state.speechQueue = state.speechQueue.filter(item => item.roundId !== normalizedRoundId);
+      if (state.speechCurrent?.roundId === normalizedRoundId) {
+        cancelCurrentSpeech(false);
+      }
+    }
+
+    // Sang ván mới thì bỏ giọng của ván cũ còn sót lại.
+    if (normalizedKey === 'invite_bets' && (
+      (state.speechCurrent && state.speechCurrent.roundId !== normalizedRoundId)
+      || state.speechQueue.some(item => item.roundId !== normalizedRoundId)
+    )) {
+      cancelCurrentSpeech(true);
+    }
+
+    state.speechQueue.push(cue);
+    drainSpeechQueue();
+  }
+
+  function enqueueDealerSpeech(data) {
+    if (!data?.dealerVoiceText) return;
+    const allowSpeech = data.phase !== 'DEALING' || DEALING_VOICE_KEYS.has(data.dealerVoiceKey);
+    if (!allowSpeech) return;
+    speak(data.dealerVoiceText, data.dealerVoiceKey, data.roundId);
+  }
+
+  function queueRealtimeState(data) {
+    if (!data) return;
+    // Ghi nhận cue trước khi gộp frame; hàng đợi chỉ giữ câu chia bài mới nhất
+    // để giọng đọc luôn bám theo animation hiện tại.
+    enqueueDealerSpeech(data);
+    state.pendingRealtimeState = data;
+    if (state.realtimeFrame !== null) return;
+    state.realtimeFrame = window.requestAnimationFrame(() => {
+      state.realtimeFrame = null;
+      const latest = state.pendingRealtimeState;
+      state.pendingRealtimeState = null;
+      if (latest) applyState(latest);
+    });
+  }
+
+  function queueTables(tables) {
+    state.pendingTables = tables;
+    if (state.tablesFrame !== null) return;
+    state.tablesFrame = window.requestAnimationFrame(() => {
+      state.tablesFrame = null;
+      const latest = state.pendingTables;
+      state.pendingTables = null;
+      if (latest) renderTableDrawer(latest);
+    });
   }
 
   function winnerShort(winner) {
@@ -259,6 +369,81 @@
     if (winner === 'BANKER' || winner === 'RED') return 'B';
     if (winner === 'TIE') return 'T';
     return '•';
+  }
+
+  function normalizeRoadWinner(value) {
+    const winner = String(value || '').trim().toUpperCase();
+    if (winner === 'PLAYER' || winner === 'BLUE') return 'PLAYER';
+    if (winner === 'BANKER' || winner === 'RED') return 'BANKER';
+    if (winner === 'TIE' || winner === 'DRAW' || winner === 'HÒA' || winner === 'HOA') return 'TIE';
+    return '';
+  }
+
+  // Đảm bảo kết quả vừa SETTLED xuất hiện ngay trên bảng cầu, kể cả khi
+  // bản ghi History chưa kịp được truy vấn lại ở đúng frame hiện tại.
+  function roadItemsWithCurrentResult(data) {
+    const items = (data.beadRoad || []).map(it => ({ ...it, winner: normalizeRoadWinner(it.winner) || it.winner }));
+    const currentWinner = normalizeRoadWinner(data.winner);
+    if (data.phase !== 'SETTLED' || !currentWinner) return items;
+
+    const currentRound = String(data.roundNo ?? '');
+    const alreadyPresent = items.some(it => currentRound && String(it.roundNo ?? '') === currentRound);
+    if (!alreadyPresent) {
+      items.push({
+        winner: currentWinner,
+        roundNo: data.roundNo,
+        label: currentWinner === 'PLAYER' ? 'Tay con' : currentWinner === 'BANKER' ? 'Nhà cái' : 'Hòa'
+      });
+    }
+    return items;
+  }
+
+  // Tự dựng Big Road từ Bead Road để Hòa luôn được gắn vào kết quả gần nhất.
+  // Trường hợp shoe mới chỉ có Hòa, vẫn tạo một ô T màu xanh thay vì để trống.
+  function buildBigRoadFromBead(items) {
+    const entries = [];
+    let pendingLeadingTies = 0;
+
+    (items || []).forEach(item => {
+      const winner = normalizeRoadWinner(item.winner);
+      if (winner === 'TIE') {
+        if (entries.length) {
+          entries[entries.length - 1].tieCount += 1;
+        } else {
+          pendingLeadingTies += 1;
+        }
+        return;
+      }
+      if (winner !== 'PLAYER' && winner !== 'BANKER') return;
+      const tieCount = entries.length === 0 ? pendingLeadingTies : 0;
+      pendingLeadingTies = 0;
+      entries.push({ winner, tieCount });
+    });
+
+    if (!entries.length && pendingLeadingTies > 0) {
+      entries.push({ winner: 'TIE', tieCount: pendingLeadingTies, standaloneTie: true });
+    }
+
+    const columns = [];
+    let previousWinner = null;
+    entries.forEach(entry => {
+      if (entry.winner !== previousWinner) columns.push([]);
+      columns[columns.length - 1].push(entry);
+      previousWinner = entry.winner;
+    });
+
+    const cells = [];
+    const occupied = new Set();
+    columns.forEach((streak, baseCol) => {
+      streak.forEach((entry, index) => {
+        let col = baseCol;
+        const row = Math.min(index, 5);
+        while (occupied.has(`${col}:${row}`)) col += 1;
+        occupied.add(`${col}:${row}`);
+        cells.push({ col, row, ...entry });
+      });
+    });
+    return cells;
   }
 
   function cardHtml(card) {
@@ -359,14 +544,21 @@
       if (col < 0 || col >= visibleCols) return;
       const row = Number(it.row ?? 0);
       const div = document.createElement('div');
-      div.className = `${cls} ${cls}--${it.winner || it.color || 'PLAYER'}`;
+      const markerWinner = normalizeRoadWinner(it.winner || it.color) || it.winner || it.color || 'PLAYER';
+      div.className = `${cls} ${cls}--${markerWinner}`;
       div.style.gridColumn = String(col + 1);
       div.style.gridRow = String(row + 1);
-      div.textContent = winnerShort(it.winner || it.color);
+      div.textContent = winnerShort(markerWinner);
+      div.title = markerWinner === 'TIE' ? 'Kết quả Hòa' : markerWinner === 'PLAYER' ? 'Tay con thắng' : 'Nhà cái thắng';
       if (cls === 'big-dot' && Number(it.tieCount || 0) > 0) {
+        div.classList.add('has-tie');
         const badge = document.createElement('span');
         badge.className = 'big-dot__tie';
-        badge.textContent = Number(it.tieCount) > 1 ? `T${it.tieCount}` : 'T';
+        const tieCount = Number(it.tieCount || 0);
+        badge.textContent = markerWinner === 'TIE'
+          ? (tieCount > 1 ? `T${tieCount}` : 'T')
+          : (tieCount > 1 ? `T${tieCount}` : 'T');
+        badge.title = `${tieCount} ván Hòa`;
         div.appendChild(badge);
       }
       target.appendChild(div);
@@ -581,6 +773,7 @@
 
   function applyState(data) {
     if (!data) return;
+    enqueueDealerSpeech(data);
     const roundChanged = state.lastRoundId && Number(state.lastRoundId) !== Number(data.roundId || 0);
     const phaseChanged = state.currentPhase && state.currentPhase !== data.phase;
     if (roundChanged) {
@@ -614,9 +807,12 @@
     }
     els.playerScore.textContent = data.playerScore || 0;
     els.bankerScore.textContent = data.bankerScore || 0;
-    els.playerWins.textContent = (data.bigRoad || []).filter(x => x.winner === 'PLAYER').length;
-    els.bankerWins.textContent = (data.bigRoad || []).filter(x => x.winner === 'BANKER').length;
-    els.tieWins.textContent = (data.beadRoad || []).filter(x => x.winner === 'TIE').length;
+    const roadBead = roadItemsWithCurrentResult(data);
+    const rebuiltBigRoad = buildBigRoadFromBead(roadBead);
+    const roadBig = rebuiltBigRoad.length ? rebuiltBigRoad : (data.bigRoad || []);
+    els.playerWins.textContent = roadBead.filter(x => normalizeRoadWinner(x.winner) === 'PLAYER').length;
+    els.bankerWins.textContent = roadBead.filter(x => normalizeRoadWinner(x.winner) === 'BANKER').length;
+    els.tieWins.textContent = roadBead.filter(x => normalizeRoadWinner(x.winner) === 'TIE').length;
     const balanceValue = data.currentBalance ?? data.balanceAfter;
     if (balanceValue !== undefined && balanceValue !== null) {
       els.roomBalance.textContent = fmt(balanceValue);
@@ -626,8 +822,8 @@
     renderShoe(data.shoeRemaining, data.cutCardAt, data.shufflePending, data.shoeShuffling);
     renderCards(els.playerCards, data.playerCards, data.playerVisibleCount, 'player');
     renderCards(els.bankerCards, data.bankerCards, data.bankerVisibleCount, 'banker');
-    renderBead(data.beadRoad);
-    renderDots(els.bigRoad, data.bigRoad, 'big-dot', calcVisibleCols(els.bigRoad, 'big'));
+    renderBead(roadBead);
+    renderDots(els.bigRoad, roadBig, 'big-dot', calcVisibleCols(els.bigRoad, 'big'));
     renderDots(els.bigEye, data.bigEyeRoad, 'mini-dot', calcVisibleCols(els.bigEye, 'mini'));
     renderDots(els.smallRoad, data.smallRoad, 'mini-dot', calcVisibleCols(els.smallRoad, 'mini'));
     renderDots(els.cockroach, data.cockroachRoad, 'mini-dot', calcVisibleCols(els.cockroach, 'mini'));
@@ -664,10 +860,6 @@
       }
     }
 
-    if (data.dealerVoiceText) {
-      const allowSpeech = data.phase !== 'DEALING' || DEALING_VOICE_KEYS.has(data.dealerVoiceKey);
-      if (allowSpeech) speak(data.dealerVoiceText, data.dealerVoiceKey);
-    }
   }
 
   function stopBaccaratFallbacks() {
@@ -708,7 +900,7 @@
   }
 
   function connectRoomStream() {
-    if (window.SockJS && window.Stomp) return connectSocket();
+    if (window.Stomp && 'WebSocket' in window) return connectSocket();
     stopBaccaratFallbacks();
     fetchRoomState().catch(() => {});
     scheduleRoomPolling(2500);
@@ -720,33 +912,49 @@
     scheduleTablesPolling(3500);
   }
 
+  function scheduleSocketReconnect() {
+    if (state.reconnectTimer) window.clearTimeout(state.reconnectTimer);
+    state.reconnectTimer = window.setTimeout(connectSocket, 1600);
+  }
+
   function connectSocket() {
     try {
       if (state.stompClient && state.stompConnected) return;
-      const socket = new SockJS('/game-ws');
+      if (!(window.Stomp && 'WebSocket' in window)) {
+        scheduleRoomPolling(2500);
+        scheduleTablesPolling(3500);
+        return;
+      }
+      const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const socket = new WebSocket(`${wsProtocol}//${window.location.host}/game-ws-native`);
       const stomp = Stomp.over(socket);
       stomp.debug = () => {};
       stomp.connect({}, () => {
         state.stompClient = stomp;
         state.stompConnected = true;
+        stopBaccaratFallbacks();
         stomp.subscribe(`/topic/baccarat/room/${state.roomCode}`, msg => {
-          try { applyState(JSON.parse(msg.body)); } catch (err) {}
+          try { queueRealtimeState(JSON.parse(msg.body)); } catch (_) {}
         });
         stomp.subscribe('/topic/baccarat/tables', msg => {
-          try { renderTableDrawer(JSON.parse(msg.body)); } catch (err) {}
+          try { queueTables(JSON.parse(msg.body)); } catch (_) {}
         });
-        fetchRoomState();
+        fetchRoomState(true);
         fetchTablesOnce();
       }, () => {
         state.stompConnected = false;
-        setTimeout(connectSocket, 2500);
+        state.stompClient = null;
+        try { socket.close(); } catch (_) {}
+        scheduleRoomPolling(2500);
+        scheduleTablesPolling(3500);
+        scheduleSocketReconnect();
       });
-    } catch (err) {
+    } catch (_) {
       state.stompConnected = false;
-      setTimeout(() => {
-        fetchRoomState();
-        fetchTablesOnce();
-      }, 1200);
+      state.stompClient = null;
+      scheduleRoomPolling(2500);
+      scheduleTablesPolling(3500);
+      scheduleSocketReconnect();
     }
   }
 
@@ -774,7 +982,7 @@
     try {
       const res = await fetch('/api/games/BACCARAT_01/tables', { headers: { Accept: 'application/json' } });
       if (!res.ok) throw new Error('Không tải được bàn');
-      renderTableDrawer(await res.json());
+      queueTables(await res.json());
     } catch (e) {}
   }
 
@@ -793,7 +1001,11 @@
   els.voiceToggle?.addEventListener('click', () => {
     state.voiceEnabled = !state.voiceEnabled;
     els.voiceToggle.classList.toggle('is-off', !state.voiceEnabled);
-    if (!state.voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (!state.voiceEnabled && 'speechSynthesis' in window) {
+      cancelCurrentSpeech(true);
+    } else {
+      drainSpeechQueue();
+    }
   });
   els.musicToggle?.addEventListener('click', () => {
     state.musicEnabled = !state.musicEnabled;

@@ -114,6 +114,7 @@ public class JackpotApiController {
     }
 
     private List<JackpotWinDto> findWins(int limit, int offset, String keyword, String gameCode) {
+        if (!jackpotWinsTableExists()) return List.of();
         try {
             String where = buildWinWhere(keyword, gameCode);
             @SuppressWarnings("unchecked")
@@ -177,6 +178,7 @@ public class JackpotApiController {
     }
 
     private long countWins(String keyword, String gameCode) {
+        if (!jackpotWinsTableExists()) return 0L;
         try {
             String where = buildWinWhere(keyword, gameCode);
             Object n = em.createNativeQuery("""
@@ -208,6 +210,10 @@ public class JackpotApiController {
 
     private Map<String, Object> jackpotWinSummary() {
         Map<String, Object> m = new HashMap<>();
+        if (!jackpotWinsTableExists()) {
+            fillEmptyJackpotSummary(m);
+            return m;
+        }
         try {
             Object[] row = (Object[]) em.createNativeQuery("""
                 SELECT
@@ -229,14 +235,30 @@ public class JackpotApiController {
             m.put("latestAt", latestAt);
             m.put("latestAtText", formatTime(latestAt));
         } catch (Exception ex) {
-            m.put("totalWins", 0L);
-            m.put("totalAmount", 0L);
-            m.put("totalAmountText", "0");
-            m.put("biggestAmount", 0L);
-            m.put("biggestAmountText", "0");
-            m.put("latestAtText", "Chưa có");
+            fillEmptyJackpotSummary(m);
         }
         return m;
+    }
+
+    private boolean jackpotWinsTableExists() {
+        try {
+            Object value = em.createNativeQuery(
+                    "SELECT CASE WHEN OBJECT_ID(N'game.jackpot_wins', N'U') IS NULL THEN 0 ELSE 1 END")
+                    .getSingleResult();
+            return toLong(value) == 1L;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private static void fillEmptyJackpotSummary(Map<String, Object> summary) {
+        summary.put("totalWins", 0L);
+        summary.put("totalAmount", 0L);
+        summary.put("totalAmountText", "0");
+        summary.put("biggestAmount", 0L);
+        summary.put("biggestAmountText", "0");
+        summary.put("latestAt", null);
+        summary.put("latestAtText", "Chưa có");
     }
 
     private String resolveLaunchUrl(String code) {

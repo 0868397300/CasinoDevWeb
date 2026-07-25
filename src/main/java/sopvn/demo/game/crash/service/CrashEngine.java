@@ -17,6 +17,13 @@ public class CrashEngine {
      * @return crash point (ví dụ: 2.45)
      */
     public BigDecimal generateCrashPoint(String serverSeed, String clientSeed, long nonce) {
+        return generateCrashPoint(serverSeed, clientSeed, nonce, new BigDecimal("0.99"));
+    }
+
+    public BigDecimal generateCrashPoint(String serverSeed,
+                                         String clientSeed,
+                                         long nonce,
+                                         BigDecimal houseFactor) {
         try {
             String combined = serverSeed + "-" + clientSeed + "-" + nonce;
             byte[] hash = sha256(combined);
@@ -27,9 +34,12 @@ public class CrashEngine {
                      ((long) (hash[2] & 0xFF) << 8) |
                      (hash[3] & 0xFF);
 
-            // Công thức chuẩn Crash (House Edge ~1%)
+            // House factor được snapshot theo ván; thay đổi admin giữa vòng
+            // không thể làm đổi crash point của ván đã tạo.
             double e = (double) h / 0xFFFFFFFFL;
-            double crashPoint = Math.max(1.00, 0.99 / (1.0 - e));
+            double factor = houseFactor == null ? 0.99 : houseFactor.doubleValue();
+            factor = Math.max(0.01, Math.min(1.0, factor));
+            double crashPoint = Math.max(1.00, factor / (1.0 - e));
 
             // Làm tròn 2 chữ số thập phân
             return BigDecimal.valueOf(crashPoint).setScale(2, BigDecimal.ROUND_HALF_UP);

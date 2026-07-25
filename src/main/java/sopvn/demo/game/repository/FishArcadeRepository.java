@@ -5,6 +5,7 @@ import jakarta.persistence.NoResultException;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import sopvn.demo.game.dto.GameRuleOddsConfig;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -123,9 +124,14 @@ public class FishArcadeRepository {
     public List<FishRoomRow> listRooms(String gameCode) {
         try {
             List<Object[]> rows = em.createNativeQuery(
-                            "SELECT r.id, r.room_code, r.name, r.min_bet, r.max_bet, r.max_players, r.status, r.mode " +
+                            "SELECT r.id, r.room_code, r.name, r.min_bet, r.max_bet, r.max_players, r.status, r.mode, " +
+                                    "fc.scene_code, fc.scene_name, fc.bet_step, fc.min_cannon_level, fc.max_cannon_level, " +
+                                    "fc.auto_fire_enabled, fc.lock_target_enabled, fc.fury_mode_enabled, fc.freeze_skill_enabled, " +
+                                    "fc.lightning_skill_enabled, fc.drill_bullet_enabled, fc.speed_jackpot_unlock_bet, " +
+                                    "fc.mega_jackpot_unlock_bet, fc.lucky_jackpot_unlock_bet " +
                                     "FROM game.game_rooms r " +
                                     "JOIN game.games g ON g.id = r.game_id " +
+                                    "LEFT JOIN game.fish_room_configs fc ON fc.room_id = r.id " +
                                     "WHERE g.code = ? AND UPPER(LTRIM(RTRIM(r.status))) = N'ACTIVE' " +
                                     "ORDER BY r.room_code ASC")
                     .setParameter(1, gameCode)
@@ -146,6 +152,10 @@ public class FishArcadeRepository {
                         String status = str(r[6], "ACTIVE");
                         String mode = str(r[7], "CHIP");
 
+                        Long betStep = toLong(r[10], defaultBetStep(minBet));
+                        Integer minCannonLevel = Math.max(1, toInt(r[11], 1));
+                        Integer maxCannonLevel = Math.max(minCannonLevel, toInt(r[12], 10));
+
                         return new FishRoomRow(
                                 roomId,
                                 roomCode,
@@ -155,20 +165,20 @@ public class FishArcadeRepository {
                                 maxPlayers,
                                 status,
                                 mode,
-                                roomCode,
-                                roomName,
-                                defaultBetStep(minBet),
-                                1,
-                                10,
-                                true,
-                                true,
-                                true,
-                                true,
-                                true,
-                                true,
-                                Math.max(20L, minBet * 2),
-                                Math.max(60L, minBet * 6),
-                                Math.max(100L, minBet * 10),
+                                str(r[8], roomCode),
+                                str(r[9], roomName),
+                                Math.max(1L, betStep),
+                                minCannonLevel,
+                                maxCannonLevel,
+                                toBoolean(r[13], true),
+                                toBoolean(r[14], true),
+                                toBoolean(r[15], true),
+                                toBoolean(r[16], true),
+                                toBoolean(r[17], true),
+                                toBoolean(r[18], true),
+                                toLong(r[19], Math.max(20L, minBet * 2)),
+                                toLong(r[20], Math.max(60L, minBet * 6)),
+                                toLong(r[21], Math.max(100L, minBet * 10)),
                                 BigDecimal.ZERO
                         );
                     })
@@ -226,6 +236,11 @@ public class FishArcadeRepository {
 
     @Transactional(transactionManager = "historyTransactionManager")
     public long findOrCreateOpenRound(long gameId, long roomId) {
+        return findOrCreateOpenRound(gameId, roomId, null);
+    }
+
+    @Transactional(transactionManager = "historyTransactionManager")
+    public long findOrCreateOpenRound(long gameId, long roomId, GameRuleOddsConfig config) {
         try {
             Object v = historyEm.createNativeQuery(
                             "SELECT TOP 1 id FROM game.game_rounds WHERE game_id=? AND room_id=? AND status IN (N'OPEN',N'BETTING') ORDER BY id DESC")
@@ -243,13 +258,19 @@ public class FishArcadeRepository {
             Object idObj = historyEm.createNativeQuery(
                             """
                             INSERT INTO game.game_rounds
-                            (game_id, room_id, round_no, status, opened_at, outcome_json)
+                            (game_id, room_id, round_no, status, opened_at, outcome_json,
+                             binding_id, ruleset_id, odds_profile_id, rule_snapshot_json, odds_snapshot_json, config_applied_at)
                             OUTPUT INSERTED.id
-                            VALUES (?, ?, ?, N'OPEN', SYSUTCDATETIME(), N'{"game":"FISH"}')
+                            VALUES (?, ?, ?, N'OPEN', SYSUTCDATETIME(), N'{"game":"FISH"}', ?, ?, ?, ?, ?, SYSUTCDATETIME())
                             """)
                     .setParameter(1, gameId)
                     .setParameter(2, roomId)
                     .setParameter(3, nextNo)
+                    .setParameter(4, config == null ? null : config.bindingId())
+                    .setParameter(5, config == null ? null : config.ruleSetId())
+                    .setParameter(6, config == null ? null : config.oddsProfileId())
+                    .setParameter(7, config == null ? null : config.ruleConfigJson())
+                    .setParameter(8, config == null ? null : config.oddsParamsJson())
                     .getSingleResult();
             return ((Number) idObj).longValue();
         } catch (Exception ex) {
@@ -544,6 +565,16 @@ public class FishArcadeRepository {
                                     String itemType,
                                     long quantity,
                                     String sourceType) {
+    }
+
+
+    private static boolean toBoolean(Object value, boolean fallback) {
+        if (value == null) return fallback;
+        if (value instanceof Boolean b) return b;
+        if (value instanceof Number n) return n.intValue() != 0;
+        String text = String.valueOf(value).trim();
+        if (text.isEmpty()) return fallback;
+        return "1".equals(text) || "true".equalsIgnoreCase(text) || "yes".equalsIgnoreCase(text);
     }
 
     private static Long defaultBetStep(Long minBet) {

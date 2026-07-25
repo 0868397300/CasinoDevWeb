@@ -1,123 +1,99 @@
 <div xmlns:th="http://www.thymeleaf.org" th:fragment="content">
-  <link rel="stylesheet" th:href="@{/client/css/fish-room.css(v=20260610rules2)}" />
-  <style>.fish-live-config{position:relative;left:auto;top:auto;z-index:1;min-width:0;max-width:none;padding:12px;border-radius:18px;background:linear-gradient(180deg,rgba(6,24,45,.82),rgba(3,13,28,.72));border:1px solid rgba(91,235,255,.28);box-shadow:0 18px 40px rgba(0,0,0,.28);color:#fff}.fish-live-config__head{display:flex;justify-content:space-between;gap:10px;font-weight:1000;color:#ffe65c;margin-bottom:8px}.fish-live-config__head small{color:#9ff8ff;text-align:right}.fish-live-config__grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.fish-live-config__item{background:rgba(255,255,255,.08);border-radius:12px;padding:8px}.fish-live-config__item span{display:block;font-size:11px;font-weight:900;color:#bdf8ff}.fish-live-config__item b{display:block;margin-top:3px;font-size:13px}.fish-live-config__wide{grid-column:1/-1}@media(max-width:900px){.fish-live-config{position:relative;left:auto;top:auto;margin:10px 12px;max-width:none}}</style>
+  <link rel="stylesheet" th:href="@{/client/css/fish-room.css(v=20260724fishscaleorientationcors1)}" />
 
   <section class="fish-room fish-room--arcade"
            th:attr="data-room=${roomCode != null ? roomCode : 'FISH_R01'},data-balance=${chipBalance != null ? chipBalance : 0},data-user=${userId != null ? userId : 0},data-asset-base=@{/client/img/fish/}">
-
     <div class="fish-stage-shell">
-      <div class="fish-jackpot-bar" id="fishJackpots"></div>
-
-
       <div class="fish-stage-wrap" id="fishStageWrap">
         <div class="fish-ocean-fx"></div>
-        <div id="fishPixiStage" aria-label="Fish stage"></div>
+        <div id="fishPixiStage" class="fish-pixi-stage" aria-label="Bàn bắn cá"></div>
         <canvas id="fishCanvas" width="1600" height="900" hidden></canvas>
+
         <div class="fish-room__crosshair" id="fishCrosshair"></div>
         <div class="fish-room__floating" id="fishFloatingLayer"></div>
         <div class="fish-skill-overlay" id="fishSkillOverlay"></div>
         <div class="fish-boss-alert" id="fishBossAlert"></div>
         <div class="fish-hit-banner" id="fishHitBanner"></div>
 
-        <div class="fish-top-status">
-                    <div class="fish-mini-pill">Điểm event <strong id="fishPoints">0</strong></div>
-          <button type="button" class="fish-mini-pill fish-mini-pill--cyan" id="fishHelpToggle">Thể lệ</button>
-        </div>
+        <header class="fish-hud-top">
+          <a class="fish-hud-icon" th:href="@{/games/FISH_01/play}" aria-label="Về sảnh">‹</a>
+          <div class="fish-room-heading">
+            <strong id="fishRoomName">Long Cung Săn Thưởng</strong>
+            <span><i class="fish-online-dot"></i><b id="fishOnline">0</b> người chơi · <b id="fishCount">0</b> mục tiêu</span>
+          </div>
+          <div class="fish-jackpot-bar" id="fishJackpots"></div>
+          <div class="fish-hud-actions">
+            <button type="button" class="fish-hud-icon" id="fishSoundBtn" aria-label="Âm thanh">🔊</button>
+            <button type="button" class="fish-hud-icon" id="fishFullscreenBtn" aria-label="Toàn màn hình">⛶</button>
+            <button type="button" class="fish-hud-icon" id="fishHelpToggle" aria-label="Thể lệ">?</button>
+          </div>
+        </header>
 
-        <div class="fish-room-stats" hidden>
-          <div class="fish-room-stat"><span>Người chơi</span><strong id="fishOnline">0</strong></div>
-          <div class="fish-room-stat"><span>Mục tiêu</span><strong id="fishCount">0</strong></div>
-          <div class="fish-room-stat fish-room-stat--wide"><span>Thông báo</span><strong id="fishAnnouncement">Đang tải...</strong></div>
-        </div>
-
-        <aside class="fish-right-dock">
+        <aside class="fish-right-dock" aria-label="Kỹ năng">
           <button type="button" class="fish-skill-btn" id="fishLockBtn"><span>🎯</span><b>Khóa</b></button>
-          <button type="button" class="fish-skill-btn" id="fishFuryBtn"><span>🚀</span><b>Ngư lôi</b></button>
           <button type="button" class="fish-skill-btn" id="fishAutoBtn"><span>⚙️</span><b>Tự động</b></button>
-          <button type="button" class="fish-skill-btn" id="fishFreezeBtn"><span>❄️</span><b>Đóng băng</b></button>
-          <button type="button" class="fish-skill-btn" id="fishLightningBtn"><span>⚡</span><b>Điện kích</b></button>
-          <button type="button" class="fish-skill-btn" id="fishDrillBtn"><span>🌀</span><b>Vực Xoáy</b></button>
+          <button type="button" class="fish-skill-btn" id="fishFuryBtn"><span class="fish-skill-emblem fish-skill-emblem--torpedo" aria-hidden="true"><i></i></span><b>Ngư lôi</b></button>
+          <button type="button" class="fish-skill-btn" id="fishFreezeBtn"><span class="fish-skill-emblem fish-skill-emblem--freeze" aria-hidden="true"><i></i></span><b>Đóng băng</b></button>
+          <button type="button" class="fish-skill-btn" id="fishLightningBtn"><span class="fish-skill-emblem fish-skill-emblem--lightning" aria-hidden="true"><i></i></span><b>Lôi ngư sét</b></button>
+          <button type="button" class="fish-skill-btn" id="fishDrillBtn"><span class="fish-skill-emblem fish-skill-emblem--vortex" aria-hidden="true"><i></i></span><b>Vực xoáy</b></button>
         </aside>
 
-        <div class="fish-player-panels">
-          <div class="fish-player-panel fish-player-panel--left" hidden>
-            <div class="fish-player-panel__bet" id="fishLeftBet">0,2</div>
-            <div class="fish-player-panel__coins">******108</div>
-            <div class="fish-player-panel__gold">15,54</div>
-          </div>
-          <div class="fish-player-panel fish-player-panel--center">
-            <div class="fish-center-controls">
-              <button type="button" class="fish-lv-btn" id="fishMinus">−</button>
-              <div class="fish-center-status">
-                <div class="fish-center-status__bet" id="fishBulletCost">0,2</div>
-                <div class="fish-center-status__name">LV <strong id="fishCannonLevel">1</strong></div>
-                <div class="fish-center-status__locked">Khóa: <span id="fishLockedTarget">--</span></div>
-              </div>
-              <button type="button" class="fish-lv-btn" id="fishPlus">+</button>
-            </div>
-            <div class="fish-main-cannon fish-main-cannon--v1" id="fishMainCannon">
-              <div class="fish-main-cannon__base-ring"></div>
-              <div class="fish-main-cannon__pedestal"></div>
-              <div class="fish-main-cannon__turret">
-                <div class="fish-main-cannon__barrel"></div>
-                <div class="fish-main-cannon__barrel-core"></div>
-                <div class="fish-main-cannon__barrel-glow"></div>
-                <div class="fish-main-cannon__muzzle"></div>
-              </div>
-            </div>
-            <div class="fish-energy-rainbow" id="fishEnergyBarWrap" aria-label="Năng lượng điện kích">
-              <div class="fish-energy-rainbow__head">
-                <span>Điện kích</span>
-                <strong class="fish-energy-rainbow__ready">Sẵn sàng khi đầy</strong>
-              </div>
-              <div class="fish-energy-rainbow__track">
-                <div class="fish-energy-rainbow__fill" id="fishEnergyFill"></div>
-                <div class="fish-energy-rainbow__spark"></div>
-              </div>
-              <div class="fish-energy-rainbow__hint" id="fishEnergyHint">Tích đầy để mở pháo điện kích. Click để quét lazer miễn phí 5 giây.</div>
-            </div>
-          </div>
-          <div class="fish-bottom-pocket fish-bottom-pocket--left">
+        <div class="fish-stage-message" id="fishAnnouncement">Chạm vào cá để khai hỏa</div>
+
+        <footer class="fish-bottom-hud">
+          <div class="fish-wallet-card">
             <span>Số dư</span>
             <strong id="fishBalancePocket" th:text="${chipBalance != null ? #numbers.formatInteger(chipBalance,0,'COMMA') : '0'}">0</strong>
             <small>chip</small>
           </div>
-          <div class="fish-bottom-pocket fish-bottom-pocket--right">
-            <span>Đạn / LV</span>
-            <strong id="fishBulletCostSide">0</strong>
-            <small>LV <b id="fishCannonLevelSide">1</b></small>
-          </div>
-          <div class="fish-player-panel fish-player-panel--right" hidden>
-            <div class="fish-player-panel__bet">30</div>
-            <div class="fish-player-panel__coins">******875</div>
-            <div class="fish-player-panel__gold">214,39</div>
-          </div>
-        </div>
 
+          <div class="fish-cannon-console">
+            <button type="button" class="fish-lv-btn" id="fishMinus" aria-label="Giảm cấp pháo">−</button>
+            <div class="fish-cannon-core">
+              <div class="fish-main-cannon fish-main-cannon--v1" id="fishMainCannon">
+                <div class="fish-main-cannon__base-ring"></div>
+                <div class="fish-main-cannon__pedestal"></div>
+                <div class="fish-main-cannon__turret">
+                  <div class="fish-main-cannon__barrel"></div>
+                  <div class="fish-main-cannon__barrel-core"></div>
+                  <div class="fish-main-cannon__barrel-glow"></div>
+                  <div class="fish-main-cannon__muzzle"></div>
+                </div>
+              </div>
+              <div class="fish-cannon-readout">
+                <span>ĐẠN</span><strong id="fishBulletCost">0</strong><small>LV <b id="fishCannonLevel">1</b></small>
+              </div>
+            </div>
+            <button type="button" class="fish-lv-btn" id="fishPlus" aria-label="Tăng cấp pháo">+</button>
+          </div>
+
+          <div class="fish-energy-rainbow" id="fishEnergyBarWrap" aria-label="Năng lượng điện kích">
+            <div class="fish-energy-rainbow__head"><span>Điện kích</span><strong>Sẵn sàng khi đầy</strong></div>
+            <div class="fish-energy-rainbow__track"><div class="fish-energy-rainbow__fill" id="fishEnergyFill"></div><div class="fish-energy-rainbow__spark"></div></div>
+            <div class="fish-energy-rainbow__hint" id="fishEnergyHint">Bắn trúng cá để tích năng lượng.</div>
+          </div>
+        </footer>
+
+        <div class="fish-room-stats" hidden>
+          <strong id="fishPoints">0</strong><strong id="fishLockedTarget">--</strong><strong id="fishBulletCostSide">0</strong><strong id="fishCannonLevelSide">1</strong>
+        </div>
         <div class="fish-feed-dock" id="fishFeed" hidden></div>
-        <div class="fish-status-ribbon" id="fishStatusBox" hidden>Chạm vào cá để bắn. Có thể bật tự động hoặc khóa mục tiêu.</div>
+        <div class="fish-status-ribbon" id="fishStatusBox">Chạm vào cá để bắn.</div>
       </div>
     </div>
 
     <div class="fish-help-panel" id="fishHelpPanel">
       <div class="fish-help-panel__card">
-        <div class="fish-help-panel__head">
-          <strong>Hỗ trợ</strong>
-          <button type="button" class="fish-help-panel__close" id="fishHelpClose">×</button>
-        </div>
+        <div class="fish-help-panel__head"><strong>Thể lệ Bắn Cá</strong><button type="button" class="fish-help-panel__close" id="fishHelpClose">×</button></div>
         <div class="fish-help-body">
           <div class="fish-help-side">
-            <button type="button" class="fish-help-side__btn is-active" data-tab="rates">Thể lệ & tỉ lệ</button>
-            <button type="button" class="fish-help-side__btn" data-tab="details">Chi tiết</button>
+            <button type="button" class="fish-help-side__btn is-active" data-tab="rates">Tỉ lệ thưởng</button>
+            <button type="button" class="fish-help-side__btn" data-tab="details">Cách chơi</button>
           </div>
           <div class="fish-help-content">
             <div class="fish-help-content__pages" id="fishHelpPages"></div>
-            <div class="fish-live-config" id="fishLiveConfig"><div class="fish-live-config__head"><strong>Luật chơi & tỉ lệ đang áp dụng</strong><small>Đang tải từ DB...</small></div><div class="fish-live-config__grid"></div></div>
-            <div class="fish-help-footer">
-              <button type="button" class="fish-help-nav" id="fishHelpPrev">◀</button>
-              <div class="fish-help-page-no" id="fishHelpPageNo">1/1</div>
-              <button type="button" class="fish-help-nav" id="fishHelpNext">▶</button>
-            </div>
+            <div class="fish-live-config" id="fishLiveConfig"><div class="fish-live-config__head"><strong>Cấu hình đang áp dụng</strong><small>Đang tải...</small></div><div class="fish-live-config__grid"></div></div>
+            <div class="fish-help-footer"><button type="button" id="fishHelpPrev">◀</button><span id="fishHelpPageNo">1/1</span><button type="button" id="fishHelpNext">▶</button></div>
           </div>
         </div>
       </div>
@@ -126,5 +102,5 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/8.9.1/pixi.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script type="module" th:src="@{/client/js/games/fish-room.js(v=20260610rules2)}"></script>
+  <script type="module" th:src="@{/client/js/games/fish-room.js(v=20260724fishscaleorientationcors1)}"></script>
 </div>

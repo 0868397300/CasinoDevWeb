@@ -101,4 +101,80 @@ public class UserDeviceEntity {
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+    
+    @Column(name = "status", nullable = false, length = 20)
+    private String status = "ACTIVE"; // ACTIVE, BLOCKED
+
+    @Column(name = "blocked_at")
+    private LocalDateTime blockedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "blocked_by")
+    private UserEntity blockedBy;
+
+    @Column(name = "blocked_reason", length = 255)
+    private String blockedReason;
+    
+    @PrePersist
+    private void applyInsertDefaults() {
+        if (status == null || status.isBlank()) {
+            status = "ACTIVE";
+        }
+        if (platform == null || platform.isBlank()) {
+            platform = "WEB";
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (createdAt == null) {
+            createdAt = now;
+        }
+        if (lastSeenAt == null) {
+            lastSeenAt = now;
+        }
+    }
+
+    @PreUpdate
+    private void applyUpdateDefaults() {
+        if (status == null || status.isBlank()) {
+            status = "ACTIVE";
+        }
+        if (lastSeenAt == null) {
+            lastSeenAt = LocalDateTime.now();
+        }
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public LocalDateTime getBlockedAt() {
+        return blockedAt;
+    }
+
+    public void setBlockedAt(LocalDateTime blockedAt) {
+        this.blockedAt = blockedAt;
+    }
+
+    public UserEntity getBlockedBy() {
+        return blockedBy;
+    }
+
+    public void setBlockedBy(UserEntity blockedBy) {
+        this.blockedBy = blockedBy;
+    }
+
+    public String getBlockedReason() {
+        return blockedReason;
+    }
+
+    public void setBlockedReason(String blockedReason) {
+        this.blockedReason = blockedReason;
+    }
+    
+    
+    
+    
 }

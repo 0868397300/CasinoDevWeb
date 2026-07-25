@@ -1,33 +1,82 @@
 export function randomRange(min, max) { return min + Math.random() * (max - min); }
 export function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
 
-export function pickStageEdge(direction, pathType, baseW, baseH) {
-  const vertical = String(pathType || '').toUpperCase() === 'VERTICAL';
-  const edges = vertical
-    ? [{ x: randomRange(80, baseW - 80), y: -120 }, { x: randomRange(80, baseW - 80), y: baseH + 120 }]
-    : direction >= 0
-      ? [{ x: -150, y: randomRange(70, baseH - 220) }, { x: baseW + 150, y: randomRange(70, baseH - 220) }]
-      : [{ x: baseW + 150, y: randomRange(70, baseH - 220) }, { x: -150, y: randomRange(70, baseH - 220) }];
-  return edges[0];
+function normalizedServerPoint(target, baseW, baseH) {
+  const x = Number(target?.x);
+  const y = Number(target?.y);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  return { x, y };
+}
+
+export function pickStageEdge(target, baseW, baseH) {
+  const server = normalizedServerPoint(target, baseW, baseH);
+  if (server) {
+    if (server.x < 0) return { x: -150, y: clamp(server.y, 55, baseH - 55) };
+    if (server.x > baseW) return { x: baseW + 150, y: clamp(server.y, 55, baseH - 55) };
+    if (server.y < 0) return { x: clamp(server.x, 70, baseW - 70), y: -130 };
+    if (server.y > baseH) return { x: clamp(server.x, 70, baseW - 70), y: baseH + 130 };
+  }
+
+  const heading = Number(target?.heading || 0);
+  const vx = Math.cos(heading);
+  const vy = Math.sin(heading);
+  if (Math.abs(vy) > Math.abs(vx) * 1.12) {
+    return vy >= 0
+      ? { x: randomRange(80, baseW - 80), y: -130 }
+      : { x: randomRange(80, baseW - 80), y: baseH + 130 };
+  }
+  return vx >= 0
+    ? { x: -150, y: randomRange(65, baseH - 90) }
+    : { x: baseW + 150, y: randomRange(65, baseH - 90) };
 }
 
 export function pickOppositeEdge(start, baseW, baseH) {
-  if (start.x < 0) return { x: baseW + 150, y: randomRange(60, baseH - 240) };
-  if (start.x > baseW) return { x: -150, y: randomRange(60, baseH - 240) };
+  if (start.x < 0) return { x: baseW + 150, y: randomRange(60, baseH - 80) };
+  if (start.x > baseW) return { x: -150, y: randomRange(60, baseH - 80) };
   if (start.y < 0) return { x: randomRange(80, baseW - 80), y: baseH + 140 };
   return { x: randomRange(80, baseW - 80), y: -140 };
 }
 
 export function makeFishPath(target, baseW, baseH) {
-  const start = pickStageEdge(Number(target.direction || 1), target.pathType, baseW, baseH);
+  const start = pickStageEdge(target, baseW, baseH);
   const end = pickOppositeEdge(start, baseW, baseH);
-  const cx1 = clamp((start.x + end.x) * 0.35 + randomRange(-260, 260), -220, baseW + 220);
-  const cy1 = clamp((start.y + end.y) * 0.35 + randomRange(-180, 180), -180, baseH + 180);
-  const cx2 = clamp((start.x + end.x) * 0.65 + randomRange(-260, 260), -220, baseW + 220);
-  const cy2 = clamp((start.y + end.y) * 0.65 + randomRange(-180, 180), -180, baseH + 180);
-  if ((target.pathType || '').toUpperCase() === 'VERTICAL') return { start, c1: { x: cx1, y: cy1 }, c2: { x: cx2, y: cy2 }, end, wiggle: 10 + Math.random() * 20 };
-  if ((target.pathType || '').toUpperCase() === 'ARC') return { start, c1: { x: cx1, y: cy1 - 120 }, c2: { x: cx2, y: cy2 + 120 }, end, wiggle: 18 + Math.random() * 24 };
-  return { start, c1: { x: cx1, y: cy1 }, c2: { x: cx2, y: cy2 }, end, wiggle: 10 + Math.random() * 18 };
+  const pathType = String(target?.pathType || '').toUpperCase();
+  const arcBoost = pathType === 'ARC' ? randomRange(120, 230) : randomRange(30, 110);
+  const horizontal = start.x < 0 || start.x > baseW;
+
+  let c1 = {
+    x: start.x + (end.x - start.x) * .31 + randomRange(-190, 190),
+    y: start.y + (end.y - start.y) * .31 + randomRange(-140, 140)
+  };
+  let c2 = {
+    x: start.x + (end.x - start.x) * .68 + randomRange(-190, 190),
+    y: start.y + (end.y - start.y) * .68 + randomRange(-140, 140)
+  };
+
+  if (pathType === 'ARC') {
+    if (horizontal) {
+      const sign = Math.random() < .5 ? -1 : 1;
+      c1.y += arcBoost * sign;
+      c2.y -= arcBoost * sign * .75;
+    } else {
+      const sign = Math.random() < .5 ? -1 : 1;
+      c1.x += arcBoost * sign;
+      c2.x -= arcBoost * sign * .75;
+    }
+  }
+
+  c1 = { x: clamp(c1.x, -260, baseW + 260), y: clamp(c1.y, -220, baseH + 220) };
+  c2 = { x: clamp(c2.x, -260, baseW + 260), y: clamp(c2.y, -220, baseH + 220) };
+  const speed = Number(target?.speed || 8);
+  const duration = clamp(18 - speed * .28 + randomRange(-2.4, 3.2), 8, 24);
+  return {
+    start,
+    c1,
+    c2,
+    end,
+    wiggle: pathType === 'ARC' ? randomRange(18, 34) : randomRange(8, 22),
+    duration
+  };
 }
 
 export function bezier(p0, p1, p2, p3, t) {

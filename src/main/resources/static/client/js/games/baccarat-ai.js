@@ -315,13 +315,20 @@
   }
 
   function speakDealer(text, voiceKey, durationMs) {
-    const token = String(voiceKey || '').trim();
+    const rawKey = String(voiceKey || '').trim();
+    const resultKey = rawKey.split(':').pop() || '';
+    // Chỉ đọc kết quả cuối ván; bỏ toàn bộ cue lật từng lá và các câu trung gian.
+    if (!(resultKey === 'settled' || resultKey.startsWith('result_'))) {
+      return;
+    }
+    const token = rawKey;
     if (!token || state.lastVoiceToken === token) return;
     state.lastVoiceToken = token;
     els.voiceLabel.textContent = (text || 'Voice cue ready').slice(0, 42);
     els.stage.dataset.speaking = 'true';
     els.dealerPortrait.classList.add('is-speaking');
-    state.speechTimer = setTimeout(stopSpeakingVisual, Math.max(900, Number(durationMs || 1800)));
+    if (state.speechTimer) clearTimeout(state.speechTimer);
+    state.speechTimer = setTimeout(stopSpeakingVisual, Math.max(650, Math.min(2200, Number(durationMs || 1200))));
 
     if (!state.voiceEnabled || !('speechSynthesis' in window) || !text) return;
     try {
@@ -329,7 +336,7 @@
       if (!state.speechVoice) state.speechVoice = pickSpeechVoice();
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = state.speechVoice?.lang || 'vi-VN';
-      utter.rate = 1.03;
+      utter.rate = 1.22;
       utter.pitch = 1.06;
       if (state.speechVoice) utter.voice = state.speechVoice;
       utter.onend = stopSpeakingVisual;
@@ -414,7 +421,7 @@
     applyDealerAnim(data.dealerAnimState, data.dealerMood);
     renderLocalCountdown();
     const voiceToken = `${data.roundId || 0}:${data.phase || ''}:${data.dealerVoiceKey || ''}`;
-    speakDealer(data.dealerVoiceText || data.announcement, voiceToken, data.dealerVoiceDurationMs);
+    speakDealer(data.dealerVoiceText || '', voiceToken, data.dealerVoiceDurationMs);
 
     const locked = data.phase !== 'BETTING' || Number(data.countdownSeconds) <= 0;
     lockBettingControls(locked);

@@ -1,8 +1,11 @@
 package sopvn.demo.auth.controller;
 
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -16,9 +19,13 @@ import sopvn.demo.auth.dto.LoginResult;
 import sopvn.demo.auth.dto.RegisterForm;
 import sopvn.demo.auth.exception.DuplicateUserException;
 import sopvn.demo.auth.service.AuthService;
+import sopvn.demo.auth.service.SingleLoginSessionService;
+import sopvn.demo.auth.rbac.AdminAccessPolicy;
 import sopvn.demo.auth.session.AuthSession;
 import sopvn.demo.core.service.HomeService;
 import sopvn.demo.game.service.GameRoomPresenceService;
+
+import java.util.UUID;
 
 @Controller
 public class AuthController {
@@ -26,13 +33,16 @@ public class AuthController {
     private final AuthService authService;
     private final HomeService homeService;
     private final GameRoomPresenceService gameRoomPresenceService;
+    private final SingleLoginSessionService singleLoginSessionService;
 
     public AuthController(AuthService authService,
                           HomeService homeService,
-                          GameRoomPresenceService gameRoomPresenceService) {
+                          GameRoomPresenceService gameRoomPresenceService,
+                          SingleLoginSessionService singleLoginSessionService) {
         this.authService = authService;
         this.homeService = homeService;
         this.gameRoomPresenceService = gameRoomPresenceService;
+        this.singleLoginSessionService = singleLoginSessionService;
     }
 
     @GetMapping("/auth/register")
@@ -97,6 +107,7 @@ public class AuthController {
             BindingResult binding,
             @RequestParam(value = "next", required = false) String next,
             HttpServletRequest request,
+            HttpServletResponse response,
             HttpSession session,
             RedirectAttributes redirect,
             Model model
@@ -110,19 +121,41 @@ public class AuthController {
             return "client/layout";
         }
 
+        Long claimedUserId = null;
+        Long previousUserId = AuthSession.getUserId(session);
         try {
             LoginResult loginResult = authService.login(form.getLoginKey(), form.getPassword());
             long userId = loginResult.userId();
             String roleCode = loginResult.roleCode();
 
+            // Khóa phiên trước khi ghi vào HttpSession để hai request đăng nhập đồng thời
+            // không thể cùng vượt qua. Website và mobile dùng chung bảng phiên hoạt động.
+            UUID webDeviceId = resolveWebDeviceId(request, response);
+            session.setAttribute("WEB_DEVICE_ID", webDeviceId);
+
+            // Nếu người dùng đang đổi tài khoản ngay trong cùng một JSESSIONID,
+            // phải nhả khóa của tài khoản cũ trước. Bảng active_login_sessions có
+            // unique(session_key), nên claim tài khoản mới trước sẽ tự gây lỗi.
+            if (previousUserId != null && !previousUserId.equals(userId)) {
+                singleLoginSessionService.releaseWeb(previousUserId, session.getId());
+                AuthSession.clear(session);
+            }
+
+            singleLoginSessionService.claimWeb(userId, session.getId(), webDeviceId);
+            claimedUserId = userId;
+
+            authService.markLoginSuccess(userId, request);
             AuthSession.setUserId(session, userId);
             AuthSession.setRoleCode(session, roleCode);
-            authService.markLoginSuccess(userId, request);
 
             String target = resolveRedirectTarget(next, roleCode);
             redirect.addFlashAttribute("loginSuccess", "Đăng nhập thành công");
             return "redirect:" + target;
         } catch (Exception ex) {
+            Long currentSessionUserId = AuthSession.getUserId(session);
+            if (claimedUserId != null && !claimedUserId.equals(currentSessionUserId)) {
+                singleLoginSessionService.releaseWeb(claimedUserId, session.getId());
+            }
             binding.reject("login_failed", ex.getMessage() == null ? "Sai tài khoản hoặc mật khẩu" : ex.getMessage());
         }
 
@@ -135,26 +168,109 @@ public class AuthController {
     }
 
     private String resolveRedirectTarget(String next, String roleCode) {
-        boolean adminRole = AuthSession.isAdminRole(roleCode);
+        String normalizedRole = AdminAccessPolicy.normalizeRole(roleCode);
+        boolean adminRole = AuthSession.isAdminRole(normalizedRole);
 
-        if (next != null && !next.isBlank() && next.startsWith("/")) {
+        if (next != null && !next.isBlank() && next.startsWith("/") && !next.startsWith("//")) {
             boolean adminTarget = next.startsWith("/admin") || next.startsWith("/api/admin");
-            if (adminTarget && adminRole) {
+            if (adminTarget && adminRole && AdminAccessPolicy.canAccessPath(normalizedRole, next)) {
                 return next;
             }
-            if (!adminTarget && !next.startsWith("//")) {
+            if (!adminTarget && AuthSession.isClientRole(normalizedRole)) {
                 return next;
             }
         }
 
-        return adminRole ? "/admin" : "/";
+        return adminRole ? AdminAccessPolicy.defaultLandingPath(normalizedRole) : "/";
+    }
+
+    private static final String EPHEMERAL_WEB_EPOCH_ATTR = "EPHEMERAL_WEB_EPOCH";
+
+    @PostMapping("/auth/session/resume")
+    public ResponseEntity<Void> resumeBrowserSession(@RequestParam long epoch,
+                                                     HttpSession session) {
+        Long userId = AuthSession.getUserId(session);
+        if (userId == null) {
+            return ResponseEntity.status(401).build();
+        }
+        synchronized (session) {
+            long currentEpoch = session.getAttribute(EPHEMERAL_WEB_EPOCH_ATTR) instanceof Number n
+                    ? n.longValue()
+                    : Long.MIN_VALUE;
+            if (epoch >= currentEpoch) {
+                session.setAttribute(EPHEMERAL_WEB_EPOCH_ATTR, epoch);
+                singleLoginSessionService.touchWeb(userId, session.getId());
+                session.setAttribute("SINGLE_LOGIN_TOUCH_LAST", System.currentTimeMillis());
+            }
+        }
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/auth/session/closing")
+    public ResponseEntity<Void> markBrowserClosing(@RequestParam long epoch,
+                                                   HttpSession session) {
+        Long userId = AuthSession.getUserId(session);
+        if (userId != null) {
+            synchronized (session) {
+                long currentEpoch = session.getAttribute(EPHEMERAL_WEB_EPOCH_ATTR) instanceof Number n
+                        ? n.longValue()
+                        : Long.MIN_VALUE;
+                // Ignore a delayed pagehide from the previous page after the new page
+                // has already resumed with a newer epoch.
+                if (epoch >= currentEpoch) {
+                    session.setAttribute(EPHEMERAL_WEB_EPOCH_ATTR, epoch);
+                    singleLoginSessionService.markWebClosing(userId, session.getId());
+                    session.removeAttribute("SINGLE_LOGIN_TOUCH_LAST");
+                }
+            }
+        }
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/auth/logout")
     public String logout(HttpSession session) {
         Long userId = AuthSession.getUserId(session);
-        gameRoomPresenceService.leaveAllRooms(userId);
-        AuthSession.clear(session);
-        return "redirect:/";
+        String sessionId = session.getId();
+        try {
+            gameRoomPresenceService.leaveAllRooms(userId);
+        } catch (Exception ignored) {
+            // Dọn trạng thái game là dữ liệu phụ, không được làm kẹt phiên đăng nhập.
+        } finally {
+            singleLoginSessionService.releaseWeb(userId, sessionId);
+            // Fallback cho trường hợp JSESSIONID đã đổi trước khi người dùng bấm Logout.
+            singleLoginSessionService.releaseWebForUser(userId);
+            AuthSession.clear(session);
+            try {
+                session.invalidate();
+            } catch (IllegalStateException ignored) {
+            }
+        }
+        return "redirect:/auth/login?logout=1";
     }
+    private static final String WEB_DEVICE_COOKIE = "CASINO_WEB_DEVICE";
+
+    private UUID resolveWebDeviceId(HttpServletRequest request, HttpServletResponse response) {
+        if (request.getCookies() != null) {
+            for (Cookie cookie : request.getCookies()) {
+                if (WEB_DEVICE_COOKIE.equals(cookie.getName())) {
+                    try {
+                        return UUID.fromString(cookie.getValue());
+                    } catch (IllegalArgumentException ignored) {
+                        break;
+                    }
+                }
+            }
+        }
+
+        UUID deviceId = UUID.randomUUID();
+        Cookie cookie = new Cookie(WEB_DEVICE_COOKIE, deviceId.toString());
+        cookie.setPath("/");
+        cookie.setHttpOnly(true);
+        cookie.setSecure(request.isSecure());
+        cookie.setMaxAge(365 * 24 * 60 * 60);
+        cookie.setAttribute("SameSite", "Lax");
+        response.addCookie(cookie);
+        return deviceId;
+    }
+
 }

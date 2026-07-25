@@ -7,6 +7,7 @@ import sopvn.demo.payment.entity.DepositPackageEntity;
 import sopvn.demo.payment.entity.WithdrawRequestEntity;
 import sopvn.demo.payment.repository.DepositOrderRepository;
 import sopvn.demo.payment.repository.WithdrawRequestRepository;
+import sopvn.demo.payment.service.DepositChipCalculator;
 import sopvn.demo.payment.service.DepositOrderLifecycleService;
 import sopvn.demo.promo.entity.PromotionClaimEntity;
 import sopvn.demo.promo.repository.PromotionClaimRepository;
@@ -249,14 +250,17 @@ public class TransactionHistoryService {
             return "today";
         }
         String normalized = range.trim().toLowerCase(Locale.ROOT);
-        return List.of("today", "yesterday", "7days", "custom").contains(normalized) ? normalized : "today";
+        return List.of("all", "today", "yesterday", "7days", "month", "year", "custom").contains(normalized) ? normalized : "today";
     }
 
     private LocalDateTime resolveFrom(String range, String from) {
         LocalDate now = LocalDate.now();
         return switch (range) {
+            case "all" -> LocalDate.of(2000, 1, 1).atStartOfDay();
             case "yesterday" -> now.minusDays(1).atStartOfDay();
             case "7days" -> now.minusDays(6).atStartOfDay();
+            case "month" -> now.withDayOfMonth(1).atStartOfDay();
+            case "year" -> now.withDayOfYear(1).atStartOfDay();
             case "custom" -> parseDate(from, now).atStartOfDay();
             default -> now.atStartOfDay();
         };
@@ -265,8 +269,9 @@ public class TransactionHistoryService {
     private LocalDateTime resolveTo(String range, String from, String to) {
         LocalDate now = LocalDate.now();
         return switch (range) {
+            case "all" -> now.atTime(LocalTime.MAX);
             case "yesterday" -> now.minusDays(1).atTime(LocalTime.MAX);
-            case "7days" -> now.atTime(LocalTime.MAX);
+            case "7days", "month", "year" -> now.atTime(LocalTime.MAX);
             case "custom" -> parseDate(to, parseDate(from, now)).atTime(LocalTime.MAX);
             default -> now.atTime(LocalTime.MAX);
         };
@@ -348,9 +353,10 @@ public class TransactionHistoryService {
                 ? nvl(depositPackage.getChipAmount())
                 : (deposit.getAmount() == null ? 0L : deposit.getAmount().longValue() / 1000L);
         long packageBonus = depositPackage == null ? 0L : nvl(depositPackage.getBonusChip());
+        long paymentBonus = DepositChipCalculator.automaticBonusChip(baseChip);
         Long promoBonus = claim == null ? null : nvl(claim.getGrantedChip());
         long totalReceived = "SUCCESS".equals(status)
-                ? baseChip + packageBonus + (promoBonus == null ? 0L : promoBonus)
+                ? baseChip + packageBonus + paymentBonus + (promoBonus == null ? 0L : promoBonus)
                 : 0L;
 
         row.setType("deposit");

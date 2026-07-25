@@ -1,6 +1,7 @@
 package sopvn.demo.game.service;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import sopvn.demo.core.service.WalletService;
@@ -16,6 +17,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.security.MessageDigest;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -28,6 +30,9 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Service
 public class TaiXiuService {
@@ -35,8 +40,13 @@ public class TaiXiuService {
     private static final String GAME_CODE = "TAIXIU_01";
     private static final int BETTING_SECONDS = 10;
     private static final int REVEAL_SECONDS = 5;
+    private static final int SETTLED_SECONDS = 3;
     private static final BigDecimal MAIN_ODDS = new BigDecimal("1.985");
     private static final Set<String> SELECTIONS = Set.of("TAI", "XIU");
+    private static final long ROOM_RELOAD_INTERVAL_MS = 5_000L;
+    private static final long LOBBY_BROADCAST_INTERVAL_MS = 1_000L;
+    private static final long ROUND_STATS_CACHE_MS = 350L;
+    private static final long HISTORY_CACHE_MS = 1_250L;
 
     private final GameCatalogService gameCatalogService;
     private final GameJdbcRepository repo;
@@ -44,28 +54,39 @@ public class TaiXiuService {
     private final LeaderBoardService leaderBoardService;
         private final GameRealtimePublisher realtimePublisher;
     private final GameRuleConfigRepository ruleConfigRepository;
+    private final GameConfigActivationService gameConfigActivationService;
     private final ObjectMapper mapper = new ObjectMapper();
 
     private final Map<String, RoomRuntime> runtimes = new ConcurrentHashMap<>();
     private volatile GameInfo taiXiuGame;
+    private volatile long lastRoomReloadAt;
+    private volatile long lastLobbyBroadcastAt;
+    private final ExecutorService leaderboardExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "taixiu-leaderboard-refresh");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final AtomicBoolean leaderboardRefreshQueued = new AtomicBoolean();
 
     public TaiXiuService(GameCatalogService gameCatalogService,
                          GameJdbcRepository repo,
                          WalletService walletService,
                          LeaderBoardService leaderBoardService,
                          GameRealtimePublisher realtimePublisher,
-                         GameRuleConfigRepository ruleConfigRepository) {
+                         GameRuleConfigRepository ruleConfigRepository,
+                         GameConfigActivationService gameConfigActivationService) {
         this.gameCatalogService = gameCatalogService;
         this.repo = repo;
         this.walletService = walletService;
         this.leaderBoardService = leaderBoardService;
         this.realtimePublisher = realtimePublisher;
         this.ruleConfigRepository = ruleConfigRepository;
+        this.gameConfigActivationService = gameConfigActivationService;
     }
 
     public record BetChip(String selectionCode, long amount) {}
 
-    public record PlaceBetRequest(String clientRequestId, List<BetChip> chips) {}
+    public record PlaceBetRequest(String clientRequestId, Long expectedRoundId, List<BetChip> chips) {}
 
     public record PlaceBetResponse(
             long roundId,
@@ -153,7 +174,10 @@ public class TaiXiuService {
             Long userNet,
             String userBetStatus,
             String userResultText,
-            List<RoomSummary> rooms
+            List<RoomSummary> rooms,
+            long serverTimeEpochMs,
+            long phaseEndsAtEpochMs,
+            boolean bettingOpen
     ) {}
 
     private enum Phase {
@@ -167,8 +191,12 @@ public class TaiXiuService {
         final long roomId;
         final String roomCode;
         final String roomName;
-        final long minBet;
-        final long maxBet;
+        final long baseMinBet;
+        final long baseMaxBet;
+        long effectiveMinBet;
+        long effectiveMaxBet;
+        int bettingSeconds = BETTING_SECONDS;
+        int revealSeconds = REVEAL_SECONDS;
         final String tier;
         volatile Phase phase = Phase.SETTLED;
         volatile long currentRoundId;
@@ -182,13 +210,25 @@ public class TaiXiuService {
         volatile GameRuleOddsConfig ruleOddsConfig;
         volatile Map<String, Object> rulePayload = Map.of();
         volatile Map<String, BigDecimal> odds = Map.of();
+        volatile long sharedRoundId = -1L;
+        volatile long statsCachedAt;
+        volatile long historyCachedAt;
+        volatile Map<String, Long> cachedTotals = Map.of();
+        volatile long cachedTotalBetAmount;
+        volatile int cachedTotalPlayers;
+        volatile List<Map<String, Object>> cachedHistory = List.of();
+        volatile Map<String, Integer> cachedRates = Map.of("TAI", 50, "XIU", 50, "BAO", 0);
+        volatile List<String> cachedRecentResults = List.of();
+        volatile List<Map<String, Object>> cachedRecentEvents = List.of();
 
         RoomRuntime(GameJdbcRepository.BaccaratRoomRow row) {
             this.roomId = row.roomId();
             this.roomCode = row.roomCode();
             this.roomName = row.name();
-            this.minBet = row.minBet();
-            this.maxBet = row.maxBet();
+            this.baseMinBet = row.minBet();
+            this.baseMaxBet = row.maxBet();
+            this.effectiveMinBet = row.minBet();
+            this.effectiveMaxBet = row.maxBet();
             this.tier = roomTier(row.roomCode(), row.name(), row.minBet(), row.maxBet());
             this.maxPlayers = row.maxPlayers() == null ? 0 : row.maxPlayers();
             this.status = row.status() == null ? "ACTIVE" : row.status();
@@ -200,30 +240,46 @@ public class TaiXiuService {
         loadRooms();
     }
 
-    @Scheduled(fixedDelay = 1000L, initialDelay = 1500L)
+    @PreDestroy
+    public void shutdown() {
+        leaderboardExecutor.shutdownNow();
+    }
+
+    @Scheduled(fixedRate = 500L, initialDelay = 1500L)
     public void tick() {
-        loadRooms();
+        loadRoomsIfDue();
+        long now = System.currentTimeMillis();
+        boolean publishLobby = now - lastLobbyBroadcastAt >= LOBBY_BROADCAST_INTERVAL_MS;
+        List<RoomSummary> lobby = publishLobby ? new ArrayList<>() : null;
+
         for (RoomRuntime runtime : runtimes.values()) {
             synchronized (runtime.lock) {
                 ensureRound(runtime);
                 advanceRoom(runtime);
-                RoomState snapshot = getRoomStateSnapshot(runtime.roomCode, null);
+                RoomState snapshot = buildRoomStateSnapshot(runtime, null);
                 realtimePublisher.publishTaiXiuRoom(runtime.roomCode, snapshot);
+                if (publishLobby) {
+                    lobby.add(buildRoomSummary(runtime, snapshot));
+                }
             }
         }
-        realtimePublisher.publishTaiXiuRooms(listRoomsSnapshot());
+
+        if (publishLobby && lobby != null) {
+            lobby.sort(Comparator.comparing(RoomSummary::roomCode));
+            realtimePublisher.publishTaiXiuRooms(lobby);
+            lastLobbyBroadcastAt = now;
+        }
     }
 
     public List<RoomSummary> listRoomsSnapshot() {
-        loadRooms();
+        loadRoomsIfDue();
         List<RoomSummary> out = new ArrayList<>();
         for (RoomRuntime runtime : runtimes.values()) {
             synchronized (runtime.lock) {
                 ensureRound(runtime);
                 advanceRoom(runtime);
-                RoomState snapshot = getRoomStateSnapshot(runtime.roomCode, null);
-                realtimePublisher.publishTaiXiuRoom(runtime.roomCode, snapshot);
-                out.add(buildRoomSummary(runtime));
+                RoomState snapshot = buildRoomStateSnapshot(runtime, null);
+                out.add(buildRoomSummary(runtime, snapshot));
             }
         }
         out.sort(Comparator.comparing(RoomSummary::roomCode));
@@ -235,16 +291,19 @@ public class TaiXiuService {
         synchronized (runtime.lock) {
             ensureRound(runtime);
             advanceRoom(runtime);
+            return buildRoomStateSnapshot(runtime, viewerUserId);
+        }
+    }
 
-            Map<String, Long> totals = repo.sumRoundSelectionTotals(runtime.currentRoundId);
-            long totalBetAmount = totals.values().stream().mapToLong(Long::longValue).sum();
-            int totalPlayers = repo.countPlayersInRound(runtime.currentRoundId);
-
-            List<GameJdbcRepository.RoundOutcomeRow> historyRows = repo.findRecentSettledOutcomes(runtime.roomId, 60);
-            List<Map<String, Object>> history = buildHistory(historyRows);
-            Map<String, Integer> rates = buildRates(historyRows);
-            List<String> recentResults = buildRecentResults(historyRows, 12);
-            List<Map<String, Object>> recentEvents = repo.findRecentRoomEvents(runtime.roomId, 14);
+    private RoomState buildRoomStateSnapshot(RoomRuntime runtime, Long viewerUserId) {
+            refreshSharedCache(runtime, false);
+            Map<String, Long> totals = runtime.cachedTotals;
+            long totalBetAmount = runtime.cachedTotalBetAmount;
+            int totalPlayers = runtime.cachedTotalPlayers;
+            List<Map<String, Object>> history = runtime.cachedHistory;
+            Map<String, Integer> rates = runtime.cachedRates;
+            List<String> recentResults = runtime.cachedRecentResults;
+            List<Map<String, Object>> recentEvents = runtime.cachedRecentEvents;
 
             Long currentBalance = null;
             Long userStake = null;
@@ -276,7 +335,8 @@ public class TaiXiuService {
             }
 
             DiceResult result = runtime.currentResult;
-            boolean showDice = result != null && runtime.phase == Phase.REVEAL && secondsLeft(runtime) <= 3;
+            boolean showDice = result != null && ((runtime.phase == Phase.REVEAL && secondsLeft(runtime) <= 3)
+                    || runtime.phase == Phase.SETTLED);
             List<Integer> dice = showDice ? result.asList() : List.of();
             int sum = showDice ? result.sum() : 0;
             boolean bao = showDice && result.isTriple();
@@ -290,9 +350,9 @@ public class TaiXiuService {
                     runtime.currentRoundId,
                     runtime.currentRoundNo,
                     secondsLeft(runtime),
-                    runtime.minBet,
-                    runtime.maxBet,
-                    chipOptions(runtime.roomCode, runtime.minBet, runtime.maxBet),
+                    runtime.effectiveMinBet,
+                    runtime.effectiveMaxBet,
+                    chipOptions(runtime.roomCode, runtime.effectiveMinBet, runtime.effectiveMaxBet),
                     totals,
                     totalBetAmount,
                     totalPlayers,
@@ -315,9 +375,11 @@ public class TaiXiuService {
                     userNet,
                     userBetStatus,
                     userResultText,
-                    List.of()
+                    List.of(),
+                    System.currentTimeMillis(),
+                    phaseEndsAtEpochMs(runtime),
+                    isBettingOpen(runtime)
             );
-        }
     }
 
     public PlaceBetResponse placeBet(String roomCode, long userId, PlaceBetRequest req) {
@@ -330,7 +392,12 @@ public class TaiXiuService {
             ensureRound(runtime);
             advanceRoom(runtime);
 
-            if (runtime.phase != Phase.BETTING || secondsLeft(runtime) <= 0) {
+            if (req.expectedRoundId() != null && req.expectedRoundId() > 0
+                    && req.expectedRoundId() != runtime.currentRoundId) {
+                throw new IllegalStateException("Ván cược đã chuyển sang vòng mới. Vui lòng đặt lại vé cược.");
+            }
+
+            if (!isBettingOpen(runtime)) {
                 repo.insertRoomEvent(runtime.roomId, runtime.currentRoundId, "BET_REJECTED", json(Map.of(
                         "reason", "BETTING_CLOSED",
                         "userId", userId,
@@ -341,10 +408,10 @@ public class TaiXiuService {
 
             List<BetChip> normalized = normalizeBets(req.chips());
             long totalStake = normalized.stream().mapToLong(BetChip::amount).sum();
-            if (totalStake < runtime.minBet) {
+            if (totalStake < runtime.effectiveMinBet) {
                 throw new IllegalArgumentException("Tổng cược nhỏ hơn mức tối thiểu của phòng.");
             }
-            if (totalStake > runtime.maxBet * 2L) {
+            if (totalStake > runtime.effectiveMaxBet * 2L) {
                 throw new IllegalArgumentException("Tổng cược vượt giới hạn cho phép của phòng.");
             }
 
@@ -352,7 +419,7 @@ public class TaiXiuService {
                 if (chip.amount() <= 0) {
                     throw new IllegalArgumentException("Chip cược không hợp lệ.");
                 }
-                if (chip.amount() > runtime.maxBet) {
+                if (chip.amount() > runtime.effectiveMaxBet) {
                     throw new IllegalArgumentException("Một cửa cược đã vượt mức tối đa của phòng.");
                 }
             }
@@ -408,6 +475,8 @@ public class TaiXiuService {
 
             Map<String, Long> totals = repo.sumRoundSelectionTotals(runtime.currentRoundId);
             long balanceAfter = walletService.getAvailableBalance(walletId);
+            invalidateSharedCache(runtime, true);
+            realtimePublisher.publishTaiXiuRoom(runtime.roomCode, buildRoomStateSnapshot(runtime, null));
             return new PlaceBetResponse(
                     runtime.currentRoundId,
                     betId,
@@ -419,7 +488,16 @@ public class TaiXiuService {
         }
     }
 
+    private void loadRoomsIfDue() {
+        long now = System.currentTimeMillis();
+        if (!runtimes.isEmpty() && now - lastRoomReloadAt < ROOM_RELOAD_INTERVAL_MS) {
+            return;
+        }
+        loadRooms();
+    }
+
     private void loadRooms() {
+        lastRoomReloadAt = System.currentTimeMillis();
         GameInfo game = getGame();
         if (game == null) {
             return;
@@ -434,8 +512,7 @@ public class TaiXiuService {
         runtimes.keySet().removeIf(code -> !activeCodes.contains(code));
 
         for (GameJdbcRepository.BaccaratRoomRow row : rows) {
-            RoomRuntime runtime = runtimes.computeIfAbsent(row.roomCode(), key -> new RoomRuntime(row));
-            refreshRuleConfig(runtime);
+            runtimes.computeIfAbsent(row.roomCode(), key -> new RoomRuntime(row));
         }
     }
 
@@ -444,7 +521,7 @@ public class TaiXiuService {
             return;
         }
         if (runtime.phase == Phase.SETTLED && runtime.settledAt != null
-                && LocalDateTime.now().isBefore(runtime.settledAt.plusSeconds(1))) {
+                && LocalDateTime.now().isBefore(runtime.settledAt.plusSeconds(SETTLED_SECONDS))) {
             return;
         }
         openRound(runtime);
@@ -455,9 +532,13 @@ public class TaiXiuService {
         if (game == null) {
             throw new IllegalStateException("Không tìm thấy game TAIXIU_01");
         }
+        gameConfigActivationService.activateDueForNextRound(GAME_CODE, runtime.roomCode);
+        refreshRuleConfig(runtime);
+
         LocalDateTime now = LocalDateTime.now();
-        LocalDateTime closeBetsAt = now.plusSeconds(BETTING_SECONDS);
-        long roundId = repo.createBaccaratRound(game.id(), runtime.roomId, now, closeBetsAt, "BETTING");
+        LocalDateTime closeBetsAt = now.plusSeconds(runtime.bettingSeconds);
+        long roundId = repo.createBaccaratRound(
+                game.id(), runtime.roomId, now, closeBetsAt, "BETTING", runtime.ruleOddsConfig);
         long roundNo = repo.findRoundNo(roundId);
 
         runtime.currentRoundId = roundId;
@@ -467,6 +548,7 @@ public class TaiXiuService {
         runtime.revealUntil = null;
         runtime.settledAt = null;
         runtime.currentResult = null;
+        invalidateSharedCache(runtime, true);
 
         repo.insertRoomEvent(runtime.roomId, roundId, "ROUND_OPEN", json(Map.of(
                 "roundId", roundId,
@@ -482,12 +564,15 @@ public class TaiXiuService {
             if (runtime.closeBetsAt != null && !now.isBefore(runtime.closeBetsAt)) {
                 runtime.currentResult = roll(runtime);
                 runtime.phase = Phase.REVEAL;
-                runtime.revealUntil = now.plusSeconds(REVEAL_SECONDS);
+                runtime.revealUntil = now.plusSeconds(runtime.revealSeconds);
                 repo.updateRoundStatus(runtime.currentRoundId, "REVEAL");
                 repo.insertRoomEvent(runtime.roomId, runtime.currentRoundId, "BOWL_SHAKE", json(Map.of(
                         "diceHidden", true,
                         "revealAt", runtime.revealUntil.minusSeconds(3).toString()
                 )));
+                // Push the phase change before wallet/history settlement so the bowl animation starts immediately.
+                invalidateSharedCache(runtime, true);
+                realtimePublisher.publishTaiXiuRoom(runtime.roomCode, buildRoomStateSnapshot(runtime, null));
                 settleRound(runtime);
             }
             return;
@@ -521,15 +606,20 @@ public class TaiXiuService {
         }
 
         List<GameJdbcRepository.PendingBetItemRow> items = repo.findPendingBetItems(runtime.currentRoundId);
-        Map<Long, Long> betCredits = new HashMap<>();
-        Map<Long, Long> betUsers = new HashMap<>();
+        Map<Long, Long> betCredits = new LinkedHashMap<>();
+        Map<Long, Long> betUsers = new LinkedHashMap<>();
+        List<GameJdbcRepository.BetItemSettlement> itemSettlements = new ArrayList<>();
         for (GameJdbcRepository.PendingBetItemRow item : items) {
             long payout = payoutFor(runtime, item.selectionCode(), item.stake(), result);
             String resultStatus = payout > 0 ? "WIN" : "LOSE";
-            repo.applyBetItemSettlement(item.itemId(), payout, resultStatus);
+            itemSettlements.add(new GameJdbcRepository.BetItemSettlement(item.itemId(), payout, resultStatus));
             betCredits.merge(item.betId(), payout, Long::sum);
             betUsers.putIfAbsent(item.betId(), item.userId());
         }
+
+        // Ghi payout cho toàn bộ item trong một transaction History. Trạng thái bet
+        // vẫn là PLACED nên client không thể đọc trúng snapshot nửa vời rồi báo thua sai.
+        repo.applyBetItemSettlementsAtomically(itemSettlements);
 
         for (Map.Entry<Long, Long> entry : betCredits.entrySet()) {
             long betId = entry.getKey();
@@ -539,8 +629,11 @@ public class TaiXiuService {
                 long walletId = walletService.ensureWallet(userId);
                 walletService.credit(walletId, "TAIXIU_WIN", credit, "ROUND", runtime.currentRoundId, "TX_WIN_" + betId);
             }
-            repo.markBetSettled(betId);
         }
+
+        // Chỉ công bố SETTLED sau khi payout item và cộng ví đã hoàn tất. Nhờ vậy
+        // website/mobile luôn nhận cùng một kết quả và cùng số dư.
+        repo.markBetsSettledAtomically(new ArrayList<>(betCredits.keySet()));
 
         Long jackpotWinnerUserId = null;
         long jackpotWin = 0L;
@@ -594,7 +687,56 @@ public class TaiXiuService {
                 "sum", result.sum(),
                 "bao", result.isTriple()
         )));
-        leaderBoardService.rebuildDailyLeaderboardByPayout(GAME_CODE);
+        invalidateSharedCache(runtime, true);
+        queueLeaderboardRefresh();
+    }
+
+    private void refreshSharedCache(RoomRuntime runtime, boolean forceHistory) {
+        long now = System.currentTimeMillis();
+        boolean roundChanged = runtime.sharedRoundId != runtime.currentRoundId;
+        if (roundChanged || now - runtime.statsCachedAt >= ROUND_STATS_CACHE_MS) {
+            Map<String, Long> totals = runtime.currentRoundId > 0
+                    ? repo.sumRoundSelectionTotals(runtime.currentRoundId)
+                    : Map.of();
+            runtime.cachedTotals = Map.copyOf(totals);
+            runtime.cachedTotalBetAmount = totals.values().stream().mapToLong(Long::longValue).sum();
+            runtime.cachedTotalPlayers = runtime.currentRoundId > 0
+                    ? repo.countPlayersInRound(runtime.currentRoundId)
+                    : 0;
+            runtime.statsCachedAt = now;
+            runtime.sharedRoundId = runtime.currentRoundId;
+        }
+
+        if (roundChanged || forceHistory || now - runtime.historyCachedAt >= HISTORY_CACHE_MS) {
+            List<GameJdbcRepository.RoundOutcomeRow> historyRows = repo.findRecentSettledOutcomes(runtime.roomId, 60);
+            runtime.cachedHistory = List.copyOf(buildHistory(historyRows));
+            runtime.cachedRates = Map.copyOf(buildRates(historyRows));
+            runtime.cachedRecentResults = List.copyOf(buildRecentResults(historyRows, 12));
+            runtime.cachedRecentEvents = List.copyOf(repo.findRecentRoomEvents(runtime.roomId, 14));
+            runtime.historyCachedAt = now;
+        }
+    }
+
+    private void invalidateSharedCache(RoomRuntime runtime, boolean includeHistory) {
+        runtime.statsCachedAt = 0L;
+        if (includeHistory) {
+            runtime.historyCachedAt = 0L;
+        }
+    }
+
+    private void queueLeaderboardRefresh() {
+        if (!leaderboardRefreshQueued.compareAndSet(false, true)) {
+            return;
+        }
+        leaderboardExecutor.execute(() -> {
+            try {
+                leaderBoardService.rebuildDailyLeaderboardByPayout(GAME_CODE);
+            } catch (RuntimeException ignored) {
+                // Game settlement must not wait for leaderboard aggregation.
+            } finally {
+                leaderboardRefreshQueued.set(false);
+            }
+        });
     }
 
     private long payoutFor(RoomRuntime runtime, String selectionCode, long stake, DiceResult result) {
@@ -614,15 +756,36 @@ public class TaiXiuService {
             runtime.ruleOddsConfig = cfg;
             Map<String, Object> ruleMap = parseJsonMap(cfg == null ? null : cfg.ruleConfigJson());
             Map<String, Object> oddsMap = parseJsonMap(cfg == null ? null : cfg.oddsParamsJson());
+
+            // Chốt toàn bộ giá trị vận hành tại thời điểm mở ván. Admin có tạo
+            // lịch mới trong lúc chơi cũng không thể thay giới hạn/timing ván hiện tại.
+            runtime.effectiveMinBet = clampLong(ruleMap.get("minBet"), runtime.baseMinBet, 1L, 1_000_000_000L);
+            runtime.effectiveMaxBet = clampLong(ruleMap.get("maxBet"), runtime.baseMaxBet,
+                    runtime.effectiveMinBet, 1_000_000_000L);
+            runtime.bettingSeconds = clampInt(ruleMap.get("bettingSeconds"), BETTING_SECONDS, 5, 120);
+            runtime.revealSeconds = clampInt(ruleMap.get("revealSeconds"), REVEAL_SECONDS, 1, 30);
+
             runtime.rulePayload = cfg == null ? Map.of() : cfg.toPayload(ruleMap, oddsMap);
             runtime.odds = toOddsMap(oddsMap, Map.of(
                     "TAI", MAIN_ODDS,
                     "XIU", MAIN_ODDS
             ));
         } catch (Exception ex) {
-            runtime.rulePayload = Map.of();
-            runtime.odds = Map.of("TAI", MAIN_ODDS, "XIU", MAIN_ODDS);
+            throw new IllegalStateException("Không thể chốt cấu hình Tài Xỉu cho ván mới. Ván mới chưa được mở để tránh dùng sai luật/tỷ lệ.", ex);
         }
+    }
+
+    private long clampLong(Object value, long fallback, long min, long max) {
+        long parsed = fallback;
+        if (value instanceof Number n) parsed = n.longValue();
+        else if (value != null) {
+            try { parsed = Long.parseLong(String.valueOf(value).trim()); } catch (Exception ignored) { }
+        }
+        return Math.max(min, Math.min(max, parsed));
+    }
+
+    private int clampInt(Object value, int fallback, int min, int max) {
+        return (int) clampLong(value, fallback, min, max);
     }
 
     private Map<String, Object> parseJsonMap(String json) {
@@ -669,37 +832,36 @@ public class TaiXiuService {
     }
 
     private RoomSummary buildRoomSummary(RoomRuntime runtime) {
-        List<GameJdbcRepository.RoundOutcomeRow> historyRows = repo.findRecentSettledOutcomes(runtime.roomId, 60);
-        Map<String, Integer> rates = buildRates(historyRows);
-        List<String> recentResults = buildRecentResults(historyRows, 12);
-        Map<String, Long> totals = runtime.currentRoundId > 0 ? repo.sumRoundSelectionTotals(runtime.currentRoundId) : Map.of();
+        return buildRoomSummary(runtime, buildRoomStateSnapshot(runtime, null));
+    }
 
-        long totalBetAmount = totals.values().stream().mapToLong(Long::longValue).sum();
-        int totalPlayers = runtime.currentRoundId > 0 ? repo.countPlayersInRound(runtime.currentRoundId) : 0;
-        String lastWinner = historyRows.isEmpty() ? null : parseWinner(historyRows.getFirst().outcomeJson());
-        boolean roomFull = runtime.maxPlayers > 0 && totalPlayers >= runtime.maxPlayers;
+    private RoomSummary buildRoomSummary(RoomRuntime runtime, RoomState snapshot) {
+        String lastWinner = snapshot.recentResults().isEmpty()
+                ? null
+                : snapshot.recentResults().get(snapshot.recentResults().size() - 1);
+        boolean roomFull = runtime.maxPlayers > 0 && snapshot.totalPlayers() >= runtime.maxPlayers;
 
         return new RoomSummary(
                 runtime.roomCode,
                 runtime.roomName,
                 runtime.tier,
-                runtime.minBet,
-                runtime.maxBet,
+                runtime.effectiveMinBet,
+                runtime.effectiveMaxBet,
                 runtime.maxPlayers,
                 runtime.status,
                 roomFull,
                 !roomFull && "ACTIVE".equalsIgnoreCase(runtime.status),
                 runtime.phase.name(),
                 runtime.currentRoundNo,
-                secondsLeft(runtime),
+                snapshot.countdownSeconds(),
                 lastWinner,
-                rates.getOrDefault("TAI", 50),
-                rates.getOrDefault("XIU", 50),
-                rates.getOrDefault("BAO", 0),
-                totalBetAmount,
-                totalPlayers,
-                recentResults,
-                chipOptions(runtime.roomCode, runtime.minBet, runtime.maxBet),
+                snapshot.taiPercent(),
+                snapshot.xiuPercent(),
+                snapshot.baoPercent(),
+                snapshot.totalBetAmount(),
+                snapshot.totalPlayers(),
+                snapshot.recentResults(),
+                chipOptions(runtime.roomCode, runtime.effectiveMinBet, runtime.effectiveMaxBet),
                 roomHint(runtime),
                 runtime.rulePayload
         );
@@ -742,7 +904,7 @@ public class TaiXiuService {
         int bao = 0;
         int total = 0;
         for (GameJdbcRepository.RoundOutcomeRow row : historyRows) {
-            String winner = parseWinner(row.outcomeJson());
+            String winner = resolveHistoryWinner(parseOutcome(row.outcomeJson()));
             if (winner == null) continue;
             total++;
             if ("TAI".equalsIgnoreCase(winner)) tai++;
@@ -762,7 +924,7 @@ public class TaiXiuService {
     private List<String> buildRecentResults(List<GameJdbcRepository.RoundOutcomeRow> historyRows, int limit) {
         List<String> out = new ArrayList<>();
         for (GameJdbcRepository.RoundOutcomeRow row : historyRows) {
-            String winner = parseWinner(row.outcomeJson());
+            String winner = resolveHistoryWinner(parseOutcome(row.outcomeJson()));
             if (winner != null) {
                 out.add(winner);
             }
@@ -778,11 +940,12 @@ public class TaiXiuService {
             Map<String, Object> item = parseOutcome(row.outcomeJson());
             if (item.isEmpty()) continue;
             Map<String, Object> m = new LinkedHashMap<>();
+            String resolvedWinner = resolveHistoryWinner(item);
             m.put("roundNo", row.roundNo());
-            m.put("winner", item.getOrDefault("winner", "--"));
-            m.put("winnerLabel", item.getOrDefault("winnerLabel", "--"));
-            m.put("sum", item.getOrDefault("sum", 0));
-            m.put("bao", item.getOrDefault("bao", false));
+            m.put("winner", resolvedWinner == null ? "--" : resolvedWinner);
+            m.put("winnerLabel", resolvedWinner == null ? "--" : winnerLabel(resolvedWinner));
+            m.put("sum", resolvedHistorySum(item));
+            m.put("bao", "BAO".equals(resolvedWinner));
             m.put("dice", item.getOrDefault("dice", List.of()));
             m.put("settledAt", row.settledAt() == null ? null : row.settledAt().toString());
             out.add(m);
@@ -800,20 +963,85 @@ public class TaiXiuService {
         }
     }
 
+    private int resolvedHistorySum(Map<String, Object> item) {
+        if (item == null || item.isEmpty()) return 0;
+        Object diceRaw = item.get("dice");
+        if (diceRaw instanceof List<?> dice && dice.size() >= 3) {
+            int total = 0;
+            int count = 0;
+            for (Object value : dice) {
+                if (count >= 3) break;
+                try {
+                    total += Integer.parseInt(String.valueOf(value));
+                    count++;
+                } catch (Exception ignored) { }
+            }
+            if (count == 3) return total;
+        }
+        Object sumRaw = item.get("sum");
+        if (sumRaw instanceof Number number) return number.intValue();
+        try { return Integer.parseInt(String.valueOf(sumRaw)); }
+        catch (Exception ignored) { return 0; }
+    }
+
+    private String resolveHistoryWinner(Map<String, Object> item) {
+        if (item == null || item.isEmpty()) return null;
+        Object diceRaw = item.get("dice");
+        if (diceRaw instanceof List<?> dice && dice.size() >= 3) {
+            try {
+                int d1 = Integer.parseInt(String.valueOf(dice.get(0)));
+                int d2 = Integer.parseInt(String.valueOf(dice.get(1)));
+                int d3 = Integer.parseInt(String.valueOf(dice.get(2)));
+                if (d1 == d2 && d2 == d3) return "BAO";
+                return d1 + d2 + d3 >= 11 ? "TAI" : "XIU";
+            } catch (Exception ignored) { }
+        }
+        int sum = resolvedHistorySum(item);
+        Object baoRaw = item.get("bao");
+        boolean bao = Boolean.TRUE.equals(baoRaw) || "true".equalsIgnoreCase(String.valueOf(baoRaw));
+        if (bao) return "BAO";
+        if (sum > 0) return sum >= 11 ? "TAI" : "XIU";
+        Object value = item.get("winner");
+        if (value == null) return null;
+        String normalized = value.toString().trim().toUpperCase(Locale.ROOT);
+        return Set.of("TAI", "XIU", "BAO").contains(normalized) ? normalized : null;
+    }
+
     private String parseWinner(String json) {
-        Object value = parseOutcome(json).get("winner");
-        return value == null ? null : value.toString();
+        return resolveHistoryWinner(parseOutcome(json));
     }
 
     private int secondsLeft(RoomRuntime runtime) {
-        LocalDateTime now = LocalDateTime.now();
-        if (runtime.phase == Phase.BETTING && runtime.closeBetsAt != null) {
-            return Math.max(0, (int) java.time.Duration.between(now, runtime.closeBetsAt).toSeconds());
+        LocalDateTime end = phaseEndsAt(runtime);
+        if (end == null) {
+            return 0;
         }
-        if (runtime.phase == Phase.REVEAL && runtime.revealUntil != null) {
-            return Math.max(0, (int) java.time.Duration.between(now, runtime.revealUntil).toSeconds());
+        long millis = java.time.Duration.between(LocalDateTime.now(), end).toMillis();
+        if (millis <= 0) {
+            return 0;
         }
-        return 0;
+        return (int) Math.min(Integer.MAX_VALUE, (millis + 999L) / 1000L);
+    }
+
+    private boolean isBettingOpen(RoomRuntime runtime) {
+        return runtime.phase == Phase.BETTING
+                && runtime.closeBetsAt != null
+                && LocalDateTime.now().isBefore(runtime.closeBetsAt);
+    }
+
+    private LocalDateTime phaseEndsAt(RoomRuntime runtime) {
+        if (runtime.phase == Phase.BETTING) {
+            return runtime.closeBetsAt;
+        }
+        if (runtime.phase == Phase.REVEAL) {
+            return runtime.revealUntil;
+        }
+        return null;
+    }
+
+    private long phaseEndsAtEpochMs(RoomRuntime runtime) {
+        LocalDateTime end = phaseEndsAt(runtime);
+        return end == null ? 0L : end.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
     }
 
     private GameInfo getGame() {
@@ -837,27 +1065,27 @@ public class TaiXiuService {
     }
 
     private List<Long> chipOptions(String roomCode, long minBet, long maxBet) {
-        return switch (roomCode) {
+        List<Long> suggested = switch (roomCode) {
             case "TX01" -> List.of(10L, 20L, 50L, 100L, 200L, 500L);
             case "TX02" -> List.of(50L, 100L, 200L, 500L, 1000L, 2000L);
             case "TX03" -> List.of(100L, 500L, 1000L, 2000L, 5000L, 10000L);
             case "TX04" -> List.of(500L, 1000L, 2000L, 5000L, 10000L, 20000L);
             case "TX05" -> List.of(1000L, 2000L, 5000L, 10000L, 20000L, 50000L);
             case "TX06" -> List.of(5000L, 10000L, 20000L, 50000L, 100000L, 200000L);
-            default -> List.of(
-                    Math.max(10L, minBet),
-                    Math.max(20L, minBet),
-                    Math.max(50L, minBet),
-                    Math.min(maxBet, Math.max(100L, minBet * 2)),
-                    Math.min(maxBet, Math.max(200L, minBet * 3)),
-                    Math.min(maxBet, Math.max(500L, minBet * 5))
-            );
+            default -> List.of(minBet, minBet * 2, minBet * 5, minBet * 10, minBet * 20, minBet * 50);
         };
+        LinkedHashMap<Long, Boolean> unique = new LinkedHashMap<>();
+        unique.put(minBet, true);
+        for (Long chip : suggested) {
+            if (chip != null && chip >= minBet && chip <= maxBet) unique.put(chip, true);
+        }
+        if (unique.size() == 1 && maxBet > minBet) unique.put(maxBet, true);
+        return new ArrayList<>(unique.keySet());
     }
 
     private String buildAnnouncement(RoomRuntime runtime, DiceResult result, int totalPlayers, long totalBetAmount) {
         return switch (runtime.phase) {
-            case BETTING -> "Đặt cược trong 10 giây • " + totalPlayers + " người • " + totalBetAmount + " chip";
+            case BETTING -> "Đặt cược trong " + runtime.bettingSeconds + " giây • " + totalPlayers + " người • " + totalBetAmount + " chip";
             case REVEAL -> {
                 int left = secondsLeft(runtime);
                 if (left > 3) {

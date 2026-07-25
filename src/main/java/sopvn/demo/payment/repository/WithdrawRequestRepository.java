@@ -1,17 +1,24 @@
 package sopvn.demo.payment.repository;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import sopvn.demo.payment.entity.WithdrawRequestEntity;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface WithdrawRequestRepository extends JpaRepository<WithdrawRequestEntity, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT w FROM WithdrawRequestEntity w JOIN FETCH w.user WHERE w.id = :id")
+    Optional<WithdrawRequestEntity> findByIdForUpdate(@Param("id") Long id);
 
     /**
      * FIX: JOIN FETCH w.user để load user trong cùng 1 query.
@@ -46,10 +53,44 @@ public interface WithdrawRequestRepository extends JpaRepository<WithdrawRequest
     List<WithdrawRequestEntity> findTop5Withdraws(Pageable pageable);
 
     java.util.List<WithdrawRequestEntity> findAllByUser_IdOrderByCreatedAtDesc(Long userId);
+
+    List<WithdrawRequestEntity> findTop10ByUser_IdOrderByCreatedAtDesc(Long userId);
+
+    Page<WithdrawRequestEntity> findByUser_IdAndStatusInOrderByCreatedAtDesc(
+            Long userId,
+            List<String> statuses,
+            Pageable pageable
+    );
     
     
     
-    // tính tổng rút của 1 cá nhân 
+
+    @Query(value = """
+            SELECT w
+            FROM WithdrawRequestEntity w
+            WHERE w.user.id = :userId
+              AND w.status IN :statuses
+              AND (:fromAt IS NULL OR w.createdAt >= :fromAt)
+              AND (:toAt IS NULL OR w.createdAt < :toAt)
+            ORDER BY w.createdAt DESC, w.id DESC
+            """,
+            countQuery = """
+            SELECT COUNT(w)
+            FROM WithdrawRequestEntity w
+            WHERE w.user.id = :userId
+              AND w.status IN :statuses
+              AND (:fromAt IS NULL OR w.createdAt >= :fromAt)
+              AND (:toAt IS NULL OR w.createdAt < :toAt)
+            """)
+    Page<WithdrawRequestEntity> findHistoryPageByUserAndStatusesAndCreatedAt(
+            @Param("userId") Long userId,
+            @Param("statuses") List<String> statuses,
+            @Param("fromAt") LocalDateTime fromAt,
+            @Param("toAt") LocalDateTime toAt,
+            Pageable pageable
+    );
+
+        // tính tổng rút của 1 cá nhân 
     
     @Query ("""
     		select coalesce(sum(wt.amountChip), 0)

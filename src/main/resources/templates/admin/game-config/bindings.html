@@ -1,81 +1,98 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{admin/layout/master}">
-<head><title>Gán luật/odds</title></head>
+<head><title>Triển khai cấu hình game</title></head>
 <body>
-<div layout:fragment="content">
+<div layout:fragment="content" class="gcc-config-editor-page gcc-control-room-page">
     <div th:replace="~{admin/game-config/fragments :: nav}"></div>
-    <div class="gcc-card">
-        <h3>Gán luật/odds vào game hoặc từng phòng</h3>
-        <p class="gcc-muted">Game có phòng có thể dùng cấu hình mặc định hoặc override riêng từng phòng. Nếu tất cả phòng đã override đủ rule + odds thì dòng mặc định không bắt buộc.</p>
-        <form method="get" action="/admin/game-config/bindings" class="gcc-filter big">
-            <select name="gameId" required>
-                <option value="">-- Chọn game để quản lý binding --</option>
-                <option th:each="g:${games}" th:value="${g.id}" th:selected="${selectedGameId != null and selectedGameId == g.id}" th:text="${g.code + ' - ' + g.name}"></option>
-            </select>
-            <button class="gcc-btn" type="submit">Tải cấu hình</button>
-        </form>
-    </div>
 
-    <div th:if="${selectedGameId != null}" class="gcc-two-col wide-left">
-        <div class="gcc-card">
-            <h3>Binding hiện tại</h3>
-            <div class="gcc-table-wrap">
-                <table class="gcc-table">
-                    <thead><tr><th>Scope</th><th>Phòng</th><th>Ruleset</th><th>Odds profile</th><th>Cảnh báo</th></tr></thead>
-                    <tbody>
-                    <tr th:each="b:${bindings}">
-                        <td><span th:class="${b.binding_scope == 'DEFAULT' ? 'gcc-badge ok' : 'gcc-badge'}" th:text="${b.binding_scope == 'DEFAULT' ? 'Default toàn game' : 'Override phòng'}"></span></td>
-                        <td><b th:text="${b.room_code == null ? 'Tất cả phòng' : b.room_code}"></b><br><small th:text="${b.room_name == null ? '' : b.room_name}"></small></td>
-                        <td>Version <b th:text="${b.ruleset_version}"></b><br><span th:class="${b.ruleset_active == true ? 'gcc-badge ok' : 'gcc-badge danger'}" th:text="${b.ruleset_active == true ? 'Active' : 'Inactive'}"></span></td>
-                        <td>
-                            <b th:text="${b.odds_code == null ? 'Chưa gán odds' : b.odds_code}"></b><br>
-                            <small th:text="${b.odds_name == null ? '' : b.odds_name}"></small>
-                        </td>
-                        <td>
-                            <span th:if="${b.default_not_required == true}" class="gcc-badge soft">Không bắt buộc: đã override đủ phòng</span>
-                            <span th:if="${b.default_not_required != true and b.odds_profile_id == null}" class="gcc-badge danger">Thiếu odds</span>
-                            <span th:if="${b.default_not_required != true and b.odds_profile_id != null and b.odds_active == false}" class="gcc-badge danger">Odds inactive</span>
-                            <span th:if="${b.default_not_required != true and b.ruleset_active == false}" class="gcc-badge danger">Rule inactive</span>
-                            <span th:if="${b.default_not_required != true and b.odds_profile_id != null and b.odds_active == true and b.ruleset_active == true}" class="gcc-badge ok">OK</span>
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
+    <section class="gcc-control-room gcc-deploy-room" data-room-kind="bindings">
+        <aside class="gcc-control-rail">
+            <div class="gcc-pane-head"><div><span class="gcc-pane-label">Phạm vi</span><h3>Chọn game</h3></div><span class="gcc-count" th:text="${#lists.size(games)}">0</span></div>
+            <div class="gcc-rail-scroll">
+                <a class="gcc-game-tile" th:each="g:${games}" th:classappend="${selectedGameId != null and selectedGameId == g.id} ? 'active'" th:href="@{/admin/game-config/bindings(gameId=${g.id})}">
+                    <span class="gcc-game-icon" th:text="${#strings.substring(g.code,0,1)}">G</span><span><b th:text="${g.code}">GAME</b><small th:text="${g.name}">Tên game</small></span><i class="material-icons">chevron_right</i>
+                </a>
             </div>
-        </div>
-        <div class="gcc-card sticky-form">
-            <h3>Đổi cấu hình</h3>
-            <p class="gcc-muted">Nếu game có nhiều phòng, hãy chọn đúng phòng cần override. Chỉ dùng “mặc định toàn game” khi muốn làm cấu hình fallback cho các phòng chưa override.</p>
-            <form method="post" action="/admin/game-config/bindings/save" class="gcc-form">
-                <input type="hidden" name="gameId" th:value="${selectedGameId}">
-                <label>Phạm vi áp dụng</label>
-                <select name="roomId">
-                    <option value="">Mặc định toàn game / fallback</option>
-                    <option th:each="r:${rooms}" th:value="${r.id}" th:text="${r.room_code + ' - ' + r.name + (r.scene_name != null ? ' / ' + r.scene_name : '') + ' (' + r.status + ')'}"></option>
-                </select>
-                <label>Rule set active của game</label>
-                <select name="ruleSetId" required>
-                    <option value="">-- Chọn ruleset --</option>
-                    <option th:each="r:${ruleOptions}" th:value="${r.id}" th:text="${'Version ' + r.version + ' - ' + (r.engine == null ? 'No engine' : r.engine)}"></option>
-                </select>
-                <label>Odds profile active</label>
-                <select name="oddsProfileId" required>
-                    <option value="">-- Chọn odds profile --</option>
-                    <option th:each="o:${oddsOptions}" th:value="${o.id}" th:text="${o.code + ' - ' + o.name}"></option>
-                </select>
-                <label>Thời điểm áp dụng</label>
-                <select name="applyMode" required>
-                    <option value="NEXT_ROUND">Áp dụng từ ván tiếp theo</option>
-                    <option value="NOW">Áp dụng ngay</option>
-                    <option value="SCHEDULED">Lên lịch</option>
-                </select>
-                <label>Lý do thay đổi / ghi chú audit</label>
-                <textarea name="reason" rows="4" required placeholder="Ví dụ: Gán odds riêng cho TX06 để test phòng thấp RTP."></textarea>
-                <div class="gcc-hint">Nếu chọn sai phòng/game, rule inactive hoặc odds inactive, hệ thống sẽ báo rõ vị trí sai và cách xử lý.</div>
-                <button class="gcc-btn" type="submit">Xác nhận gán cấu hình</button>
-            </form>
-        </div>
-    </div>
+        </aside>
+
+        <section class="gcc-version-browser gcc-scope-browser">
+            <div class="gcc-pane-head gcc-pane-toolbar"><div><span class="gcc-pane-label">Runtime map</span><h3>Cấu hình theo phạm vi</h3></div><span class="gcc-live-indicator"><i></i> an toàn theo ván</span></div>
+
+            <div th:if="${selectedGameId == null}" class="gcc-browser-empty large"><i class="material-icons">ads_click</i><b>Chọn một game</b><span>Danh sách cấu hình đang chạy, đang chờ và lịch sử sẽ xuất hiện tại đây.</span></div>
+
+            <div th:if="${selectedGameId != null}" class="gcc-version-scroll gcc-scope-scroll">
+                <div class="gcc-runtime-flow"><span><b>1</b>Ván hiện tại</span><i class="material-icons">arrow_forward</i><span><b>2</b>Bản chờ</span><i class="material-icons">arrow_forward</i><span><b>3</b>Ván mới</span></div>
+
+                <article th:each="b:${bindings}" th:if="${b.status == 'ACTIVE' or b.status == 'SCHEDULED'}"
+                         th:class="${b.status == 'ACTIVE' ? 'gcc-scope-card active js-current-binding' : 'gcc-scope-card scheduled'}"
+                         th:attr="data-room-id=${b.room_id == null ? '' : b.room_id},data-rule-label=${'Phiên bản ' + b.ruleset_version + ' — ' + (b.engine == null ? 'chưa khai báo engine' : b.engine)},data-odds-label=${b.odds_code == null ? 'Chưa có' : b.odds_code + ' — ' + b.odds_name},data-rule-json=${b.rule_config_json},data-odds-json=${b.odds_params_json}">
+                    <div class="gcc-scope-card-head">
+                        <div><span th:class="${b.binding_scope == 'DEFAULT' ? 'gcc-scope-type default' : 'gcc-scope-type room'}" th:text="${b.binding_scope == 'DEFAULT' ? 'TOÀN GAME' : 'PHÒNG RIÊNG'}"></span><h4 th:text="${b.room_code == null ? 'Mặc định cho các phòng' : b.room_code}"></h4><small th:text="${b.room_name == null ? '' : b.room_name}"></small></div>
+                        <span th:class="${b.status == 'ACTIVE' ? 'gcc-runtime-status live' : 'gcc-runtime-status pending'}"><i class="material-icons" th:text="${b.status == 'ACTIVE' ? 'play_arrow' : 'schedule'}"></i><span th:text="${b.status == 'ACTIVE' ? 'Đang chạy' : 'Đang chờ'}"></span></span>
+                    </div>
+                    <div class="gcc-scope-config-grid">
+                        <div><small>Luật vận hành</small><b th:text="${'Phiên bản ' + b.ruleset_version}"></b><code th:text="${b.engine == null ? 'Chưa có engine' : b.engine}"></code></div>
+                        <div><small>Tỷ lệ trả thưởng</small><b th:text="${b.odds_code == null ? 'Chưa có' : b.odds_code}"></b><span th:text="${b.odds_name == null ? '' : b.odds_name}"></span></div>
+                    </div>
+                    <div class="gcc-scope-footer">
+                        <span th:if="${b.status == 'ACTIVE'}"><i class="material-icons">verified_user</i>Ván đang chạy được bảo vệ</span>
+                        <span th:if="${b.status == 'SCHEDULED' and b.apply_mode == 'NEXT_ROUND'}"><i class="material-icons">next_plan</i>Hiệu lực từ ván kế tiếp</span>
+                        <span th:if="${b.status == 'SCHEDULED' and b.apply_mode == 'SCHEDULED_TIME'}"><i class="material-icons">event</i><span th:text="${'Sau ' + #temporals.format(b.effective_from.plusHours(7), 'dd/MM/yyyy HH:mm')}"></span></span>
+                        <form th:if="${b.status == 'SCHEDULED'}" th:action="@{/admin/game-config/bindings/{id}/cancel(id=${b.id})}" method="post" class="gcc-cancel-schedule-form"><input type="hidden" name="gameId" th:value="${selectedGameId}"><input type="hidden" name="cancelReason" value="Admin hủy trước khi có hiệu lực"><button type="submit">Hủy lịch</button></form>
+                    </div>
+                    <p th:if="${b.reason != null}" class="gcc-scope-reason"><i class="material-icons">notes</i><span th:text="${b.reason}"></span></p>
+                </article>
+
+                <div th:if="${currentOrPendingCount == 0}" class="gcc-browser-empty"><i class="material-icons">layers_clear</i><b>Chưa có cấu hình</b><span>Tạo lịch triển khai đầu tiên ở vùng bên phải.</span></div>
+
+                <details class="gcc-history-drawer" th:if="${historyCount > 0}"><summary><span><i class="material-icons">history</i><b>Lịch sử</b><small th:text="${historyCount + ' bản đã xử lý'}"></small></span><i class="material-icons">expand_more</i></summary>
+                    <div class="gcc-history-list">
+                        <div class="gcc-history-item" th:each="b:${bindings}" th:if="${b.status == 'SUPERSEDED' or b.status == 'CANCELLED'}">
+                            <span th:class="${b.status == 'CANCELLED' ? 'cancelled' : 'superseded'}" th:text="${b.status == 'CANCELLED' ? 'Đã hủy' : 'Đã thay thế'}"></span>
+                            <div><b th:text="${b.room_code == null ? 'Toàn game' : b.room_code}"></b><small th:text="${'Luật v' + b.ruleset_version + ' • ' + (b.odds_code == null ? 'Không tỷ lệ' : b.odds_code)}"></small></div>
+                            <p th:text="${b.reason == null ? 'Không ghi chú' : b.reason}"></p>
+                        </div>
+                    </div>
+                </details>
+            </div>
+        </section>
+
+        <main class="gcc-workbench gcc-deploy-workbench">
+            <div class="gcc-pane-head gcc-workbench-head"><div><span class="gcc-pane-label">Deployment</span><h3>Tạo lịch áp dụng</h3></div><span class="gcc-protected-chip"><i class="material-icons">shield</i>Không đổi ván hiện tại</span></div>
+            <div class="gcc-workbench-scroll">
+                <div th:if="${selectedGameId == null}" class="gcc-browser-empty large"><i class="material-icons">sports_esports</i><b>Chưa chọn game</b><span>Chọn game ở cột bên trái để bắt đầu.</span></div>
+
+                <form th:if="${selectedGameId != null}" method="post" action="/admin/game-config/bindings/save" class="gcc-form js-binding-form gcc-studio-form">
+                    <input type="hidden" name="gameId" th:value="${selectedGameId}">
+
+                    <section class="gcc-form-section"><div class="gcc-section-marker">A</div><div class="gcc-section-body"><h4>Phạm vi áp dụng</h4><p>Phòng riêng luôn ưu tiên hơn cấu hình toàn game.</p>
+                        <label>Áp dụng cho <span class="required">*</span><select name="roomId" class="js-binding-room"><option value="">Toàn bộ game</option><option th:each="r:${rooms}" th:value="${r.id}" th:text="${'Riêng phòng ' + r.room_code + ' - ' + r.name + (r.scene_name != null ? ' / ' + r.scene_name : '')}"></option></select></label>
+                    </div></section>
+
+                    <section class="gcc-form-section"><div class="gcc-section-marker">B</div><div class="gcc-section-body"><h4>Phiên bản sẽ dùng</h4><p>Chỉ hiển thị các bản đã được cho phép sử dụng.</p>
+                        <label>Luật vận hành <span class="required">*</span><select name="ruleSetId" class="js-binding-rule" required><option value="">Chọn luật</option><option th:each="r:${ruleOptions}" th:value="${r.id}" th:attr="data-json=${r.config_json}" th:text="${'Phiên bản ' + r.version + ' — ' + (r.engine == null ? 'Chưa khai báo engine' : r.engine)}"></option></select></label>
+                        <p th:if="${#lists.isEmpty(ruleOptions)}" class="gcc-inline-error">Chưa có luật được phép sử dụng.</p>
+                        <label>Tỷ lệ trả thưởng <span class="required">*</span><select name="oddsProfileId" class="js-binding-odds" required><option value="">Chọn bộ tỷ lệ</option><option th:each="o:${oddsOptions}" th:value="${o.id}" th:attr="data-json=${o.params_json}" th:text="${o.code + ' — ' + o.name}"></option></select></label>
+                        <p th:if="${#lists.isEmpty(oddsOptions)}" class="gcc-inline-error">Chưa có bộ tỷ lệ được phép sử dụng.</p>
+                    </div></section>
+
+                    <section class="gcc-form-section"><div class="gcc-section-marker">C</div><div class="gcc-section-body"><h4>Thời điểm</h4><p>Dù đến giờ, hệ thống vẫn chờ ván hiện tại kết thúc.</p>
+                        <div class="gcc-mode-switch"><label><input type="radio" name="applyMode" value="NEXT_ROUND" checked><span><i class="material-icons">skip_next</i><b>Ván kế tiếp</b><small>An toàn mặc định</small></span></label><label><input type="radio" name="applyMode" value="SCHEDULED_TIME"><span><i class="material-icons">event</i><b>Lên lịch</b><small>Chọn ngày giờ</small></span></label></div>
+                        <div class="gcc-scheduled-time js-scheduled-time" hidden><label>Thời gian tại Việt Nam<input type="datetime-local" name="scheduledAt"></label></div>
+                    </div></section>
+
+                    <section class="gcc-form-section"><div class="gcc-section-marker">D</div><div class="gcc-section-body"><h4>Kiểm soát thay đổi</h4><p>Lý do sẽ xuất hiện trong lịch sử cấu hình.</p><label>Lý do thay đổi <span class="required">*</span><textarea name="reason" rows="3" required minlength="5" placeholder="Ví dụ: Điều chỉnh payout cho phiên bản tháng 7."></textarea></label><label class="gcc-confirm-line"><input type="checkbox" name="confirmed" required><span>Tôi đã kiểm tra và hiểu rằng ván hiện tại không thay đổi.</span></label></div></section>
+
+                    <section class="gcc-deploy-preview js-binding-preview"><div class="gcc-deploy-preview-head"><div><span class="gcc-pane-label">Preview</span><h4>Trước khi triển khai</h4></div><i class="material-icons">compare_arrows</i></div>
+                        <div class="gcc-preview-summary"><div><small>Phạm vi</small><b data-preview="room">Toàn bộ game</b></div><div><small>Đang chạy</small><b data-preview="current">Chưa có</b></div><div><small>Sắp dùng</small><b data-preview="next">Chưa chọn</b></div><div><small>Hiệu lực</small><b data-preview="effective">Từ ván kế tiếp</b></div></div>
+                        <div class="gcc-diff-wrap"><table class="gcc-diff-table"><thead><tr><th>Thông số</th><th>Hiện tại</th><th>Mới</th></tr></thead><tbody class="js-binding-diff"><tr><td colspan="3">Chọn luật và tỷ lệ để xem thay đổi.</td></tr></tbody></table></div>
+                    </section>
+
+                    <div class="gcc-studio-form-actions"><a class="gcc-action-secondary" th:href="@{/admin/game-config/bindings(gameId=${selectedGameId})}">Đặt lại</a><button class="gcc-action-primary" type="submit" th:disabled="${#lists.isEmpty(ruleOptions) or #lists.isEmpty(oddsOptions)}"><i class="material-icons">rocket_launch</i>Tạo lịch an toàn</button></div>
+                </form>
+            </div>
+        </main>
+    </section>
 </div>
 </body>
 </html>

@@ -8512,17 +8512,18 @@ body.lobby-modal-open{ overflow:hidden; }
 }
 .deposit-6623-packages{
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(auto-fit,minmax(92px,1fr));
   gap:10px;
 }
 .deposit-6623-package{
   position:relative;
-  min-height:71px;
-  padding:10px 12px;
-  border-radius:13px;
-  text-align:left;
+  min-height:78px;
+  padding:0;
+  overflow:hidden;
+  border-radius:9px;
+  text-align:center;
   color:#fff;
-  background:#202020;
+  background:#0b0d12;
   border:1px solid rgba(255,255,255,.08);
   cursor:pointer;
   transition:.16s ease;
@@ -8533,54 +8534,51 @@ body.lobby-modal-open{ overflow:hidden; }
 }
 .deposit-6623-package.is-active{
   border-color:rgba(255,204,59,.78);
-  background:linear-gradient(180deg,#40300d,#2d2209);
+  background:linear-gradient(180deg,#12161b,#090b0e);
   box-shadow:0 0 0 1px rgba(255,205,68,.12);
 }
 .deposit-6623-package strong{
   display:block;
   color:#fff7e5;
-  font-size:16px;
+  padding-top:12px;
+  font-size:18px;
+  line-height:1.1;
   font-weight:1000;
 }
 .deposit-6623-package span{
-  display:block;
-  margin-top:5px;
-  color:#f6c84f;
-  font-size:11px;
-  font-weight:900;
+  display:none;
 }
-.deposit-6623-package em{
-  position:absolute;
-  top:8px;
-  right:8px;
-  min-width:28px;
-  padding:3px 6px;
-  border-radius:999px;
-  text-align:center;
-  color:#fff;
-  background:#e84c4c;
-  font-size:9px;
-  font-style:normal;
+.deposit-6623-package small{
+  display:block;
+  margin-top:10px;
+  padding:5px 6px;
+  border-radius:0;
+  color:#f6c84f;
+  background:linear-gradient(180deg,rgba(255,204,59,.18),rgba(255,204,59,.08));
+  font-size:12px;
   font-weight:1000;
+}
+.deposit-6623-package i{
+  display:none;
 }
 .deposit-6623-input-wrap{
   display:flex;
   align-items:center;
   gap:10px;
-  height:52px;
+  height:56px;
   margin-top:12px;
   padding:0 13px;
-  border-radius:13px;
-  background:#191919;
-  border:1px solid rgba(255,255,255,.10);
+  border-radius:13px 13px 0 0;
+  background:#102114;
+  border:1px solid rgba(95,187,106,.78);
   transition:.16s ease;
 }
 .deposit-6623-input-wrap:focus-within{
-  border-color:rgba(255,205,67,.65);
-  box-shadow:0 0 0 3px rgba(255,205,67,.08);
+  border-color:rgba(95,187,106,.95);
+  box-shadow:0 0 0 3px rgba(95,187,106,.10);
 }
 .deposit-6623-input-icon{
-  color:rgba(255,255,255,.45);
+  color:rgba(255,255,255,.55);
   font-size:18px;
 }
 .deposit-6623-input-wrap input{
@@ -8590,8 +8588,8 @@ body.lobby-modal-open{ overflow:hidden; }
   outline:0;
   color:#fff;
   background:transparent;
-  font-size:14px;
-  font-weight:800;
+  font-size:18px;
+  font-weight:900;
 }
 .deposit-6623-input-wrap input::placeholder{color:rgba(255,255,255,.34);}
 .deposit-6623-input-wrap input.is-invalid{color:#ff9f9f;}
@@ -8599,6 +8597,31 @@ body.lobby-modal-open{ overflow:hidden; }
   color:#f2c650;
   font-size:12px;
 }
+.deposit-6623-inline-preview{
+  padding:10px 13px;
+  border:1px solid rgba(95,187,106,.78);
+  border-top:0;
+  border-radius:0 0 13px 13px;
+  background:#121812;
+}
+.deposit-6623-inline-preview__top,
+.deposit-6623-inline-preview__bottom{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  color:var(--dep-muted);
+  font-size:12px;
+}
+.deposit-6623-inline-preview__top b,
+.deposit-6623-inline-preview__bottom b{
+  color:#f0c348;
+}
+.deposit-6623-inline-preview__top span:last-child b{
+  color:#ffcc43;
+}
+.deposit-6623-inline-preview__bottom{margin-top:6px;}
 .deposit-6623-rate{
   display:flex;
   align-items:center;
@@ -8818,7 +8841,7 @@ body.lobby-modal-open{ overflow:hidden; }
   .deposit-6623-tabs{gap:18px;padding:10px 16px 0;overflow-x:auto;}
   .deposit-6623-tab{white-space:nowrap;font-size:13px;}
   .deposit-6623-layout{padding:14px 16px 18px;}
-  .deposit-6623-packages{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .deposit-6623-packages{grid-template-columns:repeat(3,minmax(0,1fr));}
   .deposit-6623-promos{grid-template-columns:1fr;}
 }
 @media (max-width:480px){
@@ -8830,8 +8853,8 @@ body.lobby-modal-open{ overflow:hidden; }
   .deposit-6623-method{min-height:67px;padding:9px;}
   .deposit-6623-method__icon{width:27px;height:27px;}
   .deposit-6623-method small{display:none;}
-  .deposit-6623-packages{grid-template-columns:repeat(2,minmax(0,1fr));}
-  .deposit-6623-package strong{font-size:14px;}
+  .deposit-6623-packages{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .deposit-6623-package strong{font-size:20px;}
   .deposit-6623-summary__rows b{max-width:54%;}
 }
 
@@ -10064,3 +10087,47 @@ body.lobby-modal-open{ overflow:hidden; }
   .home-tag-game-card__body{min-height:102px;padding:10px;}
   .home-tag-game-card__body strong{font-size:.88rem;}
 }
+
+/* Deposit CHIP input parity with mobile/reference layout */
+.deposit-6623-inline-preview__top em{
+  color:#28d33f;
+  font-style:normal;
+  font-weight:900;
+}
+
+@media (max-width:360px){
+  .deposit-6623-packages{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+
+/* Unified date-range popup for bet and wallet transaction histories. */
+.history-date-filter-host{position:relative;display:flex;align-items:center;max-width:420px}
+.history-date-filter-trigger{width:100%;min-height:48px;display:flex;align-items:center;gap:10px;padding:11px 14px;border:1px solid rgba(242,193,78,.42);border-radius:14px;background:#171717;color:#f8f1df;cursor:pointer;text-align:left;transition:.18s ease}
+.history-date-filter-trigger:hover{border-color:#f2c14e;background:#1e1a10}
+.history-date-filter-trigger__icon{color:#f2c14e;font-size:17px}
+.history-date-filter-trigger strong{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.history-date-filter-trigger__arrow{color:#bdb7a5;font-size:18px}
+.history-date-modal{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.72);opacity:0;transition:opacity .16s ease}
+.history-date-modal.is-open{opacity:1}
+.history-date-dialog{width:min(458px,calc(100vw - 24px));overflow:hidden;padding:14px;border:1px solid #453a20;border-radius:14px;background:#171717;color:#f7f1de;box-shadow:0 30px 90px rgba(0,0,0,.65);transform:translateY(10px) scale(.985);transition:transform .16s ease}
+.history-date-modal.is-open .history-date-dialog{transform:translateY(0) scale(1)}
+.history-date-dialog__head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.history-date-dialog__head b{font-size:17px}
+.history-date-dialog__head button{border:0;background:transparent;color:#f2c14e;font-weight:800;cursor:pointer}
+.history-date-quick{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.history-date-quick button{min-height:46px;border:1px solid #343434;border-radius:10px;background:#191919;color:#e8e2d4;font-size:15px;cursor:pointer}
+.history-date-quick button.is-active{border-color:#e0b744;background:#1d1a11;color:#f4cc67}
+.history-date-custom-title{margin:14px 0 8px;font-weight:800}
+.history-date-custom{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.history-date-custom label{display:grid;gap:8px;color:#aaa59a;font-size:13px;font-weight:800;text-align:center}
+.history-date-custom input{width:100%;min-height:116px;padding:12px;border:0;border-top:1px solid #353535;border-bottom:1px solid #353535;background:#171717;color:#f7f1de;color-scheme:dark;text-align:center;font-size:16px;outline:none}
+.history-date-custom input:focus{border-color:#d9b64d}
+.history-date-dialog__actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.history-date-dialog__actions button{min-height:52px;border-radius:10px;font-weight:850;cursor:pointer}
+.history-date-dialog__actions .is-cancel{border:1px solid #d9b64d;background:#171717;color:#e5bf57}
+.history-date-dialog__actions .is-confirm{border:1px solid #d9b64d;background:#d9b64d;color:#5c3b00}
+@media(max-width:620px){.history-date-filter-host{max-width:none}.history-date-custom{gap:8px}.history-date-custom input{min-height:82px;padding:8px;font-size:14px}}
+
+/* Bộ lọc ngày dùng chung cho lịch sử Ví. */
+body.history-date-filter-open{overflow:hidden}
+.history-date-custom input[type="date"]{cursor:pointer;color-scheme:dark}
+.history-date-custom input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;filter:invert(88%) sepia(63%) saturate(641%) hue-rotate(338deg) brightness(104%)}

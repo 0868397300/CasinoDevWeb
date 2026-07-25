@@ -10,10 +10,12 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import sopvn.demo.game.dto.GameInfo;
+import sopvn.demo.game.dto.GameRuleOddsConfig;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -154,6 +156,15 @@ public class GameJdbcRepository {
 
     @Transactional(transactionManager = "historyTransactionManager")
     public long createRound(long gameId) {
+        return createRound(gameId, null);
+    }
+
+    /**
+     * Tạo ván không có phòng và đóng băng cấu hình ngay tại thời điểm mở ván.
+     * Dùng cho Crash/Plinko/Slots và các game một người chơi.
+     */
+    @Transactional(transactionManager = "historyTransactionManager")
+    public long createRound(long gameId, GameRuleOddsConfig config) {
         // Serialize round_no allocation
         Object nextObj = historyEm.createNativeQuery(
                         "SELECT ISNULL(MAX(round_no),0)+1 FROM game.game_rounds WITH (UPDLOCK, HOLDLOCK) WHERE game_id=? AND room_id IS NULL")
@@ -162,10 +173,17 @@ public class GameJdbcRepository {
         long nextNo = nextObj == null ? 1L : ((Number) nextObj).longValue();
 
         Object idObj = historyEm.createNativeQuery(
-                        "INSERT INTO game.game_rounds(game_id, room_id, round_no, status) " +
-                                "OUTPUT INSERTED.id VALUES (?, NULL, ?, N'OPEN')")
+                        "INSERT INTO game.game_rounds(" +
+                                "game_id,room_id,round_no,status,binding_id,ruleset_id,odds_profile_id," +
+                                "rule_snapshot_json,odds_snapshot_json,config_applied_at) " +
+                                "OUTPUT INSERTED.id VALUES (?,NULL,?,N'OPEN',?,?,?,?,?,SYSUTCDATETIME())")
                 .setParameter(1, gameId)
                 .setParameter(2, nextNo)
+                .setParameter(3, config == null ? null : config.bindingId())
+                .setParameter(4, config == null ? null : config.ruleSetId())
+                .setParameter(5, config == null ? null : config.oddsProfileId())
+                .setParameter(6, config == null ? null : config.ruleConfigJson())
+                .setParameter(7, config == null ? null : config.oddsParamsJson())
                 .getSingleResult();
         return ((Number) idObj).longValue();
     }
@@ -378,7 +396,12 @@ public class GameJdbcRepository {
     }
 
     @Transactional(transactionManager = "historyTransactionManager")
-    public long createBaccaratRound(long gameId, long roomId, LocalDateTime openedAt, LocalDateTime closeBetsAt, String status) {
+    public long createBaccaratRound(long gameId,
+                                    long roomId,
+                                    LocalDateTime openedAt,
+                                    LocalDateTime closeBetsAt,
+                                    String status,
+                                    GameRuleOddsConfig config) {
         Object nextObj = historyEm.createNativeQuery(
                         "SELECT ISNULL(MAX(round_no),0)+1 FROM game.game_rounds WITH (UPDLOCK, HOLDLOCK) WHERE game_id=? AND room_id=?")
                 .setParameter(1, gameId)
@@ -387,16 +410,32 @@ public class GameJdbcRepository {
         long nextNo = nextObj == null ? 1L : ((Number) nextObj).longValue();
 
         Object idObj = historyEm.createNativeQuery(
-                        "INSERT INTO game.game_rounds(game_id, room_id, round_no, status, opened_at, close_bets_at) OUTPUT INSERTED.id " +
-                                "VALUES (?,?,?,?,?,?)")
+                        "INSERT INTO game.game_rounds(" +
+                                "game_id, room_id, round_no, status, opened_at, close_bets_at, " +
+                                "binding_id, ruleset_id, odds_profile_id, rule_snapshot_json, odds_snapshot_json, config_applied_at" +
+                                ") OUTPUT INSERTED.id VALUES (?,?,?,?,?,?,?,?,?,?,?,SYSUTCDATETIME())")
                 .setParameter(1, gameId)
                 .setParameter(2, roomId)
                 .setParameter(3, nextNo)
                 .setParameter(4, status)
                 .setParameter(5, openedAt)
                 .setParameter(6, closeBetsAt)
+                .setParameter(7, config == null ? null : config.bindingId())
+                .setParameter(8, config == null ? null : config.ruleSetId())
+                .setParameter(9, config == null ? null : config.oddsProfileId())
+                .setParameter(10, config == null ? null : config.ruleConfigJson())
+                .setParameter(11, config == null ? null : config.oddsParamsJson())
                 .getSingleResult();
         return ((Number) idObj).longValue();
+    }
+
+    @Transactional(transactionManager = "historyTransactionManager")
+    public long createBaccaratRound(long gameId,
+                                    long roomId,
+                                    LocalDateTime openedAt,
+                                    LocalDateTime closeBetsAt,
+                                    String status) {
+        return createBaccaratRound(gameId, roomId, openedAt, closeBetsAt, status, null);
     }
 
     @Transactional(transactionManager = "historyTransactionManager", readOnly = true)
@@ -641,6 +680,33 @@ public class GameJdbcRepository {
         long totalPayout = r[2] == null ? 0L : ((Number) r[2]).longValue();
         String status = r[3] == null ? null : r[3].toString();
         return new UserRoundSummary(betCount, totalStake, totalPayout, status);
+    }
+
+    public record BetItemSettlement(long itemId, long payout, String resultStatus) {}
+
+    @Transactional(transactionManager = "historyTransactionManager")
+    public void applyBetItemSettlementsAtomically(List<BetItemSettlement> settlements) {
+        if (settlements == null || settlements.isEmpty()) return;
+        for (BetItemSettlement settlement : settlements) {
+            historyEm.createNativeQuery("UPDATE game.bet_items SET payout=?, result_status=? WHERE id=?")
+                    .setParameter(1, settlement.payout())
+                    .setParameter(2, settlement.resultStatus())
+                    .setParameter(3, settlement.itemId())
+                    .executeUpdate();
+        }
+        historyEm.flush();
+    }
+
+    @Transactional(transactionManager = "historyTransactionManager")
+    public void markBetsSettledAtomically(Collection<Long> betIds) {
+        if (betIds == null || betIds.isEmpty()) return;
+        for (Long betId : betIds) {
+            if (betId == null) continue;
+            historyEm.createNativeQuery("UPDATE game.bets SET status=N'SETTLED', settled_at=SYSUTCDATETIME() WHERE id=? AND status=N'PLACED'")
+                    .setParameter(1, betId)
+                    .executeUpdate();
+        }
+        historyEm.flush();
     }
 
     @Transactional(transactionManager = "historyTransactionManager")

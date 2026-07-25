@@ -64,6 +64,9 @@ public class HiLoGameService {
             return HiloActionResponse.error("Bạn vẫn còn ván đang chơi", toResponse(s, userId));
         }
 
+        MiniGameRuleConfigService.MiniRuleConfig roundConfig =
+                ruleConfigService.loadForNewRound(HILO_GAME_CODE);
+
         GameDetailDto game = gameRepository.findActiveGameByCode(HILO_GAME_CODE);
         if (game == null) {
             return HiloActionResponse.error("Không tìm thấy game Hilo đang hoạt động", toResponse(s, userId));
@@ -86,6 +89,7 @@ public class HiLoGameService {
         try {
             gameSessionId = historyRepository.createGameSession(userId, game.getId(), "CHIP");
             historyRoundId = historyRepository.createRound(game.getId());
+            ruleConfigService.snapshotRound(historyRoundId, roundConfig);
             betId = historyRepository.createBet(historyRoundId, userId, stake);
 
             walletService.debit(
@@ -117,10 +121,11 @@ public class HiLoGameService {
         s.previewMode = false;
         s.stake = stake;
         s.currentMultiplier = BigDecimal.ONE.setScale(MULTIPLIER_SCALE, RoundingMode.DOWN);
+        s.ruleConfig = roundConfig;
         s.revealedCard = null;
         s.lastOption = null;
         s.lastOutcome = null;
-        s.skipRemaining = skipLimit();
+        s.skipRemaining = skipLimit(s.ruleConfig);
         s.pickCount = 0;
         s.startCard = s.currentCard;
         s.history = new ArrayList<>();
@@ -148,7 +153,7 @@ public class HiLoGameService {
             return cashout(sessionKey, userId);
         }
 
-        MiniGameRuleConfigService.MiniRuleConfig cfg = ruleConfigService.load(HILO_GAME_CODE);
+        MiniGameRuleConfigService.MiniRuleConfig cfg = s.ruleConfig == null ? ruleConfigService.load(HILO_GAME_CODE) : s.ruleConfig;
         Odds odds = computeOdds(s.currentCard, s.remainingDeck, cfg);
         BigDecimal selectedOdds = switch (option) {
             case "HIGH" -> odds.high;
@@ -194,7 +199,7 @@ public class HiLoGameService {
 
             s.currentCard = next;
             s.lastOutcome = "WIN";
-            s.skipRemaining = skipLimit();
+            s.skipRemaining = skipLimit(s.ruleConfig);
 
             return HiloActionResponse.ok("Đoán đúng", toResponse(s, userId));
         }
@@ -350,7 +355,7 @@ public class HiLoGameService {
     }
 
     private HiloStateResponse toResponse(SessionState s, long userId) {
-        MiniGameRuleConfigService.MiniRuleConfig cfg = ruleConfigService.load(HILO_GAME_CODE);
+        MiniGameRuleConfigService.MiniRuleConfig cfg = s.ruleConfig == null ? ruleConfigService.load(HILO_GAME_CODE) : s.ruleConfig;
         Odds odds = (s.currentCard != null)
                 ? computeOdds(s.currentCard, s.remainingDeck, cfg)
                 : new Odds(zeroOdds(), zeroOdds(), zeroOdds());
@@ -539,9 +544,11 @@ public class HiLoGameService {
         };
     }
 
-    private int skipLimit() {
+    private int skipLimit(MiniGameRuleConfigService.MiniRuleConfig cfg) {
         try {
-            return Math.max(0, ruleConfigService.load(HILO_GAME_CODE).intRule("skipLimit", PLAYING_SKIP_LIMIT));
+            MiniGameRuleConfigService.MiniRuleConfig effective =
+                    cfg == null ? ruleConfigService.load(HILO_GAME_CODE) : cfg;
+            return Math.max(0, effective.intRule("skipLimit", PLAYING_SKIP_LIMIT));
         } catch (Exception ex) {
             return PLAYING_SKIP_LIMIT;
         }
@@ -639,6 +646,7 @@ public class HiLoGameService {
         List<Card> remainingDeck;
         List<Card> history;
         List<HiloRoundHistoryItem> recentRounds;
+        MiniGameRuleConfigService.MiniRuleConfig ruleConfig;
     }
 
     private record Odds(BigDecimal high, BigDecimal same, BigDecimal low) {}

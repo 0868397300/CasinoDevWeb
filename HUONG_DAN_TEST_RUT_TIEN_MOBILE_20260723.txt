@@ -1,0 +1,164 @@
+HƯỚNG DẪN TEST CHỨC NĂNG RÚT TIỀN MOBILE - 23/07/2026
+================================================================
+
+I. CẬP NHẬT DATABASE
+
+1. Nếu tạo database mới hoàn toàn:
+   - Import file:
+     CasinoSimPlatform_Core_FullDATA_GameConfigSafe_20260722_wallet_withdraw_fixed.sql
+
+2. Nếu database hiện tại đã có dữ liệu:
+   - Nếu chưa chạy bản vá balance_before/balance_after, chạy trước:
+     wallet_ledger_balance_snapshot_patch_20260723.sql
+   - Sau đó chạy:
+     withdraw_mobile_workflow_patch_20260723.sql
+
+Bản vá rút tiền sẽ:
+- Bảo đảm payment.withdraw_channels có kênh BANK đang hoạt động.
+- Tạo index lịch sử rút theo user_id + created_at để Mobile tải nhanh.
+
+II. CHẠY PROJECT
+
+1. Chạy CasinoWeb/Spring Boot tại cổng 8080.
+2. Cắm điện thoại và chạy:
+
+   adb reverse tcp:8080 tcp:8080
+
+3. API_BASE_URL trên Mobile dùng:
+
+   http://127.0.0.1:8080
+
+4. Chạy Flutter:
+
+   flutter pub get
+   flutter run
+
+III. ĐIỀU KIỆN TẠO LỆNH RÚT
+
+- Đã liên kết tài khoản ngân hàng.
+- Tên chủ tài khoản được chuẩn hóa không dấu và khóa sau lần liên kết đầu.
+- Đã đặt mật khẩu giao dịch/rút đúng 6 số.
+- Không có lệnh PENDING_REVIEW hoặc APPROVED đang mở.
+- Còn lượt rút trong ngày:
+  + VIP0: 3 lượt/ngày
+  + VIP1: 4 lượt/ngày
+  + VIP2: 5 lượt/ngày
+  + Công thức: 3 + cấp VIP, tối đa 15 lượt/ngày
+- Đã hoàn thành doanh số cược tiền nạp và khuyến mãi.
+- Số dư khả dụng đủ; held_balance không được dùng để rút hoặc đặt cược.
+- Mỗi lần rút từ 100 đến 999.999 CHIP.
+
+IV. TEST LUỒNG THÀNH CÔNG
+
+1. Mobile -> Ví -> Quản lý rút tiền.
+2. Tab "Tài khoản nhận":
+   - Liên kết ngân hàng.
+   - Đặt mật khẩu giao dịch 6 số.
+3. Tab "Yêu cầu rút":
+   - Nhập số CHIP.
+   - Nhập PIN 6 số.
+   - Bấm "Xác nhận tạo lệnh rút".
+4. Kiểm tra ngay sau khi tạo:
+   - available_balance giảm đúng số CHIP rút.
+   - held_balance tăng đúng số CHIP rút.
+   - wallet.wallet_holds có bản ghi:
+       hold_type = WITHDRAW
+       status = HELD
+       ref_type = WITHDRAW_REQUEST
+   - payment.withdraw_requests có trạng thái PENDING_REVIEW.
+   - wallet.wallet_ledger_entries có WITHDRAW_HOLD/DEBIT và có
+     balance_before + balance_after.
+5. Website Admin mở:
+
+   http://localhost:8080/admin/payments/withdraws
+
+6. Bấm duyệt lệnh. Mobile sẽ tự cập nhật tối đa khoảng 10 giây:
+   - PENDING_REVIEW -> "Chờ duyệt"
+   - APPROVED -> "Đang chuyển khoản"
+7. Admin bấm "Bank Done"/xác nhận chuyển khoản:
+   - withdraw_requests.status = PAID
+   - wallet_holds.status = CONSUMED
+   - held_balance giảm đúng số CHIP
+   - available_balance không bị trừ lần hai
+   - Mobile hiện "Đã thanh toán".
+
+V. TEST ADMIN TỪ CHỐI
+
+1. Tạo lệnh mới.
+2. Admin bấm từ chối và nhập lý do.
+3. Kết quả phải có:
+   - withdraw_requests.status = REJECTED
+   - hold chuyển RELEASED
+   - held_balance giảm
+   - available_balance được hoàn lại
+   - ledger có HOLD_RELEASE_MANUAL/CREDIT
+   - Mobile hiện "Đã từ chối" và lý do trong ghi chú.
+
+VI. TEST CHUYỂN KHOẢN THẤT BẠI
+
+1. Admin duyệt lệnh để trạng thái APPROVED.
+2. Mở trang payout job hoặc gọi thao tác mô phỏng thất bại:
+
+   http://localhost:8080/admin/payments/payout-jobs
+
+3. Kết quả:
+   - withdraw_requests.status = FAILED
+   - CHIP giữ được hoàn về available_balance
+   - ledger có WITHDRAW_REFUND/CREDIT
+   - Mobile hiện "Thanh toán thất bại".
+
+VII. TEST CHẶN LỖI
+
+1. Bấm gửi nhiều lần:
+   - Mobile khóa nút khi đang tạo.
+   - Backend khóa dòng ví.
+   - Chỉ được có một lệnh mở.
+
+2. Nhập sai PIN 5 lần:
+   - Số lần sai phải tăng thật trong core.user_credentials.
+   - Lần thứ 5 khóa PIN 15 phút.
+   - Việc tạo lệnh rollback không làm mất số lần sai.
+
+3. Chưa liên kết ngân hàng:
+   - Không cho tạo và hướng sang tab tài khoản nhận.
+
+4. Chưa đủ doanh số cược:
+   - Mobile hiển thị số CHIP còn thiếu.
+   - Backend vẫn kiểm tra lại, không thể bypass bằng gọi API trực tiếp.
+
+5. Hết lượt VIP trong ngày:
+   - Không cho tạo thêm.
+   - Bộ đếm dùng ngày Việt Nam (Asia/Ho_Chi_Minh).
+
+VIII. API MOBILE MỚI
+
+GET  /api/mobile/me/withdraw
+     Tổng quan ngân hàng, PIN, ví, VIP, doanh số cược và lệnh gần đây.
+
+GET  /api/mobile/me/withdraw/history?page=0&size=20&status=ALL
+     Lịch sử phân trang; status: ALL/PENDING/PROCESSING/COMPLETED/FAILED.
+
+POST /api/mobile/me/withdraw
+Body:
+{
+  "amountChip": 1000,
+  "withdrawPassword": "123456",
+  "note": "Ghi chú tùy chọn"
+}
+
+IX. TRUY VẤN KIỂM TRA NHANH
+
+SELECT TOP 20 *
+FROM payment.withdraw_requests
+ORDER BY id DESC;
+
+SELECT TOP 20 *
+FROM wallet.wallet_holds
+WHERE ref_type = N'WITHDRAW_REQUEST'
+ORDER BY id DESC;
+
+SELECT TOP 30 id, wallet_id, type, direction, amount,
+       ref_type, ref_id, balance_before, balance_after, created_at
+FROM wallet.wallet_ledger_entries
+WHERE ref_type IN (N'WITHDRAW_REQUEST', N'WALLET_HOLD')
+ORDER BY id DESC;

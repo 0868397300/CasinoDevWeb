@@ -15,11 +15,20 @@
   let lastCountdownValue = null;
   let lastPhaseValue = null;
   let lastPopupRoundKey = null;
+  let pendingResultRoundId = null;
   let popupAutoTimer = null;
   let audioCtx = null;
   let bgFadeTimer = null;
   let countdownSync = null;
   let countdownTicker = null;
+  let betSubmitting = false;
+  let serverClockOffsetMs = 0;
+  let phaseDeadlineClientMs = 0;
+  let pendingRealtimeState = null;
+  let realtimeFrame = 0;
+  let lastRealtimeServerTime = 0;
+  let useNativeWebSocket = true;
+  const BET_SUBMIT_GUARD_MS = 900;
 
   const $ = s => document.querySelector(s);
   const $$ = s => Array.from(document.querySelectorAll(s));
@@ -73,6 +82,8 @@
     musicToggle: $('#txMusicToggle'),
     soundToggle: $('#txSoundToggle'),
     openRooms: $('#txOpenRooms'),
+    confirmBet: $('#txConfirmBtn'),
+    clearBet: $('#txClearBtn'),
     bgAudio: $('#txBgAudio'),
     chipAudio: $('#txChipAudio'),
     rollAudio: $('#txRollAudio'),
@@ -171,20 +182,20 @@
     return type === 'win' ? 'is-win' : type === 'lose' ? 'is-lose' : 'is-info';
   }
 
-  function showPopup(title, message, deltaText = '', type = 'info', autoCloseMs = 0) {
+  function showPopup(title, message, deltaText, type, autoCloseMs = 0) {
     if (popupAutoTimer) {
       clearTimeout(popupAutoTimer);
       popupAutoTimer = null;
     }
     els.popupCard.classList.remove('is-win', 'is-lose', 'is-info');
     els.popupCard.classList.add(popupClass(type));
-    els.popupTitle.textContent = title || 'Thông báo';
+    els.popupTitle.textContent = title || 'Kết quả ván cược';
     els.popupMessage.textContent = message || '';
-    els.popupDelta.textContent = deltaText || '±0 chip';
+    els.popupDelta.textContent = deltaText || '';
+    els.popupDelta.hidden = !deltaText;
     els.popupDelta.classList.remove('is-positive', 'is-negative', 'is-neutral');
     if (deltaText && /^\+/.test(deltaText)) els.popupDelta.classList.add('is-positive');
     else if (deltaText && /^-/.test(deltaText)) els.popupDelta.classList.add('is-negative');
-    else els.popupDelta.classList.add('is-neutral');
     els.popup.classList.add('is-open');
     if (autoCloseMs > 0) {
       popupAutoTimer = setTimeout(hidePopup, autoCloseMs);
@@ -199,6 +210,11 @@
     els.popup.classList.remove('is-open');
   }
 
+  function showInlineMessage(message) {
+    if (!els.statusBar) return;
+    els.statusBar.textContent = message || '';
+  }
+
   function pendingTotal() {
     return (pending.TAI || 0) + (pending.XIU || 0);
   }
@@ -211,12 +227,18 @@
 
   function updateBetZoneLocks() {
     const lockedSelection = activePendingSelection();
+    const phaseLocked = !canSubmitBetNow();
     $$('[data-selection]').forEach(btn => {
       const sameSide = lockedSelection && btn.dataset.selection === lockedSelection;
-      const shouldLock = Boolean(lockedSelection) && !sameSide;
-      btn.classList.toggle('is-locked', shouldLock);
+      const sideLocked = Boolean(lockedSelection) && !sameSide;
+      const shouldLock = phaseLocked || sideLocked;
+      btn.classList.toggle('is-locked', sideLocked);
+      btn.classList.toggle('is-phase-locked', phaseLocked);
+      btn.disabled = shouldLock;
       btn.setAttribute('aria-disabled', shouldLock ? 'true' : 'false');
-      btn.title = shouldLock ? 'Mỗi ván chỉ được đặt một cửa: Tài hoặc Xỉu.' : '';
+      btn.title = sideLocked
+        ? 'Mỗi ván chỉ được đặt một cửa: Tài hoặc Xỉu.'
+        : phaseLocked ? 'Ván đã khóa hoặc sắp hết thời gian cược.' : '';
     });
   }
 
@@ -309,9 +331,13 @@
       return;
     }
     els.historyGrid.innerHTML = history.map(item => {
-      const winner = item.winner || '--';
-      const winnerLabel = item.winnerLabel || labelText(winner);
-      const dice = Array.isArray(item.dice) ? item.dice : [];
+      const dice = Array.isArray(item.dice) ? item.dice.map(Number).filter(Number.isFinite) : [];
+      const sum = dice.length >= 3 ? dice.slice(0, 3).reduce((total, value) => total + value, 0) : Number(item.sum || 0);
+      const isBao = dice.length >= 3
+        ? dice[0] === dice[1] && dice[1] === dice[2]
+        : Boolean(item.bao);
+      const winner = isBao ? 'BAO' : (sum > 0 ? (sum >= 11 ? 'TAI' : 'XIU') : (item.winner || '--'));
+      const winnerLabel = labelText(winner);
       return `
         <div class="tx-history-item tx-history-item--${winner}">
           <div class="tx-history-item__top">
@@ -319,7 +345,7 @@
             <span class="tx-history-item__badge">${winnerLabel}</span>
           </div>
           <strong>${winnerLabel}</strong>
-          <div class="tx-history-item__meta">Tổng ${item.sum || 0}${item.bao ? ' • Bộ ba' : ''}</div>
+          <div class="tx-history-item__meta">Tổng ${sum}${isBao ? ' • Bộ ba' : ''}</div>
           <div class="tx-history-item__dice">
             ${(dice.length ? dice : ['?','?','?']).map(v => `<span class="tx-history-die">${typeof v === 'number' ? dieUnicode(v) : v}</span>`).join('')}
           </div>
@@ -364,8 +390,53 @@
   }
 
 
+  function queueRealtimeState(state) {
+    if (!state) return;
+    const serverStamp = Number(state.serverTimeEpochMs || 0);
+    if (serverStamp && serverStamp < lastRealtimeServerTime) return;
+    if (serverStamp) lastRealtimeServerTime = serverStamp;
+    pendingRealtimeState = state;
+    if (realtimeFrame) return;
+    realtimeFrame = requestAnimationFrame(() => {
+      realtimeFrame = 0;
+      const next = pendingRealtimeState;
+      pendingRealtimeState = null;
+      if (next) renderState(next);
+    });
+  }
+
+  function localCountdownMillis() {
+    if (phaseDeadlineClientMs > 0) {
+      return Math.max(0, phaseDeadlineClientMs - Date.now());
+    }
+    if (!countdownSync) return Math.max(0, Number(currentState?.countdownSeconds || 0) * 1000);
+    const elapsed = Math.max(0, Date.now() - countdownSync.startedAt);
+    return Math.max(0, countdownSync.baseSeconds * 1000 - elapsed);
+  }
+
+  function canSubmitBetNow() {
+    return !betSubmitting
+      && currentState?.phase === 'BETTING'
+      && currentState?.bettingOpen !== false
+      && localCountdownMillis() > BET_SUBMIT_GUARD_MS;
+  }
+
+  function updateBetActionAvailability() {
+    const canBet = canSubmitBetNow();
+    if (els.confirmBet) {
+      els.confirmBet.disabled = betSubmitting || !canBet || pendingTotal() <= 0;
+      els.confirmBet.classList.toggle('is-loading', betSubmitting);
+    }
+    if (els.clearBet) els.clearBet.disabled = betSubmitting || pendingTotal() <= 0;
+    updateBetZoneLocks();
+  }
+
   function syncCountdownClock(state) {
     if (!state || !els.timer) return;
+    const serverNow = Number(state.serverTimeEpochMs || 0);
+    const phaseEnd = Number(state.phaseEndsAtEpochMs || 0);
+    if (serverNow > 0) serverClockOffsetMs = serverNow - Date.now();
+    phaseDeadlineClientMs = phaseEnd > 0 ? phaseEnd - serverClockOffsetMs : 0;
     countdownSync = {
       phase: state.phase,
       baseSeconds: Number(state.countdownSeconds || 0),
@@ -374,14 +445,12 @@
     };
     renderLocalCountdown();
     if (!countdownTicker) {
-      countdownTicker = setInterval(renderLocalCountdown, 200);
+      countdownTicker = setInterval(renderLocalCountdown, 100);
     }
   }
 
   function localCountdownSeconds() {
-    if (!countdownSync) return Number(currentState?.countdownSeconds || 0);
-    const elapsed = Math.max(0, (Date.now() - countdownSync.startedAt) / 1000);
-    return Math.max(0, countdownSync.baseSeconds - elapsed);
+    return localCountdownMillis() / 1000;
   }
 
   function renderLocalCountdown() {
@@ -394,6 +463,7 @@
     } else if (els.announcement) {
       els.announcement.textContent = countdownSync.announcement || currentState?.announcement || '';
     }
+    updateBetActionAvailability();
   }
 
   function maybeCountdownBeep(state) {
@@ -410,43 +480,34 @@
     lastCountdownValue = seconds;
   }
 
-  function maybeResultPopup(state, prevPhase, prevWinner) {
+  function maybeResultPopup(state) {
     if (!state) return;
     const hasOpenDice = Array.isArray(state.dice) && state.dice.length === 3;
-    if (!hasOpenDice || (state.phase !== 'REVEAL' && state.phase !== 'SETTLED')) return;
-
     const status = String(state.userBetStatus || '').toUpperCase();
-    const hasNet = state.userNet !== undefined && state.userNet !== null && Number.isFinite(Number(state.userNet));
-    const hasPersonalResult = hasNet || !!state.userResultText || status === 'SETTLED';
-    const popupKey = `${state.roundId || 0}:${state.userBetStatus || ''}:${state.userNet ?? 'null'}:${state.userResultText || ''}`;
-    if (state.userStake > 0 && status && status !== 'SETTLED' && !hasNet) return;
-    if (!hasPersonalResult && prevWinner === state.winner && prevPhase === state.phase) return;
+    const stake = Number(state.userStake || 0);
+    const net = Number(state.userNet);
+
+    // Chỉ hiển thị popup kết quả thật của chính người chơi sau khi backend
+    // đã SETTLED. Snapshot REVEAL/PLACED thường chưa có payout hoàn chỉnh và
+    // trước đây chính snapshot này đã tạo popup sai "±0 chip".
+    if (!hasOpenDice || status !== 'SETTLED' || stake <= 0 || !Number.isFinite(net)) return;
+
+    const popupKey = `${state.roundId || 0}:${status}:${net}`;
     if (popupKey === lastPopupRoundKey) return;
-
-    let title = 'Kết quả ván cược';
-    let delta = state.userNet > 0 ? `+${fmt(state.userNet)}` : state.userNet < 0 ? `${fmt(state.userNet)}` : '±0';
-    delta += ' chip';
-    let type = 'info';
-    let message = `Mở bát ra ${state.winnerLabel || '--'} • Tổng ${state.sum || 0}.`;
-
-    if (typeof state.userNet === 'number') {
-      if (state.userNet > 0) {
-        title = 'Bạn thắng';
-        type = 'win';
-        message = `${state.userResultText || 'Bạn đã thắng cược.'} • Kết quả ${state.winnerLabel || '--'} • Tổng ${state.sum || 0}.`;
-      } else if (state.userNet < 0) {
-        title = 'Bạn thua';
-        type = 'lose';
-        message = `${state.userResultText || 'Bạn đã thua cược.'} • Kết quả ${state.winnerLabel || '--'} • Tổng ${state.sum || 0}.`;
-      } else if (state.userStake > 0) {
-        title = 'Hòa vốn';
-        type = 'info';
-        message = `${state.userResultText || 'Ván này hoàn tiền.'} • Kết quả ${state.winnerLabel || '--'} • Tổng ${state.sum || 0}.`;
-      }
-    }
-
-    showPopup(title, message, delta, type, 4200);
     lastPopupRoundKey = popupKey;
+    pendingResultRoundId = null;
+
+    // Tài/Xỉu chỉ hiện popup thắng hoặc thua. Trường hợp hoàn/không phát sinh
+    // chênh lệch số dư không mở popup ±0 gây hiểu nhầm.
+    if (net === 0) return;
+
+    const isWin = net > 0;
+    const title = isWin ? 'Bạn thắng' : 'Bạn thua';
+    const type = isWin ? 'win' : 'lose';
+    const delta = `${isWin ? '+' : ''}${fmt(net)} chip`;
+    const fallbackText = isWin ? 'Bạn đã thắng cược.' : 'Bạn đã thua cược.';
+    const message = `${state.userResultText || fallbackText} • Kết quả ${state.winnerLabel || '--'} • Tổng ${state.sum || 0}.`;
+    showPopup(title, message, delta, type, 5000);
   }
 
   function updateStatusText(state, shouldOpen) {
@@ -466,7 +527,8 @@
   }
 
 
-  function schedulePersonalRefresh(delays = [220, 900]) {
+  function schedulePersonalRefresh(delays = [220, 700, 1400, 2400, 3600]) {
+    if (!pendingResultRoundId) return;
     const queue = Array.isArray(delays) ? delays : [delays];
     queue.forEach(delay => {
       setTimeout(async () => {
@@ -487,6 +549,11 @@
     const prevWinner = currentState?.winner;
     currentState = state;
     currentRoom = state.roomCode || currentRoom;
+    const personalStatus = String(state.userBetStatus || '').toUpperCase();
+    if ((personalStatus === 'PLACED' || personalStatus === 'SETTLED') && Number(state.userStake || 0) > 0
+        && lastPopupRoundKey == null) {
+      pendingResultRoundId = Number(state.roundId || 0);
+    }
 
     chipOptions = (state.chipOptions || []).map(Number).filter(Boolean);
     renderDynamicRules(state.ruleConfig || {});
@@ -498,6 +565,7 @@
       els.balance.textContent = fmt(balanceValue);
     }
     syncCountdownClock(state);
+    updateBetActionAvailability();
     els.phase.textContent = phaseText(state.phase);
     if (els.phaseSub) els.phaseSub.textContent = phaseSubText(state.phase);
     els.roomSub.textContent = `${state.roomCode || ''} • ${state.tier || state.roomName || ''}`;
@@ -530,8 +598,10 @@
     maybeCountdownBeep(state);
 
     if (prevPhase !== state.phase) {
-      if (state.phase === 'REVEAL' || state.phase === 'SETTLED') {
-        schedulePersonalRefresh(state.phase === 'SETTLED' ? [180, 700, 1400] : [450, 1200]);
+      if ((state.phase === 'REVEAL' || state.phase === 'SETTLED') && pendingResultRoundId === Number(state.roundId || 0)) {
+        schedulePersonalRefresh(state.phase === 'SETTLED'
+          ? [100, 350, 800, 1500, 2400]
+          : [250, 650, 1100, 1800, 2800, 4000]);
       }
       if (state.phase === 'REVEAL') {
         if (!shouldOpen) safePlay(els.rollAudio, true);
@@ -551,7 +621,7 @@
       else if (typeof state.userNet === 'number' && state.userNet < 0) safePlay(els.loseAudio, true);
     }
 
-    maybeResultPopup(state, prevPhase, prevWinner);
+    maybeResultPopup(state);
     lastPhaseValue = state.phase;
   }
 
@@ -571,26 +641,30 @@
   }
 
   function connectStream() {
-    if (window.SockJS && window.Stomp) {
+    if (window.Stomp && 'WebSocket' in window) {
       try {
         if (es && es.disconnect) {
           es.disconnect(() => {});
         }
-        const socket = new SockJS('/game-ws');
+        const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const socket = new WebSocket(`${wsProtocol}//${window.location.host}/game-ws-native`);
         const stomp = Stomp.over(socket);
         stomp.debug = () => {};
         stomp.connect({}, () => {
           es = stomp;
           stomp.subscribe(`/topic/taixiu/room/${encodeURIComponent(currentRoom)}`, msg => {
             try {
-              const state = JSON.parse(msg.body);
-              renderState(state);
+              queueRealtimeState(JSON.parse(msg.body));
             } catch (err) {
               console.error(err);
             }
           });
-          fetchState().then(renderState).catch(console.error);
-        }, () => setTimeout(connectStream, 2000));
+          fetchState().then(queueRealtimeState).catch(console.error);
+        }, () => {
+          es = null;
+          try { socket.close(); } catch (_) {}
+          setTimeout(connectStream, 1200);
+        });
         return;
       } catch (err) {
         console.error(err);
@@ -601,7 +675,7 @@
       try {
         const [rooms, state] = await Promise.all([fetchRooms(), fetchState()]);
         state.rooms = rooms;
-        renderState(state);
+        queueRealtimeState(state);
       } catch (err) {
         console.error(err);
       } finally {
@@ -612,26 +686,39 @@
   }
 
   async function confirmBet() {
-    if (!currentState || currentState.phase !== 'BETTING') {
-      showPopup('Không thể đặt cược', 'Phòng này đã khóa cược cho ván hiện tại.', '±0 chip', 'info');
+    if (betSubmitting) return;
+    if (!currentState || currentState.phase !== 'BETTING' || currentState.bettingOpen === false) {
+      showInlineMessage('Phòng này đã khóa cược cho ván hiện tại.');
+      return;
+    }
+    if (localCountdownMillis() <= BET_SUBMIT_GUARD_MS) {
+      showInlineMessage('Ván sắp khóa cược. Vé chưa được gửi để tránh cược trễ.');
+      fetchState().then(queueRealtimeState).catch(() => {});
       return;
     }
     const chips = Object.entries(pending)
       .filter(([, amount]) => amount > 0)
       .map(([selectionCode, amount]) => ({ selectionCode, amount }));
     if (!chips.length) {
-      showPopup('Chưa có vé cược', 'Bạn chưa chọn cược nào để xác nhận.', '±0 chip', 'info');
+      showInlineMessage('Bạn chưa chọn cược nào để xác nhận.');
       return;
     }
     if (chips.length > 1) {
-      showPopup('Không hợp lệ', 'Mỗi ván chỉ được đặt một cửa: Tài hoặc Xỉu.', '±0 chip', 'info');
+      showInlineMessage('Mỗi ván chỉ được đặt một cửa: Tài hoặc Xỉu.');
       return;
     }
+
+    betSubmitting = true;
+    updateBetActionAvailability();
     try {
       const res = await fetch(`/api/games/TAIXIU_01/rooms/${encodeURIComponent(currentRoom)}/bets`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ clientRequestId: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), chips })
+        body: JSON.stringify({
+          clientRequestId: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+          expectedRoundId: Number(currentState.roundId || 0),
+          chips
+        })
       });
       if (!res.ok) {
         const text = await res.text().catch(() => '');
@@ -642,18 +729,31 @@
         } catch (_) {
           message = text || message;
         }
-        throw new Error(message);
+        const err = new Error(message);
+        err.httpStatus = res.status;
+        throw err;
       }
       const data = await res.json();
+      pendingResultRoundId = Number(data.roundId || currentState?.roundId || 0);
       resetPending();
       safePlay(els.chipAudio, true);
       els.statusBar.textContent = `Đặt cược thành công ${fmt(data.totalStake)} chip. Còn lại ${fmt(data.balanceAfter)} chip.`;
       const state = await fetchState();
-      state.rooms = await fetchRooms().catch(() => []);
-      renderState(state);
+      queueRealtimeState(state);
+      schedulePersonalRefresh([500, 1200, 2200, 3400, 4800, 6500]);
     } catch (err) {
-      showPopup('Không thể đặt cược', err.message || 'Đặt cược thất bại.', '±0 chip', 'lose');
-      console.error(err);
+      const isClosedRound = Number(err?.httpStatus) === 409;
+      if (isClosedRound) {
+        resetPending();
+        showInlineMessage('Ván vừa khóa cược. Vé chưa được ghi nhận và hệ thống đang đồng bộ ván mới.');
+        try { queueRealtimeState(await fetchState()); } catch (_) {}
+      } else {
+        els.statusBar.textContent = err.message || 'Đặt cược thất bại.';
+        console.error(err);
+      }
+    } finally {
+      betSubmitting = false;
+      updateBetActionAvailability();
     }
   }
 
@@ -662,15 +762,15 @@
       const selection = btn.dataset.selection;
       if (btn.classList.contains('is-locked')) {
         const lockedSide = activePendingSelection();
-        showPopup('Không thể đặt cả hai cửa', `Bạn đã chọn ${labelText(lockedSide)} cho ván này. Hãy xóa vé chờ nếu muốn đổi sang ${labelText(selection)}.`, '±0 chip', 'info');
+        showInlineMessage(`Bạn đã chọn ${labelText(lockedSide)}. Hãy xóa vé chờ trước khi đổi cửa.`);
         return;
       }
       if (!selectedChip) {
-        showPopup('Chưa chọn chip', 'Bạn cần chọn mệnh giá chip trước.', '±0 chip', 'info');
+        showInlineMessage('Bạn cần chọn mệnh giá chip trước.');
         return;
       }
-      if (!currentState || currentState.phase !== 'BETTING') {
-        showPopup('Không thể đặt cược', 'Ván hiện tại không còn thời gian nhận cược.', '±0 chip', 'info');
+      if (!canSubmitBetNow()) {
+        showInlineMessage('Ván hiện tại đã khóa hoặc sắp hết thời gian nhận cược.');
         return;
       }
       pending[selection] = (pending[selection] || 0) + selectedChip;
@@ -734,7 +834,7 @@
       connectStream();
     })
     .catch(err => {
-      showPopup('Lỗi tải phòng', err.message || 'Không thể tải dữ liệu Tài Xỉu.', '±0 chip', 'info');
+      showInlineMessage(err.message || 'Không thể tải dữ liệu Tài Xỉu.');
       console.error(err);
     });
 })();

@@ -1136,34 +1136,52 @@
 
 								<section class="deposit-6623-section">
 									<div class="deposit-6623-section__head">
-										<div>
-											<span class="deposit-6623-step">2</span>
-											<h3>Số tiền nạp</h3>
-										</div>
+										<div><span class="deposit-6623-step">2</span><h3>Số CHIP nạp</h3></div>
 										<small>1 CHIP = 1.000đ</small>
 									</div>
 
-									<div class="deposit-6623-packages">
-										<button type="button" class="deposit-6623-package"
-											th:each="pkg : ${depositPackages}"
-											th:attr="data-package-id=${pkg.id},data-amount=${pkg.priceAmount},data-chip=${pkg.chipAmount},data-bonus=${pkg.bonusChip},data-label=${pkg.name}">
-											<strong
-												th:text="${#numbers.formatDecimal(pkg.priceAmount,0,'COMMA',0,'POINT') + 'đ'}">100.000đ</strong>
-											<span
-												th:text="${'Nhận ' + #numbers.formatInteger((pkg.chipAmount != null ? pkg.chipAmount : 0) + (pkg.bonusChip != null ? pkg.bonusChip : 0),0,'COMMA') + ' CHIP'}">Nhận
-												100 CHIP</span> <em
-												th:if="${pkg.bonusChip != null && pkg.bonusChip > 0}"
-												th:text="${'+' + #numbers.formatInteger(pkg.bonusChip,0,'COMMA')}">+10</em>
+									<div class="deposit-6623-packages" aria-label="Các mốc CHIP nạp nhanh">
+										<!--
+										  Các nút nhanh được cố định theo nghiệp vụ 1 CHIP = 1.000đ.
+										  Không phụ thuộc dữ liệu gói cũ trong DB, tránh trường hợp Website
+										  hiển thị 10.000 / 21.000 / 55.000 CHIP sai với Mobile.
+										-->
+										<button type="button" class="deposit-6623-package" data-package-id="" data-amount="100000" data-bonus="0" data-label="100 CHIP" data-chip="100">
+											<strong>100</strong><span>CHIP</span><small>+0,40 CHIP</small><i>≈ 100.000đ</i>
+										</button>
+										<button type="button" class="deposit-6623-package" data-package-id="" data-amount="200000" data-bonus="0" data-label="200 CHIP" data-chip="200">
+											<strong>200</strong><span>CHIP</span><small>+0,80 CHIP</small><i>≈ 200.000đ</i>
+										</button>
+										<button type="button" class="deposit-6623-package" data-package-id="" data-amount="500000" data-bonus="0" data-label="500 CHIP" data-chip="500">
+											<strong>500</strong><span>CHIP</span><small>+2 CHIP</small><i>≈ 500.000đ</i>
+										</button>
+										<button type="button" class="deposit-6623-package" data-package-id="" data-amount="1000000" data-bonus="0" data-label="1.000 CHIP" data-chip="1000">
+											<strong>1.000</strong><span>CHIP</span><small>+4 CHIP</small><i>≈ 1.000.000đ</i>
+										</button>
+										<button type="button" class="deposit-6623-package" data-package-id="" data-amount="5000000" data-bonus="0" data-label="5.000 CHIP" data-chip="5000">
+											<strong>5.000</strong><span>CHIP</span><small>+20 CHIP</small><i>≈ 5.000.000đ</i>
+										</button>
+										<button type="button" class="deposit-6623-package" data-package-id="" data-amount="10000000" data-bonus="0" data-label="10.000 CHIP" data-chip="10000">
+											<strong>10.000</strong><span>CHIP</span><small>+40 CHIP</small><i>≈ 10.000.000đ</i>
 										</button>
 									</div>
 
 									<div class="deposit-6623-input-wrap">
-										<span class="deposit-6623-input-icon">◎</span> <input
-											id="depositAmount" name="amount" type="number" min="50000"
-											max="300000000" step="1000"
-											placeholder="Tối thiểu 50.000đ - Tối đa 300.000.000đ"
-											autocomplete="off"> <b>VND</b>
+										<span class="deposit-6623-input-icon">◎</span>
+										<input id="depositChipInput" type="number" min="20" max="30000" step="1" placeholder="Nhập số CHIP muốn nạp" autocomplete="off">
+										<b>CHIP</b>
 									</div>
+									<div class="deposit-6623-inline-preview">
+										<div class="deposit-6623-inline-preview__top">
+											<span>Có thể nhận tối đa <b id="depositInlineTotal">0 CHIP</b> <em>(Nhớ nhận)</em></span>
+											<span>Thưởng thanh toán 0,4% <b id="depositInlinePaymentBonus">+0 CHIP</b></span>
+										</div>
+										<div class="deposit-6623-inline-preview__bottom">
+											<span>1 CHIP = 1.000đ</span>
+											<b id="depositInlineApprox">≈ 0đ</b>
+										</div>
+									</div>
+									<input type="hidden" name="amount" id="depositAmount">
 									<input type="hidden" name="packageId" id="depositPackageId">
 									<div class="deposit-6623-rate">
 										<span>Tỷ giá hối đoái</span> <strong>1 CHIP = 1.000đ</strong>
@@ -1214,33 +1232,15 @@
 							<aside class="deposit-6623-summary">
 								<div class="deposit-6623-summary__title">Tóm tắt đơn nạp</div>
 								<div class="deposit-6623-summary__rows">
-									<div>
-										<span>Phương thức</span><b id="depositSummaryMethod">QR
-											VNPAY</b>
-									</div>
-									<div>
-										<span>Gói nạp</span><b id="depositSummaryPackage">Chưa
-											chọn</b>
-									</div>
-									<div>
-										<span>Số tiền</span><b id="depositSummaryAmount">0đ</b>
-									</div>
-									<div>
-										<span>CHIP quy đổi</span><b id="depositSummaryBaseChip">0
-											CHIP</b>
-									</div>
-									<div>
-										<span>Thưởng gói</span><b id="depositSummaryPackageBonus">0
-											CHIP</b>
-									</div>
-									<div>
-										<span>Khuyến mãi</span><b id="depositSummaryPromo">Không
-											dùng</b>
-									</div>
-									<div>
-										<span>Thưởng khuyến mãi</span><b id="depositSummaryPromoBonus">0
-											CHIP</b>
-									</div>
+									<div><span>Phương thức</span><b id="depositSummaryMethod">QR VNPAY</b></div>
+									<div><span>Gói nạp</span><b id="depositSummaryPackage">Chưa chọn</b></div>
+									<div><span>Số tiền</span><b id="depositSummaryAmount">0đ</b></div>
+									<div><span>CHIP quy đổi</span><b id="depositSummaryBaseChip">0 CHIP</b></div>
+									<div><span>Thưởng gói</span><b id="depositSummaryPackageBonus">0 CHIP</b></div>
+									<div><span>Thưởng thanh toán 0,4%</span><b id="depositSummaryPaymentBonus">0 CHIP</b></div>
+									<div><span>Khuyến mãi</span><b id="depositSummaryPromo">Không dùng</b></div>
+									<div><span>Thưởng khuyến mãi</span><b id="depositSummaryPromoBonus">0 CHIP</b></div>
+									<div><span>CHIP tặng thêm</span><b id="depositSummaryGiftChip">0 CHIP</b></div>
 								</div>
 								<div class="deposit-6623-total">
 									<span>Thực nhận dự kiến</span> <strong
@@ -2439,644 +2439,110 @@
 
 
 					<!-- Section: REWARDS -->
-					<div th:if="${mcSection=='rewards'}"
-						class="me-card reward-progress-section">
+					<div th:if="${mcSection=='rewards'}" class="me-card mission-reward-center">
 						<style>
-.reward-progress-section {
-	padding: 24px;
-	border-radius: 26px;
-	background: linear-gradient(180deg, #151b27, #0f131d);
-	border: 1px solid rgba(245, 196, 81, .18);
-	box-shadow: 0 24px 70px rgba(0, 0, 0, .32);
-	color: #fff
-}
+.mission-reward-center{padding:0;overflow:hidden;border-radius:28px;background:#0d121c;border:1px solid rgba(246,196,81,.2);box-shadow:0 28px 80px rgba(0,0,0,.38);color:#fff}
+.mrc-hero{position:relative;padding:28px;background:radial-gradient(circle at 90% 0,rgba(255,209,87,.24),transparent 38%),linear-gradient(135deg,#202a3b,#101722 62%,#0c1119);overflow:hidden}
+.mrc-hero:after{content:"";position:absolute;width:240px;height:240px;border:1px solid rgba(255,214,112,.18);border-radius:50%;right:-80px;top:-120px;box-shadow:0 0 0 34px rgba(255,214,112,.04),0 0 0 68px rgba(255,214,112,.025)}
+.mrc-hero__content{position:relative;z-index:1;display:flex;justify-content:space-between;gap:20px;align-items:flex-start}
+.mrc-eyebrow{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:#f5c451;font-weight:900}.mrc-title{font-size:32px;font-weight:1000;color:#fff4c7;margin-top:6px}.mrc-sub{max-width:680px;margin-top:8px;color:#b8c4d6;line-height:1.6}
+.mrc-actions{display:flex;gap:10px;flex-wrap:wrap}.mrc-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:#fff;font-weight:900;text-decoration:none}.mrc-btn.is-gold{background:linear-gradient(180deg,#ffe18a,#d9a52b);color:#211503;border:0}
+.mrc-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px;position:relative;z-index:1}.mrc-stat{padding:14px 16px;border:1px solid rgba(255,255,255,.09);background:rgba(6,10,17,.45);border-radius:17px;backdrop-filter:blur(8px)}.mrc-stat b{display:block;font-size:24px;color:#ffe18a}.mrc-stat span{color:#9eabc0;font-size:12px}
+.mrc-flash{margin:18px 22px 0;padding:13px 16px;border-radius:14px;font-weight:850}.mrc-flash.ok{background:rgba(34,197,94,.13);border:1px solid rgba(34,197,94,.25);color:#9df2b8}.mrc-flash.err{background:rgba(239,68,68,.13);border:1px solid rgba(239,68,68,.25);color:#ffc0c0}
+.mrc-tabs{display:flex;gap:8px;padding:20px 22px 0;overflow-x:auto}.mrc-tab{white-space:nowrap;border:1px solid rgba(255,255,255,.09);background:#141b27;color:#aebbd0;padding:11px 16px;border-radius:13px;font-weight:900;cursor:pointer}.mrc-tab.is-active{background:linear-gradient(180deg,#ffe18a,#d7a328);color:#211503;border-color:transparent;box-shadow:0 10px 28px rgba(223,165,35,.18)}
+.mrc-panel{display:none;padding:20px 22px 28px}.mrc-panel.is-active{display:block}.mrc-panel-head{display:flex;justify-content:space-between;gap:14px;align-items:end;margin-bottom:15px}.mrc-panel-head h3{margin:0;color:#fff4c7;font-size:22px}.mrc-panel-head p{margin:5px 0 0;color:#8f9cb1;font-size:13px}
+.mrc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.mrc-card{position:relative;overflow:hidden;border-radius:22px;border:1px solid rgba(255,255,255,.09);background:linear-gradient(180deg,#182130,#111823);min-width:0}.mrc-card.is-claimable{border-color:rgba(245,196,81,.48);box-shadow:0 18px 50px rgba(245,196,81,.08)}
+.mrc-cover{height:128px;background-size:cover;background-position:center;position:relative;background-image:linear-gradient(135deg,#28364b,#101722)}.mrc-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,10,16,.08),#121925)}.mrc-badges{position:absolute;z-index:2;left:13px;right:13px;top:13px;display:flex;justify-content:space-between;gap:8px}.mrc-badge{padding:7px 10px;border-radius:999px;background:rgba(5,8,13,.68);border:1px solid rgba(255,255,255,.13);font-size:11px;font-weight:950;color:#e7edf7}.mrc-badge.status.is-completed{background:rgba(245,196,81,.92);color:#201400}.mrc-badge.status.is-claimed{background:rgba(34,197,94,.86);color:#06150b}
+.mrc-card-body{padding:16px}.mrc-card-title{font-size:18px;font-weight:1000;color:#fff4c7}.mrc-card-game{display:inline-flex;margin-top:7px;padding:5px 8px;border-radius:8px;background:rgba(59,130,246,.12);color:#9ac5ff;font-size:11px;font-weight:850}.mrc-card-desc{margin-top:9px;color:#c7d2e3;line-height:1.5;min-height:44px}.mrc-reward{margin-top:11px;display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border-radius:13px;background:rgba(245,196,81,.08);border:1px solid rgba(245,196,81,.14)}.mrc-reward span{color:#aeb9ca;font-size:12px}.mrc-reward b{color:#ffe18a;text-align:right}
+.mrc-progress{margin-top:13px}.mrc-progress-row{margin-top:10px}.mrc-progress-label{display:flex;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;margin-bottom:6px;color:#cbd5e1;font-size:12px}.mrc-progress-label b{overflow-wrap:anywhere;text-align:right}.mrc-bar{height:10px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}.mrc-bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#4f8cff,#67e8f9)}.mrc-progress-row.wager .mrc-bar>i{background:linear-gradient(90deg,#f6c451,#34d399)}
+.mrc-card-foot{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-top:15px}.mrc-card-foot form{margin-left:auto}.mrc-period-key{color:#728096;font-size:11px}.mrc-claim{border:0;border-radius:12px;padding:10px 14px;background:linear-gradient(180deg,#ffe18a,#d9a52b);color:#211503;font-weight:1000;cursor:pointer}.mrc-claim[disabled]{background:#263142;color:#7e899b;cursor:not-allowed}
+.mrc-empty{padding:24px;border:1px dashed rgba(255,255,255,.18);border-radius:18px;color:#aebbd0;text-align:center}.mrc-lb-list{display:grid;gap:12px}.mrc-lb{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:15px;border-radius:17px;background:#151d29;border:1px solid rgba(255,255,255,.08)}.mrc-rank{width:52px;height:52px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,#ffe18a,#b97813);color:#211503;font-weight:1000;font-size:18px}.mrc-lb h4{margin:0;color:#fff4c7}.mrc-lb p{margin:5px 0 0;color:#8f9cb1;font-size:12px}.mrc-lb-reward{text-align:right}.mrc-lb-reward b{display:block;color:#ffe18a}.mrc-lb-reward form{margin-top:7px}
+.mrc-promo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.mrc-promo{overflow:hidden;border-radius:18px;background:#151d29;border:1px solid rgba(255,255,255,.08);text-decoration:none;color:#fff}.mrc-promo-thumb{height:110px;background-size:cover;background-position:center}.mrc-promo-body{padding:13px}.mrc-promo-name{font-weight:950;color:#fff4c7}.mrc-promo-meta{margin-top:5px;color:#9aa8bc;font-size:12px}
+.spin-result{display:none;position:fixed;z-index:99999;inset:0;background:rgba(3,6,10,.8);backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:20px}.spin-result.is-open{display:flex}.spin-box{width:min(420px,100%);text-align:center;padding:28px;border-radius:28px;background:#121a27;border:1px solid rgba(245,196,81,.32);box-shadow:0 30px 100px rgba(0,0,0,.55)}.spin-wheel{width:190px;height:190px;margin:0 auto 20px;border-radius:50%;background:conic-gradient(#f5c451 0 45deg,#2d87ff 45deg 90deg,#ef476f 90deg 135deg,#34d399 135deg 180deg,#f5c451 180deg 225deg,#2d87ff 225deg 270deg,#ef476f 270deg 315deg,#34d399 315deg);border:9px solid #f8e4a1;box-shadow:0 0 0 5px #73520e,0 18px 45px rgba(0,0,0,.4);animation:missionSpin 2.2s cubic-bezier(.12,.62,.08,1) both}.spin-wheel:after{content:"★";display:grid;place-items:center;width:70px;height:70px;border-radius:50%;background:#101722;color:#ffe18a;font-size:34px;position:relative;left:51px;top:51px;border:4px solid #fff1bd}@keyframes missionSpin{from{transform:rotate(0)}to{transform:rotate(1580deg)}}.spin-box h3{color:#fff4c7;margin:0}.spin-amount{font-size:32px;font-weight:1000;color:#ffe18a;margin:10px 0}.spin-close{border:0;border-radius:13px;padding:11px 20px;background:#ffe18a;color:#211503;font-weight:950;cursor:pointer}
+@media(max-width:980px){.mrc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.mrc-promo-grid{grid-template-columns:1fr}.mrc-hero__content{flex-direction:column}}
+@media(max-width:700px){.mission-reward-center{border-radius:20px}.mrc-hero{padding:20px}.mrc-title{font-size:26px}.mrc-grid{grid-template-columns:1fr}.mrc-panel{padding:18px 14px 24px}.mrc-tabs{padding-left:14px;padding-right:14px}.mrc-lb{grid-template-columns:auto 1fr}.mrc-lb-reward{grid-column:1/-1;text-align:left;display:flex;justify-content:space-between;align-items:center}.mrc-card-desc{min-height:0}}
+						</style>
 
-.reward-head {
-	display: flex;
-	justify-content: space-between;
-	gap: 18px;
-	align-items: flex-start;
-	margin-bottom: 20px;
-	padding-bottom: 18px;
-	border-bottom: 1px solid rgba(255, 255, 255, .08)
-}
-
-.reward-title {
-	font-size: 28px;
-	font-weight: 1000;
-	color: #fff4c7
-}
-
-.reward-sub {
-	margin-top: 6px;
-	color: #aeb9cc;
-	line-height: 1.55
-}
-
-.reward-head-actions {
-	display: flex;
-	gap: 10px;
-	flex-wrap: wrap
-}
-
-.reward-btn {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	min-height: 42px;
-	padding: 10px 16px;
-	border-radius: 999px;
-	background: linear-gradient(180deg, #ffd76a, #d99b21);
-	color: #1b1204;
-	text-decoration: none;
-	font-weight: 950
-}
-
-.reward-btn--ghost {
-	background: rgba(255, 255, 255, .06);
-	color: #fff4c7;
-	border: 1px solid rgba(245, 196, 81, .22)
-}
-
-.reward-stat-grid {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 12px;
-	margin-bottom: 20px
-}
-
-.reward-stat {
-	padding: 17px;
-	border-radius: 18px;
-	background: rgba(255, 255, 255, .045);
-	border: 1px solid rgba(255, 255, 255, .08)
-}
-
-.reward-stat b {
-	display: block;
-	font-size: 28px;
-	color: #ffd76a;
-	line-height: 1
-}
-
-.reward-stat span {
-	display: block;
-	margin-top: 8px;
-	color: #aeb9cc;
-	font-size: 13px
-}
-
-.claim-list {
-	display: grid;
-	gap: 14px
-}
-
-.claim-card {
-	padding: 18px;
-	border-radius: 20px;
-	background: rgba(255, 255, 255, .045);
-	border: 1px solid rgba(255, 255, 255, .09)
-}
-
-.claim-card-top {
-	display: flex;
-	justify-content: space-between;
-	gap: 12px;
-	align-items: flex-start;
-	margin-bottom: 14px
-}
-
-.claim-name {
-	font-size: 19px;
-	font-weight: 1000;
-	color: #fff4c7
-}
-
-.claim-code {
-	margin-top: 4px;
-	color: #7f8da3;
-	font-size: 12px
-}
-
-.claim-status {
-	padding: 7px 11px;
-	border-radius: 999px;
-	font-size: 12px;
-	font-weight: 950;
-	background: rgba(59, 130, 246, .15);
-	color: #93c5fd;
-	border: 1px solid rgba(59, 130, 246, .22);
-	white-space: nowrap
-}
-
-.claim-status.is-completed {
-	background: rgba(34, 197, 94, .15);
-	color: #86efac;
-	border-color: rgba(34, 197, 94, .24)
-}
-
-.claim-status.is-expired {
-	background: rgba(239, 68, 68, .14);
-	color: #ffb4b4;
-	border-color: rgba(239, 68, 68, .24)
-}
-
-.claim-status.is-locked {
-	background: rgba(245, 196, 81, .14);
-	color: #ffd76a;
-	border-color: rgba(245, 196, 81, .22)
-}
-
-.claim-money-grid {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 10px;
-	margin-bottom: 14px
-}
-
-.claim-money {
-	padding: 12px;
-	border-radius: 15px;
-	background: rgba(0, 0, 0, .18);
-	border: 1px solid rgba(255, 255, 255, .07)
-}
-
-.claim-money span {
-	display: block;
-	color: #9aa8bc;
-	font-size: 12px;
-	font-weight: 800
-}
-
-.claim-money b {
-	display: block;
-	margin-top: 5px;
-	color: #fff;
-	font-size: 15px
-}
-
-.claim-money.is-main b {
-	color: #ffd76a
-}
-
-.claim-progress-wrap {
-	margin-top: 10px
-}
-
-.claim-progress-line {
-	display: flex;
-	justify-content: space-between;
-	gap: 10px;
-	color: #cbd5e1;
-	font-size: 13px;
-	margin-bottom: 8px
-}
-
-.claim-progress-bar {
-	height: 13px;
-	border-radius: 999px;
-	background: rgba(255, 255, 255, .08);
-	overflow: hidden;
-	border: 1px solid rgba(255, 255, 255, .08)
-}
-
-.claim-progress-fill {
-	height: 100%;
-	border-radius: 999px;
-	background: linear-gradient(90deg, #ffd76a, #22c55e);
-	box-shadow: 0 0 18px rgba(250, 204, 21, .25)
-}
-
-.claim-foot {
-	display: flex;
-	justify-content: space-between;
-	gap: 10px;
-	flex-wrap: wrap;
-	margin-top: 12px;
-	color: #7f8da3;
-	font-size: 12px
-}
-
-.reward-empty {
-	padding: 20px;
-	border-radius: 18px;
-	background: rgba(255, 255, 255, .035);
-	border: 1px dashed rgba(255, 255, 255, .18);
-	color: #c7d2e6
-}
-
-.reward-block-title {
-	display: flex;
-	justify-content: space-between;
-	gap: 12px;
-	align-items: end;
-	margin: 26px 0 14px
-}
-
-.reward-block-title h3 {
-	margin: 0;
-	color: #fff4c7;
-	font-size: 22px;
-	font-weight: 1000
-}
-
-.reward-block-title p {
-	margin: 5px 0 0;
-	color: #9aa8bc;
-	font-size: 13px
-}
-
-.mission-grid {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 14px
-}
-
-.mission-card {
-	overflow: hidden;
-	border-radius: 22px;
-	background: rgba(255, 255, 255, .045);
-	border: 1px solid rgba(255, 255, 255, .09)
-}
-
-.mission-thumb {
-	height: 120px;
-	background-size: cover;
-	background-position: center;
-	position: relative
-}
-
-.mission-thumb:after {
-	content: "";
-	position: absolute;
-	inset: 0;
-	background: linear-gradient(180deg, rgba(0, 0, 0, .05),
-		rgba(10, 14, 22, .82))
-}
-
-.mission-badge {
-	position: absolute;
-	z-index: 1;
-	left: 12px;
-	top: 12px;
-	padding: 7px 10px;
-	border-radius: 999px;
-	background: linear-gradient(180deg, #ffd76a, #d99b21);
-	color: #1b1204;
-	font-weight: 1000;
-	font-size: 12px
-}
-
-.mission-status {
-	position: absolute;
-	z-index: 1;
-	right: 12px;
-	top: 12px;
-	padding: 7px 10px;
-	border-radius: 999px;
-	background: rgba(59, 130, 246, .18);
-	color: #93c5fd;
-	border: 1px solid rgba(59, 130, 246, .25);
-	font-weight: 950;
-	font-size: 12px
-}
-
-.mission-status.is-completed {
-	background: rgba(34, 197, 94, .16);
-	color: #86efac;
-	border-color: rgba(34, 197, 94, .25)
-}
-
-.mission-status.is-claimed {
-	background: rgba(245, 196, 81, .16);
-	color: #ffd76a;
-	border-color: rgba(245, 196, 81, .25)
-}
-
-.mission-status.is-expired {
-	background: rgba(239, 68, 68, .14);
-	color: #ffb4b4;
-	border-color: rgba(239, 68, 68, .24)
-}
-
-.mission-body {
-	padding: 16px
-}
-
-.mission-name {
-	font-size: 18px;
-	font-weight: 1000;
-	color: #fff4c7
-}
-
-.mission-target {
-	margin-top: 8px;
-	color: #d7e1ef;
-	line-height: 1.45
-}
-
-.mission-reward {
-	margin-top: 8px;
-	color: #ffd76a;
-	font-weight: 950
-}
-
-.mission-progress-text {
-	display: flex;
-	justify-content: space-between;
-	gap: 10px;
-	margin-top: 13px;
-	margin-bottom: 7px;
-	color: #cbd5e1;
-	font-size: 13px
-}
-
-.mission-progress-bar {
-	height: 12px;
-	border-radius: 999px;
-	background: rgba(255, 255, 255, .08);
-	overflow: hidden;
-	border: 1px solid rgba(255, 255, 255, .08)
-}
-
-.mission-progress-fill {
-	height: 100%;
-	border-radius: 999px;
-	background: linear-gradient(90deg, #ffd76a, #22c55e)
-}
-
-.mission-foot {
-	margin-top: 10px;
-	color: #7f8da3;
-	font-size: 12px
-}
-
-.reward-promo-grid {
-	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 14px
-}
-
-.reward-promo-card {
-	overflow: hidden;
-	border-radius: 20px;
-	text-decoration: none;
-	color: #fff;
-	background: rgba(255, 255, 255, .045);
-	border: 1px solid rgba(255, 255, 255, .08)
-}
-
-.reward-promo-thumb {
-	height: 130px;
-	background-size: cover;
-	background-position: center;
-	position: relative
-}
-
-.reward-promo-thumb span {
-	position: absolute;
-	left: 12px;
-	top: 12px;
-	padding: 7px 10px;
-	border-radius: 999px;
-	background: linear-gradient(180deg, #ffd76a, #d99b21);
-	color: #1b1204;
-	font-weight: 1000
-}
-
-.reward-promo-body {
-	padding: 14px
-}
-
-.reward-promo-name {
-	font-weight: 1000;
-	color: #fff4c7
-}
-
-.reward-promo-reward {
-	margin-top: 5px;
-	color: #ffd76a;
-	font-weight: 900
-}
-
-.reward-promo-cond {
-	margin-top: 5px;
-	color: #9aa8bc;
-	font-size: 13px;
-	line-height: 1.45
-}
-
-@media ( max-width :992px) {
-	.reward-stat-grid, .claim-money-grid, .mission-grid {
-		grid-template-columns: repeat(2, minmax(0, 1fr))
-	}
-	.reward-promo-grid {
-		grid-template-columns: 1fr
-	}
-	.reward-head {
-		flex-direction: column
-	}
-}
-
-@media ( max-width :640px) {
-	.reward-stat-grid, .claim-money-grid, .mission-grid {
-		grid-template-columns: 1fr
-	}
-}
-</style>
-
-						<div class="reward-head">
-							<div>
-								<div class="reward-title">Nhận thưởng</div>
-								<div class="reward-sub">Theo dõi khuyến mãi đã nhận, tiến
-									độ cược và nhiệm vụ thưởng ngày / tuần / tháng.</div>
+						<section class="mrc-hero">
+							<div class="mrc-hero__content">
+								<div><div class="mrc-eyebrow">Trung tâm của tôi</div><div class="mrc-title">Nhận thưởng</div><div class="mrc-sub">Hoàn thành nhiệm vụ nạp và cược, thử vận may với vòng quay CHIP hoặc nhận thưởng từ bảng xếp hạng.</div></div>
+								<div class="mrc-actions"><a class="mrc-btn is-gold" th:href="@{/me/deposit}">Nạp tiền</a><a class="mrc-btn" th:href="@{/promotions}">Khuyến mãi</a></div>
 							</div>
-
-							<div class="reward-head-actions">
-								<a class="reward-btn" th:href="@{/promotions}">Xem khuyến
-									mãi</a> <a class="reward-btn reward-btn--ghost"
-									th:href="@{/me/deposit}">Nạp tiền</a>
+							<div class="mrc-stats">
+								<div class="mrc-stat"><b th:text="${missionCenter != null ? missionCenter.totalCount : 0}">0</b><span>Nhiệm vụ đang mở</span></div>
+								<div class="mrc-stat"><b th:text="${missionCenter != null ? missionCenter.claimableCount : 0}">0</b><span>Đang chờ nhận</span></div>
+								<div class="mrc-stat"><b th:text="${missionCenter != null ? missionCenter.claimedCount : 0}">0</b><span>Đã nhận nhiệm vụ</span></div>
+								<div class="mrc-stat"><b th:text="${leaderboardRewards != null ? #lists.size(leaderboardRewards) : 0}">0</b><span>Thưởng bảng xếp hạng</span></div>
 							</div>
+						</section>
+
+						<div th:if="${rewardMessage}" class="mrc-flash ok" th:text="${rewardMessage}"></div>
+						<div th:if="${rewardError}" class="mrc-flash err" th:text="${rewardError}"></div>
+
+						<div class="mrc-tabs" role="tablist">
+							<button type="button" class="mrc-tab is-active" data-reward-tab="missions">Nhiệm vụ</button>
+							<button type="button" class="mrc-tab" data-reward-tab="leaderboard">Thưởng BXH</button>
+							<button type="button" class="mrc-tab" data-reward-tab="promotions">Khuyến mãi</button>
 						</div>
 
-						<div class="reward-stat-grid">
-							<div class="reward-stat">
-								<b
-									th:text="${promoClaimProgress != null ? promoClaimProgress.totalCount : 0}">0</b>
-								<span>Khuyến mãi đã nhận</span>
+						<section class="mrc-panel is-active" data-reward-panel="missions">
+							<div class="mrc-panel-head"><div><h3>Nhiệm vụ của bạn</h3><p>Tiến độ được đối soát trực tiếp từ đơn nạp thành công và lịch sử cược.</p></div></div>
+							<div class="mrc-grid" th:if="${missionCenter != null and !#lists.isEmpty(missionCenter.rows)}">
+								<article class="mrc-card" th:each="m : ${missionCenter.rows}" th:classappend="${m.claimable} ? ' is-claimable'">
+									<div class="mrc-cover" th:style="${m.thumbnailUrl != null and !#strings.isEmpty(m.thumbnailUrl) ? 'background-image:url(' + m.thumbnailUrl + ')' : ''}">
+										<div class="mrc-badges"><span class="mrc-badge" th:text="${m.periodLabel}">Ngày</span><span class="mrc-badge status" th:classappend="${' ' + m.statusClass}" th:text="${m.statusLabel}">Đang làm</span></div>
+									</div>
+									<div class="mrc-card-body">
+										<div class="mrc-card-title" th:text="${m.name}">Nhiệm vụ</div>
+										<div class="mrc-card-game" th:if="${m.gameCode != null and !#strings.isEmpty(m.gameCode)}" th:text="${'Game: ' + m.gameName}">Game</div>
+										<div class="mrc-card-desc" th:text="${m.targetLabel}">Điều kiện</div>
+										<div class="mrc-reward"><span>Phần thưởng</span><b th:text="${m.rewardText}">0 CHIP</b></div>
+										<div class="mrc-progress">
+											<div class="mrc-progress-row" th:if="${m.depositTarget > 0}"><div class="mrc-progress-label"><span>Tiền nạp hợp lệ</span><b th:text="${#numbers.formatInteger(m.depositCurrent,0,'COMMA') + ' / ' + #numbers.formatInteger(m.depositTarget,0,'COMMA') + ' VND'}">0</b></div><div class="mrc-bar"><i th:style="${'width:' + m.depositPercent + '%'}"></i></div></div>
+											<div class="mrc-progress-row wager" th:if="${m.wagerTarget > 0}"><div class="mrc-progress-label"><span>Cược hợp lệ</span><b th:text="${#numbers.formatInteger(m.wagerCurrent,0,'COMMA') + ' / ' + #numbers.formatInteger(m.wagerTarget,0,'COMMA') + ' CHIP'}">0</b></div><div class="mrc-bar"><i th:style="${'width:' + m.wagerPercent + '%'}"></i></div></div>
+											<div class="mrc-progress-row wager" th:if="${m.depositTarget == 0 and m.wagerTarget == 0}"><div class="mrc-progress-label"><span th:text="${m.progressLabel}">Tiến độ</span><b th:text="${m.progressText}">0 / 0</b></div><div class="mrc-bar"><i th:style="${'width:' + m.progressPercent + '%'}"></i></div></div>
+										</div>
+										<div class="mrc-card-foot"><span class="mrc-period-key" th:text="${'Kỳ ' + m.periodKey}">Kỳ</span><form th:action="@{/me/rewards/missions/claim}" method="post"><input type="hidden" name="progressId" th:value="${m.progressId}"><button class="mrc-claim" type="submit" th:disabled="${!m.claimable}" th:text="${m.status == 'CLAIMED' ? 'Đã nhận' : (m.claimable ? (m.rewardType == 'LUCKY_SPIN' ? 'Quay ngay' : 'Nhận thưởng') : 'Chưa hoàn thành')}">Nhận thưởng</button></form></div>
+									</div>
+								</article>
 							</div>
+							<div class="mrc-empty" th:if="${missionCenter == null or #lists.isEmpty(missionCenter.rows)}">Chưa có nhiệm vụ nào đang mở. Admin có thể tạo tại mục Quản lý nhiệm vụ.</div>
+						</section>
 
-							<div class="reward-stat">
-								<b
-									th:text="${promoClaimProgress != null ? promoClaimProgress.pendingCount : 0}">0</b>
-								<span>Đang cần cược</span>
+						<section class="mrc-panel" data-reward-panel="leaderboard">
+							<div class="mrc-panel-head"><div><h3>Thưởng bảng xếp hạng</h3><p>Thưởng được tạo sau khi kỳ ngày, tuần hoặc tháng kết thúc.</p></div></div>
+							<div class="mrc-lb-list" th:if="${leaderboardRewards != null and !#lists.isEmpty(leaderboardRewards)}">
+								<div class="mrc-lb" th:each="r : ${leaderboardRewards}">
+									<div class="mrc-rank" th:text="${'#' + r.rank_no}">#1</div>
+									<div><h4 th:text="${r.mission_name}">Thưởng BXH</h4><p th:text="${r.scopeText + ' • ' + r.periodText + ' • ' + r.scoreText}">Kỳ</p></div>
+									<div class="mrc-lb-reward"><b th:text="${r.rewardText}">0 CHIP</b><span th:text="${r.statusText}">Trạng thái</span><form th:if="${r.claimable}" th:action="@{/me/rewards/leaderboard/claim}" method="post"><input type="hidden" name="progressId" th:value="${r.progress_id}"><button class="mrc-claim" type="submit">Nhận thưởng</button></form></div>
+								</div>
 							</div>
+							<div class="mrc-empty" th:if="${leaderboardRewards == null or #lists.isEmpty(leaderboardRewards)}">Chưa có thưởng bảng xếp hạng trong kỳ đã kết thúc.</div>
+						</section>
 
-							<div class="reward-stat">
-								<b
-									th:text="${missionCenter != null ? missionCenter.totalCount : 0}">0</b>
-								<span>Nhiệm vụ đang mở</span>
+						<section class="mrc-panel" data-reward-panel="promotions">
+							<div class="mrc-panel-head"><div><h3>Khuyến mãi đang mở</h3><p>Chọn chương trình phù hợp và xem đầy đủ điều kiện trước khi tham gia.</p></div></div>
+							<div class="mrc-promo-grid" th:if="${promoCards != null and !#lists.isEmpty(promoCards)}">
+								<a class="mrc-promo" th:each="p : ${promoCards}" th:href="@{'/promotions/' + ${p.code}}"><div class="mrc-promo-thumb" th:style="${p.thumbnailUrl != null ? 'background-image:url(' + p.thumbnailUrl + ')' : ''}"></div><div class="mrc-promo-body"><div class="mrc-promo-name" th:text="${p.name}">Khuyến mãi</div><div class="mrc-promo-meta" th:text="${p.rewardText + ' • ' + p.conditionText}">Điều kiện</div></div></a>
 							</div>
+							<div class="mrc-empty" th:if="${promoCards == null or #lists.isEmpty(promoCards)}">Hiện chưa có chương trình khuyến mãi đang mở.</div>
+						</section>
 
-							<div class="reward-stat">
-								<b
-									th:text="${missionCenter != null ? missionCenter.completedCount : 0}">0</b>
-								<span>Nhiệm vụ hoàn thành</span>
-							</div>
+						<div id="missionSpinResult" class="spin-result" th:classappend="${rewardType == 'LUCKY_SPIN'} ? ' is-open'">
+							<div class="spin-box"><div class="spin-wheel"></div><h3>Vòng quay may mắn</h3><div class="spin-amount" th:text="${rewardAmount != null ? #numbers.formatInteger(rewardAmount,0,'COMMA') + ' CHIP' : '0 CHIP'}">0 CHIP</div><p>Phần thưởng đã được cộng trực tiếp vào ví của bạn.</p><button type="button" class="spin-close" onclick="document.getElementById('missionSpinResult').classList.remove('is-open')">Tuyệt vời</button></div>
 						</div>
 
-						<div class="reward-block-title">
-							<div>
-								<h3>Tiến độ cược khuyến mãi</h3>
-								<p>Hiển thị required_wager, current_wager và
-									wagering_status.</p>
-							</div>
-						</div>
-
-						<div class="claim-list"
-							th:if="${promoClaimProgress != null and !#lists.isEmpty(promoClaimProgress.rows)}">
-							<div class="claim-card" th:each="c : ${promoClaimProgress.rows}">
-								<div class="claim-card-top">
-									<div>
-										<div class="claim-name" th:text="${c.promotionName}">Tên
-											khuyến mãi</div>
-										<div class="claim-code"
-											th:text="${'Claim #' + c.id + ' • ' + c.promotionCode}">Claim</div>
-									</div>
-
-									<div class="claim-status"
-										th:classappend="${' ' + c.statusClass}"
-										th:text="${c.statusLabel}">Đang cược</div>
-								</div>
-
-								<div class="claim-money-grid">
-									<div class="claim-money is-main">
-										<span>Thưởng nhận</span> <b
-											th:text="${#numbers.formatInteger(c.grantedChip,0,'COMMA') + ' CHIP'}">0
-											CHIP</b>
-									</div>
-
-									<div class="claim-money">
-										<span>Yêu cầu cược</span> <b
-											th:text="${#numbers.formatInteger(c.requiredWager,0,'COMMA') + ' CHIP'}">0
-											CHIP</b>
-									</div>
-
-									<div class="claim-money">
-										<span>Đã cược</span> <b
-											th:text="${#numbers.formatInteger(c.currentWager,0,'COMMA') + ' CHIP'}">0
-											CHIP</b>
-									</div>
-
-									<div class="claim-money">
-										<span>Còn thiếu</span> <b
-											th:text="${#numbers.formatInteger(c.remainingWager,0,'COMMA') + ' CHIP'}">0
-											CHIP</b>
-									</div>
-								</div>
-
-								<div class="claim-progress-wrap">
-									<div class="claim-progress-line">
-										<span>Tiến độ cược</span> <b
-											th:text="${c.progressPercent + '%'}">0%</b>
-									</div>
-
-									<div class="claim-progress-bar">
-										<div class="claim-progress-fill"
-											th:style="${'width:' + c.progressPercent + '%'}"></div>
-									</div>
-								</div>
-
-								<div class="claim-foot">
-									<span
-										th:text="${c.claimAt != null ? 'Nhận lúc ' + #temporals.format(c.claimAt, 'dd/MM/yyyy HH:mm') : 'Chưa rõ thời gian nhận'}">Nhận
-										lúc</span> <span
-										th:text="${c.expiresAt != null ? 'Hết hạn ' + #temporals.format(c.expiresAt, 'dd/MM/yyyy HH:mm') : 'Không có hạn'}">Hết
-										hạn</span>
-								</div>
-							</div>
-						</div>
-
-						<div class="reward-empty"
-							th:if="${promoClaimProgress == null or #lists.isEmpty(promoClaimProgress.rows)}">
-							Bạn chưa nhận khuyến mãi nào. Vào trang khuyến mãi hoặc nạp tiền
-							để nhận ưu đãi.</div>
-
-						<div class="reward-block-title">
-							<div>
-								<h3>Mission Center</h3>
-								<p>Nhiệm vụ lấy từ promo.missions và tiến độ lấy từ
-									promo.mission_progress.</p>
-							</div>
-						</div>
-
-						<div class="mission-grid"
-							th:if="${missionCenter != null and !#lists.isEmpty(missionCenter.rows)}">
-							<div class="mission-card" th:each="m : ${missionCenter.rows}">
-								<div class="mission-thumb"
-									th:style="${m.thumbnailUrl != null ? 'background-image:url(' + m.thumbnailUrl + ')' : ''}">
-									<span class="mission-badge" th:text="${m.periodLabel}">Ngày</span>
-									<span class="mission-status"
-										th:classappend="${' ' + m.statusClass}"
-										th:text="${m.statusLabel}">Đang làm</span>
-								</div>
-
-								<div class="mission-body">
-									<div class="mission-name" th:text="${m.name}">Tên nhiệm
-										vụ</div>
-									<div class="mission-target" th:text="${m.targetLabel}">Điều
-										kiện nhiệm vụ</div>
-									<div class="mission-reward"
-										th:text="${'Thưởng ' + #numbers.formatInteger(m.rewardChip,0,'COMMA') + ' CHIP'}">Thưởng</div>
-
-									<div class="mission-progress-text">
-										<span th:text="${m.progressText}">0 / 0</span> <b
-											th:text="${m.progressPercent + '%'}">0%</b>
-									</div>
-
-									<div class="mission-progress-bar">
-										<div class="mission-progress-fill"
-											th:style="${'width:' + m.progressPercent + '%'}"></div>
-									</div>
-
-									<div class="mission-foot"
-										th:text="${m.updatedAt != null ? 'Cập nhật ' + #temporals.format(m.updatedAt, 'dd/MM/yyyy HH:mm') : 'Chưa có tiến độ'}">
-										Chưa có tiến độ</div>
-								</div>
-							</div>
-						</div>
-
-						<div class="reward-empty"
-							th:if="${missionCenter == null or #lists.isEmpty(missionCenter.rows)}">
-							Chưa có nhiệm vụ nào đang mở.</div>
-
-						<div class="reward-block-title">
-							<div>
-								<h3>Khuyến mãi đang mở</h3>
-								<p>Các chương trình có thể tham gia.</p>
-							</div>
-						</div>
-
-						<div class="reward-promo-grid"
-							th:if="${promoCards != null and !#lists.isEmpty(promoCards)}">
-							<a class="reward-promo-card" th:each="p : ${promoCards}"
-								th:href="@{'/promotions/' + ${p.code}}">
-								<div class="reward-promo-thumb"
-									th:style="${p.thumbnailUrl != null ? 'background-image:url(' + p.thumbnailUrl + ')' : ''}">
-									<span th:text="${p.badge}">HOT</span>
-								</div>
-
-								<div class="reward-promo-body">
-									<div class="reward-promo-name" th:text="${p.name}">Khuyến
-										mãi</div>
-									<div class="reward-promo-reward" th:text="${p.rewardText}">Thưởng</div>
-									<div class="reward-promo-cond" th:text="${p.conditionText}">Điều
-										kiện</div>
-								</div>
-							</a>
-						</div>
+						<script>
+(function(){
+ const tabs=[...document.querySelectorAll('[data-reward-tab]')];
+ const panels=[...document.querySelectorAll('[data-reward-panel]')];
+ function openTab(name){tabs.forEach(t=>t.classList.toggle('is-active',t.dataset.rewardTab===name));panels.forEach(p=>p.classList.toggle('is-active',p.dataset.rewardPanel===name));}
+ tabs.forEach(t=>t.addEventListener('click',()=>openTab(t.dataset.rewardTab)));
+ const requested=new URLSearchParams(location.search).get('tab'); if(requested) openTab(requested);
+})();
+						</script>
 					</div>
-
 
 					<!-- Section: REFERRAL -->
 					<div th:if="${mcSection=='referral'}"
@@ -4403,8 +3869,13 @@
 
 		<script th:if="${mcSection=='deposit'}">
   document.addEventListener('DOMContentLoaded', function () {
+    var VND_PER_CHIP = 1000;
+    var MIN_CHIP = 20;
+    var MAX_CHIP = 30000;
+
     var form = document.getElementById('depositCheckoutForm');
     var packButtons = Array.prototype.slice.call(document.querySelectorAll('.deposit-6623-package'));
+    var chipInput = document.getElementById('depositChipInput');
     var amountInput = document.getElementById('depositAmount');
     var packageInput = document.getElementById('depositPackageId');
     var methodCards = Array.prototype.slice.call(document.querySelectorAll('.deposit-6623-method'));
@@ -4417,9 +3888,14 @@
     var amountText = document.getElementById('depositSummaryAmount');
     var baseChipText = document.getElementById('depositSummaryBaseChip');
     var packageBonusText = document.getElementById('depositSummaryPackageBonus');
+    var paymentBonusText = document.getElementById('depositSummaryPaymentBonus');
     var promoText = document.getElementById('depositSummaryPromo');
     var promoBonusText = document.getElementById('depositSummaryPromoBonus');
+    var giftChipText = document.getElementById('depositSummaryGiftChip');
     var receiveText = document.getElementById('depositSummaryReceive');
+    var inlineTotalText = document.getElementById('depositInlineTotal');
+    var inlinePaymentBonusText = document.getElementById('depositInlinePaymentBonus');
+    var inlineApproxText = document.getElementById('depositInlineApprox');
 
     function numberValue(value) {
       var raw = String(value == null ? '0' : value).trim();
@@ -4437,8 +3913,21 @@
       return fmtNumber(value) + 'đ';
     }
 
-    function readAmount() {
-      return numberValue(amountInput ? amountInput.value : 0);
+    function fmtPaymentBonusExact(baseChip) {
+      var value = Math.max(0, Number(baseChip || 0)) * 0.004;
+      if (Number.isInteger(value)) return fmtNumber(value);
+      return new Intl.NumberFormat('vi-VN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(value);
+    }
+
+    function readChip() {
+      return numberValue(chipInput ? chipInput.value : 0);
+    }
+
+    function amountFromChip(chip) {
+      return Math.max(0, chip || 0) * VND_PER_CHIP;
     }
 
     function activePackage() {
@@ -4484,7 +3973,7 @@
             status.textContent = 'Không khả dụng';
             status.classList.add('is-lock');
           } else if (!amountEligible) {
-            status.textContent = amount > 0 ? ('Cần ≥ ' + fmtMoney(minAmount)) : 'Chờ số tiền';
+            status.textContent = amount > 0 ? ('Cần ≥ ' + fmtMoney(minAmount)) : 'Chờ số CHIP';
             status.classList.add('is-wait');
           } else {
             status.textContent = 'Đủ điều kiện';
@@ -4514,51 +4003,60 @@
     }
 
     function syncSummary() {
-      var amount = readAmount();
       var activePack = activePackage();
+      var baseChip = activePack
+        ? numberValue(activePack.getAttribute('data-chip'))
+        : readChip();
+      var amount = activePack
+        ? numberValue(activePack.getAttribute('data-amount'))
+        : amountFromChip(baseChip);
       var method = activeMethod();
-      var baseChip = 0;
       var packageBonus = 0;
-      var packageLabel = 'Tự nhập';
+      var packageLabel = baseChip > 0 ? 'Tự nhập' : 'Chưa chọn';
+
+      if (amountInput) amountInput.value = baseChip > 0 ? String(amount) : '';
 
       if (activePack) {
-        baseChip = numberValue(activePack.getAttribute('data-chip'));
         packageBonus = numberValue(activePack.getAttribute('data-bonus'));
         packageLabel = activePack.getAttribute('data-label') || 'Gói nạp';
-      } else if (amount > 0) {
-        baseChip = Math.floor(amount / 1000);
-      } else {
-        packageLabel = 'Chưa chọn';
       }
 
       updatePromoEligibility(amount);
       var promo = activePromo();
+      var paymentBonus = Math.floor(baseChip * 0.004); // CHIP thực cộng vào ví (BIGINT)
+      var paymentBonusDisplay = fmtPaymentBonusExact(baseChip);
       var promoBonus = promoBonusFor(promo, baseChip, amount);
-      var totalChip = baseChip + packageBonus + promoBonus;
-      var validAmount = amount >= 50000 && amount <= 300000000;
+      var giftChip = packageBonus + paymentBonus + promoBonus;
+      var totalChip = baseChip + giftChip;
+      var validChip = baseChip >= MIN_CHIP && baseChip <= MAX_CHIP;
 
       if (methodText) methodText.textContent = method ? (method.getAttribute('data-method-label') || 'QR VNPAY') : 'QR VNPAY';
       if (packageText) packageText.textContent = packageLabel;
       if (amountText) amountText.textContent = fmtMoney(amount);
       if (baseChipText) baseChipText.textContent = fmtNumber(baseChip) + ' CHIP';
-      if (packageBonusText) packageBonusText.textContent = fmtNumber(packageBonus) + ' CHIP';
+      if (packageBonusText) packageBonusText.textContent = '+' + fmtNumber(packageBonus) + ' CHIP';
+      if (paymentBonusText) paymentBonusText.textContent = '+' + paymentBonusDisplay + ' CHIP';
       if (promoText) promoText.textContent = promo ? (promo.getAttribute('data-promo-name') || 'Không dùng') : 'Không dùng';
-      if (promoBonusText) promoBonusText.textContent = fmtNumber(promoBonus) + ' CHIP';
+      if (promoBonusText) promoBonusText.textContent = '+' + fmtNumber(promoBonus) + ' CHIP';
+      if (giftChipText) giftChipText.textContent = '+' + fmtNumber(giftChip) + ' CHIP';
       if (receiveText) receiveText.textContent = fmtNumber(totalChip) + ' CHIP';
+      if (inlineTotalText) inlineTotalText.textContent = fmtNumber(totalChip) + ' CHIP';
+      if (inlinePaymentBonusText) inlinePaymentBonusText.textContent = '+' + paymentBonusDisplay + ' CHIP';
+      if (inlineApproxText) inlineApproxText.textContent = '≈ ' + fmtMoney(amount);
 
-      if (amountInput) amountInput.classList.toggle('is-invalid', amount > 0 && !validAmount);
+      if (chipInput) chipInput.classList.toggle('is-invalid', baseChip > 0 && !validChip);
       if (submitButton) {
-        submitButton.disabled = !validAmount;
-        submitButton.textContent = validAmount ? ('Nạp ' + fmtMoney(amount) + ' ngay') : 'Nạp tiền ngay';
+        submitButton.disabled = !validChip;
+        submitButton.textContent = validChip ? ('Nạp ' + fmtMoney(amount) + ' ngay') : 'Nạp tiền ngay';
       }
 
       if (promoHint) {
-        if (!validAmount && amount > 0) {
-          promoHint.textContent = 'Số tiền hợp lệ từ 50.000đ đến 300.000.000đ.';
+        if (!validChip && baseChip > 0) {
+          promoHint.textContent = 'Số CHIP hợp lệ từ ' + fmtNumber(MIN_CHIP) + ' đến ' + fmtNumber(MAX_CHIP) + ' CHIP.';
         } else if (promo && promo !== promoCards[0]) {
           promoHint.textContent = 'Ưu đãi được kiểm tra lại trên máy chủ trước khi chuyển sang VNPAY.';
         } else {
-          promoHint.textContent = 'Bạn có thể nạp thường hoặc chọn một ưu đãi đang đủ điều kiện.';
+          promoHint.textContent = 'Nhập CHIP hoặc chọn gói nhanh; hệ thống tự quy đổi 1 CHIP = 1.000đ.';
         }
       }
     }
@@ -4567,18 +4065,18 @@
       button.addEventListener('click', function () {
         packButtons.forEach(function (item) { item.classList.remove('is-active'); });
         button.classList.add('is-active');
-        if (amountInput) amountInput.value = numberValue(button.getAttribute('data-amount'));
+        if (chipInput) chipInput.value = numberValue(button.getAttribute('data-chip'));
         if (packageInput) packageInput.value = button.getAttribute('data-package-id') || '';
         syncSummary();
       });
     });
 
-    if (amountInput) {
-      amountInput.addEventListener('input', function () {
-        var amount = readAmount();
+    if (chipInput) {
+      chipInput.addEventListener('input', function () {
+        var chip = readChip();
         var matched = null;
         packButtons.forEach(function (button) {
-          var same = numberValue(button.getAttribute('data-amount')) === amount;
+          var same = numberValue(button.getAttribute('data-chip')) === chip;
           button.classList.toggle('is-active', same);
           if (same) matched = button;
         });
@@ -4608,18 +4106,38 @@
     });
 
     if (form) {
+      var submitting = false;
       form.addEventListener('submit', function (event) {
-        var amount = readAmount();
-        if (amount < 50000 || amount > 300000000) {
+        var chip = readChip();
+        if (chip < MIN_CHIP || chip > MAX_CHIP) {
           event.preventDefault();
-          if (amountInput) amountInput.focus();
+          if (chipInput) chipInput.focus();
           syncSummary();
+          return;
+        }
+        if (submitting) {
+          event.preventDefault();
+          return;
+        }
+        var selectedPack = activePackage();
+        if (amountInput) {
+          amountInput.value = selectedPack
+            ? String(numberValue(selectedPack.getAttribute('data-amount')))
+            : String(amountFromChip(chip));
+        }
+        // Các nút nhanh dùng custom amount để luôn giữ đúng 1 CHIP = 1.000đ,
+        // không phụ thuộc gói cũ trong database.
+        if (packageInput) packageInput.value = '';
+        submitting = true;
+        if (submitButton) {
+          submitButton.disabled = true;
+          submitButton.textContent = 'Đang tạo lệnh mô phỏng...';
         }
       });
     }
 
     var defaultPack = packButtons.find(function (button) {
-      return numberValue(button.getAttribute('data-amount')) === 100000;
+      return numberValue(button.getAttribute('data-chip')) === 100;
     }) || packButtons[0];
 
     if (defaultPack) {
@@ -4630,6 +4148,200 @@
   });
   </script>
 
+
+		<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    function isoLocal(date) {
+      var y = date.getFullYear();
+      var m = String(date.getMonth() + 1).padStart(2, '0');
+      var d = String(date.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + d;
+    }
+
+    function displayDate(value) {
+      if (!value) return '--/--/----';
+      var parts = value.split('-');
+      return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : value;
+    }
+
+    function submitForm(form) {
+      if (!form) return;
+      var pageInput = form.querySelector('input[name="page"]');
+      if (pageInput) pageInput.value = '1';
+      if (typeof form.requestSubmit === 'function') form.requestSubmit();
+      else form.submit();
+    }
+
+    document.querySelectorAll('[data-date-filter-host]').forEach(function (host) {
+      var form = host.closest('form');
+      var modal = host.querySelector('[data-date-filter-modal]');
+      var openButton = host.querySelector('[data-date-filter-open]');
+      var rangeInput = host.querySelector('[data-date-filter-range]');
+      var fromInput = host.querySelector('[data-date-filter-from]');
+      var toInput = host.querySelector('[data-date-filter-to]');
+      var startInput = host.querySelector('[data-date-filter-start]');
+      var endInput = host.querySelector('[data-date-filter-end]');
+      var label = host.querySelector('[data-date-filter-label]');
+      var confirmButton = host.querySelector('[data-date-filter-confirm]');
+      var cancelButton = host.querySelector('[data-date-filter-cancel]');
+      var allButton = host.querySelector('[data-date-filter-all]');
+      var quickButtons = Array.prototype.slice.call(host.querySelectorAll('[data-date-filter-quick]'));
+
+      if (!modal || !openButton || !rangeInput || !fromInput || !toInput ||
+          !startInput || !endInput || !label || !confirmButton || !cancelButton || !allButton) {
+        return;
+      }
+
+      var today = new Date();
+      today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      var yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+      var maxDate = isoLocal(today);
+      var selectedRange = String(rangeInput.value || 'all').toLowerCase();
+      var closingTimer = null;
+
+      startInput.max = maxDate;
+      endInput.max = maxDate;
+
+      function normalizedRange(value) {
+        value = String(value || '').toLowerCase();
+        return ['all', 'today', 'yesterday', 'custom'].indexOf(value) >= 0 ? value : 'all';
+      }
+
+      function syncLabel() {
+        var range = normalizedRange(rangeInput.value);
+        if (range === 'today') label.textContent = 'Hôm nay';
+        else if (range === 'yesterday') label.textContent = 'Hôm qua';
+        else if (range === 'custom' && fromInput.value && toInput.value) {
+          label.textContent = displayDate(fromInput.value) + ' - ' + displayDate(toInput.value);
+        } else label.textContent = 'Tất cả thời gian';
+      }
+
+      function syncQuickState() {
+        quickButtons.forEach(function (button) {
+          button.classList.toggle(
+            'is-active',
+            button.getAttribute('data-date-filter-quick') === selectedRange
+          );
+        });
+      }
+
+      function setDraftRange(range) {
+        selectedRange = normalizedRange(range);
+        if (selectedRange === 'today' || selectedRange === 'yesterday') {
+          var date = selectedRange === 'yesterday' ? isoLocal(yesterday) : isoLocal(today);
+          startInput.value = date;
+          endInput.value = date;
+        }
+        syncQuickState();
+      }
+
+      function openModal() {
+        if (closingTimer) window.clearTimeout(closingTimer);
+        selectedRange = normalizedRange(rangeInput.value);
+        if (selectedRange === 'all') selectedRange = 'today';
+        var fallback = selectedRange === 'yesterday' ? isoLocal(yesterday) : isoLocal(today);
+        startInput.value = fromInput.value || fallback;
+        endInput.value = toInput.value || fallback;
+        syncQuickState();
+        modal.hidden = false;
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('history-date-filter-open');
+        window.requestAnimationFrame(function () {
+          modal.classList.add('is-open');
+        });
+      }
+
+      function closeModal() {
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('history-date-filter-open');
+        closingTimer = window.setTimeout(function () { modal.hidden = true; }, 170);
+      }
+
+      function applyAll() {
+        rangeInput.value = 'all';
+        fromInput.value = '';
+        toInput.value = '';
+        syncLabel();
+        closeModal();
+        submitForm(form);
+      }
+
+      function applySelection() {
+        if (!startInput.value || !endInput.value) {
+          window.alert('Vui lòng chọn đủ ngày bắt đầu và ngày kết thúc.');
+          return;
+        }
+        if (startInput.value > endInput.value) {
+          window.alert('Ngày kết thúc không được trước ngày bắt đầu.');
+          return;
+        }
+        if (startInput.value > maxDate || endInput.value > maxDate) {
+          window.alert('Không thể lọc theo ngày trong tương lai.');
+          return;
+        }
+
+        var todayText = isoLocal(today);
+        var yesterdayText = isoLocal(yesterday);
+        if (startInput.value === todayText && endInput.value === todayText && selectedRange !== 'custom') {
+          selectedRange = 'today';
+        } else if (startInput.value === yesterdayText && endInput.value === yesterdayText && selectedRange !== 'custom') {
+          selectedRange = 'yesterday';
+        } else {
+          selectedRange = 'custom';
+        }
+
+        rangeInput.value = selectedRange;
+        fromInput.value = startInput.value;
+        toInput.value = endInput.value;
+        syncLabel();
+        closeModal();
+        submitForm(form);
+      }
+
+      openButton.addEventListener('click', openModal);
+      cancelButton.addEventListener('click', closeModal);
+      allButton.addEventListener('click', applyAll);
+      confirmButton.addEventListener('click', applySelection);
+
+      modal.addEventListener('click', function (event) {
+        if (event.target === modal) closeModal();
+      });
+
+      modal.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeModal();
+        if (event.key === 'Enter' && event.target !== cancelButton && event.target !== allButton) {
+          event.preventDefault();
+          applySelection();
+        }
+      });
+
+      quickButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+          setDraftRange(button.getAttribute('data-date-filter-quick'));
+        });
+      });
+
+      [startInput, endInput].forEach(function (input) {
+        input.addEventListener('input', function () {
+          selectedRange = 'custom';
+          syncQuickState();
+        });
+        input.addEventListener('change', function () {
+          selectedRange = 'custom';
+          syncQuickState();
+        });
+        input.addEventListener('click', function () {
+          if (typeof input.showPicker === 'function') {
+            try { input.showPicker(); } catch (ignored) {}
+          }
+        });
+      });
+
+      syncLabel();
+    });
+  });
+  </script>
 
 		<script th:if="${mcSection=='bets'}">
   document.addEventListener('DOMContentLoaded', function () {

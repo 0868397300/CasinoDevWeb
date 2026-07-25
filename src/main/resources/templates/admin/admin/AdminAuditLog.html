@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
+<head>
+<meta charset="UTF-8">
+<title>Audit Log</title>
+
+
+<style>
+.modal-overlay {
+	position: fixed;
+	inset: 0;
+	background: rgba(0, 0, 0, .45);
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	z-index: 9999;
+}
+
+.modal-content {
+	background: #fff;
+	padding: 25px;
+	border-radius: 8px;
+}
+/* Search Box */
+.search-card {
+	padding: 8px 12px;
+	margin: 8px 15px;
+	border: 1px solid #e0e0e0;
+	border-radius: 10px;
+	background: #fafafa;
+}
+
+.search-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	margin-bottom: 18px;
+}
+
+.search-group {
+	display: flex;
+	flex-direction: column;
+}
+
+.search-group label {
+	font-size: 13px;
+	font-weight: 600;
+	margin-bottom: 6px;
+	color: #555;
+}
+
+.search-group input, .search-group select {
+	height: 40px;
+	padding: 0 12px;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	outline: none;
+	transition: .2s;
+}
+
+.search-group input:focus, .search-group select:focus {
+	border-color: #1976d2;
+}
+
+.search-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+}
+/*pagination*/
+.pagination {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 10px;
+	margin: 25px 0;
+	width: 100%; /* Đảm bảo chiếm trọn chiều ngang chiếm chỗ */
+	clear: both; /* Ngắt toàn bộ float nếu layout tổng có dùng float */
+	position: relative;
+}
+
+.page-btn {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-width: 42px;
+	height: 42px;
+	padding: 0 14px;
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	background: white;
+	color: #444;
+	text-decoration: none;
+	font-weight: 600;
+	transition: .2s;
+}
+
+.page-btn:hover {
+	background: #f3f3f3;
+}
+
+.page-btn.active {
+	background: #1976d2;
+	color: #fff;
+	border-color: #1976d2;
+}
+
+.table tbody tr, .empty-row {
+	height: 63px;
+}
+
+.page-btn.disabled {
+	pointer-events: none;
+	opacity: .4;
+}
+</style>
+
+
+
+
+</head>
+<body>
+	<div layout:fragment="content">
+
+
+		<div
+			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+			<div class="mdc-card p-0">
+				<h6 class="card-title card-padding pb-0">Audit Log</h6>
+				<form method="get" th:action="@{/admin/audit_log}"
+					class="search-card">
+
+					<div class="search-grid">
+
+						<!-- Actor -->
+						<div class="search-group">
+							<label>Actor</label> <select name="actor">
+								<option value="">All</option>
+
+								<option th:each="user : ${allActors}" th:value="${user.id}"
+									th:text="${user.username}"
+									th:selected="${param.actor == user.id}"></option>
+							</select>
+						</div>
+
+						<!-- Role -->
+						<div class="search-group">
+							<label>Role</label> <select name="role">
+								<option value="">All</option>
+
+								<option th:each="role : ${allRoles}" th:value="${role}"
+									th:text="${role}" th:selected="${param.role == role}">
+								</option>
+							</select>
+						</div>
+
+						<!-- Action -->
+						<div class="search-group">
+							<label>Action</label> <select name="action">
+								<option value="">All</option>
+
+								<option th:each="action : ${allActions}" th:value="${action}"
+									th:text="${action}" th:selected="${param.action == action}">
+								</option>
+							</select>
+						</div>
+
+						<!-- Target Type -->
+						<div class="search-group">
+							<label>Target Type</label> <select name="targetType">
+								<option value="">All</option>
+
+								<option th:each="target : ${allTargetTypes}"
+									th:value="${target}" th:text="${target}"
+									th:selected="${param.targetType == target}"></option>
+							</select>
+						</div>
+
+						<!-- Target ID -->
+						<div class="search-group">
+							<label>Target ID</label> <input type="number" name="targetId"
+								th:value="${param.targetId}" placeholder="Target ID">
+						</div>
+
+						<!-- Date From -->
+						<div class="search-group">
+							<label>Date From</label> <input type="date" name="from"
+								th:value="${param.from}">
+						</div>
+
+						<!-- Date To -->
+						<div class="search-group">
+							<label>Date To</label> <input type="date" name="to"
+								th:value="${param.to}">
+						</div>
+
+					</div>
+
+					<div class="mt-3">
+
+						<button type="submit" class="mdc-button mdc-button--raised">
+							Search</button>
+
+						<a th:href="@{/admin/audit_log}"
+							class="mdc-button mdc-button--outlined"> Reset </a>
+
+					</div>
+
+				</form>
+				<div class="table-responsive">
+					<table class="table table-hoverable">
+						<thead>
+							<tr>
+								<th class="text-left">Time</th>
+								<th class="text-left">Actor</th>
+								<th class="text-left">Role</th>
+								<th class="text-left">Action</th>
+								<th class="text-left">Target</th>
+								<th>Detail</th>
+
+							</tr>
+						</thead>
+						<tbody>
+							<tr th:each="log : ${logs}">
+								<td class="text-left"
+									th:text="${#temporals.format(log.createdAt,'yyyy-MM-dd HH:mm')}">10:00</td>
+								<td th:text="${log.actor.username}">admin</td>
+								<td th:text="${log.actorRole}">SYS ADMIN</td>
+								<td th:text="${log.action}">Login</td>
+								<td th:text="${log.targetType + ' #' + log.targetId}">Admin</td>
+								<td class="text-left"><a
+									class="mdc-button mdc-button--outlined outlined-button--info mdc-button--dense"
+									href="javascript:void(0)"
+									th:attr="
+            data-action=${log.action},
+            data-actor=${log.actor.username},
+            data-target=${log.targetType + ' ' + log.targetId},
+            data-time=${#temporals.format(log.createdAt,'yyyy-MM-dd HH:mm:ss')},
+            data-json=${log.metaJson}"
+									onclick="showAuditDetail(this)"> <i
+										class="material-icons mdc-button__icon">info</i> Detail
+								</a></td>
+
+							</tr>
+							<tr class="empty-row"
+								th:each="i : ${#numbers.sequence(logs.numberOfElements + 1, pageSize)}"
+								th:if="${logs.numberOfElements < pageSize}">
+
+								<td colspan="6">&nbsp;</td>
+
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<div class="pagination">
+
+
+					<a class="page-btn"
+						th:href="@{/admin/audit_log(
+page=${logs.number-1},
+actor=${param.actor},
+role=${param.role},
+action=${param.action},
+targetType=${param.targetType},
+targetId=${param.targetId},
+from=${param.from},
+to=${param.to}
+)}"
+						th:classappend="${logs.first} ? ' disabled'"> ◀ Previous </a>
+
+
+
+					<th:block th:each="i : ${#numbers.sequence(0, logs.totalPages-1)}">
+
+
+						<a class="page-btn"
+							th:href="@{/admin/audit_log(
+page=${i},
+actor=${param.actor},
+role=${param.role},
+action=${param.action},
+targetType=${param.targetType},
+targetId=${param.targetId},
+from=${param.from},
+to=${param.to}
+)}"
+							th:text="${i+1}"
+							th:classappend="${i==currentPage}? ' active' : ''"> </a>
+
+
+					</th:block>
+
+
+
+					<a class="page-btn"
+						th:href="@{/admin/audit_log(
+page=${logs.number+1},
+actor=${param.actor},
+role=${param.role},
+action=${param.action},
+targetType=${param.targetType},
+targetId=${param.targetId},
+from=${param.from},
+to=${param.to}
+)}"
+						th:classappend="${logs.last} ? ' disabled'"> Next ▶ </a>
+
+
+				</div>
+			</div>
+		</div>
+		<div id="auditModal" class="modal-overlay" style="display: none;">
+
+			<div class="modal-content" style="width: 650px; max-width: 90%;">
+
+				<div class="d-flex justify-content-between align-items-center mb-3">
+					<h4>Audit Log Detail</h4>
+
+					<button class="btn btn-light" onclick="closeAuditModal()">
+						✕</button>
+				</div>
+
+				<table class="table table-bordered">
+
+					<tr>
+						<th width="140">Action</th>
+						<td id="detailAction"></td>
+					</tr>
+
+					<tr>
+						<th>Actor</th>
+						<td id="detailActor"></td>
+					</tr>
+
+					<tr>
+						<th>Target</th>
+						<td id="detailTarget"></td>
+					</tr>
+
+					<tr>
+						<th>Time</th>
+						<td id="detailTime"></td>
+					</tr>
+
+				</table>
+
+				<h5>Metadata</h5>
+
+				<pre id="detailJson"
+					style="background: #f8f9fa; border: 1px solid #ddd; padding: 15px; border-radius: 6px; max-height: 300px; overflow: auto;">
+        </pre>
+
+			</div>
+
+		</div>
+
+
+		<script>
+			function showAuditDetail(btn) {
+
+				document.getElementById("detailAction").textContent = btn.dataset.action;
+
+				document.getElementById("detailActor").textContent = btn.dataset.actor;
+
+				document.getElementById("detailTarget").textContent = btn.dataset.target;
+
+				document.getElementById("detailTime").textContent = btn.dataset.time;
+
+				let json = btn.dataset.json;
+
+				try {
+
+					json = JSON.stringify(JSON.parse(json), null, 4);
+
+				} catch (e) {
+					// nếu không phải JSON thì giữ nguyên
+				}
+
+				document.getElementById("detailJson").textContent = json;
+
+				document.getElementById("auditModal").style.display = "flex";
+
+			}
+
+			function closeAuditModal() {
+
+				document.getElementById("auditModal").style.display = "none";
+
+			}
+		</script>
+
+
+
+
+
+	</div>
+</body>
+</html>

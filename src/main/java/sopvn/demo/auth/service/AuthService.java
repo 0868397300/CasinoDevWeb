@@ -8,6 +8,7 @@ import sopvn.demo.auth.dto.LoginResult;
 import sopvn.demo.auth.dto.RegisterForm;
 import sopvn.demo.auth.exception.DuplicateUserException;
 import sopvn.demo.auth.repository.AccountRepository;
+import sopvn.demo.auth.rbac.AdminAccessPolicy;
 import sopvn.demo.client.service.UserDeviceService;
 import sopvn.demo.core.service.WalletService;
 
@@ -94,10 +95,13 @@ public class AuthService {
             throw new IllegalArgumentException("Sai tài khoản hoặc mật khẩu");
         }
 
-        String roleCode = accountRepository.findPrimaryRoleCode(userId);
+        String roleCode = AdminAccessPolicy.normalizeRole(accountRepository.findPrimaryRoleCode(userId));
 
         if (roleCode == null || roleCode.isBlank()) {
-            roleCode = "PLAYER";
+            roleCode = AdminAccessPolicy.PLAYER;
+        }
+        if (!AdminAccessPolicy.isKnownRole(roleCode)) {
+            throw new IllegalArgumentException("Vai trò tài khoản chưa được hệ thống hỗ trợ.");
         }
 
         return new LoginResult(userId, roleCode);

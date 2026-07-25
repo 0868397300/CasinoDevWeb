@@ -123,7 +123,13 @@ public class FishArcadeApiController {
         payload.put("title", title);
         payload.put("message", message);
         payload.put("delta", delta);
-        payload.put("state", fishArcadeService.getRoomStateSnapshot(roomCode, userId));
+        Map<String, Object> playerState = null;
+        if (result instanceof FishArcadeService.FishFireResponse fireResult) {
+            playerState = fireResult.playerState();
+        } else if (result instanceof FishArcadeService.FishSkillResponse skillResult) {
+            playerState = skillResult.playerState();
+        }
+        payload.put("state", fishArcadeService.getMobileActionStateSnapshot(roomCode, playerState));
         payload.put("result", result);
         return payload;
     }
