@@ -23,6 +23,7 @@ import sopvn.demo.client.service.UserFavoriteGameService;
 import sopvn.demo.client.service.VipCenterService;
 import sopvn.demo.core.service.OtpService;
 import sopvn.demo.payment.service.DepositOrderLifecycleService;
+import sopvn.demo.payment.service.ClientDepositService;
 import sopvn.demo.payment.service.WithdrawClientService;
 import sopvn.demo.promo.service.PromotionPageService;
 import sopvn.demo.promo.service.MissionRewardService;
@@ -50,6 +51,7 @@ public class MyCenterController {
     private final LeaderboardRewardService leaderboardRewardService;
     private final MissionRewardService missionRewardService;
     private final DepositOrderLifecycleService depositOrderLifecycleService;
+    private final ClientDepositService clientDepositService;
 
     public MyCenterController(MyCenterService myCenterService,
                               BetHistoryService betHistoryService,
@@ -66,7 +68,8 @@ public class MyCenterController {
                               SupportCenterService supportCenterService,
                               LeaderboardRewardService leaderboardRewardService,
                               MissionRewardService missionRewardService,
-                              DepositOrderLifecycleService depositOrderLifecycleService) {
+                              DepositOrderLifecycleService depositOrderLifecycleService,
+                              ClientDepositService clientDepositService) {
         this.myCenterService = myCenterService;
         this.betHistoryService = betHistoryService;
         this.vipCenterService = vipCenterService;
@@ -83,6 +86,7 @@ public class MyCenterController {
         this.leaderboardRewardService = leaderboardRewardService;
         this.missionRewardService = missionRewardService;
         this.depositOrderLifecycleService = depositOrderLifecycleService;
+        this.clientDepositService = clientDepositService;
     }
 
     @GetMapping("/me/center")
@@ -773,6 +777,8 @@ public class MyCenterController {
         if ("deposit".equals(section)) {
             model.addAttribute("depositPackages", promotionPageService.getActiveDepositPackages());
             model.addAttribute("promoCards", promotionPageService.getDepositPromotionCards(uid));
+            model.addAttribute("pendingDepositOrders", clientDepositService.findActivePendingOrders(uid));
+            model.addAttribute("maxPendingDepositOrders", ClientDepositService.MAX_ACTIVE_PENDING_ORDERS);
         }
 
         if ("account".equals(section) || "deposit".equals(section) || "withdraw".equals(section) || "bank".equals(section)) {
