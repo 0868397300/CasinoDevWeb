@@ -1,0 +1,14 @@
+FISH PERFECT SYNC SMOOTH VFX - 2026-07-24
+
+Da sua:
+- Mobile dung cung mot painter cho toan dan ca, giam layer/RepaintBoundary gay giat.
+- Noi suy vi tri web/mobile khong con spring overshoot khi nhan snapshot realtime.
+- Mobile bo ColorFilter screen tren PNG, xoa vien/nen vuong quanh ca.
+- Web xoay sung truoc, doi browser ap transform roi moi lay dau nong sung; dan toi dung toa do click.
+- Xu web lon hon, bung cham hon va bay theo duong cong vao vi.
+- Web/mobile dung chung ocean_bg_cinematic.jpg va cung tong mau/anh sang bien.
+- Giam so segment cua sprite de giam GPU transform nhung van giu uon than.
+
+Test website: clean + restart Spring Boot, vao phong, Ctrl+F5.
+Test mobile: flutter clean; flutter pub get; flutter run.
+Khong can chay lai SQL.

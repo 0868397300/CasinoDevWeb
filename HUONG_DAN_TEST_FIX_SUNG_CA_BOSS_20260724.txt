@@ -1,0 +1,38 @@
+HUONG DAN TEST BAN SUA GAME BAN CA - WEBSITE
+Ngay: 24/07/2026
+
+NOI DUNG DA SUA
+1. Phong ca chay lien tuc ke ca khi khong co nguoi choi.
+2. Lan dau vao phong, dan ca duoc rai san tai cac vi tri ngau nhien trong man hinh.
+3. Ca sinh tiep theo van boi vao tu cac mep de giu cam giac tu nhien.
+4. Ca cao cap nhat BOSS_OCEAN_KRAKEN dung dung anh boss_squid_left.png.
+5. Kraken duoc phong lon dung 3 lan kich thuoc hien thi cu.
+6. Kraken co 3 vong nang luong cyan/vang/tim, tia sang va hat sang chuyen dong.
+7. Hieu ung va tai nguyen Kraken dong bo voi mobile.
+8. Vung click cua Kraken tang theo kich thuoc hien thi, khong can click dung tam.
+
+CAC BUOC CHAY
+1. Tat hoan toan Spring Boot dang chay.
+2. Xoa thu muc target neu IDE chua tu clean.
+3. Trong STS chon Project -> Clean, sau do Maven -> Update Project neu can.
+4. Chay lai Spring Boot.
+5. Mo trang ban ca va bam Ctrl + F5 de bo cache JavaScript/CSS.
+
+CAC CASE CAN TEST
+A. Vao phong lan dau
+- Phai thay nhieu ca dang nam san o cac vi tri khac nhau.
+- Khong phai tat ca ca cung xuat hien tu mep sau khi vua vao phong.
+
+B. Roi phong va vao lai sau 15-30 giay
+- Vi tri dan ca phai thay doi vi backend van mo phong phong rong.
+- Ca van tiep tuc boi, khong bi dung hinh khi phong khong co nguoi.
+
+C. Kraken
+- Dung hinh bach tuot/muc khong lo.
+- Kich thuoc gap 3 lan ban cu.
+- Co hao quang cyan-vang-tim, 3 vong nang luong, tia va hat sang.
+- Click o phan than/hao quang gan ca van chon trung muc tieu.
+
+GHI CHU
+- Khong can chay lai SQL.
+- Phan mo phong dan ca nam trong FishArcadeService.java, vi vay bat buoc restart/rebuild backend.

@@ -95,6 +95,21 @@ public interface DepositOrderRepository extends JpaRepository<DepositOrderEntity
             """)
     Optional<DepositOrderEntity> findDetailedByOrderCodeForUpdate(@Param("orderCode") String orderCode);
 
+    /**
+     * Khóa đơn theo ID cho thao tác đối soát thủ công của admin. Admin và callback
+     * VNPAY cùng khóa đúng một dòng deposit_orders nên không thể cộng CHIP song song.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT d
+            FROM DepositOrderEntity d
+            JOIN FETCH d.user u
+            LEFT JOIN FETCH d.depositPackage dp
+            LEFT JOIN FETCH d.selectedPromotion sp
+            WHERE d.id = :id
+            """)
+    Optional<DepositOrderEntity> findDetailedByIdForUpdate(@Param("id") Long id);
+
 
     /**
      * Tìm đơn PENDING cùng nội dung còn hiệu lực để tái sử dụng thay vì tạo bản ghi trùng.

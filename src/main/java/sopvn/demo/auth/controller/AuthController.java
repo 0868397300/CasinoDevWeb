@@ -185,7 +185,6 @@ public class AuthController {
     }
 
     private static final String EPHEMERAL_WEB_EPOCH_ATTR = "EPHEMERAL_WEB_EPOCH";
-    private static final String EXTERNAL_PAYMENT_UNTIL_ATTR = "EXTERNAL_PAYMENT_UNTIL";
 
     @PostMapping("/auth/session/resume")
     public ResponseEntity<Void> resumeBrowserSession(@RequestParam long epoch,
@@ -207,29 +206,10 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/auth/session/external-payment")
-    public ResponseEntity<Void> prepareExternalPayment(HttpSession session) {
-        Long userId = AuthSession.getUserId(session);
-        if (userId == null) {
-            return ResponseEntity.status(401).build();
-        }
-        long until = System.currentTimeMillis() + 20 * 60 * 1000L;
-        session.setAttribute(EXTERNAL_PAYMENT_UNTIL_ATTR, until);
-        singleLoginSessionService.extendWebForExternalPayment(userId, session.getId(), 20 * 60);
-        session.setAttribute("SINGLE_LOGIN_TOUCH_LAST", System.currentTimeMillis());
-        return ResponseEntity.noContent().build();
-    }
-
     @PostMapping("/auth/session/closing")
     public ResponseEntity<Void> markBrowserClosing(@RequestParam long epoch,
                                                    HttpSession session) {
         Long userId = AuthSession.getUserId(session);
-        Object externalUntilValue = session.getAttribute(EXTERNAL_PAYMENT_UNTIL_ATTR);
-        long externalUntil = externalUntilValue instanceof Number n ? n.longValue() : 0L;
-        if (externalUntil > System.currentTimeMillis()) {
-            return ResponseEntity.noContent().build();
-        }
-        session.removeAttribute(EXTERNAL_PAYMENT_UNTIL_ATTR);
         if (userId != null) {
             synchronized (session) {
                 long currentEpoch = session.getAttribute(EPHEMERAL_WEB_EPOCH_ATTR) instanceof Number n

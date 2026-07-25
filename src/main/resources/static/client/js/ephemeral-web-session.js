@@ -8,7 +8,6 @@
   let heartbeatId = 0;
   let requestRunning = false;
   let lastEpoch = Date.now();
-  let externalPaymentUntil = 0;
 
   async function heartbeat() {
     if (requestRunning || document.visibilityState === 'prerender') return;
@@ -33,7 +32,6 @@
   }
 
   function markClosing() {
-    if (externalPaymentUntil > Date.now()) return;
     const epoch = Date.now();
     lastEpoch = Math.max(lastEpoch, epoch);
     const closingUrl = `/auth/session/closing?epoch=${encodeURIComponent(lastEpoch)}`;
@@ -52,25 +50,6 @@
       }).catch(() => {});
     } catch (_) {}
   }
-
-  async function prepareExternalPayment() {
-    externalPaymentUntil = Date.now() + (20 * 60 * 1000);
-    try {
-      const response = await fetch('/auth/session/external-payment', {
-        method: 'POST',
-        credentials: 'same-origin',
-        cache: 'no-store',
-        keepalive: true,
-        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-      });
-      return response.ok;
-    } catch (_) {
-      // Client guard still prevents the destructive pagehide shortening.
-      return false;
-    }
-  }
-
-  window.CasinoSessionLease = Object.freeze({ prepareExternalPayment });
 
   function start() {
     if (!heartbeatId) heartbeatId = window.setInterval(heartbeat, 15000);
