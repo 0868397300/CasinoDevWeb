@@ -130,6 +130,33 @@ public interface DepositOrderRepository extends JpaRepository<DepositOrderEntity
             """)
     List<DepositOrderEntity> findRecentByUserId(@Param("userId") Long userId, Pageable pageable);
 
+
+    @Query("""
+            SELECT d
+            FROM DepositOrderEntity d
+            LEFT JOIN FETCH d.depositPackage dp
+            LEFT JOIN FETCH d.selectedPromotion sp
+            WHERE d.user.id = :userId
+              AND d.status = 'PENDING'
+              AND d.createdAt >= :cutoff
+            ORDER BY d.createdAt DESC, d.id DESC
+            """)
+    List<DepositOrderEntity> findActivePendingOrders(@Param("userId") Long userId,
+                                                      @Param("cutoff") LocalDateTime cutoff);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT d
+            FROM DepositOrderEntity d
+            LEFT JOIN FETCH d.depositPackage dp
+            LEFT JOIN FETCH d.selectedPromotion sp
+            WHERE d.user.id = :userId
+              AND d.orderCode = :orderCode
+            """)
+    Optional<DepositOrderEntity> findDetailedByUserIdAndOrderCodeForUpdate(
+            @Param("userId") Long userId,
+            @Param("orderCode") String orderCode);
+
     @Query("""
             SELECT d
             FROM DepositOrderEntity d
@@ -154,8 +181,8 @@ public interface DepositOrderRepository extends JpaRepository<DepositOrderEntity
     List<DepositOrderEntity> findHistoryByUserId(@Param("userId") Long userId);
 
     /**
-     * Lịch sử nạp mobile có phân trang và lọc trạng thái. SUCCESS được hiển thị
-     * ngoài app dưới tên COMPLETED; EXPIRED được gom vào nhóm FAILED.
+     * Lịch sử nạp mobile có phân trang và lọc trạng thái. SUCCESS/COMPLETED
+     * được hiển thị ngoài app dưới tên COMPLETED; các trạng thái lỗi/hủy/hết hạn giữ riêng.
      */
     @Query(value = """
             SELECT d

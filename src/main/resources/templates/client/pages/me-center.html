@@ -972,9 +972,41 @@
 						</div>
 
 						<div th:if="${depositError != null}" class="deposit-alert deposit-alert--error" th:text="${depositError}">Lỗi</div>
+						<div th:if="${depositSuccess != null}" class="deposit-alert deposit-alert--success" th:text="${depositSuccess}">Thành công</div>
+
+						<section class="pending-deposit-box" th:if="${pendingDepositOrders != null && !pendingDepositOrders.isEmpty()}">
+							<div class="pending-deposit-head">
+								<div><b>Lệnh nạp chưa hoàn tất</b><span>Bạn có thể tiếp tục thanh toán, hủy lệnh sai hoặc tạo thêm tối đa 1 lệnh mới.</span></div>
+								<em th:text="${pendingDepositOrders.size() + '/' + maxPendingDepositOrders + ' lệnh đang chờ'}">1/2 lệnh đang chờ</em>
+							</div>
+							<div class="pending-deposit-list">
+								<article class="pending-deposit-item" th:each="order : ${pendingDepositOrders}">
+									<div class="pending-deposit-info">
+										<strong th:text="${order.orderCode}">DEP...</strong>
+										<span th:text="${#numbers.formatDecimal(order.amount,0,'COMMA',0,'POINT') + 'đ · ' + #temporals.format(order.createdAt,'dd/MM/yyyy HH:mm')}">100.000đ</span>
+										<small th:text="${order.selectedPromotion != null ? order.selectedPromotion.name : 'Không dùng khuyến mãi'}">Không dùng khuyến mãi</small>
+									</div>
+									<div class="pending-deposit-actions">
+										<a th:href="@{/me/deposit/orders/{code}/resume(code=${order.orderCode})}">Tiếp tục thanh toán</a>
+										<form method="post" th:action="@{/me/deposit/orders/{code}/cancel(code=${order.orderCode})}" onsubmit="return confirm('Hủy lệnh nạp này?');">
+											<button type="submit">Hủy lệnh</button>
+										</form>
+									</div>
+								</article>
+							</div>
+						</section>
+
 						<div th:if="${withdrawVm != null && !withdrawVm.bankLinked}" class="deposit-alert deposit-alert--warn">
 							Bạn cần liên kết ngân hàng trước khi tạo đơn nạp. <a th:href="@{/me/bank}">Liên kết ngay</a>
 						</div>
+
+						<style>
+						.pending-deposit-box{margin:18px 0;padding:18px;border:1px solid rgba(250,204,21,.28);background:rgba(250,204,21,.07);border-radius:18px}
+						.pending-deposit-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:12px}.pending-deposit-head b{display:block;color:#ffe16a;font-size:17px}.pending-deposit-head span{display:block;color:#c4c8d1;margin-top:5px;font-size:13px}.pending-deposit-head em{font-style:normal;background:#2b2410;color:#ffe16a;padding:7px 10px;border-radius:999px;font-size:12px;white-space:nowrap}
+						.pending-deposit-list{display:grid;gap:10px}.pending-deposit-item{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:14px;background:#121419;border:1px solid rgba(255,255,255,.08);border-radius:14px}.pending-deposit-info strong,.pending-deposit-info span,.pending-deposit-info small{display:block}.pending-deposit-info strong{color:#fff}.pending-deposit-info span{color:#d8dbe2;margin-top:4px}.pending-deposit-info small{color:#8f96a3;margin-top:3px}
+						.pending-deposit-actions{display:flex;gap:8px;align-items:center}.pending-deposit-actions a,.pending-deposit-actions button{border:0;border-radius:10px;padding:10px 12px;font-weight:800;cursor:pointer;text-decoration:none}.pending-deposit-actions a{background:#f8d34a;color:#171717}.pending-deposit-actions button{background:#2a1a1c;color:#ff9b9b}.deposit-alert--success{background:rgba(34,197,94,.11)!important;border-color:rgba(34,197,94,.3)!important;color:#bbf7d0!important}
+						@media(max-width:760px){.pending-deposit-head,.pending-deposit-item{flex-direction:column}.pending-deposit-actions{width:100%}.pending-deposit-actions a,.pending-deposit-actions form,.pending-deposit-actions button{width:100%;text-align:center}}
+						</style>
 
 						<div class="deposit-6623-tabs">
 							<button type="button" class="deposit-6623-tab is-active">💳 Nạp tiền trực tuyến</button>

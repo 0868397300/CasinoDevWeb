@@ -78,6 +78,54 @@ public class VnPayController {
         }
     }
 
+
+    @GetMapping("/me/deposit/orders/{orderCode}/resume")
+    public String resumePayment(HttpSession session,
+                                HttpServletRequest request,
+                                Model model,
+                                RedirectAttributes redirectAttributes,
+                                @PathVariable String orderCode) {
+        Long userId = AuthSession.getUserId(session);
+        if (userId == null) {
+            return "redirect:/auth/login";
+        }
+        try {
+            ClientDepositService.PaymentCreationResult creation =
+                    clientDepositService.resumePayment(userId, orderCode, request, false);
+            ClientDepositService.OrderChipBreakdown chips =
+                    clientDepositService.calculateOrderChipBreakdown(creation.order());
+            model.addAttribute("pageTitle", "Mô phỏng lệnh nạp");
+            model.addAttribute("contentTemplate", "client/pages/deposit-simulation");
+            model.addAttribute("contentFragment", "content");
+            model.addAttribute("depositSimulationOrder", creation.order());
+            model.addAttribute("depositSimulationPaymentUrl", creation.paymentUrl());
+            model.addAttribute("depositSimulationReused", true);
+            model.addAttribute("depositSimulationChips", chips);
+            model.addAttribute("depositSimulationWindowMinutes", 15);
+            return "client/layout";
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute("depositError", ex.getMessage());
+            return "redirect:/me/deposit";
+        }
+    }
+
+    @PostMapping("/me/deposit/orders/{orderCode}/cancel")
+    public String cancelPayment(HttpSession session,
+                                RedirectAttributes redirectAttributes,
+                                @PathVariable String orderCode) {
+        Long userId = AuthSession.getUserId(session);
+        if (userId == null) {
+            return "redirect:/auth/login";
+        }
+        try {
+            clientDepositService.cancelPendingOrder(userId, orderCode);
+            redirectAttributes.addFlashAttribute("depositSuccess", "Đã hủy lệnh nạp " + orderCode + ".");
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute("depositError", ex.getMessage());
+        }
+        return "redirect:/me/deposit";
+    }
+
     @GetMapping("/me/deposit/orders/{orderCode}/status")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> webDepositOrderStatus(

@@ -28,6 +28,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -37,6 +38,7 @@ public class ClientDepositService {
 
     private static final String VNPAY_PAY_URL = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
     private static final DateTimeFormatter VNPAY_DATE = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+    public static final int MAX_ACTIVE_PENDING_ORDERS = 2;
 
     private final DepositOrderRepository depositOrderRepository;
     private final DepositPackageRepository depositPackageRepository;
@@ -165,6 +167,12 @@ public class ClientDepositService {
             );
         }
 
+        int activePendingCount = depositOrderRepository.findActivePendingOrders(userId, cutoff).size();
+        if (activePendingCount >= MAX_ACTIVE_PENDING_ORDERS) {
+            throw new IllegalStateException(
+                    "Bạn đang có 2 lệnh nạp chờ thanh toán. Hãy tiếp tục hoặc hủy một lệnh trước khi tạo lệnh mới.");
+        }
+
         DepositOrderEntity order = new DepositOrderEntity();
         order.setUser(user);
         order.setDepositPackage(depositPackage);
@@ -191,6 +199,55 @@ public class ClientDepositService {
                 false
         );
     
+    }
+
+    @Transactional(readOnly = true)
+    public List<DepositOrderEntity> findActivePendingOrders(Long userId) {
+        if (userId == null) {
+            return List.of();
+        }
+        LocalDateTime cutoff = LocalDateTime.now()
+                .minusMinutes(DepositOrderLifecycleService.PAYMENT_WINDOW_MINUTES);
+        return depositOrderRepository.findActivePendingOrders(userId, cutoff);
+    }
+
+    @Transactional
+    public PaymentCreationResult resumePayment(Long userId,
+                                               String orderCode,
+                                               HttpServletRequest request,
+                                               boolean mobileReturn) {
+        depositOrderLifecycleService.expireStalePendingOrdersForUser(userId);
+        DepositOrderEntity order = depositOrderRepository
+                .findDetailedByUserIdAndOrderCode(userId, orderCode)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy lệnh nạp của bạn."));
+        if (!"PENDING".equalsIgnoreCase(order.getStatus())) {
+            throw new IllegalStateException("Lệnh nạp không còn ở trạng thái chờ thanh toán.");
+        }
+        PaymentGatewayConfigEntity config = getSandboxConfig();
+        String bankCode = normalizeBankCode(order.getBankCode());
+        Map<String, String> payload = new LinkedHashMap<>();
+        payload.put("orderCode", order.getOrderCode());
+        payload.put("reason", "USER_RESUMED_PENDING_ORDER");
+        logEvent(order, "ORDER_RESUMED", payload, true);
+        return new PaymentCreationResult(
+                buildPaymentUrl(order, bankCode, config, request, mobileReturn), order, true);
+    }
+
+    @Transactional
+    public void cancelPendingOrder(Long userId, String orderCode) {
+        DepositOrderEntity order = depositOrderRepository
+                .findDetailedByUserIdAndOrderCodeForUpdate(userId, orderCode)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy lệnh nạp của bạn."));
+        if (!"PENDING".equalsIgnoreCase(order.getStatus())) {
+            throw new IllegalStateException("Chỉ có thể hủy lệnh đang chờ thanh toán.");
+        }
+        order.setStatus("CANCELLED");
+        order.setCompletedAt(LocalDateTime.now());
+        depositOrderRepository.save(order);
+        Map<String, String> payload = new LinkedHashMap<>();
+        payload.put("orderCode", order.getOrderCode());
+        payload.put("reason", "USER_CANCELLED");
+        logEvent(order, "STATUS_CANCELLED", payload, true);
     }
 
     @Transactional
