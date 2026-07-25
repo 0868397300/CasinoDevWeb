@@ -7,10 +7,10 @@
       <div class="bac-lobby__hero-overlay"></div>
       <div class="bac-lobby__hero-content">
         <div class="bac-lobby__brand">Sexy Baccarat AI</div>
-        <h1>Chọn bàn trước rồi vào chơi</h1>
-        <p>Danh sách bàn đang mở, countdown hiện tại, kết quả gần nhất và bead road thu gọn hiển thị ngay ngoài sảnh.</p>
+        <h1>Choose a Table to Start Playing</h1>
+        <p>Open tables, current countdowns, latest results, and compact bead roads are shown directly in the lobby.</p>
         <div class="bac-lobby__meta">
-          <span>Số dư</span>
+          <span>Balance</span>
           <strong id="bacLobbyBalance" th:text="${chipBalance != null ? #numbers.formatInteger(chipBalance,0,'COMMA') : '0'}">0</strong>
           <span>chip</span>
         </div>
@@ -20,12 +20,12 @@
     <div class="container-fluid px-3 px-lg-4">
       <div class="bac-lobby__toolbar">
         <div>
-          <div class="bac-lobby__title">Bàn Baccarat đang mở</div>
-          <div class="bac-lobby__subtitle">Bấm vào từng bàn để vào trong bàn chơi.</div>
-          <div class="bac-lobby__status" id="bacLobbyStatus" aria-live="polite"></div>
+          <div class="bac-lobby__title">Open Baccarat Tables</div>
+          <div class="bac-lobby__subtitle">Select a table to enter the game.</div>
+          <div class="bac-lobby__status" id="bacLobbyStatus" aria-live="polite" hidden></div>
         </div>
         <div class="bac-lobby__tools">
-          <button class="bac-pill" type="button" id="bacLobbyRefresh">Làm mới</button>
+          <button class="bac-pill" type="button" id="bacLobbyRefresh">Refresh</button>
         </div>
       </div>
 
@@ -50,27 +50,27 @@
               <div class="bac-table-lobby-card__head">
                 <div>
                   <div class="bac-table-lobby-card__title" th:text="${room.name}">Classic A</div>
-                  <div class="bac-table-lobby-card__code">Đang đồng bộ ván...</div>
+                  <div class="bac-table-lobby-card__code">Synchronizing Round...</div>
                 </div>
-                <div class="bac-table-lobby-card__phase is-hot">Đang mở</div>
+                <div class="bac-table-lobby-card__phase is-hot">Open</div>
               </div>
               <div class="bac-table-lobby-road-wrap">
                 <div class="bac-table-lobby-road-head">
-                  <span class="bac-table-lobby-road-title">Cầu chính • Big Road</span>
-                  <span class="bac-table-lobby-road-note">Đang tải realtime</span>
+                  <span class="bac-table-lobby-road-title">Main Road • Big Road</span>
+                  <span class="bac-table-lobby-road-note">Loading Realtime Data</span>
                 </div>
                 <div class="bac-table-lobby-bigroad bac-table-lobby-bigroad--loading"></div>
               </div>
               <div class="bac-table-lobby-card__stats">
-                <span>Trạng thái <b th:text="${room.status}">ACTIVE</b></span>
-                <span>Sức chứa <b th:text="${room.maxPlayers}">200</b></span>
+                <span>Status <b th:text="${room.status}">ACTIVE</b></span>
+                <span>Capacity <b th:text="${room.maxPlayers}">200</b></span>
               </div>
               <div class="bac-table-lobby-card__foot">
                 <div class="bac-table-lobby-card__amounts">
                   <span><b th:text="${#numbers.formatInteger(room.minBet,0,'COMMA')}">10</b> - <b th:text="${#numbers.formatInteger(room.maxBet,0,'COMMA')}">5,000</b> chip</span>
-                  <span>Dữ liệu phòng lấy trực tiếp từ database</span>
+                  <span>Room data is loaded directly from the database</span>
                 </div>
-                <button class="bac-enter-btn" th:attr="data-room=${room.roomCode}" type="button">Vào bàn</button>
+                <button class="bac-enter-btn" th:attr="data-room=${room.roomCode}" type="button">Enter Table</button>
               </div>
             </div>
           </div>
@@ -78,8 +78,8 @@
 
         <div class="bac-lobby-empty"
              th:if="${baccaratRooms == null or baccaratRooms.isEmpty()}"
-             th:text="${baccaratLobbyError != null ? baccaratLobbyError : 'Chưa có bàn Baccarat ACTIVE trong game.game_rooms.'}">
-          Chưa có bàn Baccarat ACTIVE trong game.game_rooms.
+             th:text="${baccaratLobbyError != null ? baccaratLobbyError : 'No ACTIVE Baccarat tables are available in game.game_rooms.'}">
+          No ACTIVE Baccarat tables are available in game.game_rooms.
         </div>
       </div>
     </div>

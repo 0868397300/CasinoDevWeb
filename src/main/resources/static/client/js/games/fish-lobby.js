@@ -39,9 +39,9 @@
     if (!rooms.length) {
       grid.innerHTML = `
         <div class="fish-lobby__empty">
-          <strong>Chưa có phòng Bắn Cá đang mở.</strong>
-          <span>Kiểm tra trạng thái phòng trong bảng game.game_rooms và cấu hình game.fish_room_configs.</span>
-          <button type="button" data-fish-retry>Thử tải lại</button>
+          <strong>No Fish Shooting rooms are currently open.</strong>
+          <span>Check the room status in game.game_rooms and the configuration in game.fish_room_configs.</span>
+          <button type="button" data-fish-retry>Retry</button>
         </div>`;
       grid.querySelector('[data-fish-retry]')?.addEventListener('click', loadRooms);
       return;
@@ -52,9 +52,9 @@
       const maxCannon = Math.max(minCannon, Number(room.maxCannonLevel || minCannon));
       const betStep = Math.max(1, Number(room.betStep || 1));
       const roomCode = String(room.roomCode || 'FISH_R01');
-      const roomName = room.roomName || 'Phòng bắn cá';
-      const sceneName = room.sceneName || room.sceneCode || 'Đại dương';
-      const hint = room.hint || `Mỗi lần tăng một cấp pháo, chi phí đạn tăng ${fmt(betStep)} chip.`;
+      const roomName = room.roomName || 'Fish Shooting Room';
+      const sceneName = room.sceneName || room.sceneCode || 'Ocean';
+      const hint = room.hint || `Each cannon-level increase raises the bullet cost by ${fmt(betStep)} chips.`;
       const artwork = roomArtwork(room, index);
 
       return `
@@ -66,31 +66,31 @@
               <div class="fish-room-card__scene">${escapeHtml(sceneName)}</div>
             </div>
             <img src="${artwork}" alt="" loading="lazy">
-            <span class="fish-room-card__status">Đang mở</span>
+            <span class="fish-room-card__status">Open</span>
           </div>
 
           <div class="fish-room-card__body">
             <div class="fish-room-card__metrics">
-              <div class="fish-room-card__metric"><span>Người chơi</span><strong>${fmt(room.onlinePlayers)}</strong></div>
-              <div class="fish-room-card__metric"><span>Cá trong phòng</span><strong>${fmt(room.targetCount)}</strong></div>
-              <div class="fish-room-card__metric"><span>Bước đạn</span><strong>+${fmt(betStep)} chip</strong></div>
+              <div class="fish-room-card__metric"><span>Players</span><strong>${fmt(room.onlinePlayers)}</strong></div>
+              <div class="fish-room-card__metric"><span>Fish in Room</span><strong>${fmt(room.targetCount)}</strong></div>
+              <div class="fish-room-card__metric"><span>Bullet Step</span><strong>+${fmt(betStep)} chip</strong></div>
             </div>
 
             <div class="fish-room-card__config">
               <div class="fish-room-card__config-item">
-                <small>Cấp pháo</small>
+                <small>Cannon Level</small>
                 <strong>Lv ${minCannon} → ${maxCannon}</strong>
               </div>
               <div class="fish-room-card__config-item">
-                <small>Chi phí đạn</small>
+                <small>Bullet Cost</small>
                 <strong>${fmt(minCannon * betStep)} → ${fmt(maxCannon * betStep)} chip</strong>
               </div>
             </div>
 
             <div class="fish-room-card__summary">${escapeHtml(hint)}</div>
             <div class="fish-room-card__footer">
-              <div class="fish-room-card__hot">Mục tiêu hot: <b>${escapeHtml(room.hotTargetName || 'Cá lớn')}</b></div>
-              <a class="fish-room-card__enter" href="/games/FISH_01/play/${encodeURIComponent(roomCode)}">Vào phòng <span>→</span></a>
+              <div class="fish-room-card__hot">Hot Target: <b>${escapeHtml(room.hotTargetName || 'Large Fish')}</b></div>
+              <a class="fish-room-card__enter" href="/games/FISH_01/play/${encodeURIComponent(roomCode)}">Enter Room <span>→</span></a>
             </div>
           </div>
         </article>`;
@@ -104,7 +104,7 @@
       refreshBtn.classList.toggle('is-loading', value);
     }
     if (value && firstLoad) {
-      grid.innerHTML = '<div class="fish-lobby__loading"><span class="fish-lobby__spinner"></span><strong>Đang tải các phòng bắn cá...</strong></div>';
+      grid.innerHTML = '<div class="fish-lobby__loading"><span class="fish-lobby__spinner"></span><strong>Loading Fish Shooting rooms...</strong></div>';
     }
   }
 
@@ -123,13 +123,13 @@
       if (firstLoad || !grid.querySelector('.fish-room-card')) {
         grid.innerHTML = `
           <div class="fish-lobby__empty">
-            <strong>Không tải được sảnh Bắn Cá.</strong>
-            <span>Spring Boot chưa phản hồi danh sách phòng. Khởi động lại backend rồi thử lại.</span>
-            <button type="button" data-fish-retry>Thử tải lại</button>
+            <strong>Unable to load the Fish Shooting lobby.</strong>
+            <span>Spring Boot did not return the room list. Restart the backend and try again.</span>
+            <button type="button" data-fish-retry>Retry</button>
           </div>`;
         grid.querySelector('[data-fish-retry]')?.addEventListener('click', loadRooms);
       }
-      console.warn('[FishLobby] Không tải được phòng:', error);
+      console.warn('[FishLobby] Unable to load rooms:', error);
     } finally {
       firstLoad = false;
       setLoading(false);

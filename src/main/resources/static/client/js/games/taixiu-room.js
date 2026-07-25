@@ -32,10 +32,10 @@
 
   const $ = s => document.querySelector(s);
   const $$ = s => Array.from(document.querySelectorAll(s));
-  const fmt = n => new Intl.NumberFormat('vi-VN').format(Number(n || 0));
-  const phaseText = p => ({ BETTING: 'Đang đặt cược', REVEAL: 'Đang mở bát', SETTLED: 'Chuẩn bị ván mới' }[p]) || p || '--';
-  const phaseSubText = p => ({ BETTING: 'Nhanh tay đặt cược trước khi đóng bát', REVEAL: 'Đang lắc bát và mở xúc xắc', SETTLED: 'Hệ thống đang trả thưởng và chuyển ván' }[p]) || '';
-  const labelText = v => ({ TAI: 'Tài', XIU: 'Xỉu', BAO: 'Bão' }[v]) || '--';
+  const fmt = n => new Intl.NumberFormat('en-US').format(Number(n || 0));
+  const phaseText = p => ({ BETTING: 'Betting', REVEAL: 'Revealing', SETTLED: 'Preparing Next Round' }[p]) || p || '--';
+  const phaseSubText = p => ({ BETTING: 'Place your bet before betting closes', REVEAL: 'Shaking and revealing the dice', SETTLED: 'Settling payouts and moving to the next round' }[p]) || '';
+  const labelText = v => ({ TAI: 'Big', XIU: 'Small', BAO: 'Triple' }[v]) || '--';
   const dieUnicode = v => ({ 1: '⚀', 2: '⚁', 3: '⚂', 4: '⚃', 5: '⚄', 6: '⚅' }[v]) || '?';
 
   const PIP_LAYOUTS = {
@@ -189,7 +189,7 @@
     }
     els.popupCard.classList.remove('is-win', 'is-lose', 'is-info');
     els.popupCard.classList.add(popupClass(type));
-    els.popupTitle.textContent = title || 'Kết quả ván cược';
+    els.popupTitle.textContent = title || 'Bet Result';
     els.popupMessage.textContent = message || '';
     els.popupDelta.textContent = deltaText || '';
     els.popupDelta.hidden = !deltaText;
@@ -237,8 +237,8 @@
       btn.disabled = shouldLock;
       btn.setAttribute('aria-disabled', shouldLock ? 'true' : 'false');
       btn.title = sideLocked
-        ? 'Mỗi ván chỉ được đặt một cửa: Tài hoặc Xỉu.'
-        : phaseLocked ? 'Ván đã khóa hoặc sắp hết thời gian cược.' : '';
+        ? 'Only one main option may be selected per round: Big or Small.'
+        : phaseLocked ? 'Betting is locked or about to close.' : '';
     });
   }
 
@@ -265,7 +265,7 @@
     });
     const ruleName = ruleConfig?.ruleset?.config?.name || ruleConfig?.oddsProfile?.name || '';
     if (ruleName && els.roomSub) {
-      els.roomSub.title = `Luật/odds đang áp dụng: ${ruleName}`;
+      els.roomSub.title = `Active rules/odds: ${ruleName}`;
     }
   }
   function renderPending() {
@@ -310,7 +310,7 @@
       <div class="tx-room__drawer-item ${room.roomCode === currentRoom ? 'is-active' : ''}" data-room-go="${room.roomCode}">
         <strong>${room.roomName}</strong>
         <span>${room.tier || ''} • ${fmt(room.minBet || 0)} - ${fmt(room.maxBet || 0)} chip</span>
-        <span>${phaseText(room.phase)} • ${room.totalPlayers || 0} người • ${fmt(room.totalBetAmount || 0)} chip</span>
+        <span>${phaseText(room.phase)} • ${room.totalPlayers || 0} players • ${fmt(room.totalBetAmount || 0)} chip</span>
       </div>
     `).join('');
     els.roomList.querySelectorAll('[data-room-go]').forEach(item => {
@@ -327,7 +327,7 @@
 
   function renderHistory(history) {
     if (!history || !history.length) {
-      els.historyGrid.innerHTML = '<div class="tx-history-item">Chưa có lịch sử.</div>';
+      els.historyGrid.innerHTML = '<div class="tx-history-item">No history yet.</div>';
       return;
     }
     els.historyGrid.innerHTML = history.map(item => {
@@ -341,11 +341,11 @@
       return `
         <div class="tx-history-item tx-history-item--${winner}">
           <div class="tx-history-item__top">
-            <span>Ván #${item.roundNo || 0}</span>
+            <span>Round #${item.roundNo || 0}</span>
             <span class="tx-history-item__badge">${winnerLabel}</span>
           </div>
           <strong>${winnerLabel}</strong>
-          <div class="tx-history-item__meta">Tổng ${sum}${isBao ? ' • Bộ ba' : ''}</div>
+          <div class="tx-history-item__meta">Total ${sum}${isBao ? ' • Triple' : ''}</div>
           <div class="tx-history-item__dice">
             ${(dice.length ? dice : ['?','?','?']).map(v => `<span class="tx-history-die">${typeof v === 'number' ? dieUnicode(v) : v}</span>`).join('')}
           </div>
@@ -459,7 +459,7 @@
     els.timer.textContent = String(displaySeconds);
     els.timer.classList.toggle('is-warning', countdownSync.phase === 'BETTING' && displaySeconds <= 3);
     if (els.announcement && countdownSync.phase === 'BETTING') {
-      els.announcement.textContent = `Đặt cược trong ${displaySeconds} giây • ${currentState?.totalPlayers || 0} người • ${fmt(currentState?.totalBetAmount || 0)} chip`;
+      els.announcement.textContent = `Place bets within ${displaySeconds} seconds • ${currentState?.totalPlayers || 0} players • ${fmt(currentState?.totalBetAmount || 0)} chip`;
     } else if (els.announcement) {
       els.announcement.textContent = countdownSync.announcement || currentState?.announcement || '';
     }
@@ -487,9 +487,9 @@
     const stake = Number(state.userStake || 0);
     const net = Number(state.userNet);
 
-    // Chỉ hiển thị popup kết quả thật của chính người chơi sau khi backend
-    // đã SETTLED. Snapshot REVEAL/PLACED thường chưa có payout hoàn chỉnh và
-    // trước đây chính snapshot này đã tạo popup sai "±0 chip".
+    // Show the player’s actual result popup only after the backend
+    // has SETTLED the round. REVEAL/PLACED snapshots usually do not contain the final payout, and
+    // these snapshots previously produced an incorrect “±0 chip” popup.
     if (!hasOpenDice || status !== 'SETTLED' || stake <= 0 || !Number.isFinite(net)) return;
 
     const popupKey = `${state.roundId || 0}:${status}:${net}`;
@@ -497,33 +497,33 @@
     lastPopupRoundKey = popupKey;
     pendingResultRoundId = null;
 
-    // Tài/Xỉu chỉ hiện popup thắng hoặc thua. Trường hợp hoàn/không phát sinh
-    // chênh lệch số dư không mở popup ±0 gây hiểu nhầm.
+    // Big/Small shows only win or loss popups. Refund or no-change cases
+    // do not open a misleading ±0 popup.
     if (net === 0) return;
 
     const isWin = net > 0;
-    const title = isWin ? 'Bạn thắng' : 'Bạn thua';
+    const title = isWin ? 'You Won' : 'You Lost';
     const type = isWin ? 'win' : 'lose';
     const delta = `${isWin ? '+' : ''}${fmt(net)} chip`;
-    const fallbackText = isWin ? 'Bạn đã thắng cược.' : 'Bạn đã thua cược.';
-    const message = `${state.userResultText || fallbackText} • Kết quả ${state.winnerLabel || '--'} • Tổng ${state.sum || 0}.`;
+    const fallbackText = isWin ? 'You won the bet.' : 'You lost the bet.';
+    const message = `${state.userResultText || fallbackText} • Result ${state.winnerLabel || '--'} • Total ${state.sum || 0}.`;
     showPopup(title, message, delta, type, 5000);
   }
 
   function updateStatusText(state, shouldOpen) {
     if (state.phase === 'BETTING') {
       els.statusBar.textContent = state.userBetStatus === 'PLACED'
-        ? `Bạn đã đặt ${fmt(state.userStake || 0)} chip ở ván này. Có thể tiếp tục thêm cược trước khi hết giờ.`
-        : 'Đang mở cược. Chọn chip rồi bấm vào cửa Tài hoặc Xỉu.';
+        ? `You have placed ${fmt(state.userStake || 0)} chips this round. You may add more before betting closes.`
+        : 'Betting is open. Select a chip value, then choose Big or Small.';
       return;
     }
     if (state.phase === 'REVEAL') {
       els.statusBar.textContent = shouldOpen
-        ? `Kết quả ${state.winnerLabel || '--'} • ${state.userResultText || 'Hệ thống đã xử lý trả thưởng.'}`
-        : 'Đang lắc bát, hệ thống đã khóa nhận cược cho ván này.';
+        ? `Result ${state.winnerLabel || '--'} • ${state.userResultText || 'Payout processing is complete.'}`
+        : 'The dice are being revealed and betting is locked for this round.';
       return;
     }
-    els.statusBar.textContent = state.userResultText || 'Chuẩn bị sang ván mới.';
+    els.statusBar.textContent = state.userResultText || 'Preparing the next round.';
   }
 
 
@@ -572,7 +572,7 @@
     els.roomName.textContent = `${state.tier || state.roomName || '--'} (${state.roomCode || ''})`;
     els.roundNo.textContent = `#${state.roundNo || 0}`;
     els.limits.textContent = `${fmt(state.minBet || 0)} - ${fmt(state.maxBet || 0)} chip`;
-    els.stageMeta.textContent = `${state.totalPlayers || 0} người • ${fmt(state.totalBetAmount || 0)} chip`;
+    els.stageMeta.textContent = `${state.totalPlayers || 0} players • ${fmt(state.totalBetAmount || 0)} chip`;
     els.rateTai.textContent = `${state.taiPercent || 0}%`;
     els.rateXiu.textContent = `${state.xiuPercent || 0}%`;
     els.rateBao.textContent = `${state.baoPercent || 0}%`;
@@ -584,7 +584,7 @@
     });
 
     const shouldOpen = Array.isArray(state.dice) && state.dice.length === 3;
-    els.winnerLabel.textContent = state.winnerLabel || 'Đang chờ';
+    els.winnerLabel.textContent = state.winnerLabel || 'Waiting';
     els.winnerLabel.classList.toggle('is-tai', state.winner === 'TAI');
     els.winnerLabel.classList.toggle('is-xiu', state.winner === 'XIU');
     els.winnerLabel.classList.toggle('is-bao', state.winner === 'BAO');
@@ -627,7 +627,7 @@
 
   async function fetchRooms() {
     const res = await fetch('/api/games/TAIXIU_01/rooms', { headers: { Accept: 'application/json' } });
-    if (!res.ok) throw new Error('Không tải được danh sách phòng.');
+    if (!res.ok) throw new Error('Unable to load the room list.');
     return res.json();
   }
 
@@ -635,7 +635,7 @@
     const res = await fetch(`/api/games/TAIXIU_01/rooms/${encodeURIComponent(currentRoom)}/state`, { headers: { Accept: 'application/json' } });
     if (!res.ok) {
       const msg = await res.text().catch(() => '');
-      throw new Error(msg || 'Không tải được trạng thái phòng');
+      throw new Error(msg || 'Unable to load the room state');
     }
     return res.json();
   }
@@ -688,11 +688,11 @@
   async function confirmBet() {
     if (betSubmitting) return;
     if (!currentState || currentState.phase !== 'BETTING' || currentState.bettingOpen === false) {
-      showInlineMessage('Phòng này đã khóa cược cho ván hiện tại.');
+      showInlineMessage('This room has locked betting for the current round.');
       return;
     }
     if (localCountdownMillis() <= BET_SUBMIT_GUARD_MS) {
-      showInlineMessage('Ván sắp khóa cược. Vé chưa được gửi để tránh cược trễ.');
+      showInlineMessage('Betting is about to close. The slip was not submitted to avoid a late bet.');
       fetchState().then(queueRealtimeState).catch(() => {});
       return;
     }
@@ -700,11 +700,11 @@
       .filter(([, amount]) => amount > 0)
       .map(([selectionCode, amount]) => ({ selectionCode, amount }));
     if (!chips.length) {
-      showInlineMessage('Bạn chưa chọn cược nào để xác nhận.');
+      showInlineMessage('You have not selected a bet to confirm.');
       return;
     }
     if (chips.length > 1) {
-      showInlineMessage('Mỗi ván chỉ được đặt một cửa: Tài hoặc Xỉu.');
+      showInlineMessage('Only one main option may be selected per round: Big or Small.');
       return;
     }
 
@@ -722,7 +722,7 @@
       });
       if (!res.ok) {
         const text = await res.text().catch(() => '');
-        let message = 'Không thể đặt cược';
+        let message = 'Unable to Place Bet';
         try {
           const parsed = JSON.parse(text);
           message = parsed.message || message;
@@ -737,7 +737,7 @@
       pendingResultRoundId = Number(data.roundId || currentState?.roundId || 0);
       resetPending();
       safePlay(els.chipAudio, true);
-      els.statusBar.textContent = `Đặt cược thành công ${fmt(data.totalStake)} chip. Còn lại ${fmt(data.balanceAfter)} chip.`;
+      els.statusBar.textContent = `Bet placed successfully: ${fmt(data.totalStake)} chips. Remaining balance: ${fmt(data.balanceAfter)} chips.`;
       const state = await fetchState();
       queueRealtimeState(state);
       schedulePersonalRefresh([500, 1200, 2200, 3400, 4800, 6500]);
@@ -745,10 +745,10 @@
       const isClosedRound = Number(err?.httpStatus) === 409;
       if (isClosedRound) {
         resetPending();
-        showInlineMessage('Ván vừa khóa cược. Vé chưa được ghi nhận và hệ thống đang đồng bộ ván mới.');
+        showInlineMessage('Betting just closed. The slip was not recorded and the next round is being synchronized.');
         try { queueRealtimeState(await fetchState()); } catch (_) {}
       } else {
-        els.statusBar.textContent = err.message || 'Đặt cược thất bại.';
+        els.statusBar.textContent = err.message || 'Bet Failed.';
         console.error(err);
       }
     } finally {
@@ -762,15 +762,15 @@
       const selection = btn.dataset.selection;
       if (btn.classList.contains('is-locked')) {
         const lockedSide = activePendingSelection();
-        showInlineMessage(`Bạn đã chọn ${labelText(lockedSide)}. Hãy xóa vé chờ trước khi đổi cửa.`);
+        showInlineMessage(`You selected ${labelText(lockedSide)}. Clear the pending slip before switching sides.`);
         return;
       }
       if (!selectedChip) {
-        showInlineMessage('Bạn cần chọn mệnh giá chip trước.');
+        showInlineMessage('Select a chip value first.');
         return;
       }
       if (!canSubmitBetNow()) {
-        showInlineMessage('Ván hiện tại đã khóa hoặc sắp hết thời gian nhận cược.');
+        showInlineMessage('The current round is locked or betting is about to close.');
         return;
       }
       pending[selection] = (pending[selection] || 0) + selectedChip;
@@ -782,7 +782,7 @@
 
   $('#txClearBtn')?.addEventListener('click', () => {
     resetPending();
-    els.statusBar.textContent = 'Đã xóa vé cược chờ xác nhận.';
+    els.statusBar.textContent = 'Pending bet slip cleared.';
   });
   $('#txConfirmBtn')?.addEventListener('click', confirmBet);
   els.popupClose?.addEventListener('click', hidePopup);
@@ -834,7 +834,7 @@
       connectStream();
     })
     .catch(err => {
-      showInlineMessage(err.message || 'Không thể tải dữ liệu Tài Xỉu.');
+      showInlineMessage(err.message || 'Unable to load Big & Small data.');
       console.error(err);
     });
 })();

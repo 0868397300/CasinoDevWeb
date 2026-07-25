@@ -75,7 +75,7 @@
                             <h4 class="card-title" style="font-size: 1rem; margin-bottom: 4px;">Reconciliation &amp; Ledger Audit</h4>
                             <p class="text-muted mb-0 small">
                                 <i class="material-icons align-middle text-info" style="font-size: 15px;">verified_user</i>
-                                Reconciles available balance against ledger records and held balance against active holds at snapshot time.
+                                Đối soát riêng số dư khả dụng với ledger và số dư đang giữ với các hold còn hiệu lực tại đúng thời điểm snapshot.
                             </p>
                         </div>
 
@@ -104,9 +104,10 @@
                     </div>
 
                     <div class="mb-4" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 16px;">
-                        <div class="font-weight-bold text-dark mb-1" style="font-size:0.84rem;">How to Interpret Reconciliation Results</div>
+                        <div class="font-weight-bold text-dark mb-1" style="font-size:0.84rem;">Cách đọc kết quả đối soát</div>
                         <div class="text-muted" style="font-size:12px;line-height:1.55;">
-                            <b>Available</b> balance must equal net CREDIT − DEBIT from ledger entries. <b>Held</b> balance must equal total active <code>wallet_holds</code> at snapshot time. Separating these checks avoids false mismatches during pending withdrawal processing.
+                            <b>Available</b> phải bằng tổng CREDIT − DEBIT của ledger. <b>Held</b> phải bằng tổng các khoản
+                            <code>wallet_holds</code> còn hiệu lực tại thời điểm snapshot. Tách hai phép kiểm tra này giúp không báo lệch giả khi lệnh rút đang chờ xử lý.
                         </div>
                     </div>
 

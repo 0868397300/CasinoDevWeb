@@ -322,14 +322,14 @@ public class TaiXiuService {
                     userBetStatus = userSummary.status();
                     if ("SETTLED".equalsIgnoreCase(userBetStatus)) {
                         if (userNet > 0) {
-                            userResultText = "Thắng +" + userNet + " chip";
+                            userResultText = "Won +" + userNet + " chip";
                         } else if (userNet < 0) {
                             userResultText = "Thua " + userNet + " chip";
                         } else {
-                            userResultText = "Hoàn tiền ±0 chip";
+                            userResultText = "Refunded ±0 chips";
                         }
                     } else if ("PLACED".equalsIgnoreCase(userBetStatus)) {
-                        userResultText = "Đã đặt -" + userStake + " chip";
+                        userResultText = "Bet -" + userStake + " chip";
                     }
                 }
             }
@@ -360,7 +360,7 @@ public class TaiXiuService {
                     sum,
                     bao,
                     winner,
-                    showDice ? winnerLabel(winner) : "Đang chờ mở bát",
+                    showDice ? winnerLabel(winner) : "Waiting for the reveal",
                     rates.getOrDefault("TAI", 50),
                     rates.getOrDefault("XIU", 50),
                     rates.getOrDefault("BAO", 0),
@@ -384,7 +384,7 @@ public class TaiXiuService {
 
     public PlaceBetResponse placeBet(String roomCode, long userId, PlaceBetRequest req) {
         if (req == null || req.chips() == null || req.chips().isEmpty()) {
-            throw new IllegalArgumentException("Thiếu dữ liệu cược.");
+            throw new IllegalArgumentException("Missing betting data.");
         }
 
         RoomRuntime runtime = getRuntime(roomCode);
@@ -394,7 +394,7 @@ public class TaiXiuService {
 
             if (req.expectedRoundId() != null && req.expectedRoundId() > 0
                     && req.expectedRoundId() != runtime.currentRoundId) {
-                throw new IllegalStateException("Ván cược đã chuyển sang vòng mới. Vui lòng đặt lại vé cược.");
+                throw new IllegalStateException("The betting round has moved on. Please create a new bet slip.");
             }
 
             if (!isBettingOpen(runtime)) {
@@ -403,31 +403,31 @@ public class TaiXiuService {
                         "userId", userId,
                         "roomCode", runtime.roomCode
                 )));
-                throw new IllegalStateException("Hết thời gian cược cho phòng này.");
+                throw new IllegalStateException("Betting time has ended for this room.");
             }
 
             List<BetChip> normalized = normalizeBets(req.chips());
             long totalStake = normalized.stream().mapToLong(BetChip::amount).sum();
             if (totalStake < runtime.effectiveMinBet) {
-                throw new IllegalArgumentException("Tổng cược nhỏ hơn mức tối thiểu của phòng.");
+                throw new IllegalArgumentException("The total bet is below the room minimum.");
             }
             if (totalStake > runtime.effectiveMaxBet * 2L) {
-                throw new IllegalArgumentException("Tổng cược vượt giới hạn cho phép của phòng.");
+                throw new IllegalArgumentException("The total bet exceeds the room limit.");
             }
 
             for (BetChip chip : normalized) {
                 if (chip.amount() <= 0) {
-                    throw new IllegalArgumentException("Chip cược không hợp lệ.");
+                    throw new IllegalArgumentException("Invalid chip value.");
                 }
                 if (chip.amount() > runtime.effectiveMaxBet) {
-                    throw new IllegalArgumentException("Một cửa cược đã vượt mức tối đa của phòng.");
+                    throw new IllegalArgumentException("A betting option exceeded the room maximum.");
                 }
             }
 
             long walletId = walletService.ensureWallet(userId);
             long balance = walletService.getAvailableBalance(walletId);
             if (balance < totalStake) {
-                throw new IllegalStateException("Số dư không đủ để đặt cược.");
+                throw new IllegalStateException("Insufficient balance to place the bet.");
             }
 
             String clientRequestId = req.clientRequestId() == null || req.clientRequestId().isBlank()
@@ -530,7 +530,7 @@ public class TaiXiuService {
     private void openRound(RoomRuntime runtime) {
         GameInfo game = getGame();
         if (game == null) {
-            throw new IllegalStateException("Không tìm thấy game TAIXIU_01");
+            throw new IllegalStateException("Game TAIXIU_01 not found");
         }
         gameConfigActivationService.activateDueForNextRound(GAME_CODE, runtime.roomCode);
         refreshRuleConfig(runtime);
@@ -554,7 +554,7 @@ public class TaiXiuService {
                 "roundId", roundId,
                 "roundNo", roundNo,
                 "closeBetsAt", closeBetsAt.toString(),
-                "hint", "Xin mời đặt cược"
+                "hint", "Please place your bets"
         )));
     }
 
@@ -757,7 +757,7 @@ public class TaiXiuService {
             Map<String, Object> ruleMap = parseJsonMap(cfg == null ? null : cfg.ruleConfigJson());
             Map<String, Object> oddsMap = parseJsonMap(cfg == null ? null : cfg.oddsParamsJson());
 
-            // Chốt toàn bộ giá trị vận hành tại thời điểm mở ván. Admin có tạo
+            // Chốt toàn bộ giá trị vận hành tại thời points mở ván. Admin có tạo
             // lịch mới trong lúc chơi cũng không thể thay giới hạn/timing ván hiện tại.
             runtime.effectiveMinBet = clampLong(ruleMap.get("minBet"), runtime.baseMinBet, 1L, 1_000_000_000L);
             runtime.effectiveMaxBet = clampLong(ruleMap.get("maxBet"), runtime.baseMaxBet,
@@ -771,7 +771,7 @@ public class TaiXiuService {
                     "XIU", MAIN_ODDS
             ));
         } catch (Exception ex) {
-            throw new IllegalStateException("Không thể chốt cấu hình Tài Xỉu cho ván mới. Ván mới chưa được mở để tránh dùng sai luật/tỷ lệ.", ex);
+            throw new IllegalStateException("Unable to lock the Big & Small configuration for the new round. The round was not opened to prevent using incorrect rules or odds.", ex);
         }
     }
 
@@ -869,13 +869,13 @@ public class TaiXiuService {
 
     private String roomHint(RoomRuntime runtime) {
         return switch (runtime.roomCode) {
-            case "TX01" -> "Phòng dễ vào, hợp người mới.";
-            case "TX02" -> "Mức cược vừa, chơi ổn định.";
-            case "TX03" -> "Nhịp cược nhanh, chip lớn hơn.";
-            case "TX04" -> "Sảnh cao thủ, giới hạn cao.";
-            case "TX05" -> "Bàn VIP, pot lớn hơn.";
-            case "TX06" -> "Phòng đỉnh cao, dành cho đại gia chip.";
-            default -> "Chọn phòng phù hợp bankroll hiện tại.";
+            case "TX01" -> "Beginner-friendly room with accessible limits.";
+            case "TX02" -> "Moderate stakes for steady play.";
+            case "TX03" -> "Faster betting with larger chip values.";
+            case "TX04" -> "Expert room with higher limits.";
+            case "TX05" -> "VIP table with a larger pot.";
+            case "TX06" -> "Top-tier room for high rollers.";
+            default -> "Choose a room that fits your current bankroll.";
         };
     }
 
@@ -887,13 +887,13 @@ public class TaiXiuService {
             }
             String code = chip.selectionCode().trim().toUpperCase(Locale.ROOT);
             if (!SELECTIONS.contains(code)) {
-                throw new IllegalArgumentException("Cửa cược không hỗ trợ: " + code);
+                throw new IllegalArgumentException("Unsupported betting option: " + code);
             }
             grouped.merge(code, Math.max(0L, chip.amount()), Long::sum);
         }
         List<BetChip> normalized = grouped.entrySet().stream().map(e -> new BetChip(e.getKey(), e.getValue())).toList();
         if (normalized.size() > 1) {
-            throw new IllegalArgumentException("Mỗi ván chỉ được đặt một cửa: Tài hoặc Xỉu.");
+            throw new IllegalArgumentException("Only one main option may be selected per round: Big or Small.");
         }
         return normalized;
     }
@@ -1059,7 +1059,7 @@ public class TaiXiuService {
             runtime = runtimes.get(roomCode);
         }
         if (runtime == null) {
-            throw new IllegalArgumentException("Không tìm thấy phòng: " + roomCode);
+            throw new IllegalArgumentException("Room not found: " + roomCode);
         }
         return runtime;
     }
@@ -1085,39 +1085,39 @@ public class TaiXiuService {
 
     private String buildAnnouncement(RoomRuntime runtime, DiceResult result, int totalPlayers, long totalBetAmount) {
         return switch (runtime.phase) {
-            case BETTING -> "Đặt cược trong " + runtime.bettingSeconds + " giây • " + totalPlayers + " người • " + totalBetAmount + " chip";
+            case BETTING -> "Place bets within " + runtime.bettingSeconds + " seconds remaining • " + totalPlayers + " players • " + totalBetAmount + " chip";
             case REVEAL -> {
                 int left = secondsLeft(runtime);
                 if (left > 3) {
-                    yield "Đang lắc bát... chuẩn bị mở kết quả";
+                    yield "Shaking the dice... preparing the result";
                 }
                 if (result == null) {
-                    yield "Đang mở bát";
+                    yield "Revealing the dice";
                 }
-                yield "Kết quả: " + winnerLabel(result.winner()) + " • " + result.asList() + " • Tổng " + result.sum();
+                yield "Result: " + winnerLabel(result.winner()) + " • " + result.asList() + " • Total " + result.sum();
             }
-            case SETTLED -> "Chuẩn bị sang ván mới";
+            case SETTLED -> "Preparing the next round";
         };
     }
 
     private static String roomTier(String roomCode, String roomName, long minBet, long maxBet) {
         return switch (roomCode) {
-            case "TX01" -> "Người Mới";
-            case "TX02" -> "Phổ Thông";
-            case "TX03" -> "Cao Thủ";
-            case "TX04" -> "Đại Sư";
-            case "TX05" -> "Kim Cương";
-            case "TX06" -> "Chí Tôn";
+            case "TX01" -> "Beginner";
+            case "TX02" -> "Standard";
+            case "TX03" -> "Expert";
+            case "TX04" -> "Master";
+            case "TX05" -> "Diamond";
+            case "TX06" -> "Supreme";
             default -> roomName + " • " + minBet + "-" + maxBet;
         };
     }
 
     private String winnerLabel(String winner) {
         return switch (winner == null ? "" : winner.toUpperCase(Locale.ROOT)) {
-            case "TAI" -> "Tài";
-            case "XIU" -> "Xỉu";
-            case "BAO" -> "Bão";
-            default -> "Đang chờ";
+            case "TAI" -> "Big";
+            case "XIU" -> "Small";
+            case "BAO" -> "Triple";
+            default -> "Waiting";
         };
     }
 
@@ -1125,7 +1125,7 @@ public class TaiXiuService {
         try {
             return mapper.writeValueAsString(value);
         } catch (Exception e) {
-            throw new IllegalStateException("Không thể serialize JSON", e);
+            throw new IllegalStateException("Unable to serialize JSON", e);
         }
     }
 

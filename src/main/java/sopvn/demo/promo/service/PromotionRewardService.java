@@ -348,14 +348,7 @@ public class PromotionRewardService {
     }
 
     private long calculateBaseDepositChip(DepositOrderEntity order) {
-        if (order == null) {
-            return 0L;
-        }
-        return DepositChipCalculator.resolveBaseChip(
-                order.getAmount(),
-                order.getDepositPackage() == null
-                        ? null
-                        : order.getDepositPackage().getChipAmount());
+        return DepositChipCalculator.baseChip(order == null ? null : order.getAmount());
     }
 
     private long readLong(String json, String field, long fallback) {

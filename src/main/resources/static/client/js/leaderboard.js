@@ -16,9 +16,9 @@
   };
 
   function scopeTitle(scope) {
-    if (scope === 'WEEKLY') return 'Top tuần này';
-    if (scope === 'MONTHLY') return 'Top tháng này';
-    return 'Top hôm nay';
+    if (scope === 'WEEKLY') return 'Top This Week';
+    if (scope === 'MONTHLY') return 'Top This Month';
+    return 'Top Today';
   }
 
   function avatarText(name) {
@@ -37,7 +37,7 @@
     const select = $('#leaderboardGameFilter');
     if (!select || state.gamesLoaded) return;
     const current = select.value;
-    const options = ['<option value="">Tất cả game</option>'];
+    const options = ['<option value="">All Games</option>'];
     (Array.isArray(games) ? games : []).forEach(g => {
       const code = safe(g.gameCode || g.game_code, '');
       const name = safe(g.gameName || g.game_name, code || 'Game');
@@ -49,8 +49,8 @@
   }
 
   function podiumCard(row, slot) {
-    if (!row) return `<div class="leaderboard-podium-card leaderboard-podium-card--empty"><span>Chưa có hạng ${slot}</span></div>`;
-    const name = safe(row.maskedUsername || row.username, 'Người chơi');
+    if (!row) return `<div class="leaderboard-podium-card leaderboard-podium-card--empty"><span>Rank ${slot} is empty</span></div>`;
+    const name = safe(row.maskedUsername || row.username, 'Players');
     const rank = Number(row.rank || slot);
     return `
       <div class="leaderboard-podium-card leaderboard-podium-card--${rank}${row.currentUser ? ' is-current-user' : ''}">
@@ -58,7 +58,7 @@
         <div class="leaderboard-avatar">${avatarText(name)}</div>
         <b>${name}</b>
         <strong>${safe(row.scoreText, fmt(row.score))}</strong>
-        <small>${safe(row.gameName, 'Tổng hợp')}</small>
+        <small>${safe(row.gameName, 'Overall')}</small>
       </div>`;
   }
 
@@ -74,11 +74,11 @@
 
   function rowTemplate(row) {
     const rank = Number(row.rank || 0);
-    const name = safe(row.maskedUsername || row.username, 'Người chơi');
+    const name = safe(row.maskedUsername || row.username, 'Players');
     const score = safe(row.scoreText, fmt(row.score));
-    const game = safe(row.gameName, row.gamesCount > 1 ? `${row.gamesCount} game` : 'Tổng hợp');
+    const game = safe(row.gameName, row.gamesCount > 1 ? `${row.gamesCount} game` : 'Overall');
     const gamesCount = Number(row.gamesCount || 0);
-    const gameMeta = state.gameCode ? game : (gamesCount > 1 ? `${gamesCount} game có điểm` : game);
+    const gameMeta = state.gameCode ? game : (gamesCount > 1 ? `${gamesCount} scoring games` : game);
     return `
       <div class="leaderboard-row${rankClass(rank)}${row.currentUser ? ' is-current-user' : ''}">
         <div class="leaderboard-row__rank">#${rank || '-'}</div>
@@ -86,13 +86,13 @@
         <div class="leaderboard-row__main">
           <div class="leaderboard-row__name">
             <b>${name}</b>
-            ${row.currentUser ? '<span>Bạn</span>' : ''}
+            ${row.currentUser ? '<span>You</span>' : ''}
           </div>
           <div class="leaderboard-row__meta">${gameMeta}</div>
         </div>
         <div class="leaderboard-row__score">
           <strong>${score}</strong>
-          <small>điểm</small>
+          <small>points</small>
         </div>
       </div>`;
   }
@@ -103,7 +103,7 @@
     if (!rankEl || !scoreEl) return;
     if (!myRank) {
       rankEl.textContent = '--';
-      scoreEl.textContent = 'Chưa có điểm';
+      scoreEl.textContent = 'No Score Yet';
       return;
     }
     rankEl.textContent = `#${safe(myRank.rank, '--')}`;
@@ -117,7 +117,7 @@
 
   async function loadLeaderboard() {
     try {
-      setStatus('Đang tải dữ liệu...');
+      setStatus('Loading data...');
       const params = new URLSearchParams();
       params.set('scope', state.scope);
       params.set('limit', '30');
@@ -127,7 +127,7 @@
         cache: 'no-store',
         headers: { 'Accept': 'application/json' }
       });
-      if (!res.ok) throw new Error('API lỗi');
+      if (!res.ok) throw new Error('API error');
       const data = await res.json();
       const rows = Array.isArray(data.rows) ? data.rows : [];
 
@@ -136,7 +136,7 @@
       renderMyRank(data.myRank || null);
 
       $('#leaderboardTitle') && ($('#leaderboardTitle').textContent = scopeTitle(state.scope));
-      $('#leaderboardPeriod') && ($('#leaderboardPeriod').textContent = safe(data.period?.text, 'Chưa có kỳ xếp hạng'));
+      $('#leaderboardPeriod') && ($('#leaderboardPeriod').textContent = safe(data.period?.text, 'No ranking period'));
       $('#leaderboardPlayerCount') && ($('#leaderboardPlayerCount').textContent = safe(data.summary?.playerCountText, '0'));
       $('#leaderboardTopScore') && ($('#leaderboardTopScore').textContent = safe(data.summary?.topScoreText, '0'));
       $('#leaderboardTotalScore') && ($('#leaderboardTotalScore').textContent = safe(data.summary?.totalScoreText, '0'));
@@ -144,16 +144,16 @@
       const list = $('#leaderboardList');
       if (!list) return;
       if (!rows.length) {
-        list.innerHTML = '<div class="leaderboard-empty"><b>Chưa có dữ liệu xếp hạng.</b></div>';
-        setStatus('Không có dữ liệu');
+        list.innerHTML = '<div class="leaderboard-empty"><b>No ranking data yet.</b></div>';
+        setStatus('No Data');
       } else {
         list.innerHTML = rows.map(rowTemplate).join('');
-        setStatus(`${fmt(rows.length)} người chơi`);
+        setStatus(`${fmt(rows.length)} players`);
       }
     } catch (e) {
       const list = $('#leaderboardList');
-      if (list) list.innerHTML = '<div class="leaderboard-empty"><b>Không tải được bảng xếp hạng.</b></div>';
-      setStatus('Mất kết nối API');
+      if (list) list.innerHTML = '<div class="leaderboard-empty"><b>Unable to load the leaderboard.</b></div>';
+      setStatus('API Connection Lost');
     }
   }
 

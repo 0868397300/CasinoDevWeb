@@ -12,13 +12,13 @@
           </div>
 
           <div class="bac-wallet">
-            <div class="bac-wallet__label">Số dư</div>
+            <div class="bac-wallet__label">Balance</div>
             <div class="bac-wallet__value" id="bacBalance"
                  th:text="${chipBalance != null ? #numbers.formatInteger(chipBalance,0,'COMMA') : '0'}">0</div>
-            <div class="bac-wallet__meta">Dealer AI mô phỏng theo phase thật, có voice cue, chip bay và roadmap phụ.</div>
+            <div class="bac-wallet__meta">The AI dealer follows the live phase flow with voice cues, flying chips, and secondary roadmaps.</div>
           </div>
 
-          <div class="bac-sidebar__title">Bàn đang mở</div>
+          <div class="bac-sidebar__title">Open Tables</div>
           <div class="bac-table-list" id="bacTableList"></div>
         </aside>
 
@@ -33,7 +33,7 @@
                 <span>•</span>
                 <span id="bacPhase">BETTING</span>
                 <span>•</span>
-                <span id="bacTopPlayers">0 người</span>
+                <span id="bacTopPlayers">0 players</span>
                 <span>•</span>
                 <span id="bacTopTotalBet">0 chip</span>
               </div>
@@ -81,7 +81,7 @@
               </div>
               <div class="dealer-neon">Sexy AI</div>
               <div class="dealer-voice-label" id="bacVoiceLabel">Voice cue ready</div>
-              <div class="dealer-bubble" id="bacAnnouncement">Xin mời đặt cược</div>
+              <div class="dealer-bubble" id="bacAnnouncement">Please place your bets</div>
             </div>
 
             <div class="bac-phase-ribbon" id="bacPhaseRibbon">BETTING</div>
@@ -109,11 +109,11 @@
 
               <div class="bac-stage-info">
                 <div class="bac-stage-info__item">
-                  <span class="label">Người chơi</span>
+                  <span class="label">Players</span>
                   <strong id="bacStagePlayers">0</strong>
                 </div>
                 <div class="bac-stage-info__item bac-stage-info__item--gold">
-                  <span class="label">Tổng bàn</span>
+                  <span class="label">Table Total</span>
                   <strong id="bacStageTotalBet">0</strong>
                 </div>
                 <div class="bac-stage-info__item">
@@ -122,7 +122,7 @@
                 </div>
               </div>
 
-              <div class="bac-result-pill" id="bacWinnerLabel">Đang mở cược</div>
+              <div class="bac-result-pill" id="bacWinnerLabel">Betting Open</div>
             </div>
           </div>
 
@@ -133,22 +133,22 @@
             </section>
 
             <section class="bac-bet-panel">
-              <div class="bac-panel__head">Đặt cược bàn <span id="bacCurrentRoomCodeMirror">T01</span></div>
+              <div class="bac-panel__head">Betting Table <span id="bacCurrentRoomCodeMirror">T01</span></div>
               <div class="bac-bet-panel__subhead">
-                <span id="bacAnnouncementMirror">Xin mời đặt cược</span>
+                <span id="bacAnnouncementMirror">Please place your bets</span>
                 <span id="bacResultQuick">--</span>
               </div>
 
               <div class="bac-bets-grid">
                 <button class="bet-box bet-box--pair" data-selection="PLAYER_PAIR" type="button">
-                  <span class="title">Con đôi</span>
+                  <span class="title">Player Pair</span>
                   <span class="odds">1:11</span>
                   <span class="total" data-total-for="PLAYER_PAIR">0</span>
                   <span class="pending" data-pending-for="PLAYER_PAIR">0</span>
                 </button>
                 <button class="bet-box bet-box--dragon" data-selection="P_DRAGON" type="button">
-                  <span class="title">Long Bảo P</span>
-                  <span class="odds">tối đa 1:30</span>
+                  <span class="title">Player Dragon Bonus</span>
+                  <span class="odds">up to 1:30</span>
                   <span class="total" data-total-for="P_DRAGON">0</span>
                   <span class="pending" data-pending-for="P_DRAGON">0</span>
                 </button>
@@ -159,37 +159,37 @@
                   <span class="pending" data-pending-for="PLAYER">0</span>
                 </button>
                 <button class="bet-box bet-box--main bet-box--tie" data-selection="TIE" type="button">
-                  <span class="title">Hòa</span>
+                  <span class="title">Tie</span>
                   <span class="odds">1:8</span>
                   <span class="total" data-total-for="TIE">0</span>
                   <span class="pending" data-pending-for="TIE">0</span>
                 </button>
                 <button class="bet-box bet-box--main bet-box--banker" data-selection="BANKER" type="button">
-                  <span class="title">Nhà cái</span>
+                  <span class="title">Banker</span>
                   <span class="odds">1:0.95</span>
                   <span class="total" data-total-for="BANKER">0</span>
                   <span class="pending" data-pending-for="BANKER">0</span>
                 </button>
                 <button class="bet-box bet-box--dragon" data-selection="B_DRAGON" type="button">
-                  <span class="title">Long Bảo B</span>
-                  <span class="odds">tối đa 1:30</span>
+                  <span class="title">Banker Dragon Bonus</span>
+                  <span class="odds">up to 1:30</span>
                   <span class="total" data-total-for="B_DRAGON">0</span>
                   <span class="pending" data-pending-for="B_DRAGON">0</span>
                 </button>
                 <button class="bet-box bet-box--size" data-selection="BIG" type="button">
-                  <span class="title">Tài</span>
+                  <span class="title">Big</span>
                   <span class="odds">1:0.54</span>
                   <span class="total" data-total-for="BIG">0</span>
                   <span class="pending" data-pending-for="BIG">0</span>
                 </button>
                 <button class="bet-box bet-box--size" data-selection="SMALL" type="button">
-                  <span class="title">Xỉu</span>
+                  <span class="title">Small</span>
                   <span class="odds">1:1.5</span>
                   <span class="total" data-total-for="SMALL">0</span>
                   <span class="pending" data-pending-for="SMALL">0</span>
                 </button>
                 <button class="bet-box bet-box--pair bet-box--pair-b" data-selection="BANKER_PAIR" type="button">
-                  <span class="title">Cái đôi</span>
+                  <span class="title">Banker Pair</span>
                   <span class="odds">1:11</span>
                   <span class="total" data-total-for="BANKER_PAIR">0</span>
                   <span class="pending" data-pending-for="BANKER_PAIR">0</span>
@@ -206,15 +206,15 @@
 
               <div class="bac-actions">
                 <div class="bac-actions__summary">
-                  Đang chọn: <span id="bacChipValue">10</span> • Tổng phiếu: <span id="bacPendingStake">0</span>
+                  Selected: <span id="bacChipValue">10</span> • Slip Total: <span id="bacPendingStake">0</span>
                 </div>
                 <div class="bac-actions__buttons">
-                  <button class="bac-btn bac-btn--ghost" id="btnClearBets" type="button">Xóa</button>
-                  <button class="bac-btn bac-btn--primary" id="btnSubmitBets" type="button">Xác nhận</button>
+                  <button class="bac-btn bac-btn--ghost" id="btnClearBets" type="button">Clear</button>
+                  <button class="bac-btn bac-btn--primary" id="btnSubmitBets" type="button">Confirm</button>
                 </div>
               </div>
 
-              <div class="bac-statusbar" id="bacStatusBar">Chọn bàn, chọn chip rồi bấm vào cửa cược.</div>
+              <div class="bac-statusbar" id="bacStatusBar">Choose a table and chip value, then select a betting option.</div>
             </section>
 
             <section class="bac-road bac-road--right">
@@ -236,7 +236,7 @@
                 </div>
               </div>
 
-              <div class="bac-event-feed__title">Feed bàn</div>
+              <div class="bac-event-feed__title">Table Feed</div>
               <div class="bac-event-feed" id="bacEventFeed"></div>
             </section>
           </div>

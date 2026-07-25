@@ -11,8 +11,9 @@ import sopvn.demo.payment.dto.WithdrawPasswordVerificationResult;
 import java.time.LocalDateTime;
 
 /**
- * Ghi nhận lần nhập PIN trong transaction độc lập. Nhờ vậy số lần nhập sai và
- * thời gian khóa vẫn được lưu dù transaction tạo lệnh rút bị từ chối/rollback.
+ * Persists withdrawal-PIN attempts in an independent transaction. Therefore,
+ * failed-attempt counters and temporary locks are not rolled back when the
+ * withdrawal request itself is rejected.
  */
 @Service
 public class WithdrawPasswordAttemptService {
@@ -33,23 +34,34 @@ public class WithdrawPasswordAttemptService {
     )
     public WithdrawPasswordVerificationResult verify(long userId, String withdrawPassword) {
         UserCredentialsEntity credentials = userCredentialsRepository.findByIdForUpdate(userId)
-                .orElseThrow(() -> new IllegalStateException("Không tìm thấy thông tin đăng nhập của người dùng."));
+                .orElseThrow(() -> new IllegalStateException(
+                        "Không tìm thấy thông tin đăng nhập của người dùng."
+                ));
 
         LocalDateTime now = LocalDateTime.now();
-        if (credentials.getWithdrawLockedUntil() != null && now.isBefore(credentials.getWithdrawLockedUntil())) {
+        LocalDateTime lockedUntil = credentials.getWithdrawLockedUntil();
+
+        if (lockedUntil != null && now.isBefore(lockedUntil)) {
             return new WithdrawPasswordVerificationResult(
                     false,
-                    "Mật khẩu rút đang bị khóa tạm thời đến " + credentials.getWithdrawLockedUntil() + "."
+                    "Mật khẩu rút đang bị khóa tạm thời đến " + lockedUntil + "."
             );
+        }
+
+        if (lockedUntil != null) {
+            credentials.setWithdrawLockedUntil(null);
+            credentials.setWithdrawFailedAttempts(0);
         }
 
         String hash = credentials.getWithdrawPasswordHash();
         if (hash == null || hash.isBlank()) {
+            userCredentialsRepository.save(credentials);
             return new WithdrawPasswordVerificationResult(false, "Bạn chưa cài mật khẩu rút 6 số.");
         }
 
         String normalizedPassword = normalize(withdrawPassword);
         if (normalizedPassword == null || !normalizedPassword.matches("\\d{6}")) {
+            userCredentialsRepository.save(credentials);
             return new WithdrawPasswordVerificationResult(false, "Mật khẩu rút phải đúng 6 chữ số.");
         }
 
@@ -61,7 +73,7 @@ public class WithdrawPasswordAttemptService {
             if (failed >= MAX_FAILED_ATTEMPTS) {
                 credentials.setWithdrawFailedAttempts(0);
                 credentials.setWithdrawLockedUntil(now.plusMinutes(LOCK_MINUTES));
-                userCredentialsRepository.save(credentials);
+                userCredentialsRepository.saveAndFlush(credentials);
                 return new WithdrawPasswordVerificationResult(
                         false,
                         "Bạn nhập sai quá nhiều lần. Mật khẩu rút đã bị khóa tạm thời "
@@ -71,7 +83,7 @@ public class WithdrawPasswordAttemptService {
 
             credentials.setWithdrawFailedAttempts(failed);
             credentials.setWithdrawLockedUntil(null);
-            userCredentialsRepository.save(credentials);
+            userCredentialsRepository.saveAndFlush(credentials);
             return new WithdrawPasswordVerificationResult(
                     false,
                     "Mật khẩu rút không đúng. Còn " + (MAX_FAILED_ATTEMPTS - failed) + " lần thử."
@@ -80,12 +92,14 @@ public class WithdrawPasswordAttemptService {
 
         credentials.setWithdrawFailedAttempts(0);
         credentials.setWithdrawLockedUntil(null);
-        userCredentialsRepository.save(credentials);
+        userCredentialsRepository.saveAndFlush(credentials);
         return new WithdrawPasswordVerificationResult(true, "OK");
     }
 
     private String normalize(String value) {
-        if (value == null) return null;
+        if (value == null) {
+            return null;
+        }
         String normalized = value.trim();
         return normalized.isEmpty() ? null : normalized;
     }

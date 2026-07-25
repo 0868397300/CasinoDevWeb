@@ -4,7 +4,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sopvn.demo.payment.entity.DepositPackageEntity;
 import sopvn.demo.payment.repository.DepositPackageRepository;
-import sopvn.demo.payment.service.WagerRequirementService;
 import sopvn.demo.promo.entity.MissionEntity;
 import sopvn.demo.promo.entity.MissionProgressEntity;
 import sopvn.demo.promo.entity.PromotionClaimEntity;
@@ -41,7 +40,6 @@ public class PromotionPageService {
     private final MissionRepository missionRepository;
     private final MissionProgressRepository missionProgressRepository;
     private final PromotionRewardService promotionRewardService;
-    private final WagerRequirementService wagerRequirementService;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -51,8 +49,7 @@ public class PromotionPageService {
                                 PromotionClaimRepository promotionClaimRepository,
                                 MissionRepository missionRepository,
                                 MissionProgressRepository missionProgressRepository,
-                                PromotionRewardService promotionRewardService,
-                                WagerRequirementService wagerRequirementService) {
+                                PromotionRewardService promotionRewardService) {
         this.promotionRepository = promotionRepository;
         this.promotionRuleRepository = promotionRuleRepository;
         this.depositPackageRepository = depositPackageRepository;
@@ -60,7 +57,6 @@ public class PromotionPageService {
         this.missionRepository = missionRepository;
         this.missionProgressRepository = missionProgressRepository;
         this.promotionRewardService = promotionRewardService;
-        this.wagerRequirementService = wagerRequirementService;
     }
 
     @Transactional(readOnly = true)
@@ -105,14 +101,8 @@ public class PromotionPageService {
         return getPromotionDetail(code, null);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public PromotionDetailVm getPromotionDetail(String code, Long userId) {
-        if (userId != null && userId > 0) {
-            try {
-                wagerRequirementService.refreshAndSummarize(userId);
-            } catch (Exception ignored) { }
-        }
-
         PromotionEntity promotion = promotionRepository.findByCodeIgnoreCase(code)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy khuyến mãi: " + code));
 
@@ -133,15 +123,9 @@ public class PromotionPageService {
         return packages == null ? Collections.emptyList() : packages;
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public PromotionClaimProgressPageVm getClaimProgress(Long userId) {
         PromotionClaimProgressPageVm page = new PromotionClaimProgressPageVm();
-
-        if (userId != null && userId > 0) {
-            try {
-                wagerRequirementService.refreshAndSummarize(userId);
-            } catch (Exception ignored) { }
-        }
 
         List<PromotionClaimEntity> claims = promotionClaimRepository.findProgressByUserId(userId);
 

@@ -127,7 +127,7 @@ public class GamePlayController {
         model.addAttribute("userId", userId);
         model.addAttribute("walletId", walletId);
         model.addAttribute("chipBalance", bal);
-        model.addAttribute("pageTitle", game != null ? game.name() : "Tài Xỉu");
+        model.addAttribute("pageTitle", game != null ? game.name() : "Big & Small");
         model.addAttribute("vm", homeService.buildHomeVm());
         gameRoomPresenceService.joinRoom("TAIXIU_01", roomCode, userId);
 
@@ -200,7 +200,7 @@ public class GamePlayController {
         model.addAttribute("userId", userId);
         model.addAttribute("walletId", walletId);
         model.addAttribute("chipBalance", bal);
-        model.addAttribute("pageTitle", game != null ? game.name() : "Bắn cá");
+        model.addAttribute("pageTitle", game != null ? game.name() : "Fish Shooting");
         model.addAttribute("vm", homeService.buildHomeVm());
         model.addAttribute("roomCode", roomCode);
         model.addAttribute("roomPresenceGameCode", "FISH_01");

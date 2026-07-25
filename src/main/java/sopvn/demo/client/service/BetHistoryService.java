@@ -21,7 +21,7 @@ public class BetHistoryService {
     public void enrichModel(long userId, Model model) {
         Map<String, Object> attrs = model.asMap();
 
-        String range = readString(attrs, "bh_range", "all");
+        String range = readString(attrs, "bh_range", "7d");
         String fromStr = readString(attrs, "bh_from", null);
         String toStr = readString(attrs, "bh_to", null);
         String cat = readString(attrs, "bh_cat", null);
@@ -101,19 +101,9 @@ public class BetHistoryService {
         } else if ("7d".equalsIgnoreCase(range)) {
             fromDate = today.minusDays(6);
             toDate = today;
-        } else if ("month".equalsIgnoreCase(range)) {
-            fromDate = today.withDayOfMonth(1);
-            toDate = today;
-        } else if ("year".equalsIgnoreCase(range)) {
-            fromDate = today.withDayOfYear(1);
-            toDate = today;
         } else if ("custom".equalsIgnoreCase(range)) {
             fromDate = parseDate(fromStr, today.minusDays(6));
             toDate = parseDate(toStr, today);
-        } else if ("all".equalsIgnoreCase(range)) {
-            // Mốc an toàn bao phủ toàn bộ dữ liệu lịch sử của hệ thống.
-            fromDate = LocalDate.of(2000, 1, 1);
-            toDate = today;
         } else {
             fromDate = today;
             toDate = today;

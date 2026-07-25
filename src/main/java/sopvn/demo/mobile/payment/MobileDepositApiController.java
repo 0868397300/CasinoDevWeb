@@ -38,9 +38,6 @@ import sopvn.demo.promo.viewmodel.PromotionCardVm;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.format.DateTimeParseException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
@@ -51,10 +48,9 @@ import java.util.Map;
 public class MobileDepositApiController {
 
     private static final long EXCHANGE_RATE_VND_PER_CHIP = DepositChipCalculator.VND_PER_CHIP;
-    private static final BigDecimal MIN_AMOUNT = BigDecimal.valueOf(20_000L);
-    private static final BigDecimal MAX_AMOUNT = BigDecimal.valueOf(30_000_000L);
+    private static final BigDecimal MIN_AMOUNT = BigDecimal.valueOf(50_000L);
+    private static final BigDecimal MAX_AMOUNT = BigDecimal.valueOf(300_000_000L);
     private static final int RECENT_ORDER_LIMIT = 10;
-    private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final MobileAuthService mobileAuthService;
     private final DepositPackageRepository depositPackageRepository;
@@ -137,18 +133,14 @@ public class MobileDepositApiController {
 
     /**
      * Màn lịch sử nạp mobile. Hỗ trợ ba nhóm người dùng nhìn thấy:
-     * Trạng thái được trả đúng theo nghiệp vụ: PENDING, PROCESSING, COMPLETED,
-     * FAILED, CANCELLED và EXPIRED. SUCCESS trong DB được ánh xạ sang COMPLETED cho mobile.
+     * PENDING, COMPLETED (DB là SUCCESS) và FAILED (gồm FAILED + EXPIRED).
      */
     @GetMapping("/history")
     public MobileDepositHistoryResponse getDepositHistory(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "ALL") String status,
-            @RequestParam(defaultValue = "ALL") String period,
-            @RequestParam(defaultValue = "") String dateFrom,
-            @RequestParam(defaultValue = "") String dateTo
+            @RequestParam(defaultValue = "ALL") String status
     ) {
         MobileAuthService.AccessClaims claims = mobileAuthService.validateAccessToken(authorization);
         depositOrderLifecycleService.expireStalePendingOrdersForUser(claims.userId());
@@ -158,21 +150,15 @@ public class MobileDepositApiController {
         String safeStatus = normalizeHistoryStatus(status);
         List<String> databaseStatuses = switch (safeStatus) {
             case "PENDING" -> List.of("PENDING");
-            case "PROCESSING" -> List.of("PROCESSING");
-            case "COMPLETED" -> List.of("SUCCESS", "COMPLETED");
-            case "FAILED" -> List.of("FAILED");
-            case "CANCELLED" -> List.of("CANCELLED");
-            case "EXPIRED" -> List.of("EXPIRED");
-            default -> List.of("PENDING", "PROCESSING", "SUCCESS", "COMPLETED", "FAILED", "CANCELLED", "EXPIRED");
+            case "COMPLETED" -> List.of("SUCCESS");
+            case "FAILED" -> List.of("FAILED", "EXPIRED");
+            default -> List.of("PENDING", "SUCCESS", "FAILED", "EXPIRED");
         };
 
-        DateRange dateRange = resolvePeriod(period, dateFrom, dateTo);
         Page<DepositOrderEntity> result = depositOrderRepository
-                .findHistoryPageByUserIdAndStatusesAndCreatedAt(
+                .findHistoryPageByUserIdAndStatuses(
                         claims.userId(),
                         databaseStatuses,
-                        dateRange.fromAt(),
-                        dateRange.toAtExclusive(),
                         PageRequest.of(safePage, safeSize)
                 );
 
@@ -246,8 +232,7 @@ public class MobileDepositApiController {
         MobileDepositOrderResponse status = toOrderResponse(order);
         DepositPackageEntity resolvedPackage = order.getDepositPackage();
         BigDecimal paidAmount = order.getAmount();
-        long chipAmount = DepositChipCalculator.resolveBaseChip(
-                paidAmount, resolvedPackage == null ? null : resolvedPackage.getChipAmount());
+        long chipAmount = DepositChipCalculator.baseChip(paidAmount);
         long packageBonusChip = resolvedPackage == null ? 0L : nvl(resolvedPackage.getBonusChip());
         long paymentBonusChip = DepositChipCalculator.automaticBonusChip(chipAmount);
         long promotionBonusChip = promotionRewardService.previewSelectedDepositPromotionBonus(order);
@@ -290,72 +275,6 @@ public class MobileDepositApiController {
         );
     }
 
-
-    /** Mở lại đúng lệnh PENDING cũ trên VNPAY, không tạo thêm bản ghi mới. */
-    @PostMapping("/orders/{orderCode}/resume")
-    public MobileDepositCreateResponse resumePendingOrder(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
-            @PathVariable String orderCode,
-            HttpServletRequest request
-    ) {
-        MobileAuthService.AccessClaims claims = mobileAuthService.validateAccessToken(authorization);
-        ClientDepositService.PaymentCreationResult creation = clientDepositService.resumePayment(
-                claims.userId(), orderCode == null ? "" : orderCode.trim(), request, true);
-
-        DepositOrderEntity order = creation.order();
-        MobileDepositOrderResponse status = toOrderResponse(order);
-        DepositPackageEntity resolvedPackage = order.getDepositPackage();
-        BigDecimal paidAmount = order.getAmount();
-        long chipAmount = DepositChipCalculator.resolveBaseChip(
-                paidAmount, resolvedPackage == null ? null : resolvedPackage.getChipAmount());
-        long packageBonusChip = resolvedPackage == null ? 0L : nvl(resolvedPackage.getBonusChip());
-        long paymentBonusChip = DepositChipCalculator.automaticBonusChip(chipAmount);
-        long promotionBonusChip = promotionRewardService.previewSelectedDepositPromotionBonus(order);
-        long giftChip = packageBonusChip + paymentBonusChip + promotionBonusChip;
-
-        return new MobileDepositCreateResponse(
-                creation.paymentUrl(),
-                order.getId(),
-                order.getOrderCode(),
-                resolvedPackage == null ? null : resolvedPackage.getId(),
-                resolvedPackage == null ? "CUSTOM" : resolvedPackage.getCode(),
-                resolvedPackage == null ? "Nạp số tiền tùy chọn" : resolvedPackage.getName(),
-                paidAmount,
-                chipAmount,
-                packageBonusChip,
-                paymentBonusChip,
-                promotionBonusChip,
-                giftChip,
-                chipAmount + giftChip,
-                order.getBankCode(),
-                "VNPAY",
-                order.getSelectedPromotion() == null ? null : order.getSelectedPromotion().getId(),
-                order.getSelectedPromotion() == null ? null : order.getSelectedPromotion().getName(),
-                status.status(),
-                status.statusLabel(),
-                status.statusMessage(),
-                true,
-                status.createdAt(),
-                status.expiresAt(),
-                "Đã mở lại lệnh nạp đang chờ. Hãy hoàn tất thanh toán trước khi hết hạn."
-        );
-    }
-
-    /** Người dùng chủ động hủy lệnh nhập sai để có thể tạo lệnh khác. */
-    @PostMapping("/orders/{orderCode}/cancel")
-    public MobileDepositOrderResponse cancelPendingOrder(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
-            @PathVariable String orderCode
-    ) {
-        MobileAuthService.AccessClaims claims = mobileAuthService.validateAccessToken(authorization);
-        String normalized = orderCode == null ? "" : orderCode.trim();
-        clientDepositService.cancelPendingOrder(claims.userId(), normalized);
-        DepositOrderEntity order = depositOrderRepository
-                .findDetailedByUserIdAndOrderCode(claims.userId(), normalized)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy lệnh nạp của tài khoản này."));
-        return toOrderResponse(order);
-    }
-
     private List<MobileDepositOrderResponse> findRecentOrders(Long userId) {
         return depositOrderRepository
                 .findRecentByUserId(userId, PageRequest.of(0, RECENT_ORDER_LIMIT))
@@ -365,8 +284,7 @@ public class MobileDepositApiController {
     }
 
     private MobileDepositPackageResponse toPackageResponse(DepositPackageEntity entity) {
-        long chipAmount = DepositChipCalculator.resolveBaseChip(
-                entity.getPriceAmount(), entity.getChipAmount());
+        long chipAmount = DepositChipCalculator.baseChip(entity.getPriceAmount());
         long bonusChip = nvl(entity.getBonusChip());
         long paymentBonusChip = DepositChipCalculator.automaticBonusChip(chipAmount);
         BigDecimal bonusPercent = chipAmount <= 0L
@@ -439,81 +357,35 @@ public class MobileDepositApiController {
     private String normalizeStatus(String raw) {
         String value = raw == null ? "PENDING" : raw.trim().toUpperCase(Locale.ROOT);
         return switch (value) {
-            case "SUCCESS", "COMPLETED" -> "COMPLETED";
-            case "PROCESSING", "FAILED", "EXPIRED", "CANCELLED" -> value;
+            case "SUCCESS", "FAILED", "EXPIRED" -> value;
             default -> "PENDING";
         };
     }
 
     private String statusLabel(String status) {
         return switch (status) {
-            case "COMPLETED" -> "Nạp thành công";
-            case "PROCESSING" -> "Đang xử lý";
-            case "FAILED" -> "Nạp thất bại";
-            case "EXPIRED" -> "Đã hết hạn";
-            case "CANCELLED" -> "Đã hủy";
-            default -> "Chờ thanh toán";
+            case "SUCCESS" -> "Hoàn tất";
+            case "FAILED" -> "Thất bại";
+            case "EXPIRED" -> "Hết hạn";
+            default -> "Đang xử lý";
         };
     }
 
     private String statusMessage(String status) {
         return switch (status) {
-            case "COMPLETED" -> "VNPAY đã xác nhận và CHIP đã được cộng vào ví.";
-            case "PROCESSING" -> "Giao dịch đang được VNPAY và hệ thống đối soát, chưa cộng CHIP.";
-            case "FAILED" -> "Thanh toán không thành công hoặc bị VNPAY từ chối.";
+            case "SUCCESS" -> "VNPAY đã xác nhận và CHIP đã được cộng vào ví.";
+            case "FAILED" -> "Giao dịch bị hủy hoặc thanh toán không thành công.";
             case "EXPIRED" -> "Đơn đã quá thời hạn thanh toán 15 phút.";
-            case "CANCELLED" -> "Bạn đã chủ động hủy lệnh nạp này.";
-            default -> "Đơn đã được tạo và đang chờ thanh toán trên VNPAY.";
+            default -> "Đơn đã ghi nhận, đang chờ VNPAY xác nhận thanh toán.";
         };
-    }
-
-    private DateRange resolvePeriod(String period, String dateFrom, String dateTo) {
-        LocalDate today = LocalDate.now(VIETNAM);
-        String fromText = dateFrom == null ? "" : dateFrom.trim();
-        String toText = dateTo == null ? "" : dateTo.trim();
-        if (!fromText.isBlank() || !toText.isBlank()) {
-            if (fromText.isBlank() || toText.isBlank()) {
-                throw new IllegalArgumentException("Vui lòng chọn đủ ngày bắt đầu và ngày kết thúc.");
-            }
-            LocalDate from = parseDate(fromText, "Ngày bắt đầu");
-            LocalDate toInclusive = parseDate(toText, "Ngày kết thúc");
-            if (toInclusive.isBefore(from)) {
-                throw new IllegalArgumentException("Ngày kết thúc không được trước ngày bắt đầu.");
-            }
-            if (toInclusive.isAfter(today)) {
-                throw new IllegalArgumentException("Ngày kết thúc không được lớn hơn hôm nay.");
-            }
-            return new DateRange(from.atStartOfDay(), toInclusive.plusDays(1).atStartOfDay());
-        }
-
-        String value = period == null ? "ALL" : period.trim().toUpperCase(Locale.ROOT);
-        return switch (value) {
-            case "TODAY" -> new DateRange(today.atStartOfDay(), today.plusDays(1).atStartOfDay());
-            case "YESTERDAY" -> new DateRange(today.minusDays(1).atStartOfDay(), today.atStartOfDay());
-            case "7D" -> new DateRange(today.minusDays(6).atStartOfDay(), today.plusDays(1).atStartOfDay());
-            case "30D" -> new DateRange(today.minusDays(29).atStartOfDay(), today.plusDays(1).atStartOfDay());
-            case "MONTH" -> new DateRange(today.withDayOfMonth(1).atStartOfDay(), today.plusMonths(1).withDayOfMonth(1).atStartOfDay());
-            case "YEAR" -> new DateRange(today.withDayOfYear(1).atStartOfDay(), today.plusYears(1).withDayOfYear(1).atStartOfDay());
-            default -> new DateRange(null, null);
-        };
-    }
-
-    private LocalDate parseDate(String value, String fieldLabel) {
-        try {
-            return LocalDate.parse(value);
-        } catch (DateTimeParseException ex) {
-            throw new IllegalArgumentException(fieldLabel + " không đúng định dạng yyyy-MM-dd.");
-        }
-    }
-
-    private record DateRange(LocalDateTime fromAt, LocalDateTime toAtExclusive) {
     }
 
     private String normalizeHistoryStatus(String raw) {
         String value = raw == null ? "ALL" : raw.trim().toUpperCase(Locale.ROOT);
         return switch (value) {
-            case "PENDING", "PROCESSING", "COMPLETED", "FAILED", "CANCELLED", "EXPIRED" -> value;
+            case "PENDING", "COMPLETED", "FAILED" -> value;
             case "SUCCESS" -> "COMPLETED";
+            case "EXPIRED" -> "FAILED";
             default -> "ALL";
         };
     }

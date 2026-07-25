@@ -106,47 +106,6 @@ public class WalletLedgerEntryEntity { // Tôi đổi tên cho khớp với bả
 		this.createdAt = createdAt;
 	}
 
-    public Long getBalanceBefore() {
-        return balanceBefore;
-    }
-
-    public void setBalanceBefore(Long balanceBefore) {
-        this.balanceBefore = balanceBefore;
-    }
-
-    public Long getBalanceAfter() {
-        return balanceAfter;
-    }
-
-    public void setBalanceAfter(Long balanceAfter) {
-        this.balanceAfter = balanceAfter;
-    }
-
-    /**
-     * Các service cập nhật WalletEntity trước khi ghi ledger, nên số dư hiện
-     * tại trên entity chính là balance_after của giao dịch mới. Snapshot được
-     * lưu ngay khi INSERT và không cần tính ngược lúc mở lịch sử.
-     */
-    @PrePersist
-    void captureBalanceSnapshot() {
-        if (balanceBefore != null && balanceAfter != null) {
-            return;
-        }
-        if (wallet == null || wallet.getAvailableBalance() == null || amount == null) {
-            throw new IllegalStateException("Cannot persist wallet ledger without a balance snapshot");
-        }
-
-        long after = wallet.getAvailableBalance();
-        long before = after;
-        if ("CREDIT".equalsIgnoreCase(direction)) {
-            before = after - amount;
-        } else if ("DEBIT".equalsIgnoreCase(direction)) {
-            before = after + amount;
-        }
-        balanceBefore = before;
-        balanceAfter = after;
-    }
-
 	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
@@ -174,12 +133,6 @@ public class WalletLedgerEntryEntity { // Tôi đổi tên cho khớp với bả
 
     @Column(name = "idempotency_key", nullable = false, length = 120, unique = true)
     private String idempotencyKey; // Chống cộng/trừ tiền 2 lần (QUAN TRỌNG)
-
-    @Column(name = "balance_before", nullable = false, updatable = false)
-    private Long balanceBefore;
-
-    @Column(name = "balance_after", nullable = false, updatable = false)
-    private Long balanceAfter;
 
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)

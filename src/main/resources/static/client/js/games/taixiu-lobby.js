@@ -11,8 +11,8 @@
   let retryMs = 3000;
   let useNativeWebSocket = true;
 
-  const fmt = n => new Intl.NumberFormat('vi-VN').format(Number(n || 0));
-  const phaseText = p => ({ BETTING: 'Đang cược', LOCKED: 'Khóa cược', ROLLING: 'Mở bát', SETTLED: 'Chờ ván mới' }[p]) || p || '--';
+  const fmt = n => new Intl.NumberFormat('en-US').format(Number(n || 0));
+  const phaseText = p => ({ BETTING: 'Betting', LOCKED: 'Bets Locked', ROLLING: 'Reveal', SETTLED: 'Waiting for Next Round' }[p]) || p || '--';
 
   function refreshCountdownLabels() {
     grid?.querySelectorAll('.tx-room-card__phase').forEach(el => {
@@ -28,7 +28,7 @@
   function renderRooms(rooms) {
     if (balanceEl) balanceEl.textContent = fmt(root.dataset.balance || 0);
     if (!rooms || !rooms.length) {
-      grid.innerHTML = '<div class="tx-lobby-empty">Chưa có phòng nào đang mở.</div>';
+      grid.innerHTML = '<div class="tx-lobby-empty">No rooms are currently open.</div>';
       return;
     }
     grid.innerHTML = rooms.map(room => `
@@ -43,13 +43,13 @@
         <div class="tx-room-card__body">
           <div class="tx-room-card__meta">
             <span>${fmt(room.minBet)} - ${fmt(room.maxBet)} chip</span>
-            <span>${room.totalPlayers || 0} người</span>
+            <span>${room.totalPlayers || 0} players</span>
           </div>
           <div class="tx-room-card__pots">
-            <span>Tài <b>${fmt(room.totalTaiBet || 0)}</b></span>
-            <span>Xỉu <b>${fmt(room.totalXiuBet || 0)}</b></span>
+            <span>Big <b>${fmt(room.totalTaiBet || 0)}</b></span>
+            <span>Small <b>${fmt(room.totalXiuBet || 0)}</b></span>
           </div>
-          <button class="tx-room-card__enter" type="button" data-room="${room.roomCode}">Vào phòng</button>
+          <button class="tx-room-card__enter" type="button" data-room="${room.roomCode}">Enter Room</button>
         </div>
       </article>
     `).join('');
@@ -64,7 +64,7 @@
     const res = await fetch('/api/games/TAIXIU_01/rooms', { headers: { Accept: 'application/json' }, cache: 'no-store' });
     if (!res.ok) {
       const msg = await res.text().catch(() => '');
-      throw new Error(msg || 'Không tải được danh sách phòng.');
+      throw new Error(msg || 'Unable to load the room list.');
     }
     const data = await res.json();
     renderRooms(data);
@@ -133,7 +133,7 @@
 
   refreshBtn?.addEventListener('click', () => {
     fetchRooms().catch(err => {
-      grid.innerHTML = `<div class="tx-lobby-empty">${err.message || 'Không tải được danh sách phòng.'}</div>`;
+      grid.innerHTML = `<div class="tx-lobby-empty">${err.message || 'Unable to load the room list.'}</div>`;
       console.error(err);
     });
   });
@@ -141,7 +141,7 @@
   setInterval(refreshCountdownLabels, 250);
 
   fetchRooms().catch(err => {
-    grid.innerHTML = `<div class="tx-lobby-empty">${err.message || 'Không tải được danh sách phòng.'}</div>`;
+    grid.innerHTML = `<div class="tx-lobby-empty">${err.message || 'Unable to load the room list.'}</div>`;
     console.error(err);
   });
   connectSocket();

@@ -164,7 +164,7 @@ public class FishArcadeAdminService {
                 .executeUpdate();
 
         fishArcadeService.reloadAdminConfig();
-        return Map.of("ok", true, "message", "Đã lưu room config + balance profile");
+        return Map.of("ok", true, "message", "Room configuration and balance profile saved");
     }
 
     @Transactional
@@ -195,7 +195,7 @@ public class FishArcadeAdminService {
                     .setParameter(8, id.longValue())
                     .executeUpdate();
         }
-        return Map.of("ok", true, "message", "Đã lưu event");
+        return Map.of("ok", true, "message", "Event saved");
     }
 
     @Transactional
@@ -236,7 +236,7 @@ public class FishArcadeAdminService {
                     .setParameter(13, id.longValue())
                     .executeUpdate();
         }
-        return Map.of("ok", true, "message", "Đã lưu reward");
+        return Map.of("ok", true, "message", "Reward saved");
     }
 
     @Transactional
@@ -268,7 +268,7 @@ public class FishArcadeAdminService {
                     .setParameter(9, id.longValue())
                     .executeUpdate();
         }
-        return Map.of("ok", true, "message", "Đã lưu item");
+        return Map.of("ok", true, "message", "Item saved");
     }
 
     private Map<String, Object> roomRow(Object rowObj) {

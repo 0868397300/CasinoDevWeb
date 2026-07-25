@@ -49,7 +49,7 @@
       const end = Math.min(totalPages, currentPage + 2);
 
       parts.push('<button type="button" data-home-tag-page="' + Math.max(1, currentPage - 1) + '" '
-        + (currentPage === 1 ? 'disabled' : '') + ' aria-label="Trang trước">&lt;</button>');
+        + (currentPage === 1 ? 'disabled' : '') + ' aria-label="Previous page">&lt;</button>');
 
       if (start > 1) {
         parts.push('<button type="button" data-home-tag-page="1">1</button>');
@@ -95,13 +95,13 @@
       if (status) {
         if (total === 0) {
           status.textContent = selectedTag === 'ALL'
-            ? 'Không có game để hiển thị'
-            : activeTagLabel() + ': chưa có game';
+            ? 'No games to display'
+            : activeTagLabel() + ': no games available';
         } else {
           const from = fromIndex + 1;
           const to = Math.min(total, fromIndex + pageSize);
           const prefix = selectedTag === 'ALL' ? '' : activeTagLabel() + ' • ';
-          status.textContent = prefix + 'Hiển thị ' + from + ' - ' + to + ' / ' + total + ' game';
+          status.textContent = prefix + 'Showing ' + from + ' - ' + to + ' / ' + total + ' game';
         }
       }
 

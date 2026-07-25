@@ -31,9 +31,9 @@ import java.sql.Timestamp;
 import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -46,7 +46,6 @@ public class WithdrawClientService {
     private static final int BASE_DAILY_WITHDRAW_LIMIT = 3;
     private static final int MAX_DAILY_WITHDRAW_LIMIT = 15;
     private static final Pattern VIP_LEVEL_PATTERN = Pattern.compile("^VIP\\s*(\\d+)$", Pattern.CASE_INSENSITIVE);
-    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final UserRepository userRepository;
     private final UserCredentialsRepository userCredentialsRepository;
@@ -58,8 +57,8 @@ public class WithdrawClientService {
     private final PromotionClaimRepository promotionClaimRepository;
     private final SupportNotificationService supportNotificationService;
     private final DepositWagerRequirementService depositWagerRequirementService;
-    private final WithdrawPasswordAttemptService withdrawPasswordAttemptService;
     private final OtpService otpService;
+    private final WithdrawPasswordAttemptService withdrawPasswordAttemptService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @PersistenceContext(unitName = "core")
@@ -78,8 +77,8 @@ public class WithdrawClientService {
                                  PromotionClaimRepository promotionClaimRepository,
                                  SupportNotificationService supportNotificationService,
                                  DepositWagerRequirementService depositWagerRequirementService,
-                                 WithdrawPasswordAttemptService withdrawPasswordAttemptService,
-                                 OtpService otpService) {
+                                 OtpService otpService,
+                                 WithdrawPasswordAttemptService withdrawPasswordAttemptService) {
         this.userRepository = userRepository;
         this.userCredentialsRepository = userCredentialsRepository;
         this.walletRepository = walletRepository;
@@ -90,8 +89,8 @@ public class WithdrawClientService {
         this.promotionClaimRepository = promotionClaimRepository;
         this.supportNotificationService = supportNotificationService;
         this.depositWagerRequirementService = depositWagerRequirementService;
-        this.withdrawPasswordAttemptService = withdrawPasswordAttemptService;
         this.otpService = otpService;
+        this.withdrawPasswordAttemptService = withdrawPasswordAttemptService;
     }
 
     @Transactional
@@ -236,25 +235,30 @@ public class WithdrawClientService {
     }
 
     @Transactional
-    public Long createWithdrawRequestWithOtp(long userId,
-                                             Long amountChip,
-                                             String withdrawPassword,
-                                             java.util.UUID otpRequestId,
-                                             String otpCode,
-                                             String otpChannel,
-                                             String note) {
+    public Long createWithdrawRequestWithOtp(
+            long userId,
+            Long amountChip,
+            String withdrawPassword,
+            UUID otpRequestId,
+            String otpCode,
+            String otpChannel,
+            String note
+    ) {
+        validateWithdrawPreconditions(userId, amountChip);
+
         if (otpService.isLargeWithdraw(amountChip)) {
-            if (otpRequestId == null || otpCode == null || otpCode.isBlank()) {
-                throw new IllegalArgumentException("Lệnh rút từ 5.000 CHIP trở lên phải xác thực OTP.");
+            if (otpRequestId == null) {
+                throw new IllegalArgumentException("Bạn chưa gửi OTP cho lệnh rút này.");
             }
             otpService.verifyAndConsume(
                     userId,
+                    otpRequestId,
                     otpChannel,
                     OtpService.PURPOSE_WITHDRAW,
-                    otpRequestId,
                     otpCode
             );
         }
+
         return createWithdrawRequest(userId, amountChip, withdrawPassword, note);
     }
 
@@ -269,7 +273,7 @@ public class WithdrawClientService {
                 .orElseThrow(() -> new IllegalStateException("Không tìm thấy ví của người dùng."));
 
         if (!hasLinkedBank(user)) {
-            throw new IllegalArgumentException("Bạn phải liên kết ngân hàng trước khi rút.");
+            throw new IllegalArgumentException("Bạn phải liên kết ngân hàng trước khi nạp hoặc rút.");
         }
 
         validateWithdrawAmount(amountChip);
@@ -392,7 +396,7 @@ public class WithdrawClientService {
     public void ensureBankLinkedForDeposit(long userId) {
         UserEntity user = getUser(userId);
         if (!hasLinkedBank(user)) {
-            throw new IllegalArgumentException("Bạn phải liên kết ngân hàng trước khi rút.");
+            throw new IllegalArgumentException("Bạn phải liên kết ngân hàng trước khi nạp hoặc rút.");
         }
     }
 
@@ -435,7 +439,10 @@ public class WithdrawClientService {
         return new long[]{required, Math.min(current, required)};
     }
 
-    public WithdrawPasswordVerificationResult verifyWithdrawPassword(long userId, String withdrawPassword) {
+    public WithdrawPasswordVerificationResult verifyWithdrawPassword(
+            long userId,
+            String withdrawPassword
+    ) {
         return withdrawPasswordAttemptService.verify(userId, withdrawPassword);
     }
 
@@ -481,7 +488,7 @@ public class WithdrawClientService {
         int vipLevel = parseVipLevel(vipCode);
         int limit = Math.min(MAX_DAILY_WITHDRAW_LIMIT, BASE_DAILY_WITHDRAW_LIMIT + Math.max(0, vipLevel));
 
-        LocalDate today = LocalDate.now(BUSINESS_ZONE);
+        LocalDate today = LocalDate.now();
         LocalDateTime start = today.atStartOfDay();
         LocalDateTime end = today.plusDays(1).atStartOfDay();
         Object value = coreEm.createNativeQuery("""
