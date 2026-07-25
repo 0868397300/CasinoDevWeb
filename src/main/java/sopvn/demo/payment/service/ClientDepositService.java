@@ -1,14 +1,12 @@
 package sopvn.demo.payment.service;
 
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sopvn.demo.core.entity.UserEntity;
 import sopvn.demo.core.repository.UserRepository;
 import sopvn.demo.payment.entity.DepositEventEntity;
-import sopvn.demo.payment.event.DepositSucceededEvent;
 import sopvn.demo.payment.entity.DepositOrderEntity;
 import sopvn.demo.payment.entity.DepositPackageEntity;
 import sopvn.demo.payment.entity.PaymentGatewayConfigEntity;
@@ -53,7 +51,6 @@ public class ClientDepositService {
     private final PromotionRewardService promotionRewardService;
     private final WithdrawClientService withdrawClientService;
     private final DepositOrderLifecycleService depositOrderLifecycleService;
-    private final ApplicationEventPublisher eventPublisher;
 
     public ClientDepositService(DepositOrderRepository depositOrderRepository,
                                 DepositPackageRepository depositPackageRepository,
@@ -65,8 +62,7 @@ public class ClientDepositService {
                                 PromotionRepository promotionRepository,
                                 PromotionRewardService promotionRewardService,
                                 WithdrawClientService withdrawClientService,
-                                DepositOrderLifecycleService depositOrderLifecycleService,
-                                ApplicationEventPublisher eventPublisher) {
+                                DepositOrderLifecycleService depositOrderLifecycleService) {
         this.depositOrderRepository = depositOrderRepository;
         this.depositPackageRepository = depositPackageRepository;
         this.depositEventRepository = depositEventRepository;
@@ -78,7 +74,6 @@ public class ClientDepositService {
         this.promotionRewardService = promotionRewardService;
         this.withdrawClientService = withdrawClientService;
         this.depositOrderLifecycleService = depositOrderLifecycleService;
-        this.eventPublisher = eventPublisher;
     }
 
     /**
@@ -316,25 +311,16 @@ public class ClientDepositService {
             if (result.success() && depositOrderLifecycleService.mayStillBeConfirmed(result.order().getStatus())) {
                 // Fallback cho môi trường local khi IPN chưa public ra Internet.
                 finalizeSuccessfulOrder(result.order(), params);
-            } else if (result.success() && "SUCCESS".equalsIgnoreCase(result.order().getStatus())) {
-                // Callback lặp lại được dùng như một lần retry an toàn cho phần thưởng khuyến mãi.
-                publishPromotionSettlement(result.order());
             } else if (!result.success()) {
                 // Local sandbox thường không gọi được IPN, vì vậy phải chốt FAILED ngay ở return URL.
                 markFailedIfPending(result.order(), params);
             }
         }
-
+      
         CallbackResult refreshed = analyzeCallback(params, config.getSecret());
         // Ghi event sau bước khóa/chốt đơn để tránh RETURN và IPN cùng giữ khóa FK rồi chờ nâng cấp khóa.
         logEvent(refreshed.order(), "USER_RETURN", params, refreshed.signatureValid());
         return refreshed;
-    }
-
-    @Transactional(readOnly = true)
-    public CallbackResult inspectReturn(Map<String, String> params) {
-        PaymentGatewayConfigEntity config = getSandboxConfig();
-        return analyzeCallback(params, config.getSecret());
     }
 
     @Transactional
@@ -368,9 +354,6 @@ public class ClientDepositService {
             return response;
         }
         if (!depositOrderLifecycleService.mayStillBeConfirmed(result.order().getStatus())) {
-            if ("SUCCESS".equalsIgnoreCase(result.order().getStatus())) {
-                publishPromotionSettlement(result.order());
-            }
             logEvent(result.order(), "IPN_RECEIVED", params, true);
             response.put("RspCode", "02");
             response.put("Message", "Order already confirmed");
@@ -430,12 +413,8 @@ public class ClientDepositService {
                 || walletLedgerEntryRepository.existsByTypeAndDirectionAndRefTypeAndRefId(
                         "DEPOSIT", "CREDIT", "DEPOSIT_ORDER", order.getId());
         if (!depositAlreadyCredited) {
-            long balanceBefore = nvl(wallet.getAvailableBalance());
-            long balanceAfter = safeAdd(balanceBefore, chipToAdd, "Số dư ví vượt giới hạn khi cộng tiền nạp.");
-            wallet.setAvailableBalance(balanceAfter);
-            wallet.setLifetimeEarned(safeAdd(
-                    nvl(wallet.getLifetimeEarned()), chipToAdd,
-                    "Tổng CHIP tích lũy vượt giới hạn khi cộng tiền nạp."));
+            wallet.setAvailableBalance(nvl(wallet.getAvailableBalance()) + chipToAdd);
+            wallet.setLifetimeEarned(nvl(wallet.getLifetimeEarned()) + chipToAdd);
 
             WalletLedgerEntryEntity ledger = new WalletLedgerEntryEntity();
             ledger.setWallet(wallet);
@@ -445,8 +424,6 @@ public class ClientDepositService {
             ledger.setRefType("DEPOSIT_ORDER");
             ledger.setRefId(order.getId());
             ledger.setIdempotencyKey(depositIdem);
-            ledger.setBalanceBefore(balanceBefore);
-            ledger.setBalanceAfter(balanceAfter);
             ledger.setCreatedAt(LocalDateTime.now());
             walletLedgerEntryRepository.save(ledger);
         }
@@ -458,23 +435,15 @@ public class ClientDepositService {
         order.setPayDate(parseVnPayDate(params.get("vnp_PayDate")));
         depositOrderRepository.save(order);
 
-        if (chipToAdd > 0L) {
+        long promoChip = 0L;
+        if (order.getSelectedPromotion() != null && order.getSelectedPromotion().getId() != null) {
+            promoChip = promotionRewardService.applySelectedDepositPromotion(
+                    order, wallet, order.getSelectedPromotion().getId());
+        }
+        if (promoChip > 0L || chipToAdd > 0L) {
             walletRepository.save(wallet);
         }
         logEvent(order, "STATUS_SUCCESS", params, true);
-
-        // Phần thưởng khuyến mãi chạy SAU KHI transaction nạp gốc commit.
-        // Nếu schema/rule khuyến mãi có lỗi thì tiền nạp và trạng thái SUCCESS vẫn không bị rollback.
-        publishPromotionSettlement(order);
-    }
-
-    private void publishPromotionSettlement(DepositOrderEntity order) {
-        if (order == null || order.getOrderCode() == null
-                || order.getSelectedPromotion() == null
-                || order.getSelectedPromotion().getId() == null) {
-            return;
-        }
-        eventPublisher.publishEvent(new DepositSucceededEvent(order.getOrderCode()));
     }
 
 
@@ -568,13 +537,11 @@ public class ClientDepositService {
                         && ("localhost".equalsIgnoreCase(configuredHost)
                         || "127.0.0.1".equals(configuredHost)
                         || "::1".equals(configuredHost));
-                boolean incomingLoopback = "localhost".equalsIgnoreCase(incomingHostOnly)
-                        || "127.0.0.1".equals(incomingHostOnly)
-                        || "::1".equals(incomingHostOnly);
-
-                // Khi mobile gọi backend qua IP Wi-Fi, không được trả return_url localhost
-                // vì localhost trong trình duyệt điện thoại là chính điện thoại.
-                if (configuredLoopback && !incomingLoopback) {
+                // Với môi trường local, callback phải quay về ĐÚNG host đã tạo phiên.
+                // localhost, 127.0.0.1 và IP LAN là các cookie-domain khác nhau.
+                // Dùng URL cấu hình localhost khi người dùng đang mở 127.0.0.1 sẽ làm
+                // mất JSESSIONID sau khi VNPAY redirect về và phát sinh 401.
+                if (configuredLoopback) {
                     String path = configured.getRawPath();
                     if (path == null || path.isBlank()) {
                         path = request.getContextPath() + fallbackPath;
@@ -686,14 +653,6 @@ public class ClientDepositService {
 
     private String trim(String value) {
         return value == null ? null : value.trim();
-    }
-
-    private long safeAdd(long left, long right, String message) {
-        try {
-            return Math.addExact(left, right);
-        } catch (ArithmeticException ex) {
-            throw new IllegalStateException(message, ex);
-        }
     }
 
     private long nvl(Long value) {

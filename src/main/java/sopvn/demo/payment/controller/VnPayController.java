@@ -2,8 +2,6 @@ package sopvn.demo.payment.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +16,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.HtmlUtils;
 import org.springframework.web.util.UriComponentsBuilder;
 import sopvn.demo.auth.session.AuthSession;
+import sopvn.demo.auth.service.SingleLoginSessionService;
 import sopvn.demo.payment.service.ClientDepositService;
 import sopvn.demo.payment.service.WithdrawClientService;
 
@@ -28,19 +27,28 @@ import java.util.Map;
 @Controller
 public class VnPayController {
 
-    private static final Logger log = LoggerFactory.getLogger(VnPayController.class);
-
     private static final String MOBILE_APP_SCHEME = "casinoapp";
     private static final String MOBILE_APP_HOST = "payment";
     private static final String MOBILE_APP_RETURN_PATH = "/vnpay-return";
 
     private final ClientDepositService clientDepositService;
     private final WithdrawClientService withdrawClientService;
+    private final SingleLoginSessionService singleLoginSessionService;
 
     public VnPayController(ClientDepositService clientDepositService,
-                           WithdrawClientService withdrawClientService) {
+                           WithdrawClientService withdrawClientService,
+                           SingleLoginSessionService singleLoginSessionService) {
         this.clientDepositService = clientDepositService;
         this.withdrawClientService = withdrawClientService;
+        this.singleLoginSessionService = singleLoginSessionService;
+    }
+
+    private void protectExternalPaymentSession(HttpSession session, Long userId) {
+        if (session == null || userId == null) return;
+        long until = System.currentTimeMillis() + 20 * 60 * 1000L;
+        session.setAttribute("EXTERNAL_PAYMENT_UNTIL", until);
+        session.setAttribute("SINGLE_LOGIN_TOUCH_LAST", System.currentTimeMillis());
+        singleLoginSessionService.extendWebForExternalPayment(userId, session.getId(), 20 * 60);
     }
 
     @PostMapping("/me/deposit/vnpay/create")
@@ -75,6 +83,7 @@ public class VnPayController {
             model.addAttribute("depositSimulationReused", creation.duplicate());
             model.addAttribute("depositSimulationChips", chips);
             model.addAttribute("depositSimulationWindowMinutes", 15);
+            protectExternalPaymentSession(session, userId);
             return "client/layout";
         } catch (Exception ex) {
             redirectAttributes.addFlashAttribute("depositError", ex.getMessage());
@@ -106,6 +115,7 @@ public class VnPayController {
             model.addAttribute("depositSimulationReused", true);
             model.addAttribute("depositSimulationChips", chips);
             model.addAttribute("depositSimulationWindowMinutes", 15);
+            protectExternalPaymentSession(session, userId);
             return "client/layout";
         } catch (Exception ex) {
             redirectAttributes.addFlashAttribute("depositError", ex.getMessage());
@@ -160,9 +170,14 @@ public class VnPayController {
     }
 
     @GetMapping("/payment/vnpay/return")
-    public String paymentReturn(@RequestParam Map<String, String> params, Model model) {
-        CallbackProcessingOutcome outcome = handleReturnSafely(params);
-        ClientDepositService.CallbackResult result = outcome.result();
+    public String paymentReturn(@RequestParam Map<String, String> params,
+                                Model model,
+                                HttpSession session) {
+        Long userId = AuthSession.getUserId(session);
+        if (userId != null) {
+            protectExternalPaymentSession(session, userId);
+        }
+        ClientDepositService.CallbackResult result = clientDepositService.handleReturn(params);
         String orderStatus = normalizeOrderStatus(result);
 
         model.addAttribute("pageTitle", "Kết quả nạp tiền VNPAY");
@@ -174,10 +189,7 @@ public class VnPayController {
         model.addAttribute("paymentAmount", params.get("vnp_Amount"));
         model.addAttribute("paymentBankCode", params.get("vnp_BankCode"));
         model.addAttribute("paymentTxnNo", params.get("vnp_TransactionNo"));
-        model.addAttribute("paymentProcessingError", outcome.processingError());
-        model.addAttribute("paymentStatusText", outcome.processingError() == null
-                ? buildStatusText(result, orderStatus)
-                : outcome.processingError());
+        model.addAttribute("paymentStatusText", buildStatusText(result, orderStatus));
         return "client/layout";
     }
 
@@ -189,12 +201,9 @@ public class VnPayController {
     @GetMapping(value = "/payment/vnpay/mobile-return", produces = MediaType.TEXT_HTML_VALUE)
     @ResponseBody
     public ResponseEntity<String> paymentMobileReturn(@RequestParam Map<String, String> params) {
-        CallbackProcessingOutcome outcome = handleReturnSafely(params);
-        ClientDepositService.CallbackResult result = outcome.result();
+        ClientDepositService.CallbackResult result = clientDepositService.handleReturn(params);
         String orderStatus = normalizeOrderStatus(result);
-        String statusText = outcome.processingError() == null
-                ? buildStatusText(result, orderStatus)
-                : outcome.processingError();
+        String statusText = buildStatusText(result, orderStatus);
         String orderCode = result.order() == null
                 ? params.getOrDefault("vnp_TxnRef", "")
                 : result.order().getOrderCode();
@@ -221,37 +230,7 @@ public class VnPayController {
     @GetMapping("/payment/vnpay/ipn")
     @ResponseBody
     public Map<String, String> paymentIpn(@RequestParam Map<String, String> params) {
-        try {
-            return clientDepositService.handleIpn(params);
-        } catch (Exception ex) {
-            log.error("Lỗi xử lý VNPAY IPN cho đơn {}", params.get("vnp_TxnRef"), ex);
-            return Map.of(
-                    "RspCode", "99",
-                    "Message", "System processing error"
-            );
-        }
-    }
-
-    private CallbackProcessingOutcome handleReturnSafely(Map<String, String> params) {
-        try {
-            return new CallbackProcessingOutcome(clientDepositService.handleReturn(params), null);
-        } catch (Exception ex) {
-            String orderCode = params.getOrDefault("vnp_TxnRef", "");
-            log.error("Lỗi xử lý VNPAY return cho đơn {}", orderCode, ex);
-
-            ClientDepositService.CallbackResult inspected;
-            try {
-                inspected = clientDepositService.inspectReturn(params);
-            } catch (Exception inspectEx) {
-                log.error("Không thể đọc lại trạng thái VNPAY cho đơn {}", orderCode, inspectEx);
-                inspected = new ClientDepositService.CallbackResult(
-                        null, false, false, false, params.getOrDefault("vnp_ResponseCode", "99"));
-            }
-
-            String message = "VNPAY đã trả kết quả nhưng hệ thống chưa hoàn tất đối soát. "
-                    + "Giao dịch không bị tạo lại; hãy kiểm tra lịch sử đơn nạp hoặc dùng chức năng đồng bộ của admin.";
-            return new CallbackProcessingOutcome(inspected, message);
-        }
+        return clientDepositService.handleIpn(params);
     }
 
     private String normalizeOrderStatus(ClientDepositService.CallbackResult result) {
@@ -268,10 +247,10 @@ public class VnPayController {
             return "Số tiền VNPAY trả về không khớp với đơn nạp. Hệ thống chưa cộng CHIP và cần đối soát.";
         }
         return switch (orderStatus) {
-            case "SUCCESS", "COMPLETED" -> "VNPAY đã xác nhận thành công và hệ thống đã cộng CHIP vào ví.";
-            case "FAILED", "CANCELLED" -> "Giao dịch không thành công hoặc đã bị hủy. Hệ thống không cộng CHIP.";
+            case "SUCCESS" -> "VNPAY đã xác nhận thành công và hệ thống đã cộng CHIP vào ví.";
+            case "FAILED" -> "Giao dịch không thành công hoặc đã bị hủy. Hệ thống không cộng CHIP.";
             case "EXPIRED" -> "Đơn nạp đã hết thời gian thanh toán 15 phút.";
-            case "PENDING", "PROCESSING" -> "Đơn đang chờ VNPAY xác nhận. Ứng dụng sẽ tiếp tục cập nhật trạng thái.";
+            case "PENDING" -> "Đơn đang chờ VNPAY xác nhận. Ứng dụng sẽ tiếp tục cập nhật trạng thái.";
             default -> "Chưa xác định được trạng thái đơn nạp.";
         };
     }
@@ -352,10 +331,4 @@ public class VnPayController {
                 accent, accent, accent, safeStatus, safeStatusText,
                 safeOrderCode, safeDeepLink, safeAndroidIntent);
     }
-
-    private record CallbackProcessingOutcome(
-            ClientDepositService.CallbackResult result,
-            String processingError) {
-    }
-
 }

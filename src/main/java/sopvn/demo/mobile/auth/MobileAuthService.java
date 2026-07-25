@@ -40,7 +40,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class MobileAuthService {
 
-    private static final long ACCESS_TOKEN_SECONDS = 15 * 60;
+    private static final long ACCESS_TOKEN_SECONDS = 12 * 60 * 60;
     private static final long REFRESH_TOKEN_DAYS = 30;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
@@ -167,20 +167,48 @@ public class MobileAuthService {
     }
 
     @Transactional
-    public void logout(MobileRefreshRequest request, HttpServletRequest httpRequest) {
+    public void logout(MobileRefreshRequest request,
+                       String authorizationHeader,
+                       HttpServletRequest httpRequest) {
         String refreshToken = request == null ? null : request.normalizedRefreshToken();
         Long userId = null;
         UUID sessionId = null;
+        String tokenHash = null;
+
         if (refreshToken != null && !refreshToken.isBlank()) {
-            String tokenHash = sha256(refreshToken);
+            tokenHash = sha256(refreshToken);
             RefreshSessionRow row = findRefreshSessionByHash(tokenHash);
             if (row != null) {
                 userId = row.userId();
                 sessionId = row.sessionId();
             }
+        }
+
+        // A refresh request may rotate token_hash immediately before logout.
+        // The access token still carries the stable session id, allowing logout
+        // to revoke the correct row and release the device lease deterministically.
+        if (authorizationHeader != null && !authorizationHeader.isBlank()) {
+            try {
+                // Logout must only identify the session encoded in the old token.
+                // It must not touch/reclaim an active-login lease because a new login
+                // may already be starting on the same browser/device.
+                AccessClaims claims = readSignedAccessClaimsForLogout(authorizationHeader);
+                if (userId == null) userId = claims.userId();
+                if (sessionId == null) sessionId = claims.sessionId();
+            } catch (MobileAuthException ignored) {
+                // Logout remains idempotent even when the access token already
+                // expired or the session was previously released.
+            }
+        }
+
+        if (sessionId != null && userId != null) {
+            revokeRefreshSession(sessionId, userId);
+        } else if (tokenHash != null) {
             revokeRefreshToken(tokenHash);
         }
+
         singleLoginSessionService.releaseMobile(userId, sessionId);
+        em.flush();
         if (sessionId != null) validatedSessionsUntil.remove(sessionId);
         writeSecurityEvent(userId, "MOBILE_LOGOUT", clientIp(httpRequest), userAgent(httpRequest));
     }
@@ -200,6 +228,52 @@ public class MobileAuthService {
             throw new MobileAuthException(403, "Tài khoản quản trị nội bộ không sử dụng ứng dụng người chơi.");
         }
         return toProfile(row, roleCode);
+    }
+
+    /**
+     * Parses a signed access token only to identify the session being logged out.
+     * Unlike validateAccessToken(), this method never touches active_login_sessions
+     * and never checks the refresh-token row. That makes a late logout harmless to
+     * a newer session created immediately afterwards on the same physical device.
+     */
+    private AccessClaims readSignedAccessClaimsForLogout(String authorizationHeader) {
+        String token = bearerToken(authorizationHeader);
+        if (token == null) {
+            throw new MobileAuthException(401, "Thiếu access token.");
+        }
+
+        String[] parts = token.split("\\.");
+        if (parts.length != 3) {
+            throw new MobileAuthException(401, "Access token không hợp lệ.");
+        }
+
+        String signedContent = parts[0] + "." + parts[1];
+        String expectedSig = hmacSha256(signedContent);
+        if (!MessageDigest.isEqual(expectedSig.getBytes(StandardCharsets.UTF_8),
+                parts[2].getBytes(StandardCharsets.UTF_8))) {
+            throw new MobileAuthException(401, "Access token không hợp lệ.");
+        }
+
+        try {
+            String payloadJson = new String(
+                    Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8);
+            @SuppressWarnings("unchecked")
+            Map<String, Object> payload = objectMapper.readValue(payloadJson, Map.class);
+            long userId = asLong(payload.get("sub"));
+            String role = String.valueOf(payload.getOrDefault("role", "PLAYER"));
+            String deviceIdText = String.valueOf(payload.getOrDefault("device", ""));
+            String sessionIdText = String.valueOf(payload.getOrDefault("sid", ""));
+            UUID deviceId = deviceIdText.isBlank() ? null : UUID.fromString(deviceIdText);
+            UUID sessionId = sessionIdText.isBlank() ? null : UUID.fromString(sessionIdText);
+            if (sessionId == null) {
+                throw new MobileAuthException(401, "Access token không chứa mã phiên.");
+            }
+            return new AccessClaims(userId, role, deviceId, sessionId);
+        } catch (MobileAuthException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new MobileAuthException(401, "Access token không hợp lệ.");
+        }
     }
 
     @Transactional
@@ -293,6 +367,7 @@ public class MobileAuthService {
                 .setParameter(4, LocalDateTime.ofInstant(bundle.refreshExpiresAt().toInstant(), ZoneOffset.UTC))
                 .setParameter(5, deviceId)
                 .executeUpdate();
+        em.flush();
         return bundle.response();
     }
 
@@ -544,6 +619,18 @@ public class MobileAuthService {
                 WHERE token_hash = ? AND revoked_at IS NULL
                 """)
                 .setParameter(1, tokenHash)
+                .executeUpdate();
+    }
+
+
+    private void revokeRefreshSession(UUID sessionId, long userId) {
+        em.createNativeQuery("""
+                UPDATE core.refresh_tokens
+                SET revoked_at = COALESCE(revoked_at, SYSUTCDATETIME())
+                WHERE id = ? AND user_id = ?
+                """)
+                .setParameter(1, sessionId)
+                .setParameter(2, userId)
                 .executeUpdate();
     }
 

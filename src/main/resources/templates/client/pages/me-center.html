@@ -1107,7 +1107,7 @@
 										<small th:text="${order.selectedPromotion != null ? order.selectedPromotion.name : 'Không dùng khuyến mãi'}">Không dùng khuyến mãi</small>
 									</div>
 									<div class="pending-deposit-actions">
-										<a th:href="@{/me/deposit/orders/{code}/resume(code=${order.orderCode})}">Tiếp tục thanh toán</a>
+										<a data-external-payment-link th:href="@{/me/deposit/orders/{code}/resume(code=${order.orderCode})}">Tiếp tục thanh toán</a>
 										<form method="post"
 											th:action="@{/me/deposit/orders/{code}/cancel(code=${order.orderCode})}"
 											onsubmit="return confirm('Hủy lệnh nạp này?');">
@@ -4170,11 +4170,29 @@
         // Các nút nhanh dùng custom amount để luôn giữ đúng 1 CHIP = 1.000đ,
         // không phụ thuộc gói cũ trong database.
         if (packageInput) packageInput.value = '';
+        event.preventDefault();
         submitting = true;
         if (submitButton) {
           submitButton.disabled = true;
-          submitButton.textContent = 'Đang tạo lệnh mô phỏng...';
+          submitButton.textContent = 'Đang mở VNPAY...';
         }
+        var leasePromise = window.CasinoSessionLease
+          ? window.CasinoSessionLease.prepareExternalPayment()
+          : Promise.resolve(false);
+        Promise.resolve(leasePromise).finally(function () {
+          form.submit();
+        });
+      });
+
+      document.querySelectorAll('[data-external-payment-link]').forEach(function (link) {
+        link.addEventListener('click', function (event) {
+          if (!window.CasinoSessionLease) return;
+          event.preventDefault();
+          var href = link.href;
+          window.CasinoSessionLease.prepareExternalPayment().finally(function () {
+            window.location.assign(href);
+          });
+        });
       });
     }
 

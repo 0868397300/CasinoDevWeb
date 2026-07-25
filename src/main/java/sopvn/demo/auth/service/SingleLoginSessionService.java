@@ -30,10 +30,10 @@ public class SingleLoginSessionService {
     public static final String CHANNEL_WEB = "WEB";
     public static final String CHANNEL_MOBILE = "MOBILE";
 
-    /** Heartbeat web chạy mỗi 30 giây. */
-    private static final int WEB_LEASE_SECONDS = 45;
-    /** Cho phép app nằm nền lâu mà không bị đá phiên. */
-    private static final int MOBILE_LEASE_SECONDS = 90;
+    /** Heartbeat web chạy mỗi 10 giây; lease ngắn để nhả khóa khi đóng trình duyệt. */
+    private static final int WEB_LEASE_SECONDS = 30;
+    /** Lease mobile ngắn; app đang mở gia hạn bằng heartbeat, app bị tắt sẽ nhả khóa nhanh. */
+    private static final int MOBILE_LEASE_SECONDS = 60;
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -244,11 +244,29 @@ public class SingleLoginSessionService {
         }
         jdbcTemplate.update(
                 "UPDATE core.active_login_sessions " +
-                        "SET expires_at=CASE WHEN expires_at>DATEADD(SECOND, 12, SYSUTCDATETIME()) " +
-                        "THEN DATEADD(SECOND, 12, SYSUTCDATETIME()) ELSE expires_at END " +
+                        "SET expires_at=CASE WHEN expires_at>DATEADD(SECOND, 6, SYSUTCDATETIME()) " +
+                        "THEN DATEADD(SECOND, 6, SYSUTCDATETIME()) ELSE expires_at END " +
                         "WHERE user_id=? AND session_key=? AND channel=N'WEB'",
                 userId,
                 httpSessionId
+        );
+    }
+
+    /**
+     * Giữ phiên web trong lúc người dùng đang thanh toán ở cổng ngoài.
+     * Không dùng heartbeat vì trang Casino không còn chạy khi điều hướng cùng tab sang VNPAY.
+     */
+    @Transactional(timeout = 5)
+    public void extendWebForExternalPayment(Long userId, String httpSessionId, int seconds) {
+        if (userId == null || httpSessionId == null || httpSessionId.isBlank()) {
+            return;
+        }
+        int safeSeconds = Math.max(60, Math.min(seconds, 30 * 60));
+        jdbcTemplate.update(
+                "UPDATE core.active_login_sessions " +
+                        "SET last_seen_at=SYSUTCDATETIME(), expires_at=DATEADD(SECOND, ?, SYSUTCDATETIME()) " +
+                        "WHERE user_id=? AND session_key=? AND channel=N'WEB'",
+                safeSeconds, userId, httpSessionId
         );
     }
 
@@ -288,7 +306,7 @@ public class SingleLoginSessionService {
         }
     }
 
-    @Scheduled(fixedDelay = 60_000L, initialDelay = 60_000L)
+    @Scheduled(fixedDelay = 15_000L, initialDelay = 15_000L)
     public void cleanupExpiredSessions() {
         try {
             // Lease expiry only releases the single-device lock. It must not revoke
