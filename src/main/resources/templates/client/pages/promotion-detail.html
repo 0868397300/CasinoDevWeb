@@ -73,19 +73,19 @@
       <div class="container-xxl">
         <div class="pd2-hero__box" th:style="${promo.bannerUrl != null ? 'background-image:url(' + promo.bannerUrl + ')' : ''}">
           <div class="pd2-hero__content">
-            <div class="pd2-badge" th:text="${promo.badge}">Ưu đãi</div>
-            <h1 class="pd2-title" th:text="${promo.heroTitle}">Khuyến mãi</h1>
-            <div class="pd2-subtitle" th:text="${promo.heroSubtitle}">Thưởng thêm</div>
-            <p class="pd2-desc" th:text="${promo.description}">Mô tả</p>
+            <div class="pd2-badge" th:text="${promo.badge}">Offer</div>
+            <h1 class="pd2-title" th:text="${promo.heroTitle}">Promotiontion</h1>
+            <div class="pd2-subtitle" th:text="${promo.heroSubtitle}">Bonus Reward</div>
+            <p class="pd2-desc" th:text="${promo.description}">Description</p>
 
             <div class="pd2-meta">
-              <span th:text="${promo.activeNow ? 'Đang mở' : 'Tạm ngưng / hết hạn'}">Đang mở</span>
-              <span th:text="${promo.timeText}">Thời gian</span>
+              <span th:text="${promo.activeNow ? 'Active' : 'Paused / Expired'}">Active</span>
+              <span th:text="${promo.timeText}">Validity Period</span>
             </div>
 
             <div class="pd2-actions">
-              <a class="pd2-btn" th:href="@{/me/deposit}">Đăng ký tại đây</a>
-              <a class="pd2-btn pd2-btn--ghost" th:href="@{/promotions}">Tất cả ưu đãi</a>
+              <a class="pd2-btn" th:href="@{/me/deposit}">Claim This Offer</a>
+              <a class="pd2-btn pd2-btn--ghost" th:href="@{/promotions}">All Promotiontions</a>
             </div>
           </div>
         </div>
@@ -96,90 +96,90 @@
       <div class="container-xxl">
         <div class="pd2-grid">
           <div class="pd2-card">
-            <div class="pd2-card__title">Điều kiện áp dụng</div>
-            <div class="pd2-pill" th:text="${promo.conditionText}">Điều kiện</div>
-            <div class="pd2-reward" th:text="${promo.rewardText}">Thưởng</div>
+            <div class="pd2-card__title">Eligibility Requirements</div>
+            <div class="pd2-pill" th:text="${promo.conditionText}">Requirement</div>
+            <div class="pd2-reward" th:text="${promo.rewardText}">Reward</div>
             <div class="pd2-time">
-              Hiệu lực: <span th:text="${promo.timeText}">Thời gian</span>
+              Valid for: <span th:text="${promo.timeText}">Validity Period</span>
             </div>
           </div>
 
           <div class="pd2-card">
-            <div class="pd2-card__title" th:text="${promo.stepsTitle}">Cách nhận ưu đãi</div>
+            <div class="pd2-card__title" th:text="${promo.stepsTitle}">How to Claim This Offer</div>
             <ol class="pd2-steps">
-              <li th:each="s : ${promo.steps}" th:text="${s}">Bước</li>
+              <li th:each="s : ${promo.steps}" th:text="${s}">Step</li>
             </ol>
           </div>
         </div>
 
         <div class="pd2-card mt-4" th:if="${promo.ruleExplain != null}">
-          <div class="pd2-card__title">Vì sao có thể không đủ điều kiện?</div>
+          <div class="pd2-card__title">Why Might You Be Ineligible?</div>
 
           <div class="promo-rule-box">
             <div class="promo-rule-head">
               <div>
-                <div class="promo-rule-label">Rule đang áp dụng</div>
-                <div class="promo-rule-type" th:text="${promo.ruleExplain.ruleTypeLabel}">Nạp đầu tiên</div>
+                <div class="promo-rule-label">Active Rule</div>
+                <div class="promo-rule-type" th:text="${promo.ruleExplain.ruleTypeLabel}">First Deposit</div>
               </div>
 
               <div class="promo-rule-state"
                    th:classappend="${promo.ruleExplain.eligible} ? ' is-ok' : ' is-bad'"
-                   th:text="${promo.ruleExplain.eligible ? 'Có thể tham gia' : 'Có lý do cần kiểm tra'}">
-                Có thể tham gia
+                   th:text="${promo.ruleExplain.eligible ? 'Eligible' : 'Review Required'}">
+                Eligible
               </div>
             </div>
 
             <div class="promo-rule-grid">
               <div>
-                <span>Số tiền tối thiểu</span>
+                <span>Minimum Amount</span>
                 <b th:text="${#numbers.formatInteger(promo.ruleExplain.minAmount,0,'COMMA') + 'đ'}">0đ</b>
               </div>
 
               <div>
-                <span>Thưởng CHIP</span>
+                <span>CHIP Reward</span>
                 <b th:text="${#numbers.formatInteger(promo.ruleExplain.bonusChip,0,'COMMA') + ' CHIP'}">0 CHIP</b>
               </div>
 
               <div>
-                <span>Giới hạn mỗi user</span>
-                <b th:text="${promo.ruleExplain.maxClaimsPerUser != null and promo.ruleExplain.maxClaimsPerUser > 0 ? promo.ruleExplain.maxClaimsPerUser + ' lần' : 'Không giới hạn'}">1 lần</b>
+                <span>Limit per User</span>
+                <b th:text="${promo.ruleExplain.maxClaimsPerUser != null and promo.ruleExplain.maxClaimsPerUser > 0 ? promo.ruleExplain.maxClaimsPerUser + ' time(s)' : 'Unlimited'}">1 time(s)</b>
               </div>
 
               <div>
-                <span>Bạn đã nhận</span>
-                <b th:text="${promo.ruleExplain.userClaimedCount != null ? promo.ruleExplain.userClaimedCount + ' lần' : 'Chưa kiểm tra'}">0 lần</b>
+                <span>Already Claimed</span>
+                <b th:text="${promo.ruleExplain.userClaimedCount != null ? promo.ruleExplain.userClaimedCount + ' time(s)' : 'Not Checked'}">0 time(s)</b>
               </div>
             </div>
 
             <div class="promo-rule-columns">
               <div>
-                <div class="promo-rule-subtitle">Điều kiện cần đạt</div>
+                <div class="promo-rule-subtitle">Requirements to Meet</div>
                 <ul class="promo-rule-list">
-                  <li th:each="c : ${promo.ruleExplain.conditions}" th:text="${c}">Điều kiện</li>
+                  <li th:each="c : ${promo.ruleExplain.conditions}" th:text="${c}">Requirement</li>
                 </ul>
               </div>
 
               <div>
-                <div class="promo-rule-subtitle">Lý do có thể bị từ chối</div>
+                <div class="promo-rule-subtitle">Possible Rejection Reasons</div>
                 <ul class="promo-rule-list promo-rule-list--bad">
-                  <li th:each="r : ${promo.ruleExplain.notEligibleReasons}" th:text="${r}">Lý do</li>
+                  <li th:each="r : ${promo.ruleExplain.notEligibleReasons}" th:text="${r}">Reason</li>
                 </ul>
               </div>
             </div>
 
             <div class="promo-rule-tips" th:if="${!#lists.isEmpty(promo.ruleExplain.tips)}">
-              <div class="promo-rule-subtitle">Gợi ý để nhận được khuyến mãi</div>
+              <div class="promo-rule-subtitle">Tips for Claiming the Promotiontion</div>
               <ul class="promo-rule-list promo-rule-list--tip">
-                <li th:each="t : ${promo.ruleExplain.tips}" th:text="${t}">Gợi ý</li>
+                <li th:each="t : ${promo.ruleExplain.tips}" th:text="${t}">Tip</li>
               </ul>
             </div>
           </div>
         </div>
 
         <div class="pd2-card mt-4">
-          <div class="pd2-card__title">Lưu ý quan trọng</div>
+          <div class="pd2-card__title">Important Notes</div>
           <ul class="pd2-notes">
-            <li th:each="n : ${promo.notes}" th:text="${n}">Lưu ý</li>
+            <li th:each="n : ${promo.notes}" th:text="${n}">Note</li>
           </ul>
         </div>
       </div>
@@ -189,8 +189,8 @@
       <div class="container-xxl">
         <div class="pd2-other-title">
           <div>
-            <h2>Khuyến mãi khác</h2>
-            <p>Các chương trình còn hiệu lực trong hệ thống.</p>
+            <h2>Other Promotiontions</h2>
+            <p>Other currently active promotions available in the system.</p>
           </div>
         </div>
 
@@ -204,9 +204,9 @@
             </div>
 
             <div class="pd2-other-body">
-              <div class="pd2-other-name" th:text="${p.name}">Promo</div>
+              <div class="pd2-other-name" th:text="${p.name}">Promotion</div>
               <div class="pd2-other-reward" th:text="${p.rewardText}">Reward</div>
-              <div class="pd2-other-cond" th:text="${p.conditionText}">Condition</div>
+              <div class="pd2-other-cond" th:text="${p.conditionText}">Requirement</div>
             </div>
           </a>
         </div>
