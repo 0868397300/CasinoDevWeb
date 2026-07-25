@@ -155,6 +155,18 @@ public class AdminPromotionService {
         if (lockedClaims > 0)
             throw new RuntimeException("Cannot delete: " + lockedClaims +
                 " players are in active wagering (LOCKED). Please deactivate the promotion instead.");
+
+        Number linkedDepositOrders = (Number) entityManager.createNativeQuery(
+                "SELECT COUNT(1) FROM payment.deposit_orders WHERE selected_promotion_id = :id")
+                .setParameter("id", id)
+                .getSingleResult();
+        if (linkedDepositOrders != null && linkedDepositOrders.longValue() > 0) {
+            long count = linkedDepositOrders.longValue();
+            throw new RuntimeException("Cannot delete: " + count +
+                (count == 1 ? " deposit order is" : " deposit orders are") +
+                " linked to this promotion. Please deactivate the promotion instead.");
+        }
+
         promotionRuleRepository.deleteByPromotionId(id);
         claimRepository.deleteByPromotionId(id);
         deleteImageFile(p.getThumbnailUrl());
