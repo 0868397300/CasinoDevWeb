@@ -33,7 +33,7 @@ public class SingleLoginSessionService {
     /** Heartbeat web chạy mỗi 10 giây; lease ngắn để nhả khóa khi đóng trình duyệt. */
     private static final int WEB_LEASE_SECONDS = 30;
     /** Lease mobile ngắn; app đang mở gia hạn bằng heartbeat, app bị tắt sẽ nhả khóa nhanh. */
-    private static final int MOBILE_LEASE_SECONDS = 60;
+    private static final int MOBILE_LEASE_SECONDS = 30;
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -118,27 +118,40 @@ public class SingleLoginSessionService {
             String activeSessionKey = String.valueOf(rows.get(0).get("session_key"));
             UUID activeDeviceId = asUuid(rows.get(0).get("device_id"));
 
-            if (channel.equalsIgnoreCase(activeChannel) && sessionKey.equals(activeSessionKey)) {
-                touchLocked(userId, sessionKey, leaseSeconds);
-                return;
-            }
+            // Một request logout có thể đã thu hồi refresh token nhưng bị ngắt trước
+            // khi xóa active_login_sessions. Khóa mobile kiểu này là khóa mồ côi và
+            // không được phép chặn lần đăng nhập kế tiếp.
+            boolean staleMobileLease = CHANNEL_MOBILE.equalsIgnoreCase(activeChannel)
+                    && !isMobileRefreshSessionActive(activeSessionKey);
+            if (staleMobileLease) {
+                jdbcTemplate.update(
+                        "DELETE FROM core.active_login_sessions WHERE user_id=? AND session_key=?",
+                        userId,
+                        activeSessionKey
+                );
+            } else {
+                if (channel.equalsIgnoreCase(activeChannel) && sessionKey.equals(activeSessionKey)) {
+                    touchLocked(userId, sessionKey, leaseSeconds);
+                    return;
+                }
 
-            boolean samePhysicalDevice = channel.equalsIgnoreCase(activeChannel)
-                    && deviceId != null
-                    && deviceId.equals(activeDeviceId);
-            if (!samePhysicalDevice) {
-                throw new ActiveLoginExistsException(activeChannel);
-            }
+                boolean samePhysicalDevice = channel.equalsIgnoreCase(activeChannel)
+                        && deviceId != null
+                        && deviceId.equals(activeDeviceId);
+                if (!samePhysicalDevice) {
+                    throw new ActiveLoginExistsException(activeChannel);
+                }
 
-            // Mở lại đúng trình duyệt/điện thoại: phiên tiến trình cũ không còn giá trị.
-            if (CHANNEL_MOBILE.equalsIgnoreCase(activeChannel)) {
-                revokeMobileRefreshSession(activeSessionKey);
+                // Mở lại đúng trình duyệt/điện thoại: phiên tiến trình cũ không còn giá trị.
+                if (CHANNEL_MOBILE.equalsIgnoreCase(activeChannel)) {
+                    revokeMobileRefreshSession(activeSessionKey);
+                }
+                jdbcTemplate.update(
+                        "DELETE FROM core.active_login_sessions WHERE user_id=? AND session_key=?",
+                        userId,
+                        activeSessionKey
+                );
             }
-            jdbcTemplate.update(
-                    "DELETE FROM core.active_login_sessions WHERE user_id=? AND session_key=?",
-                    userId,
-                    activeSessionKey
-            );
         }
 
         jdbcTemplate.update(
@@ -359,6 +372,23 @@ public class SingleLoginSessionService {
             return UUID.fromString(String.valueOf(raw));
         } catch (IllegalArgumentException ignored) {
             return null;
+        }
+    }
+
+    private boolean isMobileRefreshSessionActive(String sessionKey) {
+        if (sessionKey == null || sessionKey.isBlank()) {
+            return false;
+        }
+        try {
+            Integer count = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(1) FROM core.refresh_tokens " +
+                            "WHERE id=? AND revoked_at IS NULL AND expires_at>SYSUTCDATETIME()",
+                    Integer.class,
+                    UUID.fromString(sessionKey)
+            );
+            return count != null && count > 0;
+        } catch (IllegalArgumentException ex) {
+            return false;
         }
     }
 
