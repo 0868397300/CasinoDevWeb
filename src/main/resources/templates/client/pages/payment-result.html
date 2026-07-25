@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <body>
 <section th:fragment="content" class="payment-result-page">
   <div class="container-xxl">
@@ -8,58 +8,58 @@
          th:classappend="${isSuccess} ? ' is-success' : ' is-fail'">
       <div class="payment-result-card__icon" th:text="${isSuccess} ? '✓' : '!'">✓</div>
       <div class="payment-result-card__title"
-           th:text="${paymentResult == null || !paymentResult.signatureValid()} ? 'Invalid response' : (${isSuccess} ? 'Deposit successful' : (${paymentOrder != null && paymentOrder.status == 'PENDING'} ? 'Awaiting confirmation' : 'Deposit unsuccessful'))">
-        Deposit successful
+           th:text="${paymentResult == null || !paymentResult.signatureValid()} ? 'Phản hồi không hợp lệ' : (${isSuccess} ? 'Nạp tiền thành công' : (${paymentOrder != null && paymentOrder.status == 'PENDING'} ? 'Đang chờ xác nhận' : 'Nạp tiền chưa thành công'))">
+        Nạp tiền thành công
       </div>
-      <div class="payment-result-card__desc" th:text="${paymentStatusText}">Transaction result.</div>
+      <div class="payment-result-card__desc" th:text="${paymentStatusText}">Kết quả giao dịch.</div>
 
       <div class="payment-result-grid">
         <div class="payment-result-item">
-          <span>Order ID</span>
+          <span>Mã đơn</span>
           <strong th:text="${paymentTxnRef} ?: '-'">-</strong>
         </div>
         <div class="payment-result-item">
-          <span>Order status</span>
+          <span>Trạng thái đơn</span>
           <strong th:text="${paymentOrder != null ? paymentOrder.status : 'UNKNOWN'}">SUCCESS</strong>
         </div>
         <div class="payment-result-item">
-          <span>Amount</span>
+          <span>Số tiền</span>
           <strong th:text="${paymentOrder != null && paymentOrder.amount != null ? #numbers.formatDecimal(paymentOrder.amount,0,'COMMA',0,'POINT') + 'đ' : '-'}">-</strong>
         </div>
         <div class="payment-result-item">
-          <span>VNPAY transaction ID</span>
+          <span>Mã giao dịch VNPAY</span>
           <strong th:text="${paymentTxnNo} ?: '-'">-</strong>
         </div>
         <div class="payment-result-item">
-          <span>Bank</span>
+          <span>Ngân hàng</span>
           <strong th:text="${paymentBankCode} ?: '-'">-</strong>
         </div>
         <div class="payment-result-item">
-          <span>Selected promotion</span>
-          <strong th:text="${paymentOrder != null && paymentOrder.selectedPromotion != null ? paymentOrder.selectedPromotion.name : 'No promotion selected'}">None</strong>
+          <span>Khuyến mãi đã chọn</span>
+          <strong th:text="${paymentOrder != null && paymentOrder.selectedPromotion != null ? paymentOrder.selectedPromotion.name : 'Không chọn khuyến mãi'}">Không chọn</strong>
         </div>
         <div class="payment-result-item">
-          <span>Created at</span>
+          <span>Thời gian tạo</span>
           <strong th:text="${paymentOrder != null && paymentOrder.createdAt != null ? #temporals.format(paymentOrder.createdAt,'dd/MM/yyyy HH:mm:ss') : '-'}">-</strong>
         </div>
         <div class="payment-result-item">
-          <span>Completed at</span>
-          <strong th:text="${paymentOrder != null && paymentOrder.completedAt != null ? #temporals.format(paymentOrder.completedAt,'dd/MM/yyyy HH:mm:ss') : 'Not completed yet'}">-</strong>
+          <span>Thời gian kết thúc</span>
+          <strong th:text="${paymentOrder != null && paymentOrder.completedAt != null ? #temporals.format(paymentOrder.completedAt,'dd/MM/yyyy HH:mm:ss') : 'Chưa kết thúc'}">-</strong>
         </div>
         <div class="payment-result-item">
-          <span>Signature</span>
-          <strong th:text="${paymentResult != null && paymentResult.signatureValid()} ? 'Valid' : 'Invalid'">Valid</strong>
+          <span>Chữ ký</span>
+          <strong th:text="${paymentResult != null && paymentResult.signatureValid()} ? 'Hợp lệ' : 'Không hợp lệ'">Hợp lệ</strong>
         </div>
         <div class="payment-result-item">
-          <span>Amount verification</span>
-          <strong th:text="${paymentResult != null && paymentResult.amountMatched()} ? 'Matched' : 'Not matched'}">Matched</strong>
+          <span>Đối soát số tiền</span>
+          <strong th:text="${paymentResult != null && paymentResult.amountMatched()} ? 'Khớp' : 'Chưa khớp'">Khớp</strong>
         </div>
       </div>
 
       <div class="payment-result-actions">
         <a class="btn btn-warning btn-lg"
-           th:href="@{/me/transactions(tab='deposit',range='7days',status='ALL',q=${paymentTxnRef})}">View deposit details</a>
-        <a class="btn btn-outline-light btn-lg" th:href="@{/me/deposit}">Make another deposit</a>
+           th:href="@{/me/transactions(tab='deposit',range='7days',status='ALL',q=${paymentTxnRef})}">Xem chi tiết đơn nạp</a>
+        <a class="btn btn-outline-light btn-lg" th:href="@{/me/deposit}">Nạp thêm</a>
       </div>
     </div>
   </div>
