@@ -17,9 +17,10 @@ import java.util.UUID;
 
 public interface OtpRequestRepository extends JpaRepository<OtpRequestEntity, UUID> {
 
-    Optional<OtpRequestEntity> findTopByUser_IdAndChannelAndConsumedAtIsNullAndExpiresAtAfterOrderByCreatedAtDesc(
+    Optional<OtpRequestEntity> findTopByUser_IdAndChannelAndPurposeAndConsumedAtIsNullAndExpiresAtAfterOrderByCreatedAtDesc(
             Long userId,
             String channel,
+            String purpose,
             LocalDateTime now
     );
 
@@ -29,9 +30,10 @@ public interface OtpRequestRepository extends JpaRepository<OtpRequestEntity, UU
             set o.consumedAt = :now
             where o.user.id = :userId
               and o.channel = :channel
+              and o.purpose = :purpose
               and o.consumedAt is null
             """)
-    int consumePending(Long userId, String channel, LocalDateTime now);
+    int consumePending(Long userId, String channel, String purpose, LocalDateTime now);
     
     
     

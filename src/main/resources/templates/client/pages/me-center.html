@@ -2265,20 +2265,34 @@
 										maxlength="6" autocomplete="off" data-six-digit-only="true"
 										aria-label="Mật khẩu rút gồm 6 chữ số" placeholder="••••••"
 										required></label>
-									<div class="withdraw-compact-otp">
-										<label><span>OTP Email khi rút lớn</span><input
-											type="text" name="otpCode" inputmode="numeric"
-											pattern="[0-9]{6}" minlength="6" maxlength="6"
-											autocomplete="one-time-code" data-six-digit-only="true"
-											aria-label="OTP Email gồm 6 chữ số"
-											placeholder="Nhập OTP 6 số nếu được yêu cầu"></label>
-										<button id="withdrawSendOtpButton" type="submit"
+									<div id="withdrawOtpPanel" class="withdraw-otp-panel" hidden>
+										<div class="withdraw-otp-panel__head">
+											<div class="withdraw-otp-panel__icon">✉</div>
+											<div>
+												<strong>Xác thực OTP qua email</strong>
+												<span th:text="${'Lệnh rút từ ' + #numbers.formatInteger(largeWithdrawThreshold,0,'COMMA') + ' CHIP trở lên bắt buộc nhập OTP.'}">Lệnh rút lớn bắt buộc nhập OTP.</span>
+											</div>
+										</div>
+
+										<button id="withdrawSendOtpButton" class="withdraw-otp-send" type="submit"
 											th:formaction="@{/me/withdraw/send-otp}" formmethod="post"
-											formnovalidate>Gửi OTP</button>
+											formnovalidate>
+											<span class="withdraw-otp-send__icon">✉</span>
+											<span id="withdrawOtpButtonText">Gửi mã OTP</span>
+										</button>
+
+										<div id="withdrawOtpInputWrap" class="withdraw-otp-input-wrap" hidden>
+											<label for="withdrawOtpCode">Mã OTP 6 số</label>
+											<div class="withdraw-otp-input-row">
+												<input id="withdrawOtpCode" type="text" name="otpCode" inputmode="numeric"
+													pattern="[0-9]{6}" minlength="6" maxlength="6"
+													autocomplete="one-time-code" data-six-digit-only="true"
+													aria-label="OTP Email gồm 6 chữ số" placeholder="Nhập mã OTP">
+												<span id="withdrawOtpCountdown" class="withdraw-otp-countdown">05:00</span>
+											</div>
+											<small id="withdrawOtpHint" class="withdraw-compact-hint">Mã có hiệu lực trong 05:00.</small>
+										</div>
 									</div>
-									<small id="withdrawOtpHint" class="withdraw-compact-hint"
-										th:text="${'OTP chỉ bắt buộc khi rút từ ' + #numbers.formatInteger(largeWithdrawThreshold,0,'COMMA') + ' CHIP.'}">OTP
-										chỉ bắt buộc khi rút lớn.</small>
 								</section>
 
 								<details class="withdraw-compact-note">
@@ -4455,7 +4469,16 @@
     var stateText = document.getElementById('withdrawSummaryState');
     var submitButton = document.getElementById('withdrawSubmitButton');
     var otpButton = document.getElementById('withdrawSendOtpButton');
+    var otpButtonText = document.getElementById('withdrawOtpButtonText');
+    var otpPanel = document.getElementById('withdrawOtpPanel');
+    var otpInputWrap = document.getElementById('withdrawOtpInputWrap');
+    var otpInput = document.getElementById('withdrawOtpCode');
     var otpHint = document.getElementById('withdrawOtpHint');
+    var otpCountdown = document.getElementById('withdrawOtpCountdown');
+    var otpExpiryKey = 'casino.withdrawOtpExpiresAt';
+    var otpResendKey = 'casino.withdrawOtpResendAt';
+    var otpAmountKey = 'casino.withdrawOtpAmount';
+    var otpTimer = null;
 
     function fmtNumber(value) {
       return new Intl.NumberFormat('vi-VN').format(value || 0);
@@ -4474,6 +4497,82 @@
         var same = (parseInt(btn.getAttribute('data-amount') || '0', 10) || 0) === amount;
         btn.classList.toggle('is-active', same);
       });
+    }
+
+    function getRemainingSeconds(key) {
+      var until = parseInt(sessionStorage.getItem(key) || '0', 10) || 0;
+      return Math.max(0, Math.ceil((until - Date.now()) / 1000));
+    }
+
+    function formatCountdown(totalSeconds) {
+      var seconds = Math.max(0, totalSeconds || 0);
+      var minutes = Math.floor(seconds / 60);
+      var remain = seconds % 60;
+      return String(minutes).padStart(2, '0') + ':' + String(remain).padStart(2, '0');
+    }
+
+    function clearOtpUi(clearStorage) {
+      if (otpTimer) window.clearInterval(otpTimer);
+      otpTimer = null;
+      if (otpInputWrap) otpInputWrap.hidden = true;
+      if (otpInput) {
+        otpInput.required = false;
+        if (clearStorage) otpInput.value = '';
+      }
+      if (otpButtonText) otpButtonText.textContent = 'Gửi mã OTP';
+      if (clearStorage) {
+        sessionStorage.removeItem(otpExpiryKey);
+        sessionStorage.removeItem(otpResendKey);
+        sessionStorage.removeItem(otpAmountKey);
+      }
+    }
+
+    function updateOtpCountdown() {
+      var expires = getRemainingSeconds(otpExpiryKey);
+      var resend = getRemainingSeconds(otpResendKey);
+      if (otpInputWrap) otpInputWrap.hidden = expires <= 0 && !sessionStorage.getItem(otpExpiryKey);
+      if (otpInput) {
+        otpInput.required = expires > 0;
+        otpInput.disabled = expires <= 0;
+      }
+      if (otpCountdown) {
+        otpCountdown.textContent = expires > 0 ? formatCountdown(expires) : 'Hết hạn';
+        otpCountdown.classList.toggle('is-expired', expires <= 0);
+      }
+      if (otpHint) {
+        otpHint.textContent = expires > 0
+          ? 'Mã có hiệu lực trong ' + formatCountdown(expires) + '.'
+          : 'Mã đã hết hạn, hãy gửi lại OTP mới.';
+        otpHint.classList.toggle('is-required', true);
+      }
+      if (otpButtonText) {
+        otpButtonText.textContent = resend > 0
+          ? 'Gửi lại sau ' + resend + 's'
+          : (sessionStorage.getItem(otpExpiryKey) ? 'Gửi lại mã OTP' : 'Gửi mã OTP');
+      }
+      if (otpButton) {
+        var amount = parseInt(amountInput.value || '0', 10) || 0;
+        var threshold = readIntAttr('data-threshold');
+        otpButton.disabled = amount < threshold || resend > 0;
+      }
+      if (expires <= 0 && resend <= 0 && otpTimer) {
+        window.clearInterval(otpTimer);
+        otpTimer = null;
+      }
+    }
+
+    function restoreOtpUi() {
+      var expires = getRemainingSeconds(otpExpiryKey);
+      var storedAmount = parseInt(sessionStorage.getItem(otpAmountKey) || '0', 10) || 0;
+      var currentAmount = parseInt(amountInput.value || '0', 10) || 0;
+      if (storedAmount > 0 && currentAmount === 0) {
+        amountInput.value = String(storedAmount);
+      }
+      if (sessionStorage.getItem(otpExpiryKey)) {
+        if (otpInputWrap) otpInputWrap.hidden = false;
+        updateOtpCountdown();
+        if (!otpTimer) otpTimer = window.setInterval(updateOtpCountdown, 1000);
+      }
     }
 
     function syncState() {
@@ -4528,12 +4627,12 @@
       if (submitButton) submitButton.disabled = !valid;
 
       var otpRequired = threshold > 0 && amount >= threshold;
-      if (otpButton) otpButton.disabled = !otpRequired || !valid;
-      if (otpHint) {
-        otpHint.textContent = otpRequired
-          ? 'Lệnh này cần OTP Email. Bấm “Gửi OTP” trước khi xác nhận.'
-          : 'OTP chỉ bắt buộc khi rút từ ' + fmtNumber(threshold) + ' CHIP.';
-        otpHint.classList.toggle('is-required', otpRequired);
+      if (otpPanel) otpPanel.hidden = !otpRequired;
+      if (otpButton) otpButton.disabled = !otpRequired || !valid || getRemainingSeconds(otpResendKey) > 0;
+      if (!otpRequired) {
+        clearOtpUi(false);
+      } else {
+        restoreOtpUi();
       }
     }
 
@@ -4552,7 +4651,22 @@
       });
     }
 
-    amountInput.addEventListener('input', syncState);
+    if (otpButton) {
+      otpButton.addEventListener('click', function () {
+        var amount = parseInt(amountInput.value || '0', 10) || 0;
+        sessionStorage.setItem(otpAmountKey, String(amount));
+        sessionStorage.setItem(otpExpiryKey, String(Date.now() + 5 * 60 * 1000));
+        sessionStorage.setItem(otpResendKey, String(Date.now() + 60 * 1000));
+      });
+    }
+
+    amountInput.addEventListener('input', function () {
+      var storedAmount = parseInt(sessionStorage.getItem(otpAmountKey) || '0', 10) || 0;
+      var currentAmount = parseInt(amountInput.value || '0', 10) || 0;
+      if (storedAmount && currentAmount !== storedAmount) clearOtpUi(true);
+      syncState();
+    });
+    restoreOtpUi();
     syncState();
   });
 
