@@ -3,10 +3,12 @@ package sopvn.demo.payment.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
@@ -14,6 +16,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.HtmlUtils;
 import org.springframework.web.util.UriComponentsBuilder;
 import sopvn.demo.auth.session.AuthSession;
+import sopvn.demo.auth.service.SingleLoginSessionService;
 import sopvn.demo.payment.service.ClientDepositService;
 import sopvn.demo.payment.service.WithdrawClientService;
 
@@ -30,16 +33,28 @@ public class VnPayController {
 
     private final ClientDepositService clientDepositService;
     private final WithdrawClientService withdrawClientService;
+    private final SingleLoginSessionService singleLoginSessionService;
 
     public VnPayController(ClientDepositService clientDepositService,
-                           WithdrawClientService withdrawClientService) {
+                           WithdrawClientService withdrawClientService,
+                           SingleLoginSessionService singleLoginSessionService) {
         this.clientDepositService = clientDepositService;
         this.withdrawClientService = withdrawClientService;
+        this.singleLoginSessionService = singleLoginSessionService;
+    }
+
+    private void protectExternalPaymentSession(HttpSession session, Long userId) {
+        if (session == null || userId == null) return;
+        long until = System.currentTimeMillis() + 20 * 60 * 1000L;
+        session.setAttribute("EXTERNAL_PAYMENT_UNTIL", until);
+        session.setAttribute("SINGLE_LOGIN_TOUCH_LAST", System.currentTimeMillis());
+        singleLoginSessionService.extendWebForExternalPayment(userId, session.getId(), 20 * 60);
     }
 
     @PostMapping("/me/deposit/vnpay/create")
     public String createPayment(HttpSession session,
                                 HttpServletRequest request,
+                                Model model,
                                 RedirectAttributes redirectAttributes,
                                 @RequestParam(name = "packageId", required = false) Long packageId,
                                 @RequestParam(name = "amount", required = false) BigDecimal amount,
@@ -55,17 +70,113 @@ public class VnPayController {
         }
 
         try {
-            String paymentUrl = clientDepositService.createPaymentUrl(
+            ClientDepositService.PaymentCreationResult creation = clientDepositService.createPayment(
                     userId, packageId, amount, bankCode, promotionId, request);
-            return "redirect:" + paymentUrl;
+            ClientDepositService.OrderChipBreakdown chips =
+                    clientDepositService.calculateOrderChipBreakdown(creation.order());
+
+            model.addAttribute("pageTitle", "Mô phỏng lệnh nạp");
+            model.addAttribute("contentTemplate", "client/pages/deposit-simulation");
+            model.addAttribute("contentFragment", "content");
+            model.addAttribute("depositSimulationOrder", creation.order());
+            model.addAttribute("depositSimulationPaymentUrl", creation.paymentUrl());
+            model.addAttribute("depositSimulationReused", creation.duplicate());
+            model.addAttribute("depositSimulationChips", chips);
+            model.addAttribute("depositSimulationWindowMinutes", 15);
+            protectExternalPaymentSession(session, userId);
+            return "client/layout";
         } catch (Exception ex) {
             redirectAttributes.addFlashAttribute("depositError", ex.getMessage());
             return "redirect:/me/deposit";
         }
     }
 
+
+    @GetMapping("/me/deposit/orders/{orderCode}/resume")
+    public String resumePayment(HttpSession session,
+                                HttpServletRequest request,
+                                Model model,
+                                RedirectAttributes redirectAttributes,
+                                @PathVariable String orderCode) {
+        Long userId = AuthSession.getUserId(session);
+        if (userId == null) {
+            return "redirect:/auth/login";
+        }
+        try {
+            ClientDepositService.PaymentCreationResult creation =
+                    clientDepositService.resumePayment(userId, orderCode, request, false);
+            ClientDepositService.OrderChipBreakdown chips =
+                    clientDepositService.calculateOrderChipBreakdown(creation.order());
+            model.addAttribute("pageTitle", "Mô phỏng lệnh nạp");
+            model.addAttribute("contentTemplate", "client/pages/deposit-simulation");
+            model.addAttribute("contentFragment", "content");
+            model.addAttribute("depositSimulationOrder", creation.order());
+            model.addAttribute("depositSimulationPaymentUrl", creation.paymentUrl());
+            model.addAttribute("depositSimulationReused", true);
+            model.addAttribute("depositSimulationChips", chips);
+            model.addAttribute("depositSimulationWindowMinutes", 15);
+            protectExternalPaymentSession(session, userId);
+            return "client/layout";
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute("depositError", ex.getMessage());
+            return "redirect:/me/deposit";
+        }
+    }
+
+    @PostMapping("/me/deposit/orders/{orderCode}/cancel")
+    public String cancelPayment(HttpSession session,
+                                RedirectAttributes redirectAttributes,
+                                @PathVariable String orderCode) {
+        Long userId = AuthSession.getUserId(session);
+        if (userId == null) {
+            return "redirect:/auth/login";
+        }
+        try {
+            clientDepositService.cancelPendingOrder(userId, orderCode);
+            redirectAttributes.addFlashAttribute("depositSuccess", "Đã hủy lệnh nạp " + orderCode + ".");
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute("depositError", ex.getMessage());
+        }
+        return "redirect:/me/deposit";
+    }
+
+    @GetMapping("/me/deposit/orders/{orderCode}/status")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> webDepositOrderStatus(
+            HttpSession session,
+            @PathVariable String orderCode) {
+        Long userId = AuthSession.getUserId(session);
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("status", "UNAUTHORIZED", "message", "Phiên đăng nhập đã hết hạn."));
+        }
+        try {
+            var order = clientDepositService.findUserOrder(userId, orderCode);
+            var chips = clientDepositService.calculateOrderChipBreakdown(order);
+            return ResponseEntity.ok(Map.of(
+                    "orderCode", order.getOrderCode(),
+                    "status", order.getStatus(),
+                    "completedAt", order.getCompletedAt() == null ? "" : order.getCompletedAt().toString(),
+                    "baseChip", chips.baseChip(),
+                    "bonusChip", chips.packageBonusChip() + chips.paymentBonusChip() + chips.promotionBonusChip(),
+                    "totalChip", chips.totalChip()
+            ));
+        } catch (Exception ex) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "status", "ERROR",
+                    "message", ex.getMessage() == null ? "Không tải được trạng thái đơn nạp." : ex.getMessage()
+            ));
+        }
+    }
+
     @GetMapping("/payment/vnpay/return")
-    public String paymentReturn(@RequestParam Map<String, String> params, Model model) {
+    public String paymentReturn(@RequestParam Map<String, String> params,
+                                Model model,
+                                HttpSession session) {
+        Long userId = AuthSession.getUserId(session);
+        if (userId != null) {
+            protectExternalPaymentSession(session, userId);
+        }
         ClientDepositService.CallbackResult result = clientDepositService.handleReturn(params);
         String orderStatus = normalizeOrderStatus(result);
 

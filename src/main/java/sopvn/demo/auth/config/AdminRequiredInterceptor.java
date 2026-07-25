@@ -74,13 +74,13 @@ public class AdminRequiredInterceptor implements HandlerInterceptor {
                         + requiredName + "."
         );
 
-        response.sendRedirect(resolveSafeReturnUrl(request));
+        response.sendRedirect(resolveSafeReturnUrl(request, roleCode));
         return false;
     }
 
-    private String resolveSafeReturnUrl(HttpServletRequest request) {
+    private String resolveSafeReturnUrl(HttpServletRequest request, String roleCode) {
         String contextPath = request.getContextPath() == null ? "" : request.getContextPath();
-        String fallback = contextPath + "/admin/dashboard";
+        String fallback = contextPath + AdminAccessPolicy.defaultLandingPath(roleCode);
         String referer = request.getHeader("Referer");
 
         if (referer == null || referer.isBlank()) {

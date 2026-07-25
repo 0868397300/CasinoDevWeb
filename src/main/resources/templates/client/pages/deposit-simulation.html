@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<section th:fragment="content" class="deposit-simulation-page">
+  <style>
+    .deposit-simulation-page{min-height:calc(100vh - 100px);padding:42px 18px;background:radial-gradient(circle at 20% 10%,rgba(250,204,21,.11),transparent 28%),#090a0d;color:#fff}
+    .deposit-sim-shell{width:min(980px,100%);margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px}
+    .deposit-sim-card{background:linear-gradient(145deg,#17191d,#0f1115);border:1px solid rgba(255,255,255,.1);border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.35);overflow:hidden}
+    .deposit-sim-main{padding:28px}.deposit-sim-side{padding:24px}
+    .deposit-sim-kicker{display:inline-flex;padding:7px 11px;border-radius:999px;background:#f8d34a;color:#171717;font-weight:950;font-size:12px;letter-spacing:.08em}
+    .deposit-sim-title{font-size:30px;font-weight:950;margin:14px 0 8px}.deposit-sim-desc{color:#aeb4bf;line-height:1.55;margin:0 0 22px}
+    .deposit-sim-status{display:flex;gap:15px;align-items:center;padding:18px;border-radius:18px;background:rgba(250,204,21,.09);border:1px solid rgba(250,204,21,.25)}
+    .deposit-sim-status__icon{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#f8d34a;color:#151515;font-size:24px;font-weight:950}
+    .deposit-sim-status strong{display:block;font-size:18px}.deposit-sim-status span{display:block;color:#b9bec8;margin-top:4px}
+    .deposit-sim-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+    .deposit-sim-item{padding:15px;border-radius:16px;background:#121419;border:1px solid rgba(255,255,255,.08)}
+    .deposit-sim-item span{display:block;color:#8f96a3;font-size:12px;margin-bottom:7px}.deposit-sim-item b{font-size:16px;word-break:break-word}
+    .deposit-sim-note{margin-top:18px;padding:14px 16px;border-radius:14px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.22);color:#c7f9d4;line-height:1.5}
+    .deposit-sim-summary-title{font-size:18px;font-weight:950;margin-bottom:16px}.deposit-sim-row{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+    .deposit-sim-row span{color:#9ba2ae}.deposit-sim-row b{text-align:right}.deposit-sim-total{margin:18px 0;padding:17px;border-radius:17px;background:linear-gradient(135deg,#4b3b10,#201a0b);border:1px solid rgba(250,204,21,.3)}
+    .deposit-sim-total span{display:block;color:#d8c98c;font-size:12px}.deposit-sim-total strong{display:block;color:#ffe16a;font-size:27px;margin-top:6px}
+    .deposit-sim-actions{display:grid;gap:10px}.deposit-sim-pay,.deposit-sim-back{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:13px;text-decoration:none;font-weight:950}
+    .deposit-sim-pay{background:#f8d34a;color:#171717}.deposit-sim-back{border:1px solid rgba(255,255,255,.16);color:#fff;background:#15171c}
+    .deposit-sim-countdown{text-align:center;color:#aeb4bf;margin-top:12px;font-size:13px}.deposit-sim-countdown b{color:#ffe16a}
+    @media(max-width:800px){.deposit-sim-shell{grid-template-columns:1fr}.deposit-sim-grid{grid-template-columns:1fr}.deposit-sim-title{font-size:25px}}
+  </style>
+
+  <div class="deposit-sim-shell" th:if="${depositSimulationOrder != null}">
+    <main class="deposit-sim-card deposit-sim-main">
+      <span class="deposit-sim-kicker">MÔ PHỎNG XỬ LÝ LỆNH NẠP</span>
+      <h1 class="deposit-sim-title">Kiểm tra lệnh trước khi thanh toán</h1>
+      <p class="deposit-sim-desc">Hệ thống đã tạo lệnh ở trạng thái <b>PENDING</b>. Hãy kiểm tra số CHIP, số tiền và ưu đãi trước khi chuyển sang VNPAY Sandbox.</p>
+
+      <div class="deposit-sim-status" id="depositSimStatusBox">
+        <div class="deposit-sim-status__icon" id="depositSimStatusIcon">⌛</div>
+        <div>
+          <strong id="depositSimStatusText" th:text="${depositSimulationReused ? 'Đã mở lại đơn đang xử lý' : 'Đang chờ thanh toán'}">Đang chờ thanh toán</strong>
+          <span id="depositSimStatusDesc">CHIP chỉ được cộng sau khi VNPAY xác nhận thành công.</span>
+        </div>
+      </div>
+
+      <div class="deposit-sim-grid">
+        <div class="deposit-sim-item"><span>Mã lệnh</span><b id="depositSimOrderCode" th:text="${depositSimulationOrder.orderCode}">DEP...</b></div>
+        <div class="deposit-sim-item"><span>Trạng thái hiện tại</span><b id="depositSimRawStatus" th:text="${depositSimulationOrder.status}">PENDING</b></div>
+        <div class="deposit-sim-item"><span>Số tiền thanh toán</span><b th:text="${#numbers.formatDecimal(depositSimulationOrder.amount,0,'COMMA',0,'POINT') + 'đ'}">100.000đ</b></div>
+        <div class="deposit-sim-item"><span>Phương thức</span><b th:text="${depositSimulationOrder.bankCode != null && !#strings.isEmpty(depositSimulationOrder.bankCode) ? depositSimulationOrder.bankCode : 'VNPAY tự chọn'}">VNPAY</b></div>
+        <div class="deposit-sim-item"><span>Gói CHIP</span><b th:text="${depositSimulationOrder.depositPackage != null ? depositSimulationOrder.depositPackage.name : #numbers.formatDecimal(depositSimulationOrder.amount / 1000,0,'COMMA',0,'POINT') + ' CHIP'}">100 CHIP</b></div>
+        <div class="deposit-sim-item"><span>Khuyến mãi</span><b th:text="${depositSimulationOrder.selectedPromotion != null ? depositSimulationOrder.selectedPromotion.name : 'Không dùng khuyến mãi'}">Không dùng</b></div>
+        <div class="deposit-sim-item"><span>Thời gian tạo</span><b th:text="${#temporals.format(depositSimulationOrder.createdAt,'dd/MM/yyyy HH:mm:ss')}">--</b></div>
+        <div class="deposit-sim-item"><span>Hạn thanh toán</span><b th:text="${#temporals.format(depositSimulationOrder.createdAt.plusMinutes(depositSimulationWindowMinutes),'dd/MM/yyyy HH:mm:ss')}">--</b></div>
+      </div>
+
+      <div class="deposit-sim-note">✓ Chặn bấm nhiều lần: cùng số tiền, gói và khuyến mãi trong thời hạn xử lý sẽ dùng lại đơn PENDING cũ thay vì tạo đơn trùng.</div>
+    </main>
+
+    <aside class="deposit-sim-card deposit-sim-side">
+      <div class="deposit-sim-summary-title">Tóm tắt CHIP dự kiến</div>
+      <div class="deposit-sim-row"><span>CHIP gốc</span><b th:text="${#numbers.formatInteger(depositSimulationChips.baseChip,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
+      <div class="deposit-sim-row"><span>Thưởng gói</span><b th:text="${'+' + #numbers.formatInteger(depositSimulationChips.packageBonusChip,0,'COMMA') + ' CHIP'}">0</b></div>
+      <div class="deposit-sim-row"><span>Thưởng thanh toán 0,4%</span><b th:text="${'+' + #strings.replace(#numbers.formatDecimal(depositSimulationChips.baseChip * 0.004,1,'COMMA',2,'POINT'),'.',',') + ' CHIP'}">+0,40 CHIP</b></div>
+      <div class="deposit-sim-row"><span>Thưởng khuyến mãi</span><b th:text="${'+' + #numbers.formatInteger(depositSimulationChips.promotionBonusChip,0,'COMMA') + ' CHIP'}">0</b></div>
+      <div class="deposit-sim-total"><span>Thực nhận khi thành công</span><strong id="depositSimTotalChip" th:text="${#numbers.formatInteger(depositSimulationChips.totalChip,0,'COMMA') + ' CHIP'}">0 CHIP</strong></div>
+      <div class="deposit-sim-actions">
+        <a class="deposit-sim-pay" id="depositSimPayButton" data-external-payment-link th:href="${depositSimulationPaymentUrl}">Tiếp tục thanh toán VNPAY</a>
+        <a class="deposit-sim-back" th:href="@{/me/transactions(tab='deposit',range='today',status='ALL',q=${depositSimulationOrder.orderCode})}">Xem lịch sử lệnh nạp</a>
+        <a class="deposit-sim-back" th:href="@{/me/deposit}">Quay lại chỉnh đơn</a>
+      </div>
+      <div class="deposit-sim-countdown">Đơn hết hạn sau <b id="depositSimCountdown">15:00</b></div>
+    </aside>
+  </div>
+
+  <script th:if="${depositSimulationOrder != null}" th:inline="javascript">
+    (function(){
+      var orderCode = /*[[${depositSimulationOrder.orderCode}]]*/ '';
+      var createdAt = /*[[${depositSimulationOrder.createdAt}]]*/ '';
+      var windowMinutes = /*[[${depositSimulationWindowMinutes}]]*/ 15;
+      var expiresAt = new Date(createdAt).getTime() + windowMinutes * 60 * 1000;
+      var statusText = document.getElementById('depositSimStatusText');
+      var statusDesc = document.getElementById('depositSimStatusDesc');
+      var rawStatus = document.getElementById('depositSimRawStatus');
+      var icon = document.getElementById('depositSimStatusIcon');
+      var countdown = document.getElementById('depositSimCountdown');
+      var payButton = document.getElementById('depositSimPayButton');
+
+      function renderStatus(status){
+        var value = String(status || 'PENDING').toUpperCase();
+        if(rawStatus) rawStatus.textContent = value;
+        if(value === 'SUCCESS'){
+          statusText.textContent = 'Nạp tiền thành công'; statusDesc.textContent = 'VNPAY đã xác nhận và CHIP đã được cộng vào ví.'; icon.textContent='✓';
+          if(payButton){ payButton.textContent='Đã thanh toán thành công'; payButton.removeAttribute('href'); }
+        }else if(value === 'FAILED'){
+          statusText.textContent = 'Thanh toán thất bại'; statusDesc.textContent = 'Đơn không được cộng CHIP. Bạn có thể tạo đơn mới.'; icon.textContent='!';
+        }else if(value === 'EXPIRED'){
+          statusText.textContent = 'Đơn đã hết hạn'; statusDesc.textContent = 'Thời gian thanh toán đã vượt quá 15 phút.'; icon.textContent='×';
+          if(payButton){ payButton.textContent='Đơn đã hết hạn'; payButton.removeAttribute('href'); }
+        }else{
+          statusText.textContent = 'Đang chờ thanh toán'; statusDesc.textContent = 'CHIP chỉ được cộng sau khi VNPAY xác nhận thành công.'; icon.textContent='⌛';
+        }
+      }
+
+      function tick(){
+        var seconds = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+        var minutes = Math.floor(seconds / 60); var rest = seconds % 60;
+        if(countdown) countdown.textContent = String(minutes).padStart(2,'0') + ':' + String(rest).padStart(2,'0');
+      }
+
+      function poll(){
+        fetch('/me/deposit/orders/' + encodeURIComponent(orderCode) + '/status', {headers:{'X-Requested-With':'XMLHttpRequest'}})
+          .then(function(r){ return r.json(); })
+          .then(function(data){ renderStatus(data.status); })
+          .catch(function(){});
+      }
+      if(payButton){
+        payButton.addEventListener('click', function(event){
+          if(!payButton.getAttribute('href') || !window.CasinoSessionLease) return;
+          event.preventDefault();
+          var href = payButton.href;
+          window.CasinoSessionLease.prepareExternalPayment().finally(function(){
+            window.location.assign(href);
+          });
+        });
+      }
+      tick(); setInterval(tick,1000); setInterval(poll,5000); poll();
+    })();
+  </script>
+</section>
+</body>
+</html>

@@ -395,7 +395,6 @@
     state.stomp = Stomp.over(socket);
     state.stomp.debug = null;
     state.stomp.connect({}, () => {
-      setToast('Đã kết nối realtime tới server.');
       state.stomp.subscribe('/topic/crash/CRASH_R01', (frame) => {
         try { onRealtime(JSON.parse(frame.body)); } catch (_) { /* ignore malformed frame */ }
       });

@@ -31,6 +31,10 @@ public class SessionCleanupListener implements HttpSessionListener {
         } catch (IllegalStateException ignored) {
         }
         activeSessionRegistry.unregister(sessionId);
-        singleLoginSessionService.releaseWeb(userId, sessionId);
+        try {
+            singleLoginSessionService.releaseWeb(userId, sessionId);
+        } catch (Exception ignored) {
+            // Listener chạy cả lúc shutdown; lease server sẽ tự dọn nếu DB đang bận.
+        }
     }
 }

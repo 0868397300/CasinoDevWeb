@@ -2,7 +2,7 @@
 html,body{background:#020a16}.game-standalone-body,.game-standalone-main{margin:0!important;padding:0!important;min-height:100%;overflow:hidden!important}
 .fish-room--arcade{position:fixed;inset:0;z-index:999;background:#020a16;color:#fff;font-family:Inter,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
 .fish-stage-shell,.fish-stage-wrap{position:absolute;inset:0;overflow:hidden}
-.fish-stage-wrap{background:url('../img/fish/ocean_bg_hd.jpg') center/cover no-repeat;isolation:isolate}
+.fish-stage-wrap{background:url('../img/fish/ocean_bg_cinematic.jpg') center/cover no-repeat;isolation:isolate}
 .fish-stage-wrap:after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(1,9,22,.5),transparent 18%,transparent 67%,rgba(0,7,19,.72)),radial-gradient(circle at 50% 42%,transparent 40%,rgba(0,4,14,.28) 100%)}
 .fish-ocean-fx,.fish-ocean-fx:before,.fish-ocean-fx:after{position:absolute;inset:0;pointer-events:none;z-index:1}.fish-ocean-fx{background:radial-gradient(circle at 47% 12%,rgba(205,249,255,.28),transparent 27%),linear-gradient(115deg,transparent 15%,rgba(147,235,255,.09) 26%,transparent 42%)}.fish-ocean-fx:before,.fish-ocean-fx:after{content:""}.fish-ocean-fx:before{background:radial-gradient(circle at 10% 55%,rgba(56,215,255,.16),transparent 18%),radial-gradient(circle at 84% 35%,rgba(255,219,108,.12),transparent 18%);animation:fishWaterGlow 8s ease-in-out infinite alternate}.fish-ocean-fx:after{opacity:.28;background-image:radial-gradient(circle,rgba(255,255,255,.9) 0 1px,transparent 2px);background-size:58px 58px;animation:fishBubblesBg 18s linear infinite}
 @keyframes fishWaterGlow{to{filter:hue-rotate(20deg);transform:scale(1.05)}}@keyframes fishBubblesBg{to{background-position:0 -220px}}
@@ -23,7 +23,7 @@ html,body{background:#020a16}.game-standalone-body,.game-standalone-main{margin:
 .fish-floating-chip{position:absolute;font-weight:1000;font-size:clamp(20px,2.3vw,38px);text-shadow:0 5px 16px #000;animation:fishFloatUp 1.05s ease-out forwards}.fish-floating-chip--plus{color:#ffe467}.fish-floating-chip--minus{color:#ff8a8a}.fish-floating-chip--points{color:#75ffd5}.fish-floating-chip--jackpot{color:#fff8a5}.fish-coin-burst,.fish-hit-spark,.fish-net-burst,.fish-lightning-burst,.fish-freeze-burst{position:absolute;transform:translate(-50%,-50%);pointer-events:none}.fish-coin-burst{width:180px;height:180px;background:radial-gradient(circle,#fff7af 0,#ffc83e 19%,rgba(255,164,25,.35) 46%,transparent 70%);animation:fishBurst .9s ease-out forwards}.fish-hit-spark{width:90px;height:90px;background:radial-gradient(circle,#fff,#7bedff 28%,transparent 64%);animation:fishBurst .5s ease-out forwards}.fish-net-burst{width:130px;height:130px;border:3px solid rgba(255,255,255,.9);border-radius:50%;box-shadow:0 0 32px #78eaff,inset 0 0 24px rgba(112,235,255,.4);animation:fishNet .65s ease-out forwards}.fish-lightning-burst,.fish-freeze-burst{width:240px;height:240px;background:radial-gradient(circle,rgba(150,244,255,.55),transparent 62%);animation:fishBurst .9s ease-out forwards}.fish-freeze-burst{background:radial-gradient(circle,rgba(213,248,255,.52),transparent 62%)}
 @keyframes fishFloatUp{0%{opacity:0;transform:translate(-50%,10px) scale(.75)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-78px) scale(1.08)}}@keyframes fishBurst{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}18%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.35)}}@keyframes fishNet{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.55)}}
 .fish-bullet,.fish-laser-beam{position:absolute;transform-origin:0 50%;pointer-events:none}.fish-laser-beam{height:16px!important;border-radius:999px;background:linear-gradient(90deg,#fff,#75f4ff 30%,#1fa7ff 70%,transparent);box-shadow:0 0 12px #fff,0 0 26px #52e8ff,0 0 44px #178cff}.fish-laser-beam span{position:absolute;inset:-7px 0;border-radius:inherit;background:repeating-linear-gradient(90deg,transparent 0 8px,rgba(255,255,255,.85) 8px 11px,transparent 11px 18px);filter:blur(6px)}
-.fish-stage-wrap.is-frozen:before{content:"";position:absolute;inset:0;z-index:18;pointer-events:none;background:linear-gradient(135deg,rgba(189,243,255,.2),transparent 40%),radial-gradient(circle,transparent 40%,rgba(195,241,255,.26));box-shadow:inset 0 0 100px rgba(180,240,255,.5)}.fish-stage-wrap.is-torpedo-aim .fish-pixi-stage,.fish-stage-wrap.is-vortex-aim .fish-pixi-stage{cursor:crosshair}
+.fish-stage-wrap.is-frozen:before{content:"";position:absolute;inset:0;z-index:18;pointer-events:none;background:linear-gradient(135deg,rgba(189,243,255,.2),transparent 40%),radial-gradient(circle,transparent 40%,rgba(195,241,255,.26));box-shadow:inset 0 0 100px rgba(180,240,255,.5)}.fish-stage-wrap.is-torpedo-aim .fish-pixi-stage,.fish-stage-wrap.is-lightning-aim .fish-pixi-stage,.fish-stage-wrap.is-vortex-aim .fish-pixi-stage{cursor:crosshair}
 .fish-help-panel{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,5,16,.76);backdrop-filter:blur(10px)}.fish-help-panel.is-open{display:flex}.fish-help-panel__card{width:min(980px,94vw);max-height:88vh;border-radius:28px;overflow:hidden;background:linear-gradient(180deg,#092a4b,#041329);border:1px solid rgba(126,222,255,.28);box-shadow:0 30px 100px rgba(0,0,0,.6)}.fish-help-panel__head{height:64px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;background:rgba(5,21,45,.8);border-bottom:1px solid rgba(130,225,255,.15);font-size:20px;color:#fff2a5}.fish-help-panel__close{width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#173d68;color:#fff;font-size:24px}.fish-help-body{display:grid;grid-template-columns:170px 1fr;min-height:460px}.fish-help-side{padding:18px;display:flex;flex-direction:column;gap:10px;border-right:1px solid rgba(130,225,255,.12)}.fish-help-side__btn{padding:12px;border-radius:14px;border:1px solid rgba(120,220,255,.15);background:rgba(18,67,112,.5);color:#cfefff;text-align:left}.fish-help-side__btn.is-active{background:linear-gradient(135deg,#1a9fea,#2065d2);color:#fff}.fish-help-content{padding:18px;overflow:auto}.fish-help-content__pages{max-height:42vh;overflow:auto}.fish-help-all-rates__head{display:flex;justify-content:space-between;gap:10px;margin-bottom:12px}.fish-help-all-rates__head h3{font-size:18px}.fish-help-all-rates__head span{font-size:11px;color:#8ee9ff}.fish-help-all-rates__grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.fish-help-entry{padding:12px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(132,224,255,.1)}.fish-help-entry strong,.fish-help-entry span,.fish-help-entry small{display:block}.fish-help-entry span{color:#ffe36d;font-weight:900}.fish-help-entry small{color:#add4e6}.fish-help-rulebook{line-height:1.7}.fish-help-rulebook h3{color:#ffe895}.fish-help-rulebook__note,.fish-live-config{margin-top:14px;padding:14px;border-radius:16px;background:rgba(255,255,255,.055);border:1px solid rgba(130,225,255,.12)}.fish-live-config__head{display:flex;justify-content:space-between;gap:12px;color:#ffe47c}.fish-live-config__head small{color:#8eeaff}.fish-live-config__grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}.fish-live-config__item{padding:9px;border-radius:12px;background:rgba(255,255,255,.05)}.fish-live-config__item span,.fish-live-config__item b{display:block}.fish-live-config__item span{font-size:10px;color:#9bd8ee}.fish-live-config__wide{grid-column:1/-1}.fish-help-footer{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:12px}.fish-help-footer button{border:0;border-radius:10px;background:#135e9d;color:#fff;padding:8px 14px}
 @media(max-width:1100px){.fish-room-heading{min-width:150px}.fish-room-heading strong{font-size:13px}.fish-jackpot-pill span{display:none}.fish-bottom-hud{grid-template-columns:150px minmax(300px,1fr) 210px}.fish-right-dock{width:64px}.fish-skill-btn span{font-size:20px}.fish-skill-btn b{font-size:9px}}
 @media(max-height:720px){.fish-hud-top{height:56px;border-radius:16px}.fish-hud-icon{width:40px;height:40px;flex-basis:40px}.fish-jackpot-pill{height:38px}.fish-right-dock{top:76px;bottom:110px;gap:5px}.fish-skill-btn{min-height:50px;border-radius:14px}.fish-skill-btn span{font-size:18px}.fish-stage-message{top:70px}.fish-bottom-hud{height:92px;right:84px;border-radius:20px;padding:5px 10px}.fish-wallet-card,.fish-energy-rainbow{height:68px;padding:8px 11px}.fish-cannon-console{height:82px}.fish-cannon-core{height:86px}.fish-main-cannon{width:118px;height:88px;bottom:14px}.fish-main-cannon__turret{height:72px}.fish-main-cannon__barrel{height:64px;width:40px}.fish-main-cannon__base-ring{width:105px}.fish-lv-btn{width:48px;height:48px;flex-basis:48px}.fish-status-ribbon{bottom:102px}.fish-energy-rainbow__hint{display:none}}
@@ -113,7 +113,7 @@ html,body{background:#020a16}.game-standalone-body,.game-standalone-main{margin:
 .fish-main-cannon__muzzle{z-index:5;box-shadow:0 0 14px #72efff,0 0 28px rgba(90,224,255,.65)}
 .fish-ocean-fx{will-change:transform,filter;animation:fishOceanDrift 12s ease-in-out infinite alternate}
 @keyframes fishOceanDrift{from{transform:translate3d(-.6%,0,0) scale(1.015)}to{transform:translate3d(.6%,-.4%,0) scale(1.03)}}
-@keyframes fishDomSpriteSwim{from{transform:skewY(-1.2deg) scaleY(.985) translateY(-1px)}to{transform:skewY(1.2deg) scaleY(1.015) translateY(1px)}}
+@keyframes fishDomSpriteSwim{from{transform:translateY(calc(var(--fish-bob,0px) - 1px)) skewY(-1.2deg) scaleX(var(--fish-facing,1)) scaleY(.985)}to{transform:translateY(calc(var(--fish-bob,0px) + 1px)) skewY(1.2deg) scaleX(var(--fish-facing,1)) scaleY(1.015)}}
 @media(prefers-reduced-motion:reduce){.fish-ocean-fx,.fish-dom-sprite{animation:none!important}}
 
 /* 20260715 cinematic cannon: the same two artwork layers are bundled in the
@@ -138,3 +138,169 @@ html,body{background:#020a16}.game-standalone-body,.game-standalone-main{margin:
 .fish-main-cannon.is-lightning .fish-main-cannon__turret{
   filter:drop-shadow(0 0 10px #80f3ff) drop-shadow(0 0 20px #8d72ff)
 }
+
+/* 20260724 apex Kraken: shared cyan/gold/violet energy signature with Flutter. */
+.fish-dom-entity.is-apex-boss{contain:layout style;overflow:visible;filter:drop-shadow(0 0 24px rgba(103,246,255,.78)) drop-shadow(0 0 38px rgba(154,107,255,.55)) drop-shadow(0 12px 12px rgba(0,5,20,.58))}
+.fish-dom-entity.is-apex-boss .fish-dom-sprite{position:relative;z-index:2;filter:saturate(1.18) contrast(1.08) drop-shadow(0 0 14px rgba(255,217,102,.32))}
+.fish-dom-entity.is-apex-boss .fish-dom-reward{z-index:4;font-size:13px;padding:3px 11px;box-shadow:0 0 18px rgba(255,217,102,.45),0 3px 12px rgba(0,0,0,.55)}
+.fish-apex-aura{position:absolute;left:50%;top:50%;width:148%;height:145%;z-index:1;pointer-events:none;transform-origin:center;will-change:transform;filter:drop-shadow(0 0 10px rgba(103,246,255,.52));background:radial-gradient(ellipse at center,rgba(255,255,255,.18) 0,rgba(103,246,255,.13) 23%,rgba(154,107,255,.09) 47%,transparent 72%)}
+.fish-apex-aura__ring{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%);box-sizing:border-box;mix-blend-mode:screen;will-change:transform}
+.fish-apex-aura__ring--cyan{width:90%;height:57%;border:4px dashed rgba(103,246,255,.78);box-shadow:0 0 16px rgba(103,246,255,.62),inset 0 0 14px rgba(103,246,255,.18);animation:fishApexRingCyan 5.4s linear infinite}
+.fish-apex-aura__ring--gold{width:78%;height:49%;border:4px dashed rgba(255,217,102,.76);box-shadow:0 0 15px rgba(255,217,102,.55),inset 0 0 12px rgba(255,217,102,.16);animation:fishApexRingGold 4.2s linear infinite}
+.fish-apex-aura__ring--violet{width:67%;height:41%;border:3px dashed rgba(154,107,255,.72);box-shadow:0 0 18px rgba(154,107,255,.55);animation:fishApexRingViolet 3.5s linear infinite}
+.fish-apex-aura__spark{position:absolute;width:2.4%;aspect-ratio:1;border-radius:50%;background:#fff;box-shadow:0 0 8px 3px #67f6ff,0 0 18px 7px rgba(154,107,255,.48);animation:fishApexSpark 1.2s ease-in-out infinite alternate;transform:translate(-50%,-50%)}
+.fish-apex-aura__spark:nth-of-type(2n){box-shadow:0 0 8px 3px #ffd966,0 0 18px 7px rgba(255,217,102,.42)}
+.fish-apex-aura__spark.s1{left:5%;top:50%;animation-delay:-.1s}.fish-apex-aura__spark.s2{left:18%;top:18%;animation-delay:-.25s}.fish-apex-aura__spark.s3{left:50%;top:6%;animation-delay:-.4s}.fish-apex-aura__spark.s4{left:82%;top:18%;animation-delay:-.55s}.fish-apex-aura__spark.s5{left:95%;top:50%;animation-delay:-.7s}.fish-apex-aura__spark.s6{left:82%;top:82%;animation-delay:-.85s}.fish-apex-aura__spark.s7{left:50%;top:94%;animation-delay:-1s}.fish-apex-aura__spark.s8{left:18%;top:82%;animation-delay:-1.15s}
+@keyframes fishApexRingCyan{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes fishApexRingGold{to{transform:translate(-50%,-50%) rotate(-360deg)}}
+@keyframes fishApexRingViolet{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes fishApexSpark{from{opacity:.45;scale:.72}to{opacity:1;scale:1.35}}
+
+/* 20260724 Ultra Smooth Ocean VFX: transparent sprites, cinematic water and custom skill emblems. */
+.fish-pixi-stage,.fish-pixi-stage canvas,.fish-dom-layer,.fish-dom-entity,.fish-dom-sprite{
+  backface-visibility:hidden;transform-style:preserve-3d;
+}
+.fish-pixi-stage canvas{will-change:contents;touch-action:none}
+.fish-dom-entity{contain:layout style;filter:drop-shadow(0 7px 6px rgba(0,9,24,.42));}
+.fish-dom-sprite{background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important}
+.fish-ocean-fx{
+  overflow:hidden;opacity:.92;mix-blend-mode:screen;
+  background:
+    radial-gradient(ellipse at 46% -10%,rgba(210,253,255,.34) 0,rgba(116,229,255,.12) 24%,transparent 49%),
+    linear-gradient(104deg,transparent 5%,rgba(132,237,255,.10) 17%,transparent 34%,rgba(125,217,255,.075) 53%,transparent 70%,rgba(184,246,255,.09) 84%,transparent 97%);
+  animation:fishOceanDrift 13s ease-in-out infinite alternate,fishOceanBreath 6.8s ease-in-out infinite alternate;
+}
+.fish-ocean-fx:before{
+  inset:-18%;opacity:.54;mix-blend-mode:screen;
+  background:
+    repeating-radial-gradient(ellipse at 34% 25%,transparent 0 26px,rgba(188,250,255,.08) 28px 31px,transparent 34px 55px),
+    repeating-radial-gradient(ellipse at 74% 61%,transparent 0 34px,rgba(105,228,255,.065) 36px 39px,transparent 43px 70px);
+  filter:blur(.45px) contrast(1.12);
+  animation:fishCausticFlow 16s linear infinite;
+}
+.fish-ocean-fx:after{
+  inset:-12%;opacity:.38;mix-blend-mode:screen;
+  background-image:
+    radial-gradient(circle,rgba(255,255,255,.92) 0 1px,transparent 1.8px),
+    radial-gradient(circle,rgba(143,239,255,.74) 0 1.2px,transparent 2px),
+    linear-gradient(98deg,transparent 18%,rgba(194,249,255,.075) 29%,transparent 43%);
+  background-size:67px 67px,103px 103px,100% 100%;
+  background-position:0 0,31px 54px,0 0;
+  animation:fishMarineSnow 21s linear infinite,fishRaySway 9s ease-in-out infinite alternate;
+}
+@keyframes fishOceanBreath{from{filter:saturate(1) brightness(.98)}to{filter:saturate(1.08) brightness(1.035)}}
+@keyframes fishCausticFlow{from{transform:translate3d(-3%,-1%,0) rotate(-1deg) scale(1.04)}to{transform:translate3d(3%,2%,0) rotate(1deg) scale(1.09)}}
+@keyframes fishMarineSnow{from{background-position:0 0,31px 54px,0 0}to{background-position:13px -268px,-28px -412px,0 0}}
+@keyframes fishRaySway{from{transform:skewX(-1.3deg) scaleX(1.02)}to{transform:skewX(1.4deg) scaleX(1.08)}}
+
+.fish-reward-coin{
+  position:fixed;z-index:9999;width:23px;height:23px;pointer-events:none;border-radius:50%;
+  border:1px solid rgba(255,249,182,.96);
+  background:
+    radial-gradient(circle at 31% 27%,#fffbd0 0 9%,#ffe87b 10% 22%,transparent 23%),
+    radial-gradient(circle at 50% 50%,#fff0a0 0 13%,#f4b92c 14% 58%,#a85d09 60% 77%,#ffe471 79% 100%);
+  box-shadow:0 0 7px rgba(255,225,82,.96),0 0 17px rgba(255,143,28,.55),inset 0 0 3px rgba(255,255,255,.86);
+  transform-style:preserve-3d;will-change:transform,opacity;
+}
+.fish-reward-coin:before{
+  content:"";position:absolute;inset:5px;border:1px solid rgba(151,83,4,.58);border-radius:50%;
+  box-shadow:inset 0 0 2px rgba(255,255,255,.58);
+}
+.fish-wallet-card.is-coin-arrival{
+  animation:fishWalletCoinArrival .76s cubic-bezier(.18,.72,.2,1);
+}
+@keyframes fishWalletCoinArrival{
+  0%{transform:scale(1);filter:brightness(1)}
+  35%{transform:scale(1.045);filter:brightness(1.34);box-shadow:0 0 28px rgba(255,218,71,.68)}
+  100%{transform:scale(1);filter:brightness(1)}
+}
+
+.fish-skill-btn>.fish-skill-emblem{
+  position:relative;display:block;flex:0 0 auto;width:38px;height:31px;font-size:0!important;line-height:1;
+  filter:drop-shadow(0 0 6px rgba(105,232,255,.72));transform:translateZ(0);
+}
+.fish-skill-emblem:before,.fish-skill-emblem:after,.fish-skill-emblem i,.fish-skill-emblem i:before,.fish-skill-emblem i:after{
+  content:"";position:absolute;display:block;box-sizing:border-box;
+}
+.fish-skill-emblem--torpedo{transform:rotate(-12deg)}
+.fish-skill-emblem--torpedo:before{
+  left:8px;top:9px;width:23px;height:12px;border-radius:9px 70% 70% 9px;
+  background:linear-gradient(180deg,#e9fbff 0,#80dff5 28%,#27678f 62%,#112945 100%);
+  border:1px solid #baf7ff;box-shadow:inset 0 1px 2px #fff,0 0 8px rgba(92,224,255,.8);
+}
+.fish-skill-emblem--torpedo:after{
+  left:29px;top:11px;border-left:9px solid #d7fbff;border-top:4px solid transparent;border-bottom:4px solid transparent;
+  filter:drop-shadow(0 0 3px #69dcff);
+}
+.fish-skill-emblem--torpedo i{left:4px;top:12px;width:9px;height:7px;background:linear-gradient(90deg,#ff4b2d,#ffdf63);clip-path:polygon(100% 0,100% 100%,0 50%);filter:drop-shadow(0 0 5px #ff7a38)}
+.fish-skill-emblem--torpedo i:before{left:6px;top:-7px;border-right:7px solid #48b5dc;border-top:5px solid transparent}
+.fish-skill-emblem--torpedo i:after{left:6px;top:5px;border-right:7px solid #267fab;border-bottom:5px solid transparent}
+
+.fish-skill-emblem--freeze:before{
+  left:5px;top:2px;width:28px;height:28px;
+  background:conic-gradient(from 0deg,#e9ffff,#65ddff,#256cff,#b7f9ff,#e9ffff);
+  clip-path:polygon(45% 0,55% 0,58% 34%,78% 7%,86% 14%,65% 40%,100% 45%,100% 55%,65% 58%,92% 78%,84% 86%,58% 65%,55% 100%,45% 100%,42% 65%,14% 92%,6% 84%,35% 58%,0 55%,0 45%,35% 42%,8% 20%,16% 12%,42% 34%);
+  filter:drop-shadow(0 0 7px #70eaff);
+}
+.fish-skill-emblem--freeze:after{left:13px;top:10px;width:12px;height:12px;transform:rotate(45deg);border:2px solid rgba(255,255,255,.92);box-shadow:inset 0 0 6px #2c9dff}
+.fish-skill-emblem--freeze i{left:18px;top:3px;width:2px;height:26px;background:rgba(255,255,255,.65);transform:rotate(45deg)}
+
+.fish-skill-emblem--lightning:before{
+  left:5px;top:10px;width:22px;height:11px;border-radius:9px 70% 70% 9px;
+  background:linear-gradient(180deg,#f2ffff,#63e5ff 30%,#4a55e8 68%,#161d68);
+  border:1px solid #c9fbff;box-shadow:0 0 8px #64e9ff;
+}
+.fish-skill-emblem--lightning:after{
+  left:25px;top:11px;border-left:9px solid #cfffff;border-top:4px solid transparent;border-bottom:4px solid transparent;
+}
+.fish-skill-emblem--lightning i{
+  left:12px;top:1px;width:16px;height:29px;background:linear-gradient(#fff7a4,#ffde31,#ff8b23);
+  clip-path:polygon(54% 0,100% 0,68% 38%,100% 38%,28% 100%,45% 55%,10% 55%);
+  filter:drop-shadow(0 0 5px #fff06a);
+}
+
+.fish-skill-emblem--vortex:before{
+  left:4px;top:0;width:31px;height:31px;border-radius:50%;
+  background:conic-gradient(from 30deg,transparent 0 10%,#76f3ff 14% 23%,transparent 27% 38%,#726aff 42% 54%,transparent 58% 68%,#d081ff 72% 84%,transparent 89%);
+  box-shadow:inset 0 0 9px #081540,0 0 10px rgba(99,133,255,.9);
+  animation:fishSkillVortexSpin 2.4s linear infinite;
+}
+.fish-skill-emblem--vortex:after{left:12px;top:8px;width:15px;height:15px;border:3px solid #a6f5ff;border-left-color:transparent;border-radius:50%;box-shadow:0 0 7px #9277ff}
+.fish-skill-emblem--vortex i{left:17px;top:13px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 8px 3px #6ceaff}
+@keyframes fishSkillVortexSpin{to{transform:rotate(360deg)}}
+.fish-skill-btn.is-armed .fish-skill-emblem,.fish-skill-btn.is-active .fish-skill-emblem{animation:fishSkillArmedPulse .7s ease-in-out infinite alternate}
+@keyframes fishSkillArmedPulse{to{filter:drop-shadow(0 0 9px #fff5a0) drop-shadow(0 0 16px #8a64ff);transform:scale(1.08)}}
+
+@media(max-width:1100px){.fish-skill-btn>.fish-skill-emblem{width:31px;height:26px;transform-origin:center;scale:.88}}
+@media(max-height:720px){.fish-skill-btn>.fish-skill-emblem{width:27px;height:23px;scale:.78}}
+@media(prefers-reduced-motion:reduce){.fish-ocean-fx,.fish-ocean-fx:before,.fish-ocean-fx:after,.fish-skill-emblem--vortex:before,.fish-skill-btn.is-armed .fish-skill-emblem,.fish-skill-btn.is-active .fish-skill-emblem{animation:none!important}}
+
+
+/* 20260724 Perfect Sync Smooth VFX */
+.fish-stage-wrap{will-change:auto;background-position:center 42%;}
+.fish-stage-wrap:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% -8%,rgba(169,248,255,.25),transparent 36%),linear-gradient(180deg,rgba(2,35,63,.08),transparent 42%,rgba(0,4,19,.30));mix-blend-mode:screen}
+.fish-pixi-stage{transform:translateZ(0);contain:strict}
+.fish-ocean-fx{opacity:.82;mix-blend-mode:screen}
+.fish-reward-coin{filter:drop-shadow(0 3px 2px rgba(66,28,0,.42))}
+
+
+/* 20260724 runtime smoothness hotfix: preserve the cinematic artwork while
+   avoiding full-screen transform/filter work on every frame. Pixi animates the
+   light rays, bubbles and marine snow on its own compositor ticker. */
+.fish-ocean-fx{
+  animation:none!important;
+  transform:none!important;
+  filter:none!important;
+  contain:paint;
+  will-change:auto!important;
+  opacity:.72;
+}
+.fish-ocean-fx:before{
+  animation:fishCausticFlow 26s linear infinite!important;
+  will-change:transform;
+  filter:none!important;
+  opacity:.38;
+}
+.fish-ocean-fx:after{animation:none!important;filter:none!important;opacity:.30}
+.fish-pixi-stage canvas{will-change:auto!important}
+.fish-dom-layer{left:0!important;top:0!important;right:auto!important;bottom:auto!important}

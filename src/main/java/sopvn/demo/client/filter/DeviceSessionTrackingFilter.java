@@ -22,7 +22,7 @@ public class DeviceSessionTrackingFilter extends OncePerRequestFilter {
     private static final String DEVICE_ID_ATTR = "CURRENT_DEVICE_ID";
     private static final String DEVICE_TRACK_LAST_ATTR = "DEVICE_TRACK_LAST";
     private static final String SINGLE_LOGIN_TOUCH_LAST_ATTR = "SINGLE_LOGIN_TOUCH_LAST";
-    private static final long TOUCH_INTERVAL_MS = 20_000L;
+    private static final long TOUCH_INTERVAL_MS = 15_000L;
 
     private final UserDeviceService userDeviceService;
     private final ActiveSessionRegistry activeSessionRegistry;
@@ -47,17 +47,18 @@ public class DeviceSessionTrackingFilter extends OncePerRequestFilter {
                 long now = System.currentTimeMillis();
                 Long singleTouch = (Long) session.getAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR);
                 if (singleTouch == null || now - singleTouch >= TOUCH_INTERVAL_MS) {
-                    boolean active;
                     try {
-                        active = singleLoginSessionService.touchWeb(userId, session.getId());
+                        boolean active = singleLoginSessionService.touchWeb(userId, session.getId());
+                        if (!active) {
+                            expireWebSession(request, response, session);
+                            return;
+                        }
+                        session.setAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR, now);
                     } catch (Exception ex) {
-                        active = false;
+                        // DB bận/mất kết nối tạm thời không được phép làm người dùng
+                        // bị logout hoặc tạo redirect loop ở Admin. Thử lại sau.
+                        session.setAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR, now - TOUCH_INTERVAL_MS + 5_000L);
                     }
-                    if (!active) {
-                        expireWebSession(request, response, session);
-                        return;
-                    }
-                    session.setAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR, now);
                 }
 
                 try {

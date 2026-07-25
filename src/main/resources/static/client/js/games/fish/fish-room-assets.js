@@ -1,5 +1,5 @@
 export function buildFishAssetHelpers(assetBase) {
-  const asset = (name) => `${String(assetBase || '/client/img/fish/').replace(/\/?$/, '/')}${name}`;
+  const asset = (name) => `${String(assetBase || '/client/img/fish/').replace(/\/?$/, '/')}${name}?v=20260724fishscaleorientationcors1`;
   const spriteFiles = {
     fish_clown: asset('fish_clown.png'),
     fish_puffer: asset('fish_puffer.png'),
@@ -10,16 +10,22 @@ export function buildFishAssetHelpers(assetBase) {
     fish_jelly: asset('fish_jelly.png'),
     fish_lobster: asset('fish_lobster.png'),
     fish_turtle: asset('fish_turtle.png'),
+    fish_seahorse: asset('fish_seahorse.png'),
+    fish_crystal: asset('fish_crystal.png'),
+    fish_coral: asset('fish_coral.png'),
+    fish_swordfish: asset('fish_swordfish.png'),
+    fish_manta: asset('fish_manta.png'),
+    fish_fire_dragon: asset('fish_fire_dragon.png'),
     gold_dragonfish: asset('gold_dragon.png'),
     gold_catfish: asset('gold_catfish.png'),
     gold_stingray: asset('gold_stingray.png'),
     special_armor_fish: asset('special_armor.png'),
     special_purple_fin: asset('special_purple.png'),
     special_fortune_turtle: asset('special_turtle.png'),
-    boss_ocean_kraken: asset('fish_jelly.png'),
-    boss_squid_king: asset('legend_dragon.png'),
-    boss_treasure_crab: asset('fish_lobster.png'),
-    boss_ruby_turtle: asset('special_turtle.png'),
+    boss_ocean_kraken: asset('boss_kraken.png'),
+    boss_squid_king: asset('boss_kraken.png'),
+    boss_treasure_crab: asset('boss_crab.png'),
+    boss_ruby_turtle: asset('boss_ruby_turtle.png'),
     legend_rainbow_fish: asset('legend_fish.png'),
     legend_rainbow_dragon: asset('legend_dragon.png'),
     boss_golden_dragon: asset('legend_dragon.png')
@@ -38,18 +44,24 @@ export function buildFishAssetHelpers(assetBase) {
 
   function resolveSpritePath(target) {
     const combined = `${target?.spriteKey || ''} ${target?.targetCode || ''} ${target?.name || ''} ${target?.animationStyle || ''}`.toLowerCase();
+    const code = String(target?.targetCode || '').toUpperCase();
+    if (code === 'BOSS_OCEAN_KRAKEN' || combined.includes('kraken') || combined.includes('squid') || combined.includes('bạch tuộc')) return spriteFiles.boss_ocean_kraken;
+    if (combined.includes('seahorse') || combined.includes('hải mã')) return spriteFiles.fish_seahorse;
     if (combined.includes('puffer') || combined.includes('nóc')) return spriteFiles.fish_puffer;
     if (combined.includes('jelly') || combined.includes('sứa')) return spriteFiles.fish_jelly;
-    if (combined.includes('lobster') || combined.includes('crab') || combined.includes('tôm') || combined.includes('cua')) return spriteFiles.fish_lobster;
+    if (combined.includes('lobster') || combined.includes('tôm')) return spriteFiles.fish_lobster;
+    if (combined.includes('crab') || combined.includes('cua')) return target?.isBoss ? spriteFiles.boss_treasure_crab : spriteFiles.fish_lobster;
     if (combined.includes('turtle') || combined.includes('rùa')) return target?.isBoss || target?.isJackpot ? spriteFiles.special_fortune_turtle : spriteFiles.fish_turtle;
-    if (combined.includes('angel') || combined.includes('thiên')) return spriteFiles.fish_angel;
+    if (combined.includes('angel') || combined.includes('thiên thần')) return spriteFiles.fish_angel;
+    if (combined.includes('crystal') || combined.includes('pha lê') || combined.includes('băng')) return spriteFiles.fish_crystal;
+    if (combined.includes('coral') || combined.includes('san hô')) return spriteFiles.fish_coral;
     if (combined.includes('green') || combined.includes('leaf') || combined.includes('lá')) return spriteFiles.fish_guppy;
-    if (combined.includes('round')) return spriteFiles.fish_round;
-    if (combined.includes('sting') || combined.includes('ray')) return spriteFiles.gold_stingray;
-    if (combined.includes('dragon')) return target?.isBoss || target?.isJackpot ? spriteFiles.legend_rainbow_dragon : spriteFiles.gold_dragonfish;
-    if (combined.includes('catfish')) return spriteFiles.gold_catfish;
-    if (combined.includes('armor')) return spriteFiles.gold_stingray;
-    if (combined.includes('purple')) return spriteFiles.gold_dragonfish;
+    if (combined.includes('round') || combined.includes('butterfly')) return spriteFiles.fish_round;
+    if (combined.includes('sting') || combined.includes('ray') || String(target?.animationStyle || '').toUpperCase() === 'RAY') return spriteFiles.fish_manta;
+    if (combined.includes('sword') || combined.includes('kiếm') || combined.includes('catfish')) return spriteFiles.fish_swordfish;
+    if (combined.includes('dragon') || String(target?.animationStyle || '').toUpperCase() === 'DRAGON') return target?.isBoss || target?.isJackpot ? spriteFiles.legend_rainbow_dragon : spriteFiles.fish_fire_dragon;
+    if (combined.includes('armor') || combined.includes('giáp')) return spriteFiles.special_armor_fish;
+    if (combined.includes('purple') || combined.includes('tím')) return spriteFiles.special_purple_fin;
     if (target?.isBoss || target?.isJackpot) return spriteFiles.legend_rainbow_dragon;
     return groupFallback[String(target?.targetGroup || '').toUpperCase()] || groupFallback.COMMON;
   }
@@ -65,51 +77,18 @@ export function buildFishAssetHelpers(assetBase) {
     return { sizeMul: 0.82 + boost, glow: 0x8feaff, premium: false };
   }
 
+  function animationProfile(path = '') {
+    const name = String(path).split('/').pop().toLowerCase();
+    if (name.includes('kraken') || name.includes('squid')) return { mode: 'kraken', slices: 8, maxW: 620, amplitude: .020 };
+    if (name.includes('manta') || name.includes('stingray')) return { mode: 'soft', slices: 4, maxW: 440, amplitude: .028 };
+    if (name.includes('jelly') || name.includes('seahorse')) return { mode: 'soft', slices: 4, maxW: 360, amplitude: .030 };
+    if (name.includes('dragon')) return { mode: 'fish', slices: 5, maxW: 470, amplitude: .052 };
+    return { mode: 'fish', slices: 4, maxW: 400, amplitude: .045 };
+  }
+
   const imageCache = new Map();
-  const frameCache = new Map();
-  const frameBuildPromises = new Map();
-  const frameBuildQueue = [];
-  let frameBuildBusy = false;
-
-  function scheduleIdle(task) {
-    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
-      window.requestIdleCallback(task, { timeout: 220 });
-    } else {
-      setTimeout(task, 12);
-    }
-  }
-
-  function pumpFrameBuildQueue() {
-    if (frameBuildBusy || frameBuildQueue.length === 0) return;
-    frameBuildBusy = true;
-    scheduleIdle(() => {
-      const job = frameBuildQueue.shift();
-      try {
-        const frames = createFramesFromImage(job.PIXI, job.img, job.path);
-        job.resolve(frames);
-      } catch (error) {
-        frameBuildPromises.delete(job.path);
-        job.reject(error);
-      } finally {
-        frameBuildBusy = false;
-        pumpFrameBuildQueue();
-      }
-    });
-  }
-
-  function queueFrameBuild(PIXI, img, path, priority = false) {
-    if (frameCache.has(path)) return Promise.resolve(frameCache.get(path));
-    if (frameBuildPromises.has(path)) return frameBuildPromises.get(path);
-    const promise = new Promise((resolve, reject) => {
-      const job = { PIXI, img, path, resolve, reject };
-      if (priority) frameBuildQueue.unshift(job);
-      else frameBuildQueue.push(job);
-      pumpFrameBuildQueue();
-    });
-    frameBuildPromises.set(path, promise);
-    promise.finally(() => frameBuildPromises.delete(path));
-    return promise;
-  }
+  const rigCache = new Map();
+  const rigPromises = new Map();
 
   function loadImage(path) {
     if (imageCache.has(path)) return imageCache.get(path);
@@ -132,113 +111,164 @@ export function buildFishAssetHelpers(assetBase) {
     ctx.drawImage(img, 0, 0);
     try {
       const data = ctx.getImageData(0, 0, c.width, c.height).data;
-      let minX = c.width, minY = c.height, maxX = 0, maxY = 0;
+      let minX = c.width, minY = c.height, maxX = -1, maxY = -1;
       for (let y = 0; y < c.height; y += 2) {
         for (let x = 0; x < c.width; x += 2) {
-          if (data[(y * c.width + x) * 4 + 3] > 18) {
+          if (data[(y * c.width + x) * 4 + 3] > 10) {
             minX = Math.min(minX, x); minY = Math.min(minY, y);
             maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
           }
         }
       }
-      if (minX <= maxX && minY <= maxY) {
-        const pad = 3;
-        return {
-          x: Math.max(0, minX - pad), y: Math.max(0, minY - pad),
-          w: Math.min(c.width, maxX + pad) - Math.max(0, minX - pad),
-          h: Math.min(c.height, maxY + pad) - Math.max(0, minY - pad)
-        };
+      if (maxX >= minX && maxY >= minY) {
+        const pad = 2;
+        const x = Math.max(0, minX - pad), y = Math.max(0, minY - pad);
+        return { x, y, w: Math.min(c.width, maxX + pad + 1) - x, h: Math.min(c.height, maxY + pad + 1) - y };
       }
     } catch (_) {}
     return { x: 0, y: 0, w: c.width, h: c.height };
   }
 
-  function createFramesFromImage(PIXI, img, path) {
-    if (frameCache.has(path)) return frameCache.get(path);
+  function buildRigTextures(PIXI, img, path) {
+    if (rigCache.has(path)) return rigCache.get(path);
     const crop = alphaBounds(img);
-    const maxW = 290;
-    const scale = Math.min(1, maxW / Math.max(1, crop.w));
-    const w = Math.max(42, Math.round(crop.w * scale));
-    const h = Math.max(32, Math.round(crop.h * scale));
-    const boxW = Math.ceil(w * 1.18);
-    const boxH = Math.ceil(h * 1.30);
-    const slices = 7;
-    const frameCount = 12;
-    const frames = [];
+    const profile = animationProfile(path);
+    const scale = Math.min(1, profile.maxW / Math.max(1, crop.w));
+    const scaledW = Math.max(48, Math.round(crop.w * scale));
+    const scaledH = Math.max(36, Math.round(crop.h * scale));
+    const textures = [];
+    const horizontal = profile.mode === 'kraken';
 
-    for (let f = 0; f < frameCount; f++) {
-      const phase = (f / frameCount) * Math.PI * 2;
+    for (let i = 0; i < profile.slices; i++) {
       const canvas = document.createElement('canvas');
-      canvas.width = boxW;
-      canvas.height = boxH;
       const ctx = canvas.getContext('2d');
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      const dstLeft = (boxW - w) / 2;
-      const dstTop = (boxH - h) / 2;
-      const srcSlice = crop.w / slices;
-      const dstSlice = w / slices;
-      for (let i = 0; i < slices; i++) {
-        const t = i / (slices - 1);
-        const tailWeight = Math.pow(1 - t, 1.7);
-        const yWave = Math.sin(phase - i * .64) * h * .055 * tailWeight;
-        const stretch = 1 + Math.sin(phase - i * .64) * .025 * tailWeight;
-        ctx.drawImage(
-          img,
-          crop.x + i * srcSlice, crop.y, srcSlice + 1, crop.h,
-          dstLeft + i * dstSlice - .5, dstTop + yWave, dstSlice + 1, h * stretch
-        );
+      if (horizontal) {
+        const srcH = crop.h / profile.slices;
+        const dstH = scaledH / profile.slices;
+        canvas.width = scaledW;
+        canvas.height = Math.max(3, Math.ceil(dstH + 2));
+        ctx.drawImage(img, crop.x, crop.y + i * srcH, crop.w, srcH + 1, 0, 0, scaledW, dstH + 1);
+      } else {
+        const srcW = crop.w / profile.slices;
+        const dstW = scaledW / profile.slices;
+        canvas.width = Math.max(3, Math.ceil(dstW + 2));
+        canvas.height = scaledH;
+        ctx.drawImage(img, crop.x + i * srcW, crop.y, srcW + 1, crop.h, 0, 0, dstW + 1, scaledH);
       }
-      frames.push(PIXI.Texture.from(canvas));
+      textures.push(PIXI.Texture.from(canvas));
     }
-    frameCache.set(path, frames);
-    return frames;
+    const rig = { textures, profile, aspect: scaledH / scaledW };
+    rigCache.set(path, rig);
+    return rig;
+  }
+
+  function getRig(PIXI, path) {
+    if (rigCache.has(path)) return Promise.resolve(rigCache.get(path));
+    if (rigPromises.has(path)) return rigPromises.get(path);
+    const promise = loadImage(path)
+      .then((img) => buildRigTextures(PIXI, img, path))
+      .finally(() => rigPromises.delete(path));
+    rigPromises.set(path, promise);
+    return promise;
   }
 
   async function prewarmFishFrames(PIXI, requestedPaths = null) {
     const paths = [...new Set(requestedPaths?.length ? requestedPaths : Object.values(spriteFiles))];
+    // Build at most one rig per idle turn. This prevents a cold room from
+    // blocking the browser while still warming the species that are on screen.
     for (const path of paths) {
       try {
-        const img = await loadImage(path);
-        await queueFrameBuild(PIXI, img, path, false);
-      } catch (_) {
-        // A missing optional species falls back to the static texture.
-      }
+        await getRig(PIXI, path);
+        await new Promise((resolve) => {
+          if (typeof requestIdleCallback === 'function') requestIdleCallback(() => resolve(), { timeout: 80 });
+          else setTimeout(resolve, 0);
+        });
+      } catch (_) {}
     }
   }
 
   async function enhanceFishSprite(PIXI, entity, path) {
     try {
-      const img = await loadImage(path);
+      const rig = await getRig(PIXI, path);
       if (!entity || entity.removed || !entity.container || entity.container.destroyed) return;
-      const frames = await queueFrameBuild(PIXI, img, path, true);
-      const animated = new PIXI.AnimatedSprite(frames);
-      animated.anchor.set(.5);
-      // Keep the exact 12-frame body-wave artwork, but drive all fish from the
-      // room's single ticker. One AnimatedSprite ticker per fish becomes costly
-      // once 30-42 targets are visible.
-      animated.animationSpeed = entity.target?.isBoss ? .075 : .12;
-      animated.autoUpdate = false;
-      animated.stop();
-      animated.gotoAndStop(0);
-      animated.width = entity.visualWidth || entity.sprite?.width || 100;
-      animated.height = animated.width * (frames[0].height / Math.max(1, frames[0].width));
-      animated.alpha = 1;
-      animated.blendMode = 'normal';
-      if (entity.sprite && !entity.sprite.destroyed) {
-        const idx = entity.container.getChildIndex(entity.sprite);
-        entity.container.removeChild(entity.sprite);
-        entity.sprite.destroy();
-        entity.container.addChildAt(animated, Math.max(0, idx));
-      } else {
-        entity.container.addChild(animated);
+      const body = new PIXI.Container();
+      body.eventMode = 'none';
+      const width = Number(entity.visualWidth || entity.sprite?.width || 100);
+      const height = width * rig.aspect;
+      const slices = [];
+      const count = rig.textures.length;
+      rig.textures.forEach((texture, i) => {
+        const slice = new PIXI.Sprite(texture);
+        slice.anchor.set(.5);
+        slice.roundPixels = false;
+        if (rig.profile.mode === 'kraken') {
+          slice.width = width;
+          slice.height = height / count + 1.5;
+          slice.y = -height / 2 + (i + .5) * height / count;
+          slice._fishBaseX = 0;
+          slice._fishBaseY = slice.y;
+        } else {
+          slice.width = width / count + 1.5;
+          slice.height = height;
+          slice.x = -width / 2 + (i + .5) * width / count;
+          slice._fishBaseX = slice.x;
+          slice._fishBaseY = 0;
+        }
+        body.addChild(slice);
+        slices.push(slice);
+      });
+      body._fishWidth = width;
+      body._fishHeight = height;
+      body._fishMode = rig.profile.mode;
+      body._fishAmplitude = rig.profile.amplitude;
+
+      const original = entity.sprite;
+      const idx = original && !original.destroyed ? entity.container.getChildIndex(original) : entity.container.children.length;
+      if (original && !original.destroyed) {
+        entity.container.removeChild(original);
+        original.destroy();
       }
-      entity.sprite = animated;
+      entity.container.addChildAt(body, Math.max(0, idx));
+      entity.sprite = body;
+      entity.swimRig = { body, slices, mode: rig.profile.mode, amplitude: rig.profile.amplitude, width, height };
       entity.spritePath = path;
-      entity.spriteFrameRate = entity.target?.isBoss ? 4.5 : 7.2;
     } catch (error) {
-      console.warn('[FISH] Không dựng được sprite động:', path, error);
+      console.warn('[FISH] Không dựng được rig cá:', path, error);
     }
+  }
+
+  function animateFishSprite(entity, phase, frozen) {
+    const rig = entity?.swimRig;
+    if (!rig?.slices?.length) return;
+    const count = rig.slices.length;
+    rig.slices.forEach((slice, i) => {
+      if (!slice || slice.destroyed) return;
+      if (frozen) {
+        slice.x = Number(slice._fishBaseX || 0);
+        slice.y = Number(slice._fishBaseY || 0);
+        slice.scale.set(1);
+        return;
+      }
+      if (rig.mode === 'kraken') {
+        const depth = i / Math.max(1, count - 1);
+        const weight = Math.pow(depth, 1.65);
+        slice.x = Number(slice._fishBaseX || 0) + Math.sin(phase * .92 - i * .46) * rig.width * rig.amplitude * weight;
+        slice.y = Number(slice._fishBaseY || 0) + Math.cos(phase * .71 - i * .33) * rig.height * .006 * weight;
+        slice.scale.x = 1 + Math.sin(phase - i * .39) * .012 * weight;
+      } else if (rig.mode === 'soft') {
+        const t = i / Math.max(1, count - 1);
+        const weight = Math.pow(1 - t, 1.25);
+        slice.y = Number(slice._fishBaseY || 0) + Math.sin(phase * 1.36 - i * .54) * rig.height * rig.amplitude * weight;
+        slice.scale.y = 1 + Math.sin(phase * 1.12 - i * .42) * .018;
+      } else {
+        const t = i / Math.max(1, count - 1);
+        const tailWeight = Math.pow(1 - t, 1.75);
+        slice.y = Number(slice._fishBaseY || 0) + Math.sin(phase * 1.72 - i * .58) * rig.height * rig.amplitude * tailWeight;
+        slice.scale.y = 1 + Math.sin(phase * 1.72 - i * .58) * .018 * tailWeight;
+      }
+    });
   }
 
   return {
@@ -248,6 +278,7 @@ export function buildFishAssetHelpers(assetBase) {
     typeStyle,
     enhanceFishSprite,
     prewarmFishFrames,
+    animateFishSprite,
     loadImage
   };
 }

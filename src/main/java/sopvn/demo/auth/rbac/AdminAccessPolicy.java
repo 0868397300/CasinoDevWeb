@@ -166,6 +166,9 @@ public final class AdminAccessPolicy {
         if (LEGACY_CMS_ADMIN.equals(normalized) || "MARKETING_PLAYER".equals(normalized)) {
             return MARKETING_ADMIN;
         }
+        if ("SYSTEM_ADMIN".equals(normalized) || "SUPER_ADMIN".equals(normalized)) {
+            return SYS_ADMIN;
+        }
         return normalized;
     }
 
@@ -204,6 +207,9 @@ public final class AdminAccessPolicy {
         }
 
         String path = normalizePath(requestPath);
+        if (path.equals("/admin/dashboard") || path.equals("/admin/home")) {
+            return false;
+        }
         if (isSharedAdminPath(path)) {
             return true;
         }
@@ -301,8 +307,6 @@ public final class AdminAccessPolicy {
     private static boolean isSharedAdminPath(String path) {
         return path.equals("/admin")
                 || path.equals("/admin/")
-                || path.equals("/admin/dashboard")
-                || path.equals("/admin/home")
                 || path.equals("/admin/access-denied");
     }
 

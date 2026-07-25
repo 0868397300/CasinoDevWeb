@@ -1,0 +1,17 @@
+BẢN NÂNG CẤP HÌNH ẢNH VÀ ANIMATION GAME BẮN CÁ
+
+1. Chạy lại Spring Boot bằng project này.
+2. Đăng nhập rồi mở phòng Bắn Cá như bình thường.
+3. Nhấn Ctrl + F5 để xóa cache JS/CSS cũ.
+4. Kiểm tra nhanh riêng bộ hình và animation bằng URL:
+   http://localhost:8080/fish-cinematic-preview.html
+
+CÁC ĐIỂM PHẢI THẤY:
+- Kraken là PNG nền trong suốt, không còn nguyên bảng hình hay nút game dính phía sau.
+- Kraken giữ tư thế thẳng, đầu ổn định; các xúc tu chuyển động riêng theo dải ngang.
+- Cá thường quay đúng theo hướng bơi, phần đuôi uốn mạnh hơn phần đầu.
+- Cá GOLD/SPECIAL có ánh sáng và hạt phát quang nhẹ.
+- Website và mobile dùng cùng các file PNG trong suốt.
+- Giới hạn Kraken tối đa 2 con/phòng vẫn được giữ ở backend.
+
+Không cần chạy lại SQL cho thay đổi hình ảnh/animation này.

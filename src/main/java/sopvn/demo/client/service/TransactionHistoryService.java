@@ -7,6 +7,7 @@ import sopvn.demo.payment.entity.DepositPackageEntity;
 import sopvn.demo.payment.entity.WithdrawRequestEntity;
 import sopvn.demo.payment.repository.DepositOrderRepository;
 import sopvn.demo.payment.repository.WithdrawRequestRepository;
+import sopvn.demo.payment.service.DepositChipCalculator;
 import sopvn.demo.payment.service.DepositOrderLifecycleService;
 import sopvn.demo.promo.entity.PromotionClaimEntity;
 import sopvn.demo.promo.repository.PromotionClaimRepository;
@@ -183,14 +184,15 @@ public class TransactionHistoryService {
         for (TransactionHistoryVm.Row row : rows) {
             if ("deposit".equals(row.getType())) {
                 switch (row.getStatus()) {
-                    case "SUCCESS" -> {
+                    case "SUCCESS", "COMPLETED" -> {
                         depositSuccess++;
                         if (row.getAmountVnd() != null) {
                             successfulDepositVnd = successfulDepositVnd.add(row.getAmountVnd());
                         }
                     }
-                    case "FAILED" -> depositFailed++;
+                    case "FAILED", "CANCELLED" -> depositFailed++;
                     case "EXPIRED" -> depositExpired++;
+                    case "PENDING", "PROCESSING" -> depositPending++;
                     default -> depositPending++;
                 }
             }
@@ -218,8 +220,10 @@ public class TransactionHistoryService {
 
         if ("deposit".equals(tab) || "all".equals(tab)) {
             options.add(new TransactionHistoryVm.FilterOption("PENDING", "Chờ thanh toán"));
+            options.add(new TransactionHistoryVm.FilterOption("PROCESSING", "Đang xử lý"));
             options.add(new TransactionHistoryVm.FilterOption("SUCCESS", "Nạp thành công"));
             options.add(new TransactionHistoryVm.FilterOption("FAILED", "Nạp thất bại"));
+            options.add(new TransactionHistoryVm.FilterOption("CANCELLED", "Đã hủy"));
             options.add(new TransactionHistoryVm.FilterOption("EXPIRED", "Đã hết hạn"));
         }
         if ("withdraw".equals(tab) || "all".equals(tab)) {
@@ -249,14 +253,17 @@ public class TransactionHistoryService {
             return "today";
         }
         String normalized = range.trim().toLowerCase(Locale.ROOT);
-        return List.of("today", "yesterday", "7days", "custom").contains(normalized) ? normalized : "today";
+        return List.of("all", "today", "yesterday", "7days", "month", "year", "custom").contains(normalized) ? normalized : "today";
     }
 
     private LocalDateTime resolveFrom(String range, String from) {
         LocalDate now = LocalDate.now();
         return switch (range) {
+            case "all" -> LocalDate.of(2000, 1, 1).atStartOfDay();
             case "yesterday" -> now.minusDays(1).atStartOfDay();
             case "7days" -> now.minusDays(6).atStartOfDay();
+            case "month" -> now.withDayOfMonth(1).atStartOfDay();
+            case "year" -> now.withDayOfYear(1).atStartOfDay();
             case "custom" -> parseDate(from, now).atStartOfDay();
             default -> now.atStartOfDay();
         };
@@ -265,8 +272,9 @@ public class TransactionHistoryService {
     private LocalDateTime resolveTo(String range, String from, String to) {
         LocalDate now = LocalDate.now();
         return switch (range) {
+            case "all" -> now.atTime(LocalTime.MAX);
             case "yesterday" -> now.minusDays(1).atTime(LocalTime.MAX);
-            case "7days" -> now.atTime(LocalTime.MAX);
+            case "7days", "month", "year" -> now.atTime(LocalTime.MAX);
             case "custom" -> parseDate(to, parseDate(from, now)).atTime(LocalTime.MAX);
             default -> now.atTime(LocalTime.MAX);
         };
@@ -318,7 +326,7 @@ public class TransactionHistoryService {
     }
 
     private boolean matchWithdrawStatus(String actual, String filter, boolean refundMode, String tab) {
-        if ("all".equals(tab) && List.of("PENDING", "SUCCESS", "FAILED", "EXPIRED").contains(filter)) {
+        if ("all".equals(tab) && List.of("PENDING", "PROCESSING", "SUCCESS", "COMPLETED", "FAILED", "CANCELLED", "EXPIRED").contains(filter)) {
             return false;
         }
         if (refundMode) {
@@ -348,9 +356,10 @@ public class TransactionHistoryService {
                 ? nvl(depositPackage.getChipAmount())
                 : (deposit.getAmount() == null ? 0L : deposit.getAmount().longValue() / 1000L);
         long packageBonus = depositPackage == null ? 0L : nvl(depositPackage.getBonusChip());
+        long paymentBonus = DepositChipCalculator.automaticBonusChip(baseChip);
         Long promoBonus = claim == null ? null : nvl(claim.getGrantedChip());
-        long totalReceived = "SUCCESS".equals(status)
-                ? baseChip + packageBonus + (promoBonus == null ? 0L : promoBonus)
+        long totalReceived = ("SUCCESS".equals(status) || "COMPLETED".equals(status))
+                ? baseChip + packageBonus + paymentBonus + (promoBonus == null ? 0L : promoBonus)
                 : 0L;
 
         row.setType("deposit");
@@ -460,8 +469,10 @@ public class TransactionHistoryService {
 
     private String depositStatusLabel(String status) {
         return switch (nullSafe(status)) {
-            case "SUCCESS" -> "Nạp thành công";
+            case "SUCCESS", "COMPLETED" -> "Nạp thành công";
+            case "PROCESSING" -> "Đang xử lý";
             case "FAILED" -> "Nạp thất bại";
+            case "CANCELLED" -> "Đã hủy";
             case "EXPIRED" -> "Đã hết hạn";
             default -> "Chờ thanh toán";
         };
@@ -469,8 +480,10 @@ public class TransactionHistoryService {
 
     private String depositStatusClass(String status) {
         return switch (nullSafe(status)) {
-            case "SUCCESS" -> "is-success";
+            case "SUCCESS", "COMPLETED" -> "is-success";
+            case "PROCESSING" -> "is-processing";
             case "FAILED" -> "is-danger";
+            case "CANCELLED" -> "is-muted";
             case "EXPIRED" -> "is-expired";
             default -> "is-pending";
         };
@@ -478,8 +491,10 @@ public class TransactionHistoryService {
 
     private String depositStatusDescription(String status) {
         return switch (nullSafe(status)) {
-            case "SUCCESS" -> "VNPAY đã xác nhận giao dịch. CHIP gốc, thưởng gói và thưởng khuyến mãi hợp lệ đã được cộng vào ví.";
-            case "FAILED" -> "Giao dịch bị từ chối, người dùng hủy thanh toán hoặc VNPAY trả về mã không thành công. Hệ thống không cộng CHIP.";
+            case "SUCCESS", "COMPLETED" -> "VNPAY đã xác nhận giao dịch. CHIP gốc, thưởng gói và thưởng khuyến mãi hợp lệ đã được cộng vào ví.";
+            case "PROCESSING" -> "VNPAY đã tiếp nhận giao dịch và hệ thống đang đối soát. Chưa cộng CHIP cho đến khi xác nhận thành công.";
+            case "FAILED" -> "Thanh toán không thành công hoặc bị VNPAY từ chối. Hệ thống không cộng CHIP.";
+            case "CANCELLED" -> "Người dùng đã chủ động hủy lệnh nạp. Hệ thống không cộng CHIP.";
             case "EXPIRED" -> "Đơn đã quá 15 phút mà chưa được VNPAY xác nhận. Hệ thống đóng đơn và không cộng CHIP.";
             default -> "Đơn đã được tạo và đang chờ thanh toán trên VNPAY. Đơn tự hết hạn sau 15 phút nếu chưa có xác nhận.";
         };
@@ -487,15 +502,17 @@ public class TransactionHistoryService {
 
     private String paymentStepClass(String status) {
         return switch (nullSafe(status)) {
-            case "SUCCESS" -> "is-done";
-            case "FAILED" -> "is-failed";
+            case "SUCCESS", "COMPLETED" -> "is-done";
+            case "PROCESSING" -> "is-current";
+            case "FAILED", "CANCELLED" -> "is-failed";
             case "EXPIRED" -> "is-expired";
             default -> "is-current";
         };
     }
 
     private String walletStepClass(String status) {
-        return "SUCCESS".equals(nullSafe(status)) ? "is-done" : "is-waiting";
+        String normalized = nullSafe(status);
+        return ("SUCCESS".equals(normalized) || "COMPLETED".equals(normalized)) ? "is-done" : "is-waiting";
     }
 
     private String withdrawStatusLabel(String status) {
