@@ -48,11 +48,9 @@ public class MobileAuthApiController {
     }
 
     @PostMapping("/logout")
-    public MobileApiMessage logout(
-            @RequestBody(required = false) MobileRefreshRequest request,
-            @RequestHeader(value = "Authorization", required = false) String authorization,
-            HttpServletRequest httpRequest) {
-        mobileAuthService.logout(request, authorization, httpRequest);
+    public MobileApiMessage logout(@RequestBody(required = false) MobileRefreshRequest request,
+                                   HttpServletRequest httpRequest) {
+        mobileAuthService.logout(request, httpRequest);
         return new MobileApiMessage(true, "Đã đăng xuất khỏi thiết bị hiện tại.");
     }
 

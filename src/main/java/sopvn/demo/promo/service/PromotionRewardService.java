@@ -122,7 +122,8 @@ public class PromotionRewardService {
         long totalGranted = 0L;
         List<PromotionRuleEntity> rules = promotionRuleRepository.findByPromotion_IdOrderByIdAsc(promotion.getId());
         for (PromotionRuleEntity rule : rules) {
-            totalGranted += applySingleRule(promotion, rule, order, wallet);
+            totalGranted = safeAdd(totalGranted, applySingleRule(promotion, rule, order, wallet),
+                    "Tổng CHIP khuyến mãi vượt giới hạn hệ thống.");
         }
         return totalGranted;
     }
@@ -190,8 +191,13 @@ public class PromotionRewardService {
             return 0L;
         }
 
-        wallet.setAvailableBalance(nvl(wallet.getAvailableBalance()) + bonusChip);
-        wallet.setLifetimeEarned(nvl(wallet.getLifetimeEarned()) + bonusChip);
+        long balanceBefore = nvl(wallet.getAvailableBalance());
+        long balanceAfter = safeAdd(balanceBefore, bonusChip,
+                "Số dư ví vượt giới hạn khi cộng CHIP khuyến mãi.");
+        wallet.setAvailableBalance(balanceAfter);
+        wallet.setLifetimeEarned(safeAdd(
+                nvl(wallet.getLifetimeEarned()), bonusChip,
+                "Tổng CHIP tích lũy vượt giới hạn khi cộng khuyến mãi."));
 
         WalletLedgerEntryEntity ledger = new WalletLedgerEntryEntity();
         ledger.setWallet(wallet);
@@ -201,12 +207,16 @@ public class PromotionRewardService {
         ledger.setRefType("PROMOTION");
         ledger.setRefId(promotion.getId());
         ledger.setIdempotencyKey(idempotencyKey);
+        ledger.setBalanceBefore(balanceBefore);
+        ledger.setBalanceAfter(balanceAfter);
         ledger.setCreatedAt(LocalDateTime.now());
         walletLedgerEntryRepository.save(ledger);
 
         long wagerMultiplier = Math.max(0L, readLong(rule.getParamsJson(), "wagerMultiplier", 0L));
         // Wagering is based on the promotional chip, not the original deposit.
-        long requiredWager = bonusChip * wagerMultiplier;
+        long requiredWager = safeMultiply(
+                bonusChip, wagerMultiplier,
+                "Điều kiện cược của khuyến mãi vượt giới hạn hệ thống.");
         int expiryDays = (int) Math.max(0L, readLong(rule.getParamsJson(), "expiryDays", 0L));
         LocalDateTime claimAt = LocalDateTime.now();
 
@@ -297,7 +307,9 @@ public class PromotionRewardService {
         }
 
         long baseChip = calculateBaseDepositChip(order);
-        long calculated = (baseChip * percent) / 100L;
+        long calculated = safeMultiply(
+                baseChip, percent,
+                "Mức phần trăm khuyến mãi vượt giới hạn hệ thống.") / 100L;
         long maxBonus = Math.max(0L, readLong(rule.getParamsJson(), "maxBonusChip", 0L));
         return maxBonus > 0L ? Math.min(calculated, maxBonus) : calculated;
     }
@@ -375,6 +387,22 @@ public class PromotionRewardService {
 
     private String formatMoney(long amount) {
         return String.format(Locale.US, "%,d", amount).replace(',', '.') + "đ";
+    }
+
+    private long safeAdd(long left, long right, String message) {
+        try {
+            return Math.addExact(left, right);
+        } catch (ArithmeticException ex) {
+            throw new IllegalStateException(message, ex);
+        }
+    }
+
+    private long safeMultiply(long left, long right, String message) {
+        try {
+            return Math.multiplyExact(left, right);
+        } catch (ArithmeticException ex) {
+            throw new IllegalStateException(message, ex);
+        }
     }
 
     private long nvl(Long value) {
