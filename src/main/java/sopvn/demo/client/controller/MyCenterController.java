@@ -432,7 +432,7 @@ public class MyCenterController {
             withdrawClientService.validateWithdrawPreconditions(uid, amountChip);
 
             if (otpService.isLargeWithdraw(amountChip)) {
-                otpService.verifyAndConsume(uid, channel, otpCode);
+                otpService.verifyAndConsume(uid, channel, OtpService.PURPOSE_WITHDRAW, otpCode);
             }
 
             Long requestId = withdrawClientService.createWithdrawRequest(uid, amountChip, withdrawPassword, note);

@@ -17,9 +17,11 @@ import sopvn.demo.mobile.auth.MobileAuthService;
 import sopvn.demo.mobile.payment.dto.MobileWithdrawCreateRequest;
 import sopvn.demo.mobile.payment.dto.MobileWithdrawCreateResponse;
 import sopvn.demo.mobile.payment.dto.MobileWithdrawHistoryResponse;
+import sopvn.demo.mobile.payment.dto.MobileOtpSendResponse;
 import sopvn.demo.mobile.payment.dto.MobileWithdrawOverviewResponse;
 import sopvn.demo.mobile.payment.dto.MobileWithdrawRequestResponse;
 import sopvn.demo.payment.entity.WithdrawRequestEntity;
+import sopvn.demo.core.service.OtpService;
 import sopvn.demo.payment.repository.WithdrawRequestRepository;
 import sopvn.demo.payment.service.WithdrawClientService;
 import sopvn.demo.payment.viewmodel.WithdrawCenterVm;
@@ -42,15 +44,18 @@ public class MobileWithdrawApiController {
     private final MobileAuthService mobileAuthService;
     private final WithdrawClientService withdrawClientService;
     private final WithdrawRequestRepository withdrawRequestRepository;
+    private final OtpService otpService;
 
     public MobileWithdrawApiController(
             MobileAuthService mobileAuthService,
             WithdrawClientService withdrawClientService,
-            WithdrawRequestRepository withdrawRequestRepository
+            WithdrawRequestRepository withdrawRequestRepository,
+            OtpService otpService
     ) {
         this.mobileAuthService = mobileAuthService;
         this.withdrawClientService = withdrawClientService;
         this.withdrawRequestRepository = withdrawRequestRepository;
+        this.otpService = otpService;
     }
 
     @GetMapping
@@ -105,6 +110,45 @@ public class MobileWithdrawApiController {
         );
     }
 
+    @PostMapping("/send-otp")
+    public MobileOtpSendResponse sendWithdrawOtp(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestBody(required = false) Map<String, Object> body
+    ) {
+        MobileAuthService.AccessClaims claims = mobileAuthService.validateAccessToken(authorization);
+        if (body == null || body.get("amountChip") == null) {
+            throw new IllegalArgumentException("Bạn chưa nhập số CHIP cần rút.");
+        }
+
+        Long amountChip;
+        try {
+            amountChip = Long.valueOf(String.valueOf(body.get("amountChip")));
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException("Số CHIP rút không hợp lệ.");
+        }
+
+        if (!otpService.isLargeWithdraw(amountChip)) {
+            throw new IllegalArgumentException("Lệnh rút dưới 5.000 CHIP không cần OTP.");
+        }
+
+        withdrawClientService.validateWithdrawPreconditions(claims.userId(), amountChip);
+        String channel = body.get("otpChannel") == null
+                ? OtpService.CHANNEL_EMAIL
+                : String.valueOf(body.get("otpChannel"));
+        OtpService.OtpSendResult result = otpService.sendOtp(
+                claims.userId(), channel, OtpService.PURPOSE_WITHDRAW
+        );
+
+        return new MobileOtpSendResponse(
+                result.requestId(),
+                result.channel(),
+                result.expiresAt(),
+                result.resendAvailableAt(),
+                result.message(),
+                result.devCode()
+        );
+    }
+
     @PostMapping
     public MobileWithdrawCreateResponse create(
             @RequestHeader(value = "Authorization", required = false) String authorization,
@@ -115,10 +159,13 @@ public class MobileWithdrawApiController {
             throw new IllegalArgumentException("Bạn chưa nhập thông tin lệnh rút.");
         }
 
-        Long requestId = withdrawClientService.createWithdrawRequest(
+        Long requestId = withdrawClientService.createWithdrawRequestWithOtp(
                 claims.userId(),
                 body.amountChip(),
                 body.withdrawPassword(),
+                body.otpRequestId(),
+                body.otpCode(),
+                body.otpChannel(),
                 body.note()
         );
         WithdrawRequestEntity entity = withdrawRequestRepository.findById(requestId)
