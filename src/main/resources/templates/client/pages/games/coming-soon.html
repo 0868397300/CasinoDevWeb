@@ -2,15 +2,15 @@
   <section class="section">
     <div class="container-xxl">
       <div class="section-title">
-        <h2>Game đang cập nhật</h2>
-        <div class="section-sub">Đường dẫn chơi game đã có, nhưng engine & UI chưa được triển khai cho game này.</div>
+        <h2>Game Under Development</h2>
+        <div class="section-sub">The game route exists, but its engine and UI have not been implemented yet.</div>
       </div>
       <div class="card p-4 bg-dark border-0" style="border-radius:16px">
-        <div class="text-white-50">Mã game:</div>
+        <div class="text-white-50">Game Code:</div>
         <div class="h4 text-white" th:text="${game != null ? game.code : 'N/A'}">CODE</div>
-        <div class="mt-2 text-white-50">Bạn có thể tiếp tục triển khai bằng cách thêm ruleset vào <code>game.game_rule_sets</code> và tạo UI tương ứng.</div>
+        <div class="mt-2 text-white-50">Continue development by adding a ruleset to <code>game.game_rule_sets</code> and creating the corresponding UI.</div>
         <div class="mt-3">
-          <a class="btn btn-success" th:href="@{/}">Về trang chủ</a>
+          <a class="btn btn-success" th:href="@{/}">Back to Home</a>
         </div>
       </div>
     </div>

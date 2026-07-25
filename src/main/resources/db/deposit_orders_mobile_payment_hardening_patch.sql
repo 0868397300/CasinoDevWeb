@@ -42,6 +42,6 @@ IF NOT EXISTS (
 BEGIN
     ALTER TABLE payment.deposit_orders WITH CHECK
     ADD CONSTRAINT CK_deposit_orders_status
-        CHECK (status IN (N'PENDING', N'PROCESSING', N'SUCCESS', N'COMPLETED', N'FAILED', N'CANCELLED', N'EXPIRED'));
+        CHECK (status IN (N'PENDING', N'SUCCESS', N'FAILED', N'EXPIRED'));
 END;
 GO

@@ -28,7 +28,6 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Locale;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -38,7 +37,6 @@ public class ClientDepositService {
 
     private static final String VNPAY_PAY_URL = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
     private static final DateTimeFormatter VNPAY_DATE = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
-    public static final int MAX_ACTIVE_PENDING_ORDERS = 2;
 
     private final DepositOrderRepository depositOrderRepository;
     private final DepositPackageRepository depositPackageRepository;
@@ -167,12 +165,6 @@ public class ClientDepositService {
             );
         }
 
-        int activePendingCount = depositOrderRepository.findActivePendingOrders(userId, cutoff).size();
-        if (activePendingCount >= MAX_ACTIVE_PENDING_ORDERS) {
-            throw new IllegalStateException(
-                    "Bạn đang có 2 lệnh nạp chờ thanh toán. Hãy tiếp tục hoặc hủy một lệnh trước khi tạo lệnh mới.");
-        }
-
         DepositOrderEntity order = new DepositOrderEntity();
         order.setUser(user);
         order.setDepositPackage(depositPackage);
@@ -199,55 +191,6 @@ public class ClientDepositService {
                 false
         );
     
-    }
-
-    @Transactional(readOnly = true)
-    public List<DepositOrderEntity> findActivePendingOrders(Long userId) {
-        if (userId == null) {
-            return List.of();
-        }
-        LocalDateTime cutoff = LocalDateTime.now()
-                .minusMinutes(DepositOrderLifecycleService.PAYMENT_WINDOW_MINUTES);
-        return depositOrderRepository.findActivePendingOrders(userId, cutoff);
-    }
-
-    @Transactional
-    public PaymentCreationResult resumePayment(Long userId,
-                                               String orderCode,
-                                               HttpServletRequest request,
-                                               boolean mobileReturn) {
-        depositOrderLifecycleService.expireStalePendingOrdersForUser(userId);
-        DepositOrderEntity order = depositOrderRepository
-                .findDetailedByUserIdAndOrderCode(userId, orderCode)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy lệnh nạp của bạn."));
-        if (!"PENDING".equalsIgnoreCase(order.getStatus())) {
-            throw new IllegalStateException("Lệnh nạp không còn ở trạng thái chờ thanh toán.");
-        }
-        PaymentGatewayConfigEntity config = getSandboxConfig();
-        String bankCode = normalizeBankCode(order.getBankCode());
-        Map<String, String> payload = new LinkedHashMap<>();
-        payload.put("orderCode", order.getOrderCode());
-        payload.put("reason", "USER_RESUMED_PENDING_ORDER");
-        logEvent(order, "ORDER_RESUMED", payload, true);
-        return new PaymentCreationResult(
-                buildPaymentUrl(order, bankCode, config, request, mobileReturn), order, true);
-    }
-
-    @Transactional
-    public void cancelPendingOrder(Long userId, String orderCode) {
-        DepositOrderEntity order = depositOrderRepository
-                .findDetailedByUserIdAndOrderCodeForUpdate(userId, orderCode)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy lệnh nạp của bạn."));
-        if (!"PENDING".equalsIgnoreCase(order.getStatus())) {
-            throw new IllegalStateException("Chỉ có thể hủy lệnh đang chờ thanh toán.");
-        }
-        order.setStatus("CANCELLED");
-        order.setCompletedAt(LocalDateTime.now());
-        depositOrderRepository.save(order);
-        Map<String, String> payload = new LinkedHashMap<>();
-        payload.put("orderCode", order.getOrderCode());
-        payload.put("reason", "USER_CANCELLED");
-        logEvent(order, "STATUS_CANCELLED", payload, true);
     }
 
     @Transactional
@@ -316,7 +259,7 @@ public class ClientDepositService {
                 markFailedIfPending(result.order(), params);
             }
         }
-      
+
         CallbackResult refreshed = analyzeCallback(params, config.getSecret());
         // Ghi event sau bước khóa/chốt đơn để tránh RETURN và IPN cùng giữ khóa FK rồi chờ nâng cấp khóa.
         logEvent(refreshed.order(), "USER_RETURN", params, refreshed.signatureValid());
@@ -537,11 +480,13 @@ public class ClientDepositService {
                         && ("localhost".equalsIgnoreCase(configuredHost)
                         || "127.0.0.1".equals(configuredHost)
                         || "::1".equals(configuredHost));
-                // Với môi trường local, callback phải quay về ĐÚNG host đã tạo phiên.
-                // localhost, 127.0.0.1 và IP LAN là các cookie-domain khác nhau.
-                // Dùng URL cấu hình localhost khi người dùng đang mở 127.0.0.1 sẽ làm
-                // mất JSESSIONID sau khi VNPAY redirect về và phát sinh 401.
-                if (configuredLoopback) {
+                boolean incomingLoopback = "localhost".equalsIgnoreCase(incomingHostOnly)
+                        || "127.0.0.1".equals(incomingHostOnly)
+                        || "::1".equals(incomingHostOnly);
+
+                // Khi mobile gọi backend qua IP Wi-Fi, không được trả return_url localhost
+                // vì localhost trong trình duyệt điện thoại là chính điện thoại.
+                if (configuredLoopback && !incomingLoopback) {
                     String path = configured.getRawPath();
                     if (path == null || path.isBlank()) {
                         path = request.getContextPath() + fallbackPath;
@@ -598,11 +543,11 @@ public class ClientDepositService {
         } catch (ArithmeticException ex) {
             throw new IllegalArgumentException("Số tiền nạp phải là số VND nguyên.");
         }
-        if (amount.compareTo(BigDecimal.valueOf(20_000L)) < 0) {
-            throw new IllegalArgumentException("Số tiền nạp tối thiểu là 20.000đ (20 CHIP).");
+        if (amount.compareTo(BigDecimal.valueOf(50_000L)) < 0) {
+            throw new IllegalArgumentException("Số tiền nạp tối thiểu là 50.000đ.");
         }
-        if (amount.compareTo(BigDecimal.valueOf(30_000_000L)) > 0) {
-            throw new IllegalArgumentException("Số tiền nạp tối đa là 30.000.000đ (30.000 CHIP).");
+        if (amount.compareTo(BigDecimal.valueOf(300_000_000L)) > 0) {
+            throw new IllegalArgumentException("Số tiền nạp tối đa là 300.000.000đ.");
         }
         if (amount.remainder(BigDecimal.valueOf(1_000L)).compareTo(BigDecimal.ZERO) != 0) {
             throw new IllegalArgumentException("Số tiền nạp phải là bội số của 1.000đ.");
@@ -610,41 +555,14 @@ public class ClientDepositService {
     }
 
     private long calculateDepositChip(DepositOrderEntity order) {
-        DepositPackageEntity depositPackage = order.getDepositPackage();
-        long baseChip = DepositChipCalculator.resolveBaseChip(
-                order.getAmount(),
-                depositPackage == null ? null : depositPackage.getChipAmount());
-        long packageBonus = depositPackage == null ? 0L : nvl(depositPackage.getBonusChip());
+        // Không tin chip_amount cũ trong DB để quy đổi tiền. CHIP gốc luôn được
+        // tính từ amount theo tỷ giá duy nhất 1 CHIP = 1.000 VND.
+        long baseChip = DepositChipCalculator.baseChip(order.getAmount());
+        long packageBonus = order.getDepositPackage() == null
+                ? 0L
+                : nvl(order.getDepositPackage().getBonusChip());
         long paymentBonus = DepositChipCalculator.automaticBonusChip(baseChip);
         return baseChip + packageBonus + paymentBonus;
-    }
-
-
-    @Transactional
-    public DepositOrderEntity findUserOrder(Long userId, String orderCode) {
-        String normalized = orderCode == null ? "" : orderCode.trim();
-        if (normalized.isEmpty()) {
-            throw new IllegalArgumentException("Mã đơn nạp không hợp lệ.");
-        }
-        depositOrderLifecycleService.expireStalePendingOrdersForUser(userId);
-        return depositOrderRepository.findDetailedByUserIdAndOrderCode(userId, normalized)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn nạp của tài khoản này."));
-    }
-
-    @Transactional(readOnly = true)
-    public OrderChipBreakdown calculateOrderChipBreakdown(DepositOrderEntity order) {
-        if (order == null) {
-            return new OrderChipBreakdown(0L, 0L, 0L, 0L, 0L);
-        }
-        DepositPackageEntity depositPackage = order.getDepositPackage();
-        long baseChip = DepositChipCalculator.resolveBaseChip(
-                order.getAmount(),
-                depositPackage == null ? null : depositPackage.getChipAmount());
-        long packageBonus = depositPackage == null ? 0L : nvl(depositPackage.getBonusChip());
-        long paymentBonus = DepositChipCalculator.automaticBonusChip(baseChip);
-        long promotionBonus = promotionRewardService.previewSelectedDepositPromotionBonus(order);
-        long totalChip = baseChip + packageBonus + paymentBonus + promotionBonus;
-        return new OrderChipBreakdown(baseChip, packageBonus, paymentBonus, promotionBonus, totalChip);
     }
 
     private String generateOrderCode() {
@@ -657,14 +575,6 @@ public class ClientDepositService {
 
     private long nvl(Long value) {
         return value == null ? 0L : value;
-    }
-
-
-    public record OrderChipBreakdown(long baseChip,
-                                     long packageBonusChip,
-                                     long paymentBonusChip,
-                                     long promotionBonusChip,
-                                     long totalChip) {
     }
 
     public record PaymentCreationResult(String paymentUrl,

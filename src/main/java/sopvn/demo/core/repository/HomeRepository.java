@@ -693,8 +693,8 @@ public class HomeRepository {
                 end_at
             FROM promo.promotions
             WHERE is_active = 1
-              AND start_at <= CURRENT_TIMESTAMP
-              AND end_at   >= CURRENT_TIMESTAMP
+              AND start_at <= SYSUTCDATETIME()
+              AND end_at   >= SYSUTCDATETIME()
             ORDER BY start_at DESC, id DESC
         """;
         var rows = em.createNativeQuery(sql)

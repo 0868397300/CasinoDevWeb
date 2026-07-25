@@ -91,13 +91,13 @@ public class CrashRoomLoopService {
                     } catch (Exception ex) {
                         // DB tạm bận: giữ đúng round và thử khởi động bay ở nhịp sau.
                         secondsLeft = 1;
-                        log.debug("Chưa thể bắt đầu chuyến bay: {}", ex.getMessage());
+                        log.debug("Unable to start the flight yet: {}", ex.getMessage());
                     }
                 }
             }
         } catch (Exception ex) {
             // Không để scheduler chết và room kẹt WAITING vĩnh viễn.
-            log.warn("Crash room loop tạm lỗi: {}", ex.getMessage());
+            log.warn("Temporary Crash room loop error: {}", ex.getMessage());
             if (currentRoundId == null) initialized = false;
         }
     }
@@ -114,7 +114,7 @@ public class CrashRoomLoopService {
             return true;
         } catch (Exception ex) {
             acceptingBets = false;
-            log.debug("Chưa thể tạo vòng Máy bay mới: {}", ex.getMessage());
+            log.debug("Unable to create a new Aircraft round yet: {}", ex.getMessage());
             return false;
         }
     }

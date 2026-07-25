@@ -2,478 +2,801 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 
-	<aside class="mdc-drawer mdc-drawer--dismissible mdc-drawer--open"
-		th:fragment="sidebar">
+<aside class="mdc-drawer mdc-drawer--dismissible mdc-drawer--open"
+       th:fragment="sidebar">
 
-		<div class="mdc-drawer__header">
-			<a href="/admin/dashboard" class="brand-logo">
-				<h3 class="text-white" style="margin: 0;">CASINO ADMIN</h3>
-			</a>
-		</div>
+    <div class="mdc-drawer__header">
+        <a href="/admin/dashboard" class="brand-logo">
+            <h3 class="text-white" style="margin: 0;">CASINO ADMIN</h3>
+        </a>
+    </div>
 
-		<div class="mdc-drawer__content">
+    <div class="mdc-drawer__content">
 
-			<style>
-.custom-sub-item {
-	display: block;
-	padding: 10px 15px 10px 58px; /* Căn lề thụt vào trong */
-	font-size: 0.9rem;
-	text-decoration: none !important;
-	color: rgba(255, 255, 255, 0.6); /* Màu chữ xám mờ */
-	transition: all 0.3s ease;
-	border-left: 3px solid transparent;
-	margin-bottom: 2px;
-}
+        <style>
+            .custom-sub-item {
+                display: block;
+                padding: 10px 15px 10px 58px;
+                font-size: 0.9rem;
+                text-decoration: none !important;
+                color: rgba(255, 255, 255, 0.6);
+                transition: all 0.3s ease;
+                border-left: 3px solid transparent;
+                margin-bottom: 2px;
+            }
 
-/* Hiệu ứng khi di chuột vào */
-.custom-sub-item:hover {
-	color: #ffffff;
-	background-color: rgba(255, 255, 255, 0.05);
-	text-decoration: none;
-}
+            .custom-sub-item:hover {
+                color: #ffffff;
+                background-color: rgba(255, 255, 255, 0.05);
+                text-decoration: none;
+            }
 
-/* TRẠNG THÁI ĐANG CHỌN (ACTIVE) */
-.custom-sub-item.is-active {
-	color: #ffffff !important; /* Chữ trắng sáng */
-	font-weight: bold;
-	background-color: rgba(255, 255, 255, 0.1); /* Nền sáng nhẹ */
-	border-left: 3px solid #ffffff; /* Thanh kẻ dọc màu trắng đánh dấu */
-	border-top-right-radius: 20px; /* Bo tròn nhẹ góc phải cho đẹp */
-	border-bottom-right-radius: 20px;
-}
+            .custom-sub-item.is-active {
+                color: #ffffff !important;
+                font-weight: bold;
+                background-color: rgba(255, 255, 255, 0.1);
+                border-left: 3px solid #ffffff;
+                border-top-right-radius: 20px;
+                border-bottom-right-radius: 20px;
+            }
 
-/* RBAC: giữ nguyên bố cục, chỉ đánh dấu phần mà vai trò hiện tại được phép dùng. */
-.mdc-drawer-item[data-access="allowed"]>.mdc-drawer-link,
-	.mdc-drawer-item[data-access="allowed"]>.mdc-expansion-panel-link {
-	color: #62f59a !important;
-	background: rgba(34, 197, 94, 0.12);
-	border-left: 3px solid #22c55e;
-	box-shadow: inset 0 0 18px rgba(34, 197, 94, 0.04);
-}
+            .mdc-drawer-item[data-access="allowed"] > .mdc-drawer-link,
+            .mdc-drawer-item[data-access="allowed"] > .mdc-expansion-panel-link {
+                color: #62f59a !important;
+                background: rgba(34, 197, 94, 0.12);
+                border-left: 3px solid #22c55e;
+                box-shadow: inset 0 0 18px rgba(34, 197, 94, 0.04);
+            }
 
-.mdc-drawer-item[data-access="allowed"]>.mdc-drawer-link .material-icons,
-	.mdc-drawer-item[data-access="allowed"]>.mdc-expansion-panel-link .material-icons
-	{
-	color: #62f59a !important;
-}
+            .mdc-drawer-item[data-access="allowed"]
+            > .mdc-drawer-link
+            .material-icons,
 
-.mdc-drawer-item[data-access="denied"]>.mdc-drawer-link,
-	.mdc-drawer-item[data-access="denied"]>.mdc-expansion-panel-link {
-	opacity: 0.48;
-	filter: saturate(0.35);
-}
+            .mdc-drawer-item[data-access="allowed"]
+            > .mdc-expansion-panel-link
+            .material-icons {
+                color: #62f59a !important;
+            }
 
-.custom-sub-item[data-access="allowed"] {
-	color: #75f7a7 !important;
-	border-left-color: rgba(34, 197, 94, 0.72);
-	background: rgba(34, 197, 94, 0.055);
-	font-weight: 600;
-}
+            .mdc-drawer-item[data-access="denied"] > .mdc-drawer-link,
+            .mdc-drawer-item[data-access="denied"] > .mdc-expansion-panel-link {
+                opacity: 0.48;
+                filter: saturate(0.35);
+            }
 
-.custom-sub-item[data-access="allowed"]:hover {
-	color: #ffffff !important;
-	background: rgba(34, 197, 94, 0.18);
-	border-left-color: #22c55e;
-}
+            .custom-sub-item[data-access="allowed"] {
+                color: #75f7a7 !important;
+                border-left-color: rgba(34, 197, 94, 0.72);
+                background: rgba(34, 197, 94, 0.055);
+                font-weight: 600;
+            }
 
-.custom-sub-item[data-access="allowed"].is-active {
-	color: #ffffff !important;
-	background: rgba(34, 197, 94, 0.26);
-	border-left-color: #22c55e;
-	box-shadow: inset 0 0 16px rgba(34, 197, 94, 0.10);
-}
+            .custom-sub-item[data-access="allowed"]:hover {
+                color: #ffffff !important;
+                background: rgba(34, 197, 94, 0.18);
+                border-left-color: #22c55e;
+            }
 
-.custom-sub-item[data-access="denied"] {
-	color: rgba(255, 255, 255, 0.34) !important;
-	opacity: 0.64;
-	filter: saturate(0.25);
-}
+            .custom-sub-item[data-access="allowed"].is-active {
+                color: #ffffff !important;
+                background: rgba(34, 197, 94, 0.26);
+                border-left-color: #22c55e;
+                box-shadow: inset 0 0 16px rgba(34, 197, 94, 0.10);
+            }
 
-.custom-sub-item[data-access="denied"]:hover {
-	color: rgba(255, 255, 255, 0.54) !important;
-	background: rgba(255, 255, 255, 0.035);
-}
+            .custom-sub-item[data-access="denied"] {
+                color: rgba(255, 255, 255, 0.34) !important;
+                opacity: 0.64;
+                filter: saturate(0.25);
+            }
 
-.admin-role-label {
-	color: #62f59a !important;
-	font-weight: 600;
-}
+            .custom-sub-item[data-access="denied"]:hover {
+                color: rgba(255, 255, 255, 0.54) !important;
+                background: rgba(255, 255, 255, 0.035);
+            }
 
-/* Giữ tiêu đề nhóm nằm gọn trong ô, không rơi xuống phần menu con. */
-.mdc-drawer-item>.mdc-expansion-panel-link {
-	box-sizing: border-box;
-	flex-wrap: nowrap;
-	min-width: 0;
-	overflow: hidden;
-	line-height: 1.15 !important;
-}
+            .admin-role-label {
+                color: #62f59a !important;
+                font-weight: 600;
+            }
 
-.mdc-expansion-panel-link .admin-menu-group-label {
-	flex: 1 1 auto;
-	min-width: 0;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: clip;
-	font-size: 0.80rem;
-	letter-spacing: -0.12px;
-}
+            .mdc-drawer-item > .mdc-expansion-panel-link {
+                box-sizing: border-box;
+                flex-wrap: nowrap;
+                min-width: 0;
+                overflow: hidden;
+                line-height: 1.15 !important;
+            }
 
-.mdc-expansion-panel-link .admin-menu-group-label.is-compact {
-	font-size: 0.75rem;
-	letter-spacing: -0.25px;
-}
+            .mdc-expansion-panel-link .admin-menu-group-label {
+                flex: 1 1 auto;
+                min-width: 0;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: clip;
+                font-size: 0.80rem;
+                letter-spacing: -0.12px;
+            }
 
-.mdc-expansion-panel-link i.mdc-drawer-item-icon,
-	.mdc-expansion-panel-link .mdc-drawer-arrow {
-	flex: 0 0 auto;
-}
-</style>
+            .mdc-expansion-panel-link .admin-menu-group-label.is-compact {
+                font-size: 0.75rem;
+                letter-spacing: -0.25px;
+            }
 
-			<div class="user-info">
-				<p class="name"
-					th:text="${authUsername != null ? authUsername : 'Admin User'}">Admin
-					User</p>
-				<p class="email admin-role-label" th:text="${authRoleName}">Admin
-					Role</p>
-			</div>
+            .mdc-expansion-panel-link i.mdc-drawer-item-icon,
+            .mdc-expansion-panel-link .mdc-drawer-arrow {
+                flex: 0 0 auto;
+            }
+        </style>
 
-			<div class="mdc-list-group">
-				<nav class="mdc-list mdc-drawer-menu">
+        <div class="user-info">
+            <p class="name"
+               th:text="${authUsername != null ? authUsername : 'Admin User'}">
+                Admin User
+            </p>
 
-					<div class="mdc-list-item mdc-drawer-item"
-						th:classappend="${activeModule == 'DASHBOARD'} ? 'mdc-drawer-item--activated' : ''"
-						th:if="${authUserId != null}">
-						<a class="mdc-drawer-link" href="/admin/dashboard"> <i
-							class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon"
-							aria-hidden="true">dashboard</i> Dashboard
-						</a>
-					</div>
+            <p class="email admin-role-label"
+               th:text="${authRoleName}">
+                Admin Role
+            </p>
+        </div>
 
-					<div class="mdc-list-item mdc-drawer-item"
-						th:attr="data-access=${authCanGame ? 'allowed' : 'denied'}"
-						th:title="${authCanGame ? 'Bạn có quyền truy cập nhóm Game Management' : 'Nhóm này không thuộc quyền của vai trò hiện tại'}">
-						<a class="mdc-expansion-panel-link" href="#"
-							data-toggle="expansionPanel" data-target="game-sub-menu"> <i
-							class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon"
-							aria-hidden="true">account_balance_wallet</i> <span
-							class="admin-menu-group-label">Game Management</span> <i
-							class="mdc-drawer-arrow material-icons">chevron_right</i>
-						</a>
-						<div class="mdc-expansion-panel" id="game-sub-menu"
-							th:style="${activeModule == 'GAME' or (authCanGame and authRoleCode != 'SYS_ADMIN')} ? 'display: block;' : ''">
+        <div class="mdc-list-group">
+            <nav class="mdc-list mdc-drawer-menu">
 
-							<div style="padding-bottom: 10px; padding-top: 5px;">
+                <!-- Dashboard -->
+                <div class="mdc-list-item mdc-drawer-item"
+                     th:classappend="${activeModule == 'DASHBOARD'}
+                        ? 'mdc-drawer-item--activated'
+                        : ''"
+                     th:if="${authUserId != null}">
 
-								<a href="/admin/gameTag" class="custom-sub-item"
-									th:attr="data-access=${authCanGame ? 'allowed' : 'denied'}"
-									th:title="${authCanGame ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'GAME_TAG'} ? 'is-active' : ''">
-									Game Tag </a> <a href="/admin/gameType" class="custom-sub-item"
-									th:attr="data-access=${authCanGame ? 'allowed' : 'denied'}"
-									th:title="${authCanGame ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'GAME_TYPE'} ? 'is-active' : ''">
-									Game Type </a> <a href="/admin/gameCategory"
-									class="custom-sub-item"
-									th:attr="data-access=${authCanGame ? 'allowed' : 'denied'}"
-									th:title="${authCanGame ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'GAME_CATE'} ? 'is-active' : ''">
-									Game Category </a> <a href="/admin/gameAdmin"
-									class="custom-sub-item"
-									th:attr="data-access=${authCanGame ? 'allowed' : 'denied'}"
-									th:title="${authCanGame ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'GAME_GAME'} ? 'is-active' : ''">
-									Game </a> <a href="/admin/game-config" class="custom-sub-item"
-									th:attr="data-access=${authCanGame ? 'allowed' : 'denied'}"
-									th:title="${authCanGame ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab != null and #strings.startsWith(activeTab, 'GAME_CONFIG')} ? 'is-active' : ''">
-									Trung tâm cấu hình game </a>
-							</div>
-						</div>
-					</div>
+                    <a class="mdc-drawer-link"
+                       href="/admin/dashboard">
 
-					<div class="mdc-list-item mdc-drawer-item"
-						th:attr="data-access=${authCanWallet ? 'allowed' : 'denied'}"
-						th:title="${authCanWallet ? 'Bạn có quyền truy cập nhóm Wallet & Balance' : 'Nhóm này không thuộc quyền của vai trò hiện tại'}">
-						<a class="mdc-expansion-panel-link" href="#"
-							data-toggle="expansionPanel" data-target="wallet-sub-menu"> <i
-							class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon"
-							aria-hidden="true">account_balance_wallet</i> <span
-							class="admin-menu-group-label">Wallet &amp; Balance</span> <i
-							class="mdc-drawer-arrow material-icons">chevron_right</i>
-						</a>
+                        <i class="material-icons
+                                  mdc-list-item__start-detail
+                                  mdc-drawer-item-icon"
+                           aria-hidden="true">
+                            dashboard
+                        </i>
 
-						<div class="mdc-expansion-panel" id="wallet-sub-menu"
-							th:style="${activeModule == 'WALLET' or (authCanWallet and authRoleCode != 'SYS_ADMIN')} ? 'display: block;' : ''">
+                        Dashboard
+                    </a>
+                </div>
 
-							<div style="padding-bottom: 10px; padding-top: 5px;">
+                <!-- Game Management -->
+                <div class="mdc-list-item mdc-drawer-item"
+                     th:attr="data-access=${authCanGame ? 'allowed' : 'denied'}"
+                     th:title="${authCanGame
+                        ? 'You have permission to access Game Management'
+                        : 'This group is not available for the current role'}">
 
-								<a href="/admin/wallets" class="custom-sub-item"
-									th:attr="data-access=${authCanWallet ? 'allowed' : 'denied'}"
-									th:title="${authCanWallet ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'WALLET_LIST'} ? 'is-active' : ''">
-									List Of Wallet </a> <a href="/admin/wallets/ledger"
-									class="custom-sub-item"
-									th:attr="data-access=${authCanWallet ? 'allowed' : 'denied'}"
-									th:title="${authCanWallet ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'WALLET_LEDGER'} ? 'is-active' : ''">
-									Ledger </a> <a href="/admin/wallets/reconciliation"
-									class="custom-sub-item"
-									th:attr="data-access=${authCanWallet ? 'allowed' : 'denied'}"
-									th:title="${authCanWallet ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'WALLET_RECON'} ? 'is-active' : ''">
-									Snapshot </a> <a href="/admin/wallets/holds"
-									class="custom-sub-item"
-									th:attr="data-access=${authCanWallet ? 'allowed' : 'denied'}"
-									th:title="${authCanWallet ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'WALLET_HOLDS'} ? 'is-active' : ''">
-									Hold Management </a>
+                    <a class="mdc-expansion-panel-link"
+                       href="#"
+                       data-toggle="expansionPanel"
+                       data-target="game-sub-menu">
 
-							</div>
-						</div>
-					</div>
-					<div class="mdc-list-item mdc-drawer-item"
-						th:attr="data-access=${authCanPayment ? 'allowed' : 'denied'}"
-						th:title="${authCanPayment ? 'Bạn có quyền truy cập nhóm Deposit & Withdraw' : 'Nhóm này không thuộc quyền của vai trò hiện tại'}">
-						<a class="mdc-expansion-panel-link" href="#"
-							data-toggle="expansionPanel" data-target="payment-sub-menu">
-							<i
-							class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon"
-							aria-hidden="true">payment</i> <span
-							class="admin-menu-group-label is-compact">Deposit &amp;
-								Withdraw</span> <i class="mdc-drawer-arrow material-icons">chevron_right</i>
-						</a>
+                        <i class="material-icons
+                                  mdc-list-item__start-detail
+                                  mdc-drawer-item-icon"
+                           aria-hidden="true">
+                            sports_esports
+                        </i>
 
-						<div class="mdc-expansion-panel" id="payment-sub-menu"
-							th:style="${activeModule == 'PAYMENT' or (authCanPayment and authRoleCode != 'SYS_ADMIN')} ? 'display: block;' : ''">
+                        <span class="admin-menu-group-label">
+                            Game Management
+                        </span>
 
-							<div style="padding-bottom: 10px; padding-top: 5px;">
+                        <i class="mdc-drawer-arrow material-icons">
+                            chevron_right
+                        </i>
+                    </a>
 
-								<a href="/admin/payments/deposits" class="custom-sub-item"
-									th:attr="data-access=${authCanPayment ? 'allowed' : 'denied'}"
-									th:title="${authCanPayment ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'PAYMENT_DEPOSIT'} ? 'is-active' : ''">
-									Deposit </a> <a href="/admin/payments/deposits/reconciliation"
-									class="custom-sub-item"
-									th:attr="data-access=${authCanPayment ? 'allowed' : 'denied'}"
-									th:title="${authCanPayment ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'PAYMENT_DEPOSIT_RECON'} ? 'is-active' : ''">
-									Reconcile the Order </a> <a href="/admin/payments/packages"
-									class="custom-sub-item"
-									th:attr="data-access=${authCanPayment ? 'allowed' : 'denied'}"
-									th:title="${authCanPayment ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'PAYMENT_PACKAGES' or activeTab == 'PAYMENT_CONFIG_PKG'} ? 'is-active' : ''">
-									Packages </a> <a href="/admin/payments/events"
-									class="custom-sub-item"
-									th:attr="data-access=${authCanPayment ? 'allowed' : 'denied'}"
-									th:title="${authCanPayment ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'PAYMENT_EVENTS'} ? 'is-active' : ''">
-									IPN VNPAY Events </a> <a href="/admin/payments/withdraws"
-									class="custom-sub-item"
-									th:attr="data-access=${authCanPayment ? 'allowed' : 'denied'}"
-									th:title="${authCanPayment ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'PAYMENT_WITHDRAW'} ? 'is-active' : ''">
-									Withdraw </a> <a href="/admin/payments/withdraw-channels"
-									class="custom-sub-item"
-									th:attr="data-access=${authCanPayment ? 'allowed' : 'denied'}"
-									th:title="${authCanPayment ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'PAYMENT_WITHDRAW_CHANNELS'} ? 'is-active' : ''">
-									Withdrawal Channel </a> <a href="/admin/payments/payout-jobs"
-									class="custom-sub-item"
-									th:attr="data-access=${authCanPayment ? 'allowed' : 'denied'}"
-									th:title="${authCanPayment ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'PAYMENT_PAYOUT_JOBS'} ? 'is-active' : ''">
-									Payout </a> <a href="/admin/payments/configs"
-									class="custom-sub-item"
-									th:attr="data-access=${authCanPayment ? 'allowed' : 'denied'}"
-									th:title="${authCanPayment ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'PAYMENT_CONFIG'} ? 'is-active' : ''">
-									Port Configuration </a>
+                    <div class="mdc-expansion-panel"
+                         id="game-sub-menu"
+                         th:style="${activeModule == 'GAME'
+                            or (authCanGame and authRoleCode != 'SYS_ADMIN')}
+                            ? 'display: block;'
+                            : ''">
 
-							</div>
-						</div>
-					</div>
+                        <div style="padding-bottom: 10px; padding-top: 5px;">
 
-					<!-- Promotions & VIP — Expansion panel thay vì link đơn -->
-					<div class="mdc-list-item mdc-drawer-item"
-						th:attr="data-access=${authCanPromo ? 'allowed' : 'denied'}"
-						th:title="${authCanPromo ? 'Bạn có quyền truy cập nhóm Promotions & VIP' : 'Nhóm này không thuộc quyền của vai trò hiện tại'}">
-						<a class="mdc-expansion-panel-link" href="#"
-							data-toggle="expansionPanel" data-target="promo-sub-menu"> <i
-							class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon"
-							aria-hidden="true">card_giftcard</i> <span
-							class="admin-menu-group-label">Promotions &amp; VIP</span> <i
-							class="mdc-drawer-arrow material-icons">chevron_right</i>
-						</a>
-						<div class="mdc-expansion-panel" id="promo-sub-menu"
-							th:style="${activeModule == 'PROMOTION' or (authCanPromo and authRoleCode != 'SYS_ADMIN')} ? 'display: block;' : ''">
-							<div style="padding-bottom: 10px; padding-top: 5px;">
-								<a href="/admin/promotions" class="custom-sub-item"
-									th:attr="data-access=${authCanPromo ? 'allowed' : 'denied'}"
-									th:title="${authCanPromo ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'PROMO_LIST'} ? 'is-active' : ''">
-									Promotion </a> <a href="/admin/promotions/claims"
-									class="custom-sub-item"
-									th:attr="data-access=${authCanPromo ? 'allowed' : 'denied'}"
-									th:title="${authCanPromo ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'PROMO_CLAIMS'} ? 'is-active' : ''">
-									Award history </a> <a href="/admin/promotions/vip"
-									class="custom-sub-item"
-									th:attr="data-access=${authCanPromo ? 'allowed' : 'denied'}"
-									th:title="${authCanPromo ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'PROMO_VIP'} ? 'is-active' : ''">
-									VIP &amp; Tiers </a> <a href="/admin/promotions/missions"
-									class="custom-sub-item"
-									th:attr="data-access=${authCanPromo ? 'allowed' : 'denied'}"
-									th:title="${authCanPromo ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'PROMO_MISSIONS'} ? 'is-active' : ''">
-									Quản lý nhiệm vụ </a>
-							</div>
-						</div>
-					</div>
-					<div class="mdc-list-item mdc-drawer-item"
-						th:classappend="${activeModule == 'SUPPORT'} ? 'mdc-drawer-item--activated' : ''"
-						th:attr="data-access=${authCanSupport ? 'allowed' : 'denied'}"
-						th:title="${authCanSupport ? 'Bạn có quyền truy cập Support Center' : 'Mục này không thuộc quyền của vai trò hiện tại'}">
-						<a class="mdc-drawer-link" href="/admin/support"> <i
-							class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon"
-							aria-hidden="true">headset_mic</i> Support Center
-						</a>
-					</div>
+                            <a href="/admin/gameTag"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanGame ? 'allowed' : 'denied'}"
+                               th:title="${authCanGame
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'GAME_TAG'}
+                                    ? 'is-active'
+                                    : ''">
+                                Game Tag
+                            </a>
 
-					<div class="mdc-list-item mdc-drawer-item"
-						th:classappend="${activeModule == 'RISK'} ? 'mdc-drawer-item--activated' : ''"
-						th:attr="data-access=${authCanRisk ? 'allowed' : 'denied'}"
-						th:title="${authCanRisk ? 'Bạn có quyền truy cập Risk & Audit' : 'Mục này không thuộc quyền của vai trò hiện tại'}">
-						<a class="mdc-expansion-panel-link" href="#"
-							data-toggle="expansionPanel" data-target="audit-sub-menu"> <i
-							class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon"
-							aria-hidden="true">security</i> <span
-							class="admin-menu-group-label">Risk & Audit</span> <i
-							class="mdc-drawer-arrow material-icons">chevron_right</i>
-						</a>
+                            <a href="/admin/gameType"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanGame ? 'allowed' : 'denied'}"
+                               th:title="${authCanGame
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'GAME_TYPE'}
+                                    ? 'is-active'
+                                    : ''">
+                                Game Type
+                            </a>
 
-						<div class="mdc-expansion-panel" id="audit-sub-menu"
-							th:style="${activeModule == 'AUDIT' or ((authCanCore or authCanAudit) and authRoleCode != 'SYS_ADMIN')} ? 'display: block;' : ''">
+                            <a href="/admin/gameCategory"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanGame ? 'allowed' : 'denied'}"
+                               th:title="${authCanGame
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'GAME_CATE'}
+                                    ? 'is-active'
+                                    : ''">
+                                Game Category
+                            </a>
 
-							<a href="/admin/audit_action" class="custom-sub-item"
-								th:attr="data-access=${authCanAudit ? 'allowed' : 'denied'}"
-								th:title="${authCanAudit ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-								th:classappend="${activeTab == 'ACTION'} ? 'is-active' : ''">
-								Audit Action </a> <a href="/admin/audit_log" class="custom-sub-item"
-								th:attr="data-access=${authCanAudit ? 'allowed' : 'denied'}"
-								th:title="${authCanAudit ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-								th:classappend="${activeTab == 'LOG'} ? 'is-active' : ''">
-								Audit Log </a>
+                            <a href="/admin/gameAdmin"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanGame ? 'allowed' : 'denied'}"
+                               th:title="${authCanGame
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'GAME_GAME'}
+                                    ? 'is-active'
+                                    : ''">
+                                Game
+                            </a>
 
+                            <a href="/admin/game-config"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanGame ? 'allowed' : 'denied'}"
+                               th:title="${authCanGame
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab != null
+                                    and #strings.startsWith(activeTab, 'GAME_CONFIG')}
+                                    ? 'is-active'
+                                    : ''">
+                                Game Configuration Center
+                            </a>
 
+                        </div>
+                    </div>
+                </div>
 
+                <!-- Wallet & Balance -->
+                <div class="mdc-list-item mdc-drawer-item"
+                     th:attr="data-access=${authCanWallet ? 'allowed' : 'denied'}"
+                     th:title="${authCanWallet
+                        ? 'You have permission to access Wallet and Balance'
+                        : 'This group is not available for the current role'}">
 
-						</div>
-					</div>
-					<!--
-           <div class="mdc-list-item mdc-drawer-item"
-               th:classappend="${activeModule == 'USER'} ? 'mdc-drawer-item--activated' : ''">
-            <a class="mdc-drawer-link" href="/admin/users">
-              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">people</i>
-              User Management
-            </a>
-          </div>
-         -->
+                    <a class="mdc-expansion-panel-link"
+                       href="#"
+                       data-toggle="expansionPanel"
+                       data-target="wallet-sub-menu">
 
+                        <i class="material-icons
+                                  mdc-list-item__start-detail
+                                  mdc-drawer-item-icon"
+                           aria-hidden="true">
+                            account_balance_wallet
+                        </i>
 
+                        <span class="admin-menu-group-label">
+                            Wallet &amp; Balance
+                        </span>
 
+                        <i class="mdc-drawer-arrow material-icons">
+                            chevron_right
+                        </i>
+                    </a>
 
+                    <div class="mdc-expansion-panel"
+                         id="wallet-sub-menu"
+                         th:style="${activeModule == 'WALLET'
+                            or (authCanWallet and authRoleCode != 'SYS_ADMIN')}
+                            ? 'display: block;'
+                            : ''">
 
-					<div class="mdc-list-item mdc-drawer-item"
-						th:attr="data-access=${(authCanCore or authCanAudit) ? 'allowed' : 'denied'}"
-						th:title="${(authCanCore or authCanAudit) ? 'Trong nhóm này có chức năng thuộc quyền của bạn' : 'Nhóm này không thuộc quyền của vai trò hiện tại'}">
-						<a class="mdc-expansion-panel-link" href="#"
-							data-toggle="expansionPanel" data-target="user-sub-menu"> <i
-							class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon"
-							aria-hidden="true">people</i> <span
-							class="admin-menu-group-label">Role &amp; User</span> <i
-							class="mdc-drawer-arrow material-icons">chevron_right</i>
-						</a>
-						<div class="mdc-expansion-panel" id="user-sub-menu"
-							th:style="${activeModule == 'USERS' or ((authCanCore or authCanAudit) and authRoleCode != 'SYS_ADMIN')} ? 'display: block;' : ''">
-							<div style="padding-bottom: 10px; padding-top: 5px;">
-								<a href="/admin/users" class="custom-sub-item"
-									th:attr="data-access=${authCanCore ? 'allowed' : 'denied'}"
-									th:title="${authCanCore ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'USERS'} ? 'is-active' : ''">
-									User Manager </a> <a href="/admin/role" class="custom-sub-item"
-									th:attr="data-access=${authCanCore ? 'allowed' : 'denied'}"
-									th:title="${authCanCore ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'ROLE'} ? 'is-active' : ''">
-									Role </a>
-									
-									
-									
-								
-									
-									
-									
-									<a href="/admin/OTP" class="custom-sub-item"
-									th:attr="data-access=${authCanCore ? 'allowed' : 'denied'}"
-									th:title="${authCanCore ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'OTP'} ? 'is-active' : ''">
-									OTP Request </a>
+                        <div style="padding-bottom: 10px; padding-top: 5px;">
 
+                            <a href="/admin/wallets"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanWallet ? 'allowed' : 'denied'}"
+                               th:title="${authCanWallet
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'WALLET_LIST'}
+                                    ? 'is-active'
+                                    : ''">
+                                Wallet List
+                            </a>
 
-									
-									
-									
-									
-									
-									
-									
-									
-									 <a href="/admin/refresh" class="custom-sub-item"
-									th:attr="data-access=${authCanCore ? 'allowed' : 'denied'}"
-									th:title="${authCanCore ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
-									th:classappend="${activeTab == 'REFRESH'} ? 'is-active' : ''">
-									Refresh Token </a>
-							</div>
-						</div>
-					</div>
+                            <a href="/admin/wallets/ledger"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanWallet ? 'allowed' : 'denied'}"
+                               th:title="${authCanWallet
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'WALLET_LEDGER'}
+                                    ? 'is-active'
+                                    : ''">
+                                Ledger
+                            </a>
 
+                            <a href="/admin/wallets/reconciliation"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanWallet ? 'allowed' : 'denied'}"
+                               th:title="${authCanWallet
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'WALLET_RECON'}
+                                    ? 'is-active'
+                                    : ''">
+                                Snapshot
+                            </a>
 
+                            <a href="/admin/wallets/holds"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanWallet ? 'allowed' : 'denied'}"
+                               th:title="${authCanWallet
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'WALLET_HOLDS'}
+                                    ? 'is-active'
+                                    : ''">
+                                Hold Management
+                            </a>
 
+                        </div>
+                    </div>
+                </div>
 
+                <!-- Deposit & Withdraw -->
+                <div class="mdc-list-item mdc-drawer-item"
+                     th:attr="data-access=${authCanPayment ? 'allowed' : 'denied'}"
+                     th:title="${authCanPayment
+                        ? 'You have permission to access Deposit and Withdraw'
+                        : 'This group is not available for the current role'}">
 
+                    <a class="mdc-expansion-panel-link"
+                       href="#"
+                       data-toggle="expansionPanel"
+                       data-target="payment-sub-menu">
 
+                        <i class="material-icons
+                                  mdc-list-item__start-detail
+                                  mdc-drawer-item-icon"
+                           aria-hidden="true">
+                            payment
+                        </i>
 
+                        <span class="admin-menu-group-label is-compact">
+                            Deposit &amp; Withdraw
+                        </span>
 
-					<!--
-          <div class="mdc-list-item mdc-drawer-item"
-               th:classappend="${activeModule == 'RISK'} ? 'mdc-drawer-item--activated' : ''">
-            <a class="mdc-drawer-link" href="/admin/role">
-              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon" aria-hidden="true">admin_panel_settings</i>
-              Role
-            </a>
-          </div>
-          
-          -->
+                        <i class="mdc-drawer-arrow material-icons">
+                            chevron_right
+                        </i>
+                    </a>
 
+                    <div class="mdc-expansion-panel"
+                         id="payment-sub-menu"
+                         th:style="${activeModule == 'PAYMENT'
+                            or (authCanPayment and authRoleCode != 'SYS_ADMIN')}
+                            ? 'display: block;'
+                            : ''">
 
+                        <div style="padding-bottom: 10px; padding-top: 5px;">
 
+                            <a href="/admin/payments/deposits"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanPayment ? 'allowed' : 'denied'}"
+                               th:title="${authCanPayment
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'PAYMENT_DEPOSIT'}
+                                    ? 'is-active'
+                                    : ''">
+                                Deposit
+                            </a>
 
+                            <a href="/admin/payments/deposits/reconciliation"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanPayment ? 'allowed' : 'denied'}"
+                               th:title="${authCanPayment
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'PAYMENT_DEPOSIT_RECON'}
+                                    ? 'is-active'
+                                    : ''">
+                                Deposit Reconciliation
+                            </a>
 
+                            <a href="/admin/payments/packages"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanPayment ? 'allowed' : 'denied'}"
+                               th:title="${authCanPayment
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'PAYMENT_PACKAGES'
+                                    or activeTab == 'PAYMENT_CONFIG_PKG'}
+                                    ? 'is-active'
+                                    : ''">
+                                Packages
+                            </a>
 
+                            <a href="/admin/payments/events"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanPayment ? 'allowed' : 'denied'}"
+                               th:title="${authCanPayment
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'PAYMENT_EVENTS'}
+                                    ? 'is-active'
+                                    : ''">
+                                VNPay IPN Events
+                            </a>
 
-					<div class="mdc-list-item mdc-drawer-item">
-						<form id="adminLogoutForm" th:action="@{/auth/logout}"
-							method="post" style="display: none;"></form>
-						<a class="mdc-drawer-link" href="javascript:void(0)"
-							onclick="document.getElementById('adminLogoutForm').submit();">
-							<i
-							class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon"
-							aria-hidden="true">exit_to_app</i> Logout
-						</a>
-					</div>
-  
-  
-	</aside>
+                            <a href="/admin/payments/withdraws"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanPayment ? 'allowed' : 'denied'}"
+                               th:title="${authCanPayment
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'PAYMENT_WITHDRAW'}
+                                    ? 'is-active'
+                                    : ''">
+                                Withdraw
+                            </a>
+
+                            <a href="/admin/payments/withdraw-channels"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanPayment ? 'allowed' : 'denied'}"
+                               th:title="${authCanPayment
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'PAYMENT_WITHDRAW_CHANNELS'}
+                                    ? 'is-active'
+                                    : ''">
+                                Withdrawal Channels
+                            </a>
+
+                            <a href="/admin/payments/payout-jobs"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanPayment ? 'allowed' : 'denied'}"
+                               th:title="${authCanPayment
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'PAYMENT_PAYOUT_JOBS'}
+                                    ? 'is-active'
+                                    : ''">
+                                Payout
+                            </a>
+
+                            <a href="/admin/payments/configs"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanPayment ? 'allowed' : 'denied'}"
+                               th:title="${authCanPayment
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'PAYMENT_CONFIG'}
+                                    ? 'is-active'
+                                    : ''">
+                                Payment Configuration
+                            </a>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Promotions & VIP -->
+                <div class="mdc-list-item mdc-drawer-item"
+                     th:attr="data-access=${authCanPromo ? 'allowed' : 'denied'}"
+                     th:title="${authCanPromo
+                        ? 'You have permission to access Promotions and VIP'
+                        : 'This group is not available for the current role'}">
+
+                    <a class="mdc-expansion-panel-link"
+                       href="#"
+                       data-toggle="expansionPanel"
+                       data-target="promo-sub-menu">
+
+                        <i class="material-icons
+                                  mdc-list-item__start-detail
+                                  mdc-drawer-item-icon"
+                           aria-hidden="true">
+                            card_giftcard
+                        </i>
+
+                        <span class="admin-menu-group-label">
+                            Promotions &amp; VIP
+                        </span>
+
+                        <i class="mdc-drawer-arrow material-icons">
+                            chevron_right
+                        </i>
+                    </a>
+
+                    <div class="mdc-expansion-panel"
+                         id="promo-sub-menu"
+                         th:style="${activeModule == 'PROMOTION'
+                            or (authCanPromo and authRoleCode != 'SYS_ADMIN')}
+                            ? 'display: block;'
+                            : ''">
+
+                        <div style="padding-bottom: 10px; padding-top: 5px;">
+
+                            <a href="/admin/promotions"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanPromo ? 'allowed' : 'denied'}"
+                               th:title="${authCanPromo
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'PROMO_LIST'}
+                                    ? 'is-active'
+                                    : ''">
+                                Promotions
+                            </a>
+
+                            <a href="/admin/promotions/claims"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanPromo ? 'allowed' : 'denied'}"
+                               th:title="${authCanPromo
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'PROMO_CLAIMS'}
+                                    ? 'is-active'
+                                    : ''">
+                                Claim History
+                            </a>
+
+                            <a href="/admin/promotions/vip"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanPromo ? 'allowed' : 'denied'}"
+                               th:title="${authCanPromo
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'PROMO_VIP'}
+                                    ? 'is-active'
+                                    : ''">
+                                VIP &amp; Tiers
+                            </a>
+
+                            <a href="/admin/promotions/missions"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanPromo ? 'allowed' : 'denied'}"
+                               th:title="${authCanPromo
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'PROMO_MISSIONS'}
+                                    ? 'is-active'
+                                    : ''">
+                                Mission Management
+                            </a>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Support Center -->
+                <div class="mdc-list-item mdc-drawer-item"
+                     th:classappend="${activeModule == 'SUPPORT'}
+                        ? 'mdc-drawer-item--activated'
+                        : ''"
+                     th:attr="data-access=${authCanSupport ? 'allowed' : 'denied'}"
+                     th:title="${authCanSupport
+                        ? 'You have permission to access Support Center'
+                        : 'This function is not available for the current role'}">
+
+                    <a class="mdc-drawer-link"
+                       href="/admin/support">
+
+                        <i class="material-icons
+                                  mdc-list-item__start-detail
+                                  mdc-drawer-item-icon"
+                           aria-hidden="true">
+                            headset_mic
+                        </i>
+
+                        Support Center
+                    </a>
+                </div>
+
+                <!-- Risk & Audit -->
+                <div class="mdc-list-item mdc-drawer-item"
+                     th:classappend="${activeModule == 'RISK'}
+                        ? 'mdc-drawer-item--activated'
+                        : ''"
+                     th:attr="data-access=${authCanRisk ? 'allowed' : 'denied'}"
+                     th:title="${authCanRisk
+                        ? 'You have permission to access Risk and Audit'
+                        : 'This group is not available for the current role'}">
+
+                    <a class="mdc-expansion-panel-link"
+                       href="#"
+                       data-toggle="expansionPanel"
+                       data-target="audit-sub-menu">
+
+                        <i class="material-icons
+                                  mdc-list-item__start-detail
+                                  mdc-drawer-item-icon"
+                           aria-hidden="true">
+                            security
+                        </i>
+
+                        <span class="admin-menu-group-label">
+                            Risk &amp; Audit
+                        </span>
+
+                        <i class="mdc-drawer-arrow material-icons">
+                            chevron_right
+                        </i>
+                    </a>
+
+                    <div class="mdc-expansion-panel"
+                         id="audit-sub-menu"
+                         th:style="${activeModule == 'AUDIT'
+                            or ((authCanCore or authCanAudit)
+                            and authRoleCode != 'SYS_ADMIN')}
+                            ? 'display: block;'
+                            : ''">
+
+                        <div style="padding-bottom: 10px; padding-top: 5px;">
+
+                            <a href="/admin/audit_action"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanAudit ? 'allowed' : 'denied'}"
+                               th:title="${authCanAudit
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'ACTION'}
+                                    ? 'is-active'
+                                    : ''">
+                                Audit Action
+                            </a>
+
+                            <a href="/admin/audit_log"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanAudit ? 'allowed' : 'denied'}"
+                               th:title="${authCanAudit
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'LOG'}
+                                    ? 'is-active'
+                                    : ''">
+                                Audit Log
+                            </a>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Role & User -->
+                <div class="mdc-list-item mdc-drawer-item"
+                     th:attr="data-access=${(authCanCore or authCanAudit)
+                        ? 'allowed'
+                        : 'denied'}"
+                     th:title="${(authCanCore or authCanAudit)
+                        ? 'This group contains functions available for your role'
+                        : 'This group is not available for the current role'}">
+
+                    <a class="mdc-expansion-panel-link"
+                       href="#"
+                       data-toggle="expansionPanel"
+                       data-target="user-sub-menu">
+
+                        <i class="material-icons
+                                  mdc-list-item__start-detail
+                                  mdc-drawer-item-icon"
+                           aria-hidden="true">
+                            people
+                        </i>
+
+                        <span class="admin-menu-group-label">
+                            Role &amp; User
+                        </span>
+
+                        <i class="mdc-drawer-arrow material-icons">
+                            chevron_right
+                        </i>
+                    </a>
+
+                    <div class="mdc-expansion-panel"
+                         id="user-sub-menu"
+                         th:style="${activeModule == 'USERS'
+                            or ((authCanCore or authCanAudit)
+                            and authRoleCode != 'SYS_ADMIN')}
+                            ? 'display: block;'
+                            : ''">
+
+                        <div style="padding-bottom: 10px; padding-top: 5px;">
+
+                            <a href="/admin/users"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanCore ? 'allowed' : 'denied'}"
+                               th:title="${authCanCore
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'USERS'}
+                                    ? 'is-active'
+                                    : ''">
+                                User Manager
+                            </a>
+
+                            <a href="/admin/role"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanCore ? 'allowed' : 'denied'}"
+                               th:title="${authCanCore
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'ROLE'}
+                                    ? 'is-active'
+                                    : ''">
+                                Role
+                            </a>
+
+                            <a href="/admin/OTP"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanCore ? 'allowed' : 'denied'}"
+                               th:title="${authCanCore
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'OTP'}
+                                    ? 'is-active'
+                                    : ''">
+                                OTP Request
+                            </a>
+
+                            <a href="/admin/refresh"
+                               class="custom-sub-item"
+                               th:attr="data-access=${authCanCore ? 'allowed' : 'denied'}"
+                               th:title="${authCanCore
+                                    ? 'You have permission to access this function'
+                                    : 'This function is not available for the current role'}"
+                               th:classappend="${activeTab == 'REFRESH'}
+                                    ? 'is-active'
+                                    : ''">
+                                Refresh Token
+                            </a>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Logout -->
+                <div class="mdc-list-item mdc-drawer-item">
+
+                    <form id="adminLogoutForm"
+                          th:action="@{/auth/logout}"
+                          method="post"
+                          style="display: none;">
+                    </form>
+
+                    <a class="mdc-drawer-link"
+                       href="javascript:void(0)"
+                       onclick="document.getElementById('adminLogoutForm').submit();">
+
+                        <i class="material-icons
+                                  mdc-list-item__start-detail
+                                  mdc-drawer-item-icon"
+                           aria-hidden="true">
+                            exit_to_app
+                        </i>
+
+                        Logout
+                    </a>
+                </div>
+
+            </nav>
+        </div>
+    </div>
+
+</aside>
 
 </body>
 </html>

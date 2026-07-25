@@ -124,7 +124,7 @@ public class CrashWebSocketHandler {
                             state.crashPoint
                     );
                 } catch (Exception ex) {
-                    log.debug("Bỏ qua một nhịp auto cashout: {}", ex.getMessage());
+                    log.debug("Skipped one auto-cashout tick: {}", ex.getMessage());
                 }
             }
 
@@ -142,7 +142,7 @@ public class CrashWebSocketHandler {
             ));
         } catch (Exception ex) {
             // Một tick lỗi không được làm ScheduledTask chết vĩnh viễn.
-            log.warn("Crash tick tạm lỗi: {}", ex.getMessage());
+            log.warn("Temporary Crash tick error: {}", ex.getMessage());
         } finally {
             tickRunning.set(false);
         }
@@ -165,7 +165,7 @@ public class CrashWebSocketHandler {
         try {
             messagingTemplate.convertAndSend("/topic/crash/" + roomCode, (Object) message);
         } catch (Exception ex) {
-            log.debug("Không gửi được realtime Máy bay: {}", ex.getMessage());
+            log.debug("Unable to send Aircraft realtime update: {}", ex.getMessage());
         }
     }
 }

@@ -9,9 +9,5 @@ public record MobileBetHistoryResponse(
         long totalStake,
         long totalPayout,
         long totalProfit,
-        long totalElements,
-        int page,
-        int size,
-        int totalPages,
-        boolean last
+        int totalElements
 ) {}

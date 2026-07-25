@@ -54,7 +54,7 @@
     autoCashoutMultiplier: null,
   };
 
-  const chip = (value) => Number(value || 0).toLocaleString('vi-VN');
+  const chip = (value) => Number(value || 0).toLocaleString('en-US');
   const readNumber = (value, fallback = 0) => {
     const number = Number(value);
     return Number.isFinite(number) ? number : fallback;
@@ -88,26 +88,26 @@
     el.stage.classList.toggle('is-countdown', isCountdown);
     el.stage.classList.toggle('is-flying', isFlying);
     el.stage.classList.toggle('is-crashed', isCrashed);
-    el.phase.textContent = isCountdown ? 'ĐANG NHẬN CƯỢC' : isFlying ? 'ĐANG BAY' : isCrashed ? 'ĐÃ RƠI' : 'ĐANG CHỜ';
+    el.phase.textContent = isCountdown ? 'ACCEPTING BETS' : isFlying ? 'IN FLIGHT' : isCrashed ? 'CRASHED' : 'WAITING';
     el.roundId.textContent = state.roundId ? `#${state.roundId}` : '--';
     el.countdown.textContent = String(Math.max(0, state.secondsLeft));
     el.multiplier.innerHTML = `${state.multiplier.toFixed(2)}<span>x</span>`;
 
     if (isCountdown) {
-      el.message.textContent = `Còn ${state.secondsLeft}s để đặt cược`;
+      el.message.textContent = `${state.secondsLeft}s left to place a bet`;
     } else if (isFlying) {
       el.message.textContent = state.hasActiveBet && !state.hasCashedOut
-        ? 'Máy bay đang tăng độ cao • Có thể cashout ngay'
-        : 'Máy bay đang tăng độ cao';
+        ? 'The aircraft is climbing • You can cash out now'
+        : 'The aircraft is climbing';
     } else if (isCrashed) {
-      el.message.textContent = `Máy bay gặp thiên thạch tại ${state.multiplier.toFixed(2)}x`;
+      el.message.textContent = `The aircraft hit a meteor at ${state.multiplier.toFixed(2)}x`;
     } else {
-      el.message.textContent = 'Đang chuẩn bị vòng tiếp theo';
+      el.message.textContent = 'Preparing the next round';
     }
 
     el.betState.textContent = state.hasCashedOut
-      ? `Đã cashout ${chip(state.cashoutAmount)}`
-      : state.betId ? `Đã cược #${state.betId}` : 'Chưa cược';
+      ? `Cashed out ${chip(state.cashoutAmount)}`
+      : state.betId ? `Bet #${state.betId} placed` : 'No bet placed';
     el.stake.textContent = `${chip(state.stake)} CHIP`;
     el.potential.textContent = `${chip(Math.floor(state.stake * state.multiplier))} CHIP`;
     const selectedAuto = currentAutoCashout();
@@ -115,25 +115,25 @@
     el.autoMultiplier.disabled = Boolean(state.betId) || !el.autoEnabled.checked;
     el.autoEnabled.disabled = Boolean(state.betId);
     el.autoHint.textContent = lockedAuto
-      ? `${state.betId ? 'Đã khóa' : 'Sẽ tự rút'} tại ${lockedAuto.toFixed(2)}x`
-      : 'Đang tắt • bạn cashout thủ công';
+      ? `${state.betId ? 'Locked' : 'Auto cashout'} at ${lockedAuto.toFixed(2)}x`
+      : 'Disabled • cash out manually';
 
     el.action.classList.remove('crash-action--bet', 'crash-action--cashout', 'crash-action--waiting');
     if (isCountdown && !state.betId) {
       el.action.disabled = state.requestPending;
       el.action.classList.add('crash-action--bet');
-      el.actionLabel.textContent = state.requestPending ? 'ĐANG ĐẶT...' : 'ĐẶT CƯỢC';
+      el.actionLabel.textContent = state.requestPending ? 'PLACING BET...' : 'PLACE BET';
       el.actionHint.textContent = `${chip(currentBetAmount())} CHIP`;
     } else if (isFlying && state.betId && !state.hasCashedOut) {
       el.action.disabled = state.requestPending;
       el.action.classList.add('crash-action--cashout');
-      el.actionLabel.textContent = state.requestPending ? 'ĐANG CASHOUT...' : `CASHOUT ${state.multiplier.toFixed(2)}x`;
-      el.actionHint.textContent = `Dự kiến ${chip(Math.floor(state.stake * state.multiplier))} CHIP`;
+      el.actionLabel.textContent = state.requestPending ? 'CASHING OUT...' : `CASHOUT ${state.multiplier.toFixed(2)}x`;
+      el.actionHint.textContent = `Estimated ${chip(Math.floor(state.stake * state.multiplier))} CHIP`;
     } else {
       el.action.disabled = true;
       el.action.classList.add('crash-action--waiting');
-      el.actionLabel.textContent = state.hasCashedOut ? 'ĐÃ CASHOUT' : isCountdown ? 'ĐÃ ĐẶT CƯỢC' : 'CHỜ VÒNG MỚI';
-      el.actionHint.textContent = isCrashed ? `${state.multiplier.toFixed(2)}x` : 'Server đang xử lý vòng';
+      el.actionLabel.textContent = state.hasCashedOut ? 'CASHED OUT' : isCountdown ? 'BET PLACED' : 'WAITING FOR NEXT ROUND';
+      el.actionHint.textContent = isCrashed ? `${state.multiplier.toFixed(2)}x` : 'The server is processing the round';
     }
 
     renderFlight();
@@ -153,7 +153,7 @@
   function validateAutoCashout() {
     if (!el.autoEnabled.checked) return null;
     const value = currentAutoCashout();
-    if (value == null) throw new Error('Auto cashout phải từ 1.01x đến 1000x.');
+    if (value == null) throw new Error('Auto cashout must be between 1.01x and 1000x.');
     el.autoMultiplier.value = value.toFixed(2);
     return value;
   }
@@ -207,7 +207,7 @@
     if (response.status === 401 || response.status === 403) {
       const next = encodeURIComponent(window.location.pathname + window.location.search);
       window.location.assign(`/auth/login?next=${next}&expired=1`);
-      throw new Error(data.message || 'Phiên đăng nhập đã hết hạn.');
+      throw new Error(data.message || 'Your login session has expired.');
     }
     if (!response.ok) throw new Error(data.message || data.detail || `HTTP ${response.status}`);
     return data;
@@ -217,7 +217,7 @@
     try {
       applySnapshot(await jsonFetch('/api/games/CRASH_01/state'));
     } catch (error) {
-      setToast(error.message || 'Không tải được trạng thái.', 'error');
+      setToast(error.message || 'Unable to load the current state.', 'error');
     }
   }
 
@@ -262,9 +262,9 @@
       state.hasActiveBet = false;
       state.autoCashoutMultiplier = data.autoCashoutMultiplier == null ? null : readNumber(data.autoCashoutMultiplier, null);
       state.balance = Math.max(0, state.balance - state.stake);
-      setToast(`Đã đặt ${chip(state.stake)} CHIP cho vòng #${state.roundId}.`, 'success');
+      setToast(`Placed ${chip(state.stake)} CHIP on round #${state.roundId}.`, 'success');
     } catch (error) {
-      setToast(error.message || 'Không thể đặt cược.', 'error');
+      setToast(error.message || 'Unable to place the bet.', 'error');
       await loadState();
     } finally {
       state.requestPending = false;
@@ -286,9 +286,9 @@
       state.multiplier = readNumber(data.multiplier, state.multiplier);
       state.cashoutAmount = readNumber(data.cashoutAmount, 0);
       state.balance += state.cashoutAmount;
-      setToast(`Cashout thành công ${state.multiplier.toFixed(2)}x • nhận ${chip(state.cashoutAmount)} CHIP.`, 'success');
+      setToast(`Cashout successful at ${state.multiplier.toFixed(2)}x • received ${chip(state.cashoutAmount)} CHIP.`, 'success');
     } catch (error) {
-      setToast(error.message || 'Cashout không thành công.', 'error');
+      setToast(error.message || 'Cashout failed.', 'error');
       await loadState();
     } finally {
       state.requestPending = false;
@@ -332,7 +332,7 @@
       void el.impact.offsetWidth;
       el.impact.classList.add('is-visible');
     }, 390);
-    el.resultTitle.textContent = state.betId && !state.hasCashedOut ? 'CHƯA KỊP CASHOUT' : 'MÁY BAY ĐÃ RƠI';
+    el.resultTitle.textContent = state.betId && !state.hasCashedOut ? 'MISSED CASHOUT' : 'THE AIRCRAFT CRASHED';
     el.resultText.textContent = `${state.multiplier.toFixed(2)}x`;
     el.result.classList.remove('is-visible');
     void el.result.offsetWidth;
@@ -378,7 +378,7 @@
         state.multiplier = readNumber(msg.multiplier, state.multiplier);
         state.cashoutAmount = readNumber(msg.cashoutAmount, 0);
         state.balance += state.cashoutAmount;
-        setToast(`Auto cashout ${state.multiplier.toFixed(2)}x • nhận ${chip(state.cashoutAmount)} CHIP.`, 'success');
+        setToast(`Auto cashout at ${state.multiplier.toFixed(2)}x • received ${chip(state.cashoutAmount)} CHIP.`, 'success');
         render();
       }
       return;
@@ -388,7 +388,7 @@
 
   function connectRealtime() {
     if (!window.SockJS || !window.Stomp) {
-      setToast('Thiếu thư viện realtime, đang dùng chế độ đồng bộ dự phòng.', 'error');
+      setToast('The realtime library is unavailable. Using fallback synchronization.', 'error');
       return;
     }
     const socket = new SockJS('/crash-ws');
@@ -400,7 +400,7 @@
       });
       loadState();
     }, () => {
-      setToast('Realtime gián đoạn, đang tự đồng bộ lại.', 'error');
+      setToast('Realtime connection interrupted. Resynchronizing automatically.', 'error');
       setTimeout(connectRealtime, 1800);
     });
   }
@@ -429,7 +429,7 @@
     try {
       if (!document.fullscreenElement) await root.requestFullscreen();
       else await document.exitFullscreen();
-    } catch (_) { setToast('Trình duyệt không cho phép toàn màn hình.', 'error'); }
+    } catch (_) { setToast('The browser did not allow fullscreen mode.', 'error'); }
   });
 
   render();

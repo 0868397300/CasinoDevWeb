@@ -428,7 +428,8 @@
 
           <!-- Play Actions -->
           <div class="gd-actions">
-            <a class="gd-btn gd-btn-play" th:href="${game.getPlayUrl()}" target="_blank" rel="noopener noreferrer">Chơi ngay</a>
+            <a class="gd-btn gd-btn-play" th:href="${game.getPlayUrl()}">Chơi ngay</a>
+            <a class="gd-btn gd-btn-demo" th:if="${game.hasDemo}" th:href="${game.getPlayUrl()}">Chơi thử</a>
 
             <!-- Toggle Favorite button: uses existing site.js global handler via data-favorite-game-id -->
             <button type="button" class="gd-btn gd-btn-fav favorite-heart"

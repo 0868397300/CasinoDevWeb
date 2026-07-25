@@ -23,7 +23,6 @@ import sopvn.demo.client.service.UserFavoriteGameService;
 import sopvn.demo.client.service.VipCenterService;
 import sopvn.demo.core.service.OtpService;
 import sopvn.demo.payment.service.DepositOrderLifecycleService;
-import sopvn.demo.payment.service.ClientDepositService;
 import sopvn.demo.payment.service.WithdrawClientService;
 import sopvn.demo.promo.service.PromotionPageService;
 import sopvn.demo.promo.service.MissionRewardService;
@@ -51,7 +50,6 @@ public class MyCenterController {
     private final LeaderboardRewardService leaderboardRewardService;
     private final MissionRewardService missionRewardService;
     private final DepositOrderLifecycleService depositOrderLifecycleService;
-    private final ClientDepositService clientDepositService;
 
     public MyCenterController(MyCenterService myCenterService,
                               BetHistoryService betHistoryService,
@@ -68,8 +66,7 @@ public class MyCenterController {
                               SupportCenterService supportCenterService,
                               LeaderboardRewardService leaderboardRewardService,
                               MissionRewardService missionRewardService,
-                              DepositOrderLifecycleService depositOrderLifecycleService,
-                              ClientDepositService clientDepositService) {
+                              DepositOrderLifecycleService depositOrderLifecycleService) {
         this.myCenterService = myCenterService;
         this.betHistoryService = betHistoryService;
         this.vipCenterService = vipCenterService;
@@ -86,7 +83,6 @@ public class MyCenterController {
         this.leaderboardRewardService = leaderboardRewardService;
         this.missionRewardService = missionRewardService;
         this.depositOrderLifecycleService = depositOrderLifecycleService;
-        this.clientDepositService = clientDepositService;
     }
 
     @GetMapping("/me/center")
@@ -432,7 +428,12 @@ public class MyCenterController {
             withdrawClientService.validateWithdrawPreconditions(uid, amountChip);
 
             if (otpService.isLargeWithdraw(amountChip)) {
-                otpService.verifyAndConsume(uid, channel, OtpService.PURPOSE_WITHDRAW, otpCode);
+                otpService.verifyAndConsume(
+                        uid,
+                        channel,
+                        OtpService.PURPOSE_WITHDRAW,
+                        otpCode
+                );
             }
 
             Long requestId = withdrawClientService.createWithdrawRequest(uid, amountChip, withdrawPassword, note);
@@ -448,7 +449,7 @@ public class MyCenterController {
     public String bets(HttpSession session,
                        Model model,
                        @RequestParam(name = "cat", required = false) String cat,
-                       @RequestParam(name = "range", required = false, defaultValue = "all") String range,
+                       @RequestParam(name = "range", required = false, defaultValue = "7d") String range,
                        @RequestParam(name = "from", required = false) String from,
                        @RequestParam(name = "to", required = false) String to,
                        @RequestParam(name = "provider", required = false) Long providerId,
@@ -476,7 +477,7 @@ public class MyCenterController {
     public String transactions(HttpSession session,
                                Model model,
                                @RequestParam(name = "tab", required = false, defaultValue = "all") String tab,
-                               @RequestParam(name = "range", required = false, defaultValue = "all") String range,
+                               @RequestParam(name = "range", required = false, defaultValue = "today") String range,
                                @RequestParam(name = "from", required = false) String from,
                                @RequestParam(name = "to", required = false) String to,
                                @RequestParam(name = "status", required = false, defaultValue = "ALL") String status,
@@ -562,26 +563,6 @@ public class MyCenterController {
     @GetMapping("/me/mailbox")
     public String mailbox(HttpSession session, Model model) {
         return render(session, model, "mailbox");
-    }
-    
-    @GetMapping("/me/mailbox/tickets/{ticketId}")
-    public String mailboxTicketDetail(HttpSession session,
-                                      Model model,
-                                      RedirectAttributes ra,
-                                      @PathVariable Long ticketId) {
-        Long uid = AuthSession.getUserId(session);
-
-        if (uid == null) {
-            return "redirect:/auth/login";
-        }
-
-        try {
-            model.addAttribute("support_ticket_id", ticketId);
-            return render(session, model, "support-ticket-detail");
-        } catch (Exception ex) {
-            ra.addFlashAttribute("supportError", ex.getMessage());
-            return "redirect:/me/mailbox";
-        }
     }
 
     @PostMapping("/me/mailbox/{notificationId}/read")
@@ -686,51 +667,6 @@ public class MyCenterController {
 
         return "redirect:/me/support/tickets/" + ticketId;
     }
-    
-    
-    @PostMapping("/me/mailbox/tickets/{ticketId}/message")
-    public String addMailboxTicketMessage(HttpSession session,
-                                          RedirectAttributes ra,
-                                          @PathVariable Long ticketId,
-                                          @RequestParam(required = false) String message,
-                                          @RequestParam(required = false) MultipartFile file) {
-        Long uid = AuthSession.getUserId(session);
-
-        if (uid == null) {
-            return "redirect:/auth/login";
-        }
-
-        try {
-            supportCenterService.addUserMessage(uid, ticketId, message, file);
-            ra.addFlashAttribute("supportSuccess", "Đã gửi phản hồi.");
-        } catch (Exception ex) {
-            ra.addFlashAttribute("supportError", ex.getMessage());
-        }
-
-        return "redirect:/me/mailbox/tickets/" + ticketId;
-    }
-    
-    
-    @PostMapping("/me/mailbox/tickets/{ticketId}/delete")
-    public String deleteMailboxTicket(HttpSession session,
-                                      RedirectAttributes ra,
-                                      @PathVariable Long ticketId) {
-        Long uid = AuthSession.getUserId(session);
-
-        if (uid == null) {
-            return "redirect:/auth/login";
-        }
-
-        try {
-            supportCenterService.deleteTicketConversation(uid, ticketId);
-            ra.addFlashAttribute("supportSuccess", "Đã dừng và xóa cuộc trò chuyện.");
-        } catch (Exception ex) {
-            ra.addFlashAttribute("supportError", ex.getMessage());
-        }
-
-        return "redirect:/me/mailbox";
-    }
-    
 
     @GetMapping("/me/cashback")
     public String cashback(HttpSession session, Model model) {
@@ -777,8 +713,6 @@ public class MyCenterController {
         if ("deposit".equals(section)) {
             model.addAttribute("depositPackages", promotionPageService.getActiveDepositPackages());
             model.addAttribute("promoCards", promotionPageService.getDepositPromotionCards(uid));
-            model.addAttribute("pendingDepositOrders", clientDepositService.findActivePendingOrders(uid));
-            model.addAttribute("maxPendingDepositOrders", ClientDepositService.MAX_ACTIVE_PENDING_ORDERS);
         }
 
         if ("account".equals(section) || "deposit".equals(section) || "withdraw".equals(section) || "bank".equals(section)) {

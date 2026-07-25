@@ -11,10 +11,10 @@ public record MobileWithdrawRequestResponse(
         String note,
         String bankCode,
         String bankName,
-        String maskedBankAccountNo,
+        String bankAccountNo,
         String bankAccountName,
         LocalDateTime createdAt,
         LocalDateTime decidedAt,
-        boolean active
+        boolean open
 ) {
 }

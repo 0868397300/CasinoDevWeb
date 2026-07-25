@@ -359,40 +359,6 @@ public class SupportCenterService {
         insertMissing.setParameter("uid", userId);
         insertMissing.executeUpdate();
     }
-    
-    
-    @Transactional
-    public void deleteTicketConversation(Long userId, Long ticketId) {
-        ensureOwnTicket(userId, ticketId);
-
-        Query deleteAttachments = em.createNativeQuery("""
-                DELETE FROM support.ticket_attachments
-                WHERE ticket_id = :ticketId
-                """);
-        deleteAttachments.setParameter("ticketId", ticketId);
-        deleteAttachments.executeUpdate();
-
-        Query deleteMessages = em.createNativeQuery("""
-                DELETE FROM support.ticket_messages
-                WHERE ticket_id = :ticketId
-                """);
-        deleteMessages.setParameter("ticketId", ticketId);
-        deleteMessages.executeUpdate();
-
-        Query deleteTicket = em.createNativeQuery("""
-                DELETE FROM support.support_tickets
-                WHERE id = :ticketId AND user_id = :uid
-                """);
-        deleteTicket.setParameter("ticketId", ticketId);
-        deleteTicket.setParameter("uid", userId);
-
-        int deleted = deleteTicket.executeUpdate();
-
-        if (deleted <= 0) {
-            throw new IllegalArgumentException("Không tìm thấy cuộc trò chuyện để xóa.");
-        }
-    }
-    
 
     private void ensureOwnTicket(Long userId, Long ticketId) {
         Query q = em.createNativeQuery("""

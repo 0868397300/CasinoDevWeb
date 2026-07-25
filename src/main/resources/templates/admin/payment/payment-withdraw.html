@@ -478,8 +478,6 @@
                            class="btn-premium" th:classappend="${currentStatus == 'PAID'} ? 'btn-premium-primary' : 'btn-premium-outline'" style="height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; border-radius: 8px !important; padding: 0 14px !important;">Paid</a>
                         <a th:href="@{/admin/payments/withdraws(status='REJECTED', keyword=${keyword})}"
                            class="btn-premium" th:classappend="${currentStatus == 'REJECTED'} ? 'btn-premium-primary' : 'btn-premium-outline'" style="height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; border-radius: 8px !important; padding: 0 14px !important;">Rejected</a>
-                        <a th:href="@{/admin/payments/withdraws(status='FAILED', keyword=${keyword})}"
-                           class="btn-premium" th:classappend="${currentStatus == 'FAILED'} ? 'btn-premium-primary' : 'btn-premium-outline'" style="height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; border-radius: 8px !important; padding: 0 14px !important;">Failed</a>
                     </div>
                 </div>
             </div>
@@ -531,7 +529,7 @@
                                     <i class="material-icons align-middle" style="font-size: 14px;">warning</i> Bank account not linked
                                 </div>
                                  <div th:if="${req.note != null and !#strings.isEmpty(req.note)}" class="mt-2 text-center" style="font-size: 11px; line-height: 1.3;"
-                                      th:classappend="${req.status == 'REJECTED' or req.status == 'FAILED'} ? 'text-danger' : (${req.status == 'PAID'} ? 'text-success' : 'text-muted')">
+                                      th:classappend="${req.status == 'REJECTED'} ? 'text-danger' : (${req.status == 'PAID'} ? 'text-success' : 'text-muted')">
                                      <i class="material-icons align-middle" style="font-size: 11px; margin-right: 2px;">speaker_notes</i> 
                                      <span th:text="${req.note}"></span>
                                  </div>
@@ -542,7 +540,6 @@
                                 <span th:if="${req.status == 'APPROVED'}"       class="badge-pill-modern badge-info-modern">QUEUED IN PAYOUT</span>
                                 <span th:if="${req.status == 'PAID'}"           class="badge-pill-modern badge-success-modern">COMPLETED</span>
                                 <span th:if="${req.status == 'REJECTED'}"       class="badge-pill-modern badge-secondary-modern">REJECTED</span>
-                                <span th:if="${req.status == 'FAILED'}"         class="badge-pill-modern badge-danger-modern">PAYOUT FAILED</span>
                             </td>
 
                             <td class="text-center">
@@ -582,7 +579,7 @@
                                     </form>
                                 </div>
 
-                                <span th:if="${req.status == 'PAID' or req.status == 'REJECTED' or req.status == 'FAILED'}" class="text-muted small">Processed</span>
+                                <span th:if="${req.status == 'PAID' or req.status == 'REJECTED'}" class="text-muted small">Processed</span>
                             </td>
                         </tr>
                     </tbody>

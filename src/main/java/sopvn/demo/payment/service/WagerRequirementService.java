@@ -84,7 +84,9 @@ public class WagerRequirementService {
                 long grantedChip = nvl(claim.getGrantedChip());
                 long required = cashback
                         ? percentageOf(grantedChip, cashbackWagerPercent)
-                        : storedRequired;
+                        : (depositPromotion && storedRequired > 0L && grantedChip > 0L
+                            ? Math.min(storedRequired, percentageOf(grantedChip, depositPromotionWagerPercent))
+                            : storedRequired);
 
                 // Tự giảm nghĩa vụ cũ khi đổi cấu hình. Không thêm bảng/cột; chỉ cập nhật
                 // required_wager/current_wager/status của claim hiện có.

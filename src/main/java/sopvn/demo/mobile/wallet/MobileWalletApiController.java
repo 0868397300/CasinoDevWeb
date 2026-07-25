@@ -103,14 +103,13 @@ public class MobileWalletApiController {
         if (value == null) return "Giao dịch ví";
         return switch (value.trim().toUpperCase()) {
             case "DEPOSIT", "DEPOSIT_SUCCESS" -> "Nạp chip";
-            case "WITHDRAW", "WITHDRAWAL", "WITHDRAW_HOLD" -> "Giữ chip chờ rút";
-            case "WITHDRAW_REFUND", "HOLD_RELEASE_MANUAL", "RELEASE_HOLD" -> "Hoàn chip lệnh rút";
+            case "WITHDRAW", "WITHDRAWAL" -> "Rút chip";
             case "BET", "WAGER" -> "Đặt cược";
             case "WIN", "PAYOUT" -> "Thắng cược";
             case "REFUND" -> "Hoàn chip";
             case "BONUS", "PROMOTION" -> "Thưởng khuyến mãi";
             case "ADMIN_ADJUST", "ADJUSTMENT" -> "Điều chỉnh số dư";
-            case "HOLD" -> "Xử lý chip tạm giữ";
+            case "HOLD", "RELEASE_HOLD" -> "Xử lý chip tạm giữ";
             default -> "Giao dịch ví";
         };
     }
@@ -181,7 +180,7 @@ public class MobileWalletApiController {
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of(
                         "status", 500,
-                        "message", "Không thể tải dữ liệu ví hoặc lịch sử giao dịch. Vui lòng thử lại."
+                        "message", "Không thể tải số dư ví. Vui lòng thử lại."
                 ));
     }
 }

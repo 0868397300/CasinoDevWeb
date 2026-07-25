@@ -21,7 +21,7 @@
         headers: { 'X-Requested-With': 'XMLHttpRequest' }
       });
     } catch (_) {
-      // Không hiện lỗi lên UI game. Nếu request cuối bị mất, server sẽ tự dọn bằng heartbeat timeout.
+      // Do not display this error in the game UI. If the final request is lost, the server will clean it up through the heartbeat timeout.
     }
   }
 

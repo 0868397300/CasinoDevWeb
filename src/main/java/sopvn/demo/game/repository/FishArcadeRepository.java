@@ -616,14 +616,14 @@ public class FishArcadeRepository {
         		new FishRoomRow(
         		        1L,
         		        "FISH_R01",
-        		        "Sảnh San Hô",
+        		        "Coral Lobby",
         		        10L,
         		        500L,
         		        50,
         		        "ACTIVE",
         		        "CHIP",
         		        "CORAL_A",
-        		        "Sảnh San Hô",
+        		        "Coral Lobby",
         		        1L,
         		        1,
         		        8,
@@ -641,14 +641,14 @@ public class FishArcadeRepository {
         		new FishRoomRow(
         		        2L,
         		        "FISH_R02",
-        		        "Vườn Tiền Thưởng",
+        		        "Reward Garden",
         		        20L,
         		        1000L,
         		        80,
         		        "ACTIVE",
         		        "CHIP",
         		        "TREASURE_B",
-        		        "Vườn Tiền Thưởng",
+        		        "Reward Garden",
         		        1L,
         		        1,
         		        10,
@@ -666,14 +666,14 @@ public class FishArcadeRepository {
         		new FishRoomRow(
         		        3L,
         		        "FISH_R03",
-        		        "Sảnh Phú Hào",
+        		        "High Roller Lobby",
         		        50L,
         		        2500L,
         		        100,
         		        "ACTIVE",
         		        "CHIP",
         		        "WEALTH_C",
-        		        "Sảnh Phú Hào",
+        		        "High Roller Lobby",
         		        5L,
         		        1,
         		        12,
@@ -695,7 +695,7 @@ public class FishArcadeRepository {
         return List.of(
                 new FishTargetRow(
                         "FISH_GUPPY",
-                        "Cá lá xanh",
+                        "Green Leaf Fish",
                         "COMMON",
                         "fish_guppy",
                         1,
@@ -710,11 +710,11 @@ public class FishArcadeRepository {
                         null,
                         150,
                         0,
-                        "Cá thường rất dễ hạ"
+                        "Very easy common fish"
                 ),
                 new FishTargetRow(
                         "FISH_CLOWN",
-                        "Cá hề",
+                        "Clownfish",
                         "COMMON",
                         "fish_clown",
                         1,
@@ -729,11 +729,11 @@ public class FishArcadeRepository {
                         null,
                         145,
                         0,
-                        "Thưởng cơ bản 3x"
+                        "Base reward 3x"
                 ),
                 new FishTargetRow(
                         "FISH_PUFFER",
-                        "Cá nóc",
+                        "Pufferfish",
                         "COMMON",
                         "fish_puffer",
                         1,
@@ -748,11 +748,11 @@ public class FishArcadeRepository {
                         null,
                         135,
                         0,
-                        "Thưởng cơ bản 5x"
+                        "Base reward 5x"
                 ),
                 new FishTargetRow(
                         "GOLD_DRAGONFISH",
-                        "Cá tiên vàng",
+                        "Golden Angelfish",
                         "GOLD",
                         "gold_dragonfish",
                         2,
@@ -767,11 +767,11 @@ public class FishArcadeRepository {
                         null,
                         65,
                         0,
-                        "Cá vàng thưởng cao"
+                        "High-reward golden fish"
                 ),
                 new FishTargetRow(
                         "SPECIAL_FORTUNE_TURTLE",
-                        "Rùa chiêu tài",
+                        "Fortune Turtle",
                         "SPECIAL",
                         "special_fortune_turtle",
                         4,
@@ -786,11 +786,11 @@ public class FishArcadeRepository {
                         null,
                         16,
                         0,
-                        "Rùa hiếm có bạo thưởng"
+                        "Rare turtle with huge rewards"
                 ),
                 new FishTargetRow(
                         "BOSS_OCEAN_KRAKEN",
-                        "Bạch tuộc khổng lồ",
+                        "Giant Octopus",
                         "BOSS",
                         "boss_ocean_kraken",
                         5,
@@ -805,11 +805,11 @@ public class FishArcadeRepository {
                         null,
                         6,
                         0,
-                        "Boss cực hiếm"
+                        "Extremely rare boss"
                 ),
                 new FishTargetRow(
                         "JACKPOT_RAINBOW_FISH",
-                        "Cá ngũ sắc",
+                        "Rainbow Fish",
                         "JACKPOT",
                         "jackpot_rainbow_fish",
                         8,
@@ -824,7 +824,7 @@ public class FishArcadeRepository {
                         null,
                         4,
                         0,
-                        "Cá jackpot hiếm"
+                        "Rare jackpot fish"
                 )
         );
     }
@@ -833,7 +833,7 @@ public class FishArcadeRepository {
         return List.of(
                 new FishSkillRow(
                         "LOCK_TARGET",
-                        "Khóa mục tiêu",
+                        "Target Lock",
                         "TOGGLE",
                         0,
                         0L,
@@ -842,11 +842,11 @@ public class FishArcadeRepository {
                         0,
                         1,
                         true,
-                        "Khóa mục tiêu để đạn ưu tiên bắn cá đã chọn."
+                        "Lock a target so bullets prioritize the selected fish."
                 ),
                 new FishSkillRow(
                         "AUTO_FIRE",
-                        "Tự động bắn",
+                        "Auto Fire",
                         "TOGGLE",
                         0,
                         0L,
@@ -855,11 +855,11 @@ public class FishArcadeRepository {
                         0,
                         1,
                         true,
-                        "Tự động bắn liên tục theo mức đạn hiện tại."
+                        "Continuously fire at the current bullet level."
                 ),
                 new FishSkillRow(
                         "FURY_MODE",
-                        "Ngư lôi",
+                        "Torpedo",
                         "ACTIVE",
                         0,
                         0L,
@@ -868,11 +868,11 @@ public class FishArcadeRepository {
                         0,
                         1,
                         true,
-                        "Ngư lôi quét nhiều cá có giá trị cao trong màn."
+                        "The torpedo sweeps multiple high-value fish on screen."
                 ),
                 new FishSkillRow(
                         "FREEZE_BOMB",
-                        "Đóng băng",
+                        "Freeze",
                         "ACTIVE",
                         0,
                         0L,
@@ -881,11 +881,11 @@ public class FishArcadeRepository {
                         5000,
                         1,
                         true,
-                        "Đóng băng toàn bộ cá trong phòng trong 5 giây."
+                        "Freeze all fish in the room for 5 seconds."
                 ),
                 new FishSkillRow(
                         "LIGHTNING_NET",
-                        "Lôi ngư sét",
+                        "Lightning Torpedoes",
                         "ENERGY",
                         100,
                         0L,
@@ -894,11 +894,11 @@ public class FishArcadeRepository {
                         3500,
                         1,
                         true,
-                        "Dùng khi đầy năng lượng, phóng sét hạ nhiều cá trong vùng ngắm."
+                        "When energy is full, launch lightning to defeat multiple fish in the target area."
                 ),
                 new FishSkillRow(
                         "DRILL_BULLET",
-                        "Vực xoáy",
+                        "Vortex",
                         "ACTIVE",
                         0,
                         0L,
@@ -907,7 +907,7 @@ public class FishArcadeRepository {
                         0,
                         1,
                         true,
-                        "Tạo vùng xoáy hút và hạ nhiều cá quanh điểm bấm."
+                        "Create a vortex that pulls in and defeats fish near the selected point."
                 )
         );
     }

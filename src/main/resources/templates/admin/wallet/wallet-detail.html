@@ -54,36 +54,6 @@
             from { transform: scale(0.9); opacity: 0; }
             to { transform: scale(1); opacity: 1; }
         }
-
-        /* Scoped Table Styles for Wallet Details Page */
-        .wallet-detail-table {
-            table-layout: fixed !important;
-            width: 100% !important;
-        }
-        .wallet-detail-table th.align-left,
-        .wallet-detail-table td.align-left {
-            text-align: left !important;
-        }
-        .wallet-detail-table th.align-right,
-        .wallet-detail-table td.align-right {
-            text-align: right !important;
-        }
-        .wallet-detail-table th.align-center,
-        .wallet-detail-table td.align-center {
-            text-align: center !important;
-        }
-        .wallet-detail-table td {
-            white-space: nowrap !important;
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
-        }
-        .wallet-detail-table .truncate-text {
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
-            white-space: nowrap !important;
-            display: block !important;
-            max-width: 100% !important;
-        }
     </style>
 </head>
 
@@ -244,37 +214,46 @@
 							</div>
 
 							<div id="holdTableBody" th:style="${wallet.heldBalance != null and wallet.heldBalance > 0} ? 'display: block;' : 'display: none;'">
-								<div class="table-responsive" style="max-height: 280px; overflow-y: auto; border: none; border-top: 1px solid #f1f5f9; margin-bottom: 0;">
+								<div class="table-responsive" style="max-height: 250px; overflow-y: auto; border: none; border-top: 1px solid #f1f5f9; border-radius: 0; margin-bottom: 0;">
 									<table class="table premium-table">
 										<thead style="position: sticky; top: 0; z-index: 1;" class="bg-light">
 											<tr>
-												<th class="text-left" style="width: 22%;">Hold Type</th>
-												<th class="text-right" style="width: 18%;">Amount</th>
-												<th class="text-left" style="width: 35%;">Reason</th>
-												<th class="text-left" style="width: 15%;">Reference</th>
-												<th class="text-center" style="width: 10%;">Status</th>
+												<th>Loại giữ</th>
+												<th class="text-right">Amount</th>
+												<th style="min-width:260px;">Lý do</th>
+												<th>Tham chiếu</th>
+												<th class="text-center">Status</th>
+												<th>Created At</th>
+												<th class="text-center">Action</th>
 											</tr>
 										</thead>
 										<tbody>
 											<tr th:each="h : ${holds}">
-												<td class="text-left">
-													<span class="badge badge-dark" th:title="${h.holdTypeLabel}" th:text="${h.holdTypeLabel}"></span>
+												<td>
+													<span class="badge badge-dark" th:text="${h.holdTypeLabel}"></span>
+													<div class="text-muted mt-1" style="font-size:10px;" th:text="${h.referenceLabel}"></div>
 												</td>
 												<td class="font-weight-bold text-danger text-right" th:text="${#numbers.formatDecimal(h.amount, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></td>
-												<td class="text-left">
-													<span class="font-weight-bold text-dark" th:title="${h.reasonDetail}" th:text="${h.reasonTitle}"></span>
+												<td>
+													<div class="font-weight-bold text-dark" th:text="${h.reasonTitle}"></div>
+													<div class="text-muted mt-1" style="font-size:11px;line-height:1.4;" th:text="${h.reasonDetail}"></div>
 												</td>
-												<td class="text-left">
-													<a th:if="${h.referenceUrl != null}" th:href="${h.referenceUrl}" class="ref-badge text-primary font-weight-bold text-decoration-none" th:title="${h.referenceLabel}" th:text="${h.referenceLabel}"></a>
-													<span th:if="${h.referenceUrl == null}" class="ref-badge text-muted" th:title="${h.referenceLabel}" th:text="${h.referenceLabel}"></span>
+												<td>
+													<a th:if="${h.referenceUrl != null}" th:href="${h.referenceUrl}" class="font-weight-bold text-primary small" th:text="${h.referenceLabel}"></a>
+													<span th:if="${h.referenceUrl == null}" class="font-weight-bold small" th:text="${h.referenceLabel}"></span>
 												</td>
 												<td class="text-center">
-													<span th:if="${h.status == 'HELD' and h.refType != 'WITHDRAW_REQUEST'}" type="button" class="badge badge-warning" style="cursor:pointer;" th:onclick="'openReleaseModal(' + ${h.id} + ')'" title="Click to release hold">
-														HELD &nbsp;<i class="material-icons" style="font-size:12px;vertical-align:middle;">lock_open</i>
-													</span>
-													<span th:if="${h.status == 'HELD' and h.refType == 'WITHDRAW_REQUEST'}" class="badge badge-warning">HELD</span>
-													<span th:if="${h.status == 'RELEASED'}" class="badge badge-success">RELEASED</span>
-													<span th:if="${h.status == 'CONSUMED'}" class="badge badge-dark">CONSUMED</span>
+													<span th:if="${h.status == 'HELD'}" class="badge badge-warning" th:text="${h.statusLabel}"></span>
+													<span th:if="${h.status == 'RELEASED'}" class="badge badge-success" th:text="${h.statusLabel}"></span>
+													<span th:if="${h.status == 'CONSUMED'}" class="badge badge-dark" th:text="${h.statusLabel}"></span>
+												</td>
+												<td class="small text-muted" th:text="${h.createdAt != null ? #temporals.format(h.createdAt, 'dd/MM/yyyy HH:mm') : '—'}"></td>
+												<td class="text-center">
+													<button th:if="${h.status == 'HELD' and h.refType != 'WITHDRAW_REQUEST'}" type="button" class="btn-premium btn-premium-outline py-1 px-2 text-danger" style="height:28px;font-size:11px;" th:onclick="'openReleaseModal(' + ${h.id} + ')'">
+														<i class="material-icons" style="font-size:14px;">lock_open</i> Release
+													</button>
+													<a th:if="${h.status == 'HELD' and h.refType == 'WITHDRAW_REQUEST'}" th:href="${h.referenceUrl}" class="text-warning small font-weight-bold">Xem lệnh rút</a>
+													<span th:if="${h.status == 'RELEASED' or h.status == 'CONSUMED'}" class="text-muted small">Đã xử lý</span>
 												</td>
 											</tr>
 										</tbody>
@@ -299,32 +278,39 @@
 							</div>
 
 							<div id="ledgerTableBody" style="display: block;">
-								<div class="table-responsive" style="max-height: 420px; overflow-y: auto; border: none; margin-bottom: 0;">
+								<div class="table-responsive" style="max-height: 400px; overflow-y: auto; border: none; border-radius: 0; margin-bottom: 0;">
 									<table class="table premium-table">
 										<thead class="bg-light" style="position: sticky; top: 0; z-index: 2;">
 											<tr>
-												<th class="text-left" style="width: 25%;">Timestamp</th>
-												<th class="text-left" style="width: 20%;">Type</th>
-												<th class="text-right" style="width: 25%;">Amount</th>
-												<th class="text-left" style="width: 30%;">Reference</th>
+												<th>Timestamp</th>
+												<th>Type</th>
+												<th class="text-right">Amount</th>
+												<th style="min-width:280px;">Chi tiết biến động</th>
+												<th style="min-width:210px;">Reference</th>
 											</tr>
 										</thead>
 										<tbody>
 											<tr th:if="${ledgerPage == null or ledgerPage.isEmpty()}">
-												<td colspan="4" class="text-center text-muted py-4">No transactions found.</td>
+												<td colspan="5" class="text-center text-muted py-4">No transactions found.</td>
 											</tr>
 											<tr th:each="l : ${ledgerPage.content}">
-												<td class="text-left text-muted small" th:text="${l.createdAt != null ? #temporals.format(l.createdAt, 'dd/MM/yyyy HH:mm:ss') : '—'}"></td>
-												<td class="text-left">
-													<span class="badge type-badge" th:title="${l.typeLabel}" th:text="${l.typeLabel}"></span>
+												<td class="text-muted small" th:text="${l.createdAt != null ? #temporals.format(l.createdAt, 'dd/MM/yyyy HH:mm:ss') : '—'}"></td>
+												<td>
+													<span class="badge type-badge" th:text="${l.typeLabel}"></span>
+													<div class="text-muted mt-1" style="font-size:10px;" th:text="${l.type}"></div>
 												</td>
 												<td class="text-right font-weight-bold">
-													<span th:if="${l.direction == 'CREDIT'}" class="text-success">+<span th:text="${#numbers.formatDecimal(l.amount, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span></span>
-													<span th:if="${l.direction == 'DEBIT'}" class="text-danger">-<span th:text="${#numbers.formatDecimal(l.amount, 0, 'COMMA', 0, 'POINT')} + ' CHIP'"></span></span>
+													<span th:if="${l.direction == 'CREDIT'}" class="text-success">+<span th:text="${#numbers.formatDecimal(l.amount, 0, 'COMMA', 0, 'POINT')}"></span></span>
+													<span th:if="${l.direction == 'DEBIT'}" class="text-danger">-<span th:text="${#numbers.formatDecimal(l.amount, 0, 'COMMA', 0, 'POINT')}"></span></span>
 												</td>
-												<td class="text-left">
-													<a th:if="${l.referenceUrl != null}" th:href="${l.referenceUrl}" class="ref-badge text-primary font-weight-bold text-decoration-none" th:title="${l.description}" th:text="${l.referenceLabel}"></a>
-													<span th:if="${l.referenceUrl == null}" class="ref-badge text-dark" th:title="${l.description}" th:text="${l.referenceLabel}"></span>
+												<td>
+													<div class="font-weight-bold text-dark" style="font-size:0.82rem;line-height:1.4;" th:text="${l.description}"></div>
+													<div class="text-muted mt-1" style="font-size:11px;" th:text="${l.balanceBucket}"></div>
+												</td>
+												<td>
+													<a th:if="${l.referenceUrl != null}" th:href="${l.referenceUrl}" class="font-weight-bold text-primary small" th:text="${l.referenceLabel}"></a>
+													<span th:if="${l.referenceUrl == null}" class="font-weight-bold small" th:text="${l.referenceLabel}"></span>
+													<div class="text-muted mt-1" style="font-size:11px;line-height:1.4;" th:text="${l.referenceDetail}"></div>
 												</td>
 											</tr>
 										</tbody>

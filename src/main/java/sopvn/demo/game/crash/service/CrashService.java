@@ -131,7 +131,7 @@ public class CrashService {
     public Long createAutoRound() {
         GameInfo game = gameJdbcRepository.findGameByCode(GAME_CODE);
         if (game == null) {
-            throw new IllegalStateException("Không tìm thấy game " + GAME_CODE);
+            throw new IllegalStateException("Game not found: " + GAME_CODE);
         }
 
         gameConfigActivationService.activateDueForNextRound(GAME_CODE, ROOM_CODE);
@@ -183,21 +183,21 @@ public class CrashService {
     @Transactional(timeout = 5)
     public PlaceBetResponse placeBet(Long userId, PlaceBetRequest request) {
         if (request == null || request.roundId() == null || request.stake() <= 0) {
-            throw new IllegalArgumentException("Dữ liệu đặt cược không hợp lệ");
+            throw new IllegalArgumentException("Invalid betting data");
         }
         CrashRoundConfig roundConfig = configForRound(request.roundId());
         if (request.stake() < roundConfig.minBet() || request.stake() > roundConfig.maxBet()) {
-            throw new IllegalArgumentException("Tiền cược phải từ " + roundConfig.minBet()
-                    + " đến " + roundConfig.maxBet() + " chip theo luật của ván này");
+            throw new IllegalArgumentException("Bet amount must be between " + roundConfig.minBet()
+                    + " and " + roundConfig.maxBet() + " chips under the current round rules");
         }
         BigDecimal autoCashout = normalizeAutoCashout(request.autoCashoutMultiplier(), roundConfig);
 
         if (!crashRoomLoopService.isAcceptingBets(ROOM_CODE)) {
-            throw new IllegalStateException("Hiện không trong thời gian nhận cược");
+            throw new IllegalStateException("Betting is not open at this time");
         }
         Long activeRoundId = crashRoomLoopService.getCurrentRoundId(ROOM_CODE);
         if (activeRoundId == null || !activeRoundId.equals(request.roundId())) {
-            throw new IllegalStateException("Round hiện tại không hợp lệ");
+            throw new IllegalStateException("The current round is invalid");
         }
 
         Integer existingBet = jdbcTemplate.queryForObject(
@@ -207,7 +207,7 @@ public class CrashService {
                 userId
         );
         if (existingBet != null && existingBet > 0) {
-            throw new IllegalStateException("Bạn đã đặt cược ở round này rồi");
+            throw new IllegalStateException("You have already placed a bet in this round");
         }
 
         long walletId = walletService.ensureWallet(userId);
@@ -234,7 +234,7 @@ public class CrashService {
                 autoCashout
         );
         if (betId == null) {
-            throw new IllegalStateException("Không thể tạo vé cược Máy bay");
+            throw new IllegalStateException("Unable to create the Aircraft bet ticket");
         }
 
         jdbcTemplate.update(
@@ -260,7 +260,7 @@ public class CrashService {
 
     public CashoutResponse cashout(Long userId, Long roundId, CashoutRequest request) {
         if (request == null || request.betId() <= 0) {
-            throw new IllegalArgumentException("Dữ liệu cashout không hợp lệ");
+            throw new IllegalArgumentException("Invalid cashout data");
         }
         CrashWebSocketHandler.CrashRoundState state = requireFlyingRound(roundId);
         BigDecimal serverMultiplier = state.getCurrentMultiplier().setScale(2, RoundingMode.DOWN);
@@ -272,7 +272,7 @@ public class CrashService {
 
     /**
      * Tick realtime chỉ đọc danh sách bằng READPAST, không mở transaction dài.
-     * Mỗi vé được xử lý trong một transaction REQUIRES_NEW tối đa 5 giây.
+     * Mỗi vé được xử lý trong một transaction REQUIRES_NEW tối đa 5 seconds remaining.
      */
     public List<CashoutResponse> processAutoCashouts(Long roundId,
                                                      BigDecimal reachedMultiplier,
@@ -313,7 +313,7 @@ public class CrashService {
                     // Gửi realtime lỗi không được rollback tiền thắng.
                 }
             } catch (IllegalStateException | DataAccessException ignored) {
-                // Manual cashout có thể thắng race hoặc row đang bị khóa; tick sau sẽ thử lại.
+                // Manual cashout có thể wins race hoặc row đang bị khóa; tick sau sẽ thử lại.
             }
         }
 
@@ -329,7 +329,7 @@ public class CrashService {
         requireFlyingRound(roundId);
         CashoutResponse response = crashTransaction.execute(status ->
                 settleCashoutLocked(userId, roundId, betId, multiplier, automatic));
-        if (response == null) throw new IllegalStateException("Không thể xử lý cashout");
+        if (response == null) throw new IllegalStateException("Unable to process cashout");
         return response;
     }
 
@@ -345,7 +345,7 @@ public class CrashService {
                 betId, userId, roundId
         );
         if (rows.isEmpty()) {
-            throw new IllegalStateException("Không tìm thấy cược hợp lệ hoặc cược đã được xử lý");
+            throw new IllegalStateException("No valid bet was found, or the bet has already been processed");
         }
         long stake = ((Number) rows.get(0).get("total_stake")).longValue();
 
@@ -354,14 +354,14 @@ public class CrashService {
                 Integer.class, betId
         );
         if (existingCashout != null && existingCashout > 0) {
-            throw new IllegalStateException("Cược này đã cashout rồi");
+            throw new IllegalStateException("This bet has already been cashed out");
         }
 
         Long crashRoundPk = jdbcTemplate.queryForObject(
                 "SELECT TOP 1 id FROM [CasinoSimPlatform_History].[game].[crash_rounds] WITH (READPAST) WHERE round_id=?",
                 Long.class, roundId
         );
-        if (crashRoundPk == null) throw new IllegalStateException("Không tìm thấy crash round");
+        if (crashRoundPk == null) throw new IllegalStateException("Crash round not found");
 
         BigDecimal settledMultiplier = multiplier.setScale(2, RoundingMode.DOWN);
         long cashoutAmount = settledMultiplier.multiply(BigDecimal.valueOf(stake)).longValue();
@@ -390,10 +390,10 @@ public class CrashService {
     private CrashWebSocketHandler.CrashRoundState requireFlyingRound(Long roundId) {
         CrashWebSocketHandler.CrashRoundState state = webSocketHandler.getState(ROOM_CODE);
         if (state == null || !state.isFlying()) {
-            throw new IllegalStateException("Round đã kết thúc hoặc chưa bắt đầu");
+            throw new IllegalStateException("The round has ended or has not started");
         }
         if (state.getRoundId() == null || roundId == null || !roundId.equals(state.getRoundId())) {
-            throw new IllegalStateException("Round không khớp");
+            throw new IllegalStateException("Round mismatch");
         }
         return state;
     }
@@ -518,7 +518,7 @@ public class CrashService {
         BigDecimal normalized = value.setScale(2, RoundingMode.DOWN);
         BigDecimal max = roundConfig == null ? DEFAULT_MAX_AUTO_CASHOUT : roundConfig.maxAutoCashout();
         if (normalized.compareTo(MIN_AUTO_CASHOUT) < 0 || normalized.compareTo(max) > 0) {
-            throw new IllegalArgumentException("Auto cashout phải từ 1.01x đến " + max.toPlainString() + "x");
+            throw new IllegalArgumentException("Auto cashout must be between 1.01x and " + max.toPlainString() + "x");
         }
         return normalized;
     }

@@ -10,4 +10,5 @@ public record MobileOtpSendResponse(
         LocalDateTime resendAvailableAt,
         String message,
         String devCode
-) {}
+) {
+}
