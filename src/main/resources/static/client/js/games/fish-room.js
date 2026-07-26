@@ -147,9 +147,23 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   // web-only 92px base plus payout boosts made COMMON fish nearly boss-sized.
   function fishVisualWidth(target = {}) {
     const stageScale = clamp(Math.min(BASE_W / 1100, BASE_H / 560), .72, 1.35);
-    const base = target.isBoss ? 92 : target.isJackpot ? 76 : 50;
-    const size = clamp(Number(target.size || 1), .65, 2.25);
-    return clamp(base * size * stageScale, 42, 190);
+    const size = Number(target.size || 1);
+    const group = String(target.targetGroup || 'COMMON').toUpperCase();
+
+    if (target.isBoss) {
+      return clamp(104 * clamp(size, .82, 1.60) * stageScale, 92, 178);
+    }
+    if (target.isJackpot) {
+      return clamp(74 * clamp(size, .78, 1.42) * stageScale, 62, 116);
+    }
+
+    const premium = group === 'SPECIAL' || group === 'GOLD' || group === 'GOLDEN';
+    const base = premium ? 43 : 32;
+    return clamp(
+      base * clamp(size, .68, premium ? 1.24 : 1.14) * stageScale,
+      premium ? 34 : 24,
+      premium ? 60 : 45
+    );
   }
 
   function updateFishFacing(entity, vx) {

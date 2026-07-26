@@ -11,6 +11,8 @@ import sopvn.demo.payment.entity.DepositEventEntity;
 @Repository
 public interface DepositEventRepository extends JpaRepository<DepositEventEntity, Long> {
 
+    boolean existsByDepositOrder_IdAndEventType(Long depositOrderId, String eventType);
+
     @Query(value = "SELECT e FROM DepositEventEntity e " +
            "LEFT JOIN FETCH e.depositOrder o " +
            "LEFT JOIN FETCH o.user u " +

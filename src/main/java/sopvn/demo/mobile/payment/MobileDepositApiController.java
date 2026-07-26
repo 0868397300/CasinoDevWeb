@@ -30,6 +30,7 @@ import sopvn.demo.payment.repository.DepositPackageRepository;
 import sopvn.demo.payment.service.ClientDepositService;
 import sopvn.demo.payment.service.DepositOrderLifecycleService;
 import sopvn.demo.payment.service.DepositChipCalculator;
+import sopvn.demo.payment.service.DepositVipPointService;
 import sopvn.demo.payment.service.WithdrawClientService;
 import sopvn.demo.promo.service.PromotionPageService;
 import sopvn.demo.promo.service.PromotionRewardService;
@@ -64,6 +65,7 @@ public class MobileDepositApiController {
     private final DepositOrderLifecycleService depositOrderLifecycleService;
     private final PromotionPageService promotionPageService;
     private final PromotionRewardService promotionRewardService;
+    private final DepositVipPointService depositVipPointService;
 
     public MobileDepositApiController(
             MobileAuthService mobileAuthService,
@@ -73,7 +75,8 @@ public class MobileDepositApiController {
             WithdrawClientService withdrawClientService,
             DepositOrderLifecycleService depositOrderLifecycleService,
             PromotionPageService promotionPageService,
-            PromotionRewardService promotionRewardService
+            PromotionRewardService promotionRewardService,
+            DepositVipPointService depositVipPointService
     ) {
         this.mobileAuthService = mobileAuthService;
         this.depositPackageRepository = depositPackageRepository;
@@ -83,6 +86,7 @@ public class MobileDepositApiController {
         this.depositOrderLifecycleService = depositOrderLifecycleService;
         this.promotionPageService = promotionPageService;
         this.promotionRewardService = promotionRewardService;
+        this.depositVipPointService = depositVipPointService;
     }
 
     /**
@@ -95,6 +99,7 @@ public class MobileDepositApiController {
     ) {
         MobileAuthService.AccessClaims claims = mobileAuthService.validateAccessToken(authorization);
         depositOrderLifecycleService.expireStalePendingOrdersForUser(claims.userId());
+        reconcileVipPoints(claims.userId());
 
         List<MobileDepositPackageResponse> packages = depositPackageRepository
                 .findByIsActiveTrueOrderByPriceAmountAsc()
@@ -132,6 +137,7 @@ public class MobileDepositApiController {
     ) {
         MobileAuthService.AccessClaims claims = mobileAuthService.validateAccessToken(authorization);
         depositOrderLifecycleService.expireStalePendingOrdersForUser(claims.userId());
+        reconcileVipPoints(claims.userId());
         return Map.of("orders", findRecentOrders(claims.userId()));
     }
 
@@ -197,6 +203,14 @@ public class MobileDepositApiController {
         DepositOrderEntity order = depositOrderRepository
                 .findDetailedByUserIdAndOrderCode(claims.userId(), orderCode == null ? "" : orderCode.trim())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn nạp của tài khoản này."));
+        if ("SUCCESS".equalsIgnoreCase(order.getStatus())
+                || "COMPLETED".equalsIgnoreCase(order.getStatus())) {
+            try {
+                depositVipPointService.grantForSuccessfulOrder(order.getOrderCode());
+            } catch (Exception ignored) {
+                // Không làm endpoint trạng thái đơn lỗi chỉ vì cấu hình VIP đang thiếu.
+            }
+        }
         return toOrderResponse(order);
     }
 
@@ -354,6 +368,21 @@ public class MobileDepositApiController {
                 .findDetailedByUserIdAndOrderCode(claims.userId(), normalized)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy lệnh nạp của tài khoản này."));
         return toOrderResponse(order);
+    }
+
+    private void reconcileVipPoints(Long userId) {
+        if (userId == null) return;
+        depositOrderRepository.findRecentByUserId(userId, PageRequest.of(0, 20))
+                .stream()
+                .filter(order -> "SUCCESS".equalsIgnoreCase(order.getStatus())
+                        || "COMPLETED".equalsIgnoreCase(order.getStatus()))
+                .forEach(order -> {
+                    try {
+                        depositVipPointService.grantForSuccessfulOrder(order.getOrderCode());
+                    } catch (Exception ignored) {
+                        // Không chặn màn hình nạp nếu cấu hình VIP đang thiếu.
+                    }
+                });
     }
 
     private List<MobileDepositOrderResponse> findRecentOrders(Long userId) {

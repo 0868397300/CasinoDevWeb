@@ -172,6 +172,7 @@ public class TaiXiuService {
             Long userStake,
             Long userPayout,
             Long userNet,
+            String userMainSelection,
             String userBetStatus,
             String userResultText,
             List<RoomSummary> rooms,
@@ -309,11 +310,13 @@ public class TaiXiuService {
             Long userStake = null;
             Long userPayout = null;
             Long userNet = null;
+            String userMainSelection = null;
             String userBetStatus = null;
             String userResultText = null;
             if (viewerUserId != null) {
                 long walletId = walletService.ensureWallet(viewerUserId);
                 currentBalance = walletService.getAvailableBalance(walletId);
+                userMainSelection = findLockedMainSelection(runtime.currentRoundId, viewerUserId);
                 GameJdbcRepository.UserRoundSummary userSummary = repo.findUserRoundSummary(runtime.currentRoundId, viewerUserId);
                 if (userSummary != null) {
                     userStake = userSummary.totalStake();
@@ -373,6 +376,7 @@ public class TaiXiuService {
                     userStake,
                     userPayout,
                     userNet,
+                    userMainSelection,
                     userBetStatus,
                     userResultText,
                     List.of(),
@@ -407,6 +411,14 @@ public class TaiXiuService {
             }
 
             List<BetChip> normalized = normalizeBets(req.chips());
+            String requestedSelection = normalized.get(0).selectionCode();
+            String lockedSelection = findLockedMainSelection(runtime.currentRoundId, userId);
+            if (lockedSelection != null && !lockedSelection.equals(requestedSelection)) {
+                throw new IllegalStateException(
+                        "Bạn đã đặt cửa " + winnerLabel(lockedSelection)
+                                + " trong ván này nên không thể chuyển sang "
+                                + winnerLabel(requestedSelection) + ".");
+            }
             long totalStake = normalized.stream().mapToLong(BetChip::amount).sum();
             if (totalStake < runtime.effectiveMinBet) {
                 throw new IllegalArgumentException("Tổng cược nhỏ hơn mức tối thiểu của phòng.");
@@ -877,6 +889,15 @@ public class TaiXiuService {
             case "TX06" -> "Phòng đỉnh cao, dành cho đại gia chip.";
             default -> "Chọn phòng phù hợp bankroll hiện tại.";
         };
+    }
+
+    private String findLockedMainSelection(long roundId, long userId) {
+        for (String code : repo.findUserSelectionCodes(roundId, userId)) {
+            if (SELECTIONS.contains(code)) {
+                return code;
+            }
+        }
+        return null;
     }
 
     private List<BetChip> normalizeBets(List<BetChip> chips) {

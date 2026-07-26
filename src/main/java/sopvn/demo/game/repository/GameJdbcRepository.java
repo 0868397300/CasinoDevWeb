@@ -19,6 +19,8 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.LinkedHashSet;
 import java.util.UUID;
 
 /**
@@ -661,6 +663,28 @@ public class GameJdbcRepository {
         return out;
     }
 
+
+    @Transactional(transactionManager = "historyTransactionManager", readOnly = true)
+    public Set<String> findUserSelectionCodes(long roundId, long userId) {
+        List<?> rows = historyEm.createNativeQuery(
+                        "SELECT DISTINCT UPPER(LTRIM(RTRIM(bi.selection_code))) " +
+                                "FROM game.bet_items bi " +
+                                "JOIN game.bets b ON b.id = bi.bet_id " +
+                                "WHERE b.round_id=? AND b.user_id=? " +
+                                "AND b.status IN (N'PLACED', N'SETTLED') " +
+                                "AND bi.selection_code IS NOT NULL")
+                .setParameter(1, roundId)
+                .setParameter(2, userId)
+                .getResultList();
+
+        Set<String> result = new LinkedHashSet<>();
+        for (Object row : rows) {
+            if (row == null) continue;
+            String code = String.valueOf(row).trim().toUpperCase(java.util.Locale.ROOT);
+            if (!code.isEmpty()) result.add(code);
+        }
+        return result;
+    }
 
     @Transactional(transactionManager = "historyTransactionManager", readOnly = true)
     public UserRoundSummary findUserRoundSummary(long roundId, long userId) {

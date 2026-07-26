@@ -1,0 +1,17 @@
+HƯỚNG DẪN TEST OTP RÚT TIỀN WEB + MOBILE
+
+1. Chạy SQL_FIX_OTP_WITHDRAW_WEB_MOBILE_20260725.sql trên CasinoSimPlatform_Core.
+2. Khởi động lại Spring Boot.
+3. Đăng nhập bằng mật khẩu hiện tại, bấm gửi OTP rồi đăng xuất/đăng nhập lại để xác nhận mật khẩu KHÔNG bị đổi.
+4. Test rút 4.999 CHIP: không yêu cầu OTP, tạo lệnh bình thường nếu đủ điều kiện.
+5. Test rút đúng 5.000 CHIP: bắt buộc gửi và nhập OTP.
+6. Nhập sai OTP: báo số lần còn lại; sai 5 lần mã bị khóa.
+7. Đợi quá 5 phút: mã báo hết hạn.
+8. Bấm gửi lại trước 60 giây: backend chặn; sau 60 giây tạo mã mới và vô hiệu mã cũ.
+9. Dùng OTP đổi mật khẩu cho lệnh rút hoặc ngược lại: phải báo sai mục đích.
+10. Dùng lại OTP đã tạo lệnh thành công: phải báo OTP đã được sử dụng.
+
+LƯU Ý
+- OTP rút chỉ áp dụng amountChip >= 5000.
+- Backend mới là nơi quyết định có cần OTP; không thể bỏ qua bằng cách sửa Flutter/HTML.
+- Email phải cấu hình đúng SMTP. Trong môi trường dev, response có thể trả devCode tùy OtpDeliveryService hiện tại.

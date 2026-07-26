@@ -52,17 +52,9 @@
 							th:href="@{/me/devices}"> <span class="me-nav__ico">💻</span>
 							<span>Thiết bị đã đăng nhập</span>
 						</a> <a class="me-nav__item"
-							th:classappend="${mcSection=='profitloss'} ? ' is-active'"
-							th:href="@{/me/profitloss}"> <span class="me-nav__ico">📈</span>
-							<span>Lịch sử lãi lỗ</span>
-						</a> <a class="me-nav__item"
 							th:classappend="${mcSection=='rewards'} ? ' is-active'"
 							th:href="@{/me/rewards}"> <span class="me-nav__ico">🎁</span>
 							<span>Nhận thưởng</span>
-						</a> <a class="me-nav__item"
-							th:classappend="${mcSection=='referral'} ? ' is-active'"
-							th:href="@{/me/referral}"> <span class="me-nav__ico">🤝</span>
-							<span>Giới thiệu nhận thưởng</span>
 						</a> <a class="me-nav__item"
 							th:classappend="${mcSection=='mailbox'} ? ' is-active'"
 							th:href="@{/me/mailbox}"> <span class="me-nav__ico">✉️</span>
@@ -75,10 +67,6 @@
 							th:classappend="${mcSection=='support-tickets' or mcSection=='support-ticket-detail'} ? ' is-active'"
 							th:href="@{/me/support/tickets}"> <span class="me-nav__ico">🎧</span>
 							<span>Yêu cầu hỗ trợ</span>
-						</a> <a class="me-nav__item"
-							th:classappend="${mcSection=='cashback'} ? ' is-active'"
-							th:href="@{/me/cashback}"> <span class="me-nav__ico">🔁</span>
-							<span>Tự hoàn tiền</span>
 						</a> <a class="me-nav__item"
 							th:classappend="${mcSection=='vip'} ? ' is-active'"
 							th:href="@{/me/vip}"> <span class="me-nav__ico">⭐</span> <span>VIP</span>
@@ -2265,34 +2253,20 @@
 										maxlength="6" autocomplete="off" data-six-digit-only="true"
 										aria-label="Mật khẩu rút gồm 6 chữ số" placeholder="••••••"
 										required></label>
-									<div id="withdrawOtpPanel" class="withdraw-otp-panel" hidden>
-										<div class="withdraw-otp-panel__head">
-											<div class="withdraw-otp-panel__icon">✉</div>
-											<div>
-												<strong>Xác thực OTP qua email</strong>
-												<span th:text="${'Lệnh rút từ ' + #numbers.formatInteger(largeWithdrawThreshold,0,'COMMA') + ' CHIP trở lên bắt buộc nhập OTP.'}">Lệnh rút lớn bắt buộc nhập OTP.</span>
-											</div>
-										</div>
-
-										<button id="withdrawSendOtpButton" class="withdraw-otp-send" type="submit"
+									<div class="withdraw-compact-otp">
+										<label><span>OTP Email khi rút lớn</span><input
+											type="text" name="otpCode" inputmode="numeric"
+											pattern="[0-9]{6}" minlength="6" maxlength="6"
+											autocomplete="one-time-code" data-six-digit-only="true"
+											aria-label="OTP Email gồm 6 chữ số"
+											placeholder="Nhập OTP 6 số nếu được yêu cầu"></label>
+										<button id="withdrawSendOtpButton" type="submit"
 											th:formaction="@{/me/withdraw/send-otp}" formmethod="post"
-											formnovalidate>
-											<span class="withdraw-otp-send__icon">✉</span>
-											<span id="withdrawOtpButtonText">Gửi mã OTP</span>
-										</button>
-
-										<div id="withdrawOtpInputWrap" class="withdraw-otp-input-wrap" hidden>
-											<label for="withdrawOtpCode">Mã OTP 6 số</label>
-											<div class="withdraw-otp-input-row">
-												<input id="withdrawOtpCode" type="text" name="otpCode" inputmode="numeric"
-													pattern="[0-9]{6}" minlength="6" maxlength="6"
-													autocomplete="one-time-code" data-six-digit-only="true"
-													aria-label="OTP Email gồm 6 chữ số" placeholder="Nhập mã OTP">
-												<span id="withdrawOtpCountdown" class="withdraw-otp-countdown">05:00</span>
-											</div>
-											<small id="withdrawOtpHint" class="withdraw-compact-hint">Mã có hiệu lực trong 05:00.</small>
-										</div>
+											formnovalidate>Gửi OTP</button>
 									</div>
+									<small id="withdrawOtpHint" class="withdraw-compact-hint"
+										th:text="${'OTP chỉ bắt buộc khi rút từ ' + #numbers.formatInteger(largeWithdrawThreshold,0,'COMMA') + ' CHIP.'}">OTP
+										chỉ bắt buộc khi rút lớn.</small>
 								</section>
 
 								<details class="withdraw-compact-note">
@@ -2503,7 +2477,7 @@
 .mrc-hero__content{position:relative;z-index:1;display:flex;justify-content:space-between;gap:20px;align-items:flex-start}
 .mrc-eyebrow{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:#f5c451;font-weight:900}.mrc-title{font-size:32px;font-weight:1000;color:#fff4c7;margin-top:6px}.mrc-sub{max-width:680px;margin-top:8px;color:#b8c4d6;line-height:1.6}
 .mrc-actions{display:flex;gap:10px;flex-wrap:wrap}.mrc-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:#fff;font-weight:900;text-decoration:none}.mrc-btn.is-gold{background:linear-gradient(180deg,#ffe18a,#d9a52b);color:#211503;border:0}
-.mrc-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px;position:relative;z-index:1}.mrc-stat{padding:14px 16px;border:1px solid rgba(255,255,255,.09);background:rgba(6,10,17,.45);border-radius:17px;backdrop-filter:blur(8px)}.mrc-stat b{display:block;font-size:24px;color:#ffe18a}.mrc-stat span{color:#9eabc0;font-size:12px}
+.mrc-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:22px;position:relative;z-index:1}.mrc-stat{padding:14px 16px;border:1px solid rgba(255,255,255,.09);background:rgba(6,10,17,.45);border-radius:17px;backdrop-filter:blur(8px)}.mrc-stat b{display:block;font-size:24px;color:#ffe18a}.mrc-stat span{color:#9eabc0;font-size:12px}
 .mrc-flash{margin:18px 22px 0;padding:13px 16px;border-radius:14px;font-weight:850}.mrc-flash.ok{background:rgba(34,197,94,.13);border:1px solid rgba(34,197,94,.25);color:#9df2b8}.mrc-flash.err{background:rgba(239,68,68,.13);border:1px solid rgba(239,68,68,.25);color:#ffc0c0}
 .mrc-tabs{display:flex;gap:8px;padding:20px 22px 0;overflow-x:auto}.mrc-tab{white-space:nowrap;border:1px solid rgba(255,255,255,.09);background:#141b27;color:#aebbd0;padding:11px 16px;border-radius:13px;font-weight:900;cursor:pointer}.mrc-tab.is-active{background:linear-gradient(180deg,#ffe18a,#d7a328);color:#211503;border-color:transparent;box-shadow:0 10px 28px rgba(223,165,35,.18)}
 .mrc-panel{display:none;padding:20px 22px 28px}.mrc-panel.is-active{display:block}.mrc-panel-head{display:flex;justify-content:space-between;gap:14px;align-items:end;margin-bottom:15px}.mrc-panel-head h3{margin:0;color:#fff4c7;font-size:22px}.mrc-panel-head p{margin:5px 0 0;color:#8f9cb1;font-size:13px}
@@ -2514,14 +2488,15 @@
 .mrc-card-foot{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-top:15px}.mrc-card-foot form{margin-left:auto}.mrc-period-key{color:#728096;font-size:11px}.mrc-claim{border:0;border-radius:12px;padding:10px 14px;background:linear-gradient(180deg,#ffe18a,#d9a52b);color:#211503;font-weight:1000;cursor:pointer}.mrc-claim[disabled]{background:#263142;color:#7e899b;cursor:not-allowed}
 .mrc-empty{padding:24px;border:1px dashed rgba(255,255,255,.18);border-radius:18px;color:#aebbd0;text-align:center}.mrc-lb-list{display:grid;gap:12px}.mrc-lb{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:15px;border-radius:17px;background:#151d29;border:1px solid rgba(255,255,255,.08)}.mrc-rank{width:52px;height:52px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,#ffe18a,#b97813);color:#211503;font-weight:1000;font-size:18px}.mrc-lb h4{margin:0;color:#fff4c7}.mrc-lb p{margin:5px 0 0;color:#8f9cb1;font-size:12px}.mrc-lb-reward{text-align:right}.mrc-lb-reward b{display:block;color:#ffe18a}.mrc-lb-reward form{margin-top:7px}
 .mrc-promo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.mrc-promo{overflow:hidden;border-radius:18px;background:#151d29;border:1px solid rgba(255,255,255,.08);text-decoration:none;color:#fff}.mrc-promo-thumb{height:110px;background-size:cover;background-position:center}.mrc-promo-body{padding:13px}.mrc-promo-name{font-weight:950;color:#fff4c7}.mrc-promo-meta{margin-top:5px;color:#9aa8bc;font-size:12px}
+.mrc-cashback-summary{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.65fr);gap:14px;margin-bottom:16px}.mrc-cashback-hero{padding:20px;border-radius:20px;border:1px solid rgba(245,196,81,.25);background:radial-gradient(circle at 90% 0,rgba(245,196,81,.18),transparent 38%),linear-gradient(145deg,#1d2737,#121925)}.mrc-cashback-kicker{color:#f5c451;font-size:11px;font-weight:950;letter-spacing:.1em;text-transform:uppercase}.mrc-cashback-hero h4{margin:6px 0;color:#fff4c7;font-size:24px}.mrc-cashback-hero p{margin:0;color:#aebbd0;line-height:1.55}.mrc-cashback-formula{margin-top:13px;padding:10px 12px;border-radius:13px;background:rgba(0,0,0,.22);color:#e8edf6;font-size:12px}.mrc-cashback-formula b{color:#ffe18a}.mrc-cashback-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.mrc-cashback-fact{padding:13px;border-radius:15px;border:1px solid rgba(255,255,255,.08);background:#151d29}.mrc-cashback-fact span{display:block;color:#8492a7;font-size:11px}.mrc-cashback-fact b{display:block;margin-top:5px;color:#fff4c7;font-size:15px;overflow-wrap:anywhere}.mrc-cashback-list{display:grid;gap:12px}.mrc-cashback-row{padding:16px;border-radius:18px;border:1px solid rgba(255,255,255,.09);background:linear-gradient(180deg,#182130,#111823)}.mrc-cashback-row.is-claimable{border-color:rgba(245,196,81,.55);box-shadow:0 14px 38px rgba(245,196,81,.08)}.mrc-cashback-row.is-claimed{border-color:rgba(52,211,153,.28)}.mrc-cashback-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.mrc-cashback-name{color:#fff4c7;font-size:17px;font-weight:1000}.mrc-cashback-status{padding:6px 9px;border-radius:999px;background:#263142;color:#aebbd0;font-size:10px;font-weight:950;white-space:nowrap}.mrc-cashback-row.is-claimable .mrc-cashback-status{background:#ffe18a;color:#211503}.mrc-cashback-row.is-claimed .mrc-cashback-status{background:rgba(52,211,153,.15);color:#8ff0c5}.mrc-cashback-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}.mrc-cashback-metric{padding:10px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06)}.mrc-cashback-metric span{display:block;color:#8492a7;font-size:10px}.mrc-cashback-metric b{display:block;margin-top:4px;color:#eef3fb;font-size:13px;overflow-wrap:anywhere}.mrc-cashback-metric.reward b{color:#ffe18a}.mrc-cashback-note{margin-top:10px;color:#9aa8bc;font-size:12px;line-height:1.5}.mrc-cashback-note strong{color:#dbe6f5}.mrc-cashback-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:13px}.mrc-cashback-wager{flex:1;min-width:220px}.mrc-cashback-wager .mrc-progress-label{margin:0 0 6px}.mrc-cashback-foot form{margin-left:auto}.mrc-cashback-alert{padding:14px 16px;border-radius:15px;border:1px solid rgba(245,196,81,.22);background:rgba(245,196,81,.08);color:#ffe9a8;line-height:1.55}
 .spin-result{display:none;position:fixed;z-index:99999;inset:0;background:rgba(3,6,10,.8);backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:20px}.spin-result.is-open{display:flex}.spin-box{width:min(420px,100%);text-align:center;padding:28px;border-radius:28px;background:#121a27;border:1px solid rgba(245,196,81,.32);box-shadow:0 30px 100px rgba(0,0,0,.55)}.spin-wheel{width:190px;height:190px;margin:0 auto 20px;border-radius:50%;background:conic-gradient(#f5c451 0 45deg,#2d87ff 45deg 90deg,#ef476f 90deg 135deg,#34d399 135deg 180deg,#f5c451 180deg 225deg,#2d87ff 225deg 270deg,#ef476f 270deg 315deg,#34d399 315deg);border:9px solid #f8e4a1;box-shadow:0 0 0 5px #73520e,0 18px 45px rgba(0,0,0,.4);animation:missionSpin 2.2s cubic-bezier(.12,.62,.08,1) both}.spin-wheel:after{content:"★";display:grid;place-items:center;width:70px;height:70px;border-radius:50%;background:#101722;color:#ffe18a;font-size:34px;position:relative;left:51px;top:51px;border:4px solid #fff1bd}@keyframes missionSpin{from{transform:rotate(0)}to{transform:rotate(1580deg)}}.spin-box h3{color:#fff4c7;margin:0}.spin-amount{font-size:32px;font-weight:1000;color:#ffe18a;margin:10px 0}.spin-close{border:0;border-radius:13px;padding:11px 20px;background:#ffe18a;color:#211503;font-weight:950;cursor:pointer}
-@media(max-width:980px){.mrc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.mrc-promo-grid{grid-template-columns:1fr}.mrc-hero__content{flex-direction:column}}
-@media(max-width:700px){.mission-reward-center{border-radius:20px}.mrc-hero{padding:20px}.mrc-title{font-size:26px}.mrc-grid{grid-template-columns:1fr}.mrc-panel{padding:18px 14px 24px}.mrc-tabs{padding-left:14px;padding-right:14px}.mrc-lb{grid-template-columns:auto 1fr}.mrc-lb-reward{grid-column:1/-1;text-align:left;display:flex;justify-content:space-between;align-items:center}.mrc-card-desc{min-height:0}}
+@media(max-width:980px){.mrc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.mrc-promo-grid{grid-template-columns:1fr}.mrc-hero__content{flex-direction:column}.mrc-cashback-summary{grid-template-columns:1fr}.mrc-cashback-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.mission-reward-center{border-radius:20px}.mrc-hero{padding:20px}.mrc-title{font-size:26px}.mrc-grid{grid-template-columns:1fr}.mrc-panel{padding:18px 14px 24px}.mrc-tabs{padding-left:14px;padding-right:14px}.mrc-lb{grid-template-columns:auto 1fr}.mrc-lb-reward{grid-column:1/-1;text-align:left;display:flex;justify-content:space-between;align-items:center}.mrc-card-desc{min-height:0}.mrc-cashback-facts,.mrc-cashback-metrics{grid-template-columns:1fr}.mrc-cashback-head{align-items:flex-start}.mrc-cashback-foot form,.mrc-cashback-foot .mrc-claim{width:100%;margin-left:0}}
 						</style>
 
 						<section class="mrc-hero">
 							<div class="mrc-hero__content">
-								<div><div class="mrc-eyebrow">Trung tâm của tôi</div><div class="mrc-title">Nhận thưởng</div><div class="mrc-sub">Hoàn thành nhiệm vụ nạp và cược, thử vận may với vòng quay CHIP hoặc nhận thưởng từ bảng xếp hạng.</div></div>
+								<div><div class="mrc-eyebrow">Trung tâm của tôi</div><div class="mrc-title">Nhận thưởng</div><div class="mrc-sub">Hoàn thành nhiệm vụ, nhận thưởng bảng xếp hạng và theo dõi tiền hoàn dựa trên phần thua ròng thực tế.</div></div>
 								<div class="mrc-actions"><a class="mrc-btn is-gold" th:href="@{/me/deposit}">Nạp tiền</a><a class="mrc-btn" th:href="@{/promotions}">Khuyến mãi</a></div>
 							</div>
 							<div class="mrc-stats">
@@ -2529,6 +2504,7 @@
 								<div class="mrc-stat"><b th:text="${missionCenter != null ? missionCenter.claimableCount : 0}">0</b><span>Đang chờ nhận</span></div>
 								<div class="mrc-stat"><b th:text="${missionCenter != null ? missionCenter.claimedCount : 0}">0</b><span>Đã nhận nhiệm vụ</span></div>
 								<div class="mrc-stat"><b th:text="${leaderboardRewards != null ? #lists.size(leaderboardRewards) : 0}">0</b><span>Thưởng bảng xếp hạng</span></div>
+								<div class="mrc-stat"><b th:text="${cashbackCenter != null ? cashbackCenter.claimableCount : 0}">0</b><span>Hoàn tiền có thể nhận</span></div>
 							</div>
 						</section>
 
@@ -2538,6 +2514,7 @@
 						<div class="mrc-tabs" role="tablist">
 							<button type="button" class="mrc-tab is-active" data-reward-tab="missions">Nhiệm vụ</button>
 							<button type="button" class="mrc-tab" data-reward-tab="leaderboard">Thưởng BXH</button>
+							<button type="button" class="mrc-tab" data-reward-tab="cashback">Hoàn tiền</button>
 							<button type="button" class="mrc-tab" data-reward-tab="promotions">Khuyến mãi</button>
 						</div>
 
@@ -2577,6 +2554,60 @@
 							<div class="mrc-empty" th:if="${leaderboardRewards == null or #lists.isEmpty(leaderboardRewards)}">Chưa có thưởng bảng xếp hạng trong kỳ đã kết thúc.</div>
 						</section>
 
+						<section class="mrc-panel" data-reward-panel="cashback">
+							<div class="mrc-panel-head"><div><h3>Hoàn tiền theo phần thua ròng</h3><p>Đối soát theo từng game trong tuần; không hoàn theo doanh số cược đơn thuần.</p></div></div>
+
+							<div class="mrc-cashback-alert" th:if="${cashbackCenter == null}">Không tải được dữ liệu hoàn tiền ở thời điểm hiện tại.</div>
+							<div class="mrc-cashback-alert" th:if="${cashbackCenter != null and cashbackCenter.message != null and !#strings.isEmpty(cashbackCenter.message)}" th:text="${cashbackCenter.message}">Thông báo hoàn tiền</div>
+
+							<div th:if="${cashbackCenter != null and cashbackCenter.active}" class="mrc-cashback-summary">
+								<div class="mrc-cashback-hero">
+									<div class="mrc-cashback-kicker" th:text="${cashbackCenter.promotionCode}">CASHBACK</div>
+									<h4 th:text="${cashbackCenter.promotionName}">Hoàn tiền hàng tuần</h4>
+									<p th:text="${cashbackCenter.description != null and !#strings.isEmpty(cashbackCenter.description) ? cashbackCenter.description : 'Tiền hoàn được tính trên phần thua ròng của từng game trong kỳ hiện tại.'}">Mô tả</p>
+									<div class="mrc-cashback-formula"><b>Công thức:</b> Thua ròng = Tổng cược − Tổng payout. Tiền hoàn = Thua ròng × <b th:text="${cashbackCenter.percent + '%'}">0%</b>.</div>
+								</div>
+								<div class="mrc-cashback-facts">
+									<div class="mrc-cashback-fact"><span>Kỳ đối soát</span><b th:text="${cashbackCenter.periodLabel}">Tuần hiện tại</b></div>
+									<div class="mrc-cashback-fact"><span>Tỷ lệ hoàn</span><b th:text="${cashbackCenter.percent + '% phần thua ròng'}">0%</b></div>
+									<div class="mrc-cashback-fact"><span>Cược tối thiểu/game</span><b th:text="${#numbers.formatInteger(cashbackCenter.minTurnover,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
+									<div class="mrc-cashback-fact"><span>Lượt nhận còn lại</span><b th:text="${cashbackCenter.maxClaimsPerPeriod <= 0 ? 'Không giới hạn' : cashbackCenter.remainingClaimSlots}">0</b></div>
+								</div>
+							</div>
+
+							<div class="mrc-cashback-list" th:if="${cashbackCenter != null and cashbackCenter.active and cashbackCenter.historyAvailable and !#lists.isEmpty(cashbackCenter.rows)}">
+								<article class="mrc-cashback-row" th:each="c : ${cashbackCenter.rows}" th:classappend="${c.status == 'CLAIMABLE'} ? ' is-claimable' : (${c.claimed} ? ' is-claimed' : '')">
+									<div class="mrc-cashback-head">
+										<div><div class="mrc-cashback-name" th:text="${c.gameName}">Game</div><div class="mrc-cashback-note" th:text="${cashbackCenter.periodLabel}">Kỳ</div></div>
+										<span class="mrc-cashback-status" th:text="${c.statusLabel}">Trạng thái</span>
+									</div>
+									<div class="mrc-cashback-metrics">
+										<div class="mrc-cashback-metric"><span>Tổng cược</span><b th:text="${#numbers.formatInteger(c.turnover,0,'COMMA') + ' CHIP'}">0</b></div>
+										<div class="mrc-cashback-metric"><span>Tổng payout</span><b th:text="${#numbers.formatInteger(c.payout,0,'COMMA') + ' CHIP'}">0</b></div>
+										<div class="mrc-cashback-metric"><span>Thua ròng</span><b th:text="${#numbers.formatInteger(c.netLoss,0,'COMMA') + ' CHIP'}">0</b></div>
+										<div class="mrc-cashback-metric reward"><span>Tiền hoàn</span><b th:text="${#numbers.formatInteger(c.rewardChip,0,'COMMA') + ' CHIP'}">0</b></div>
+									</div>
+									<div class="mrc-cashback-note" th:if="${!c.claimed and !c.eligible}">
+										<strong>Còn thiếu:</strong>
+										<span th:if="${c.turnoverRemaining > 0}" th:text="${#numbers.formatInteger(c.turnoverRemaining,0,'COMMA') + ' CHIP cược'}">0 CHIP cược</span>
+										<span th:if="${c.turnoverRemaining > 0 and c.lossRemaining > 0}"> • </span>
+										<span th:if="${c.lossRemaining > 0}" th:text="${#numbers.formatInteger(c.lossRemaining,0,'COMMA') + ' CHIP thua ròng'}">0 CHIP thua</span>
+									</div>
+									<div class="mrc-cashback-foot">
+										<div class="mrc-cashback-wager" th:if="${c.claimed}">
+											<div class="mrc-progress-label"><span>Doanh số mở khóa tiền hoàn</span><b th:text="${#numbers.formatInteger(c.currentWager,0,'COMMA') + ' / ' + #numbers.formatInteger(c.requiredWager,0,'COMMA') + ' CHIP'}">0 / 0</b></div>
+											<div class="mrc-bar"><i th:style="${'width:' + c.wagerProgressPercent + '%'}"></i></div>
+										</div>
+										<form th:if="${!c.claimed and c.eligible and cashbackCenter.remainingClaimSlots > 0}" th:action="@{/me/rewards/cashback/claim}" method="post">
+											<input type="hidden" name="gameId" th:value="${c.gameId}">
+											<button class="mrc-claim" type="submit" th:text="${'Nhận ' + #numbers.formatInteger(c.rewardChip,0,'COMMA') + ' CHIP'}">Nhận tiền hoàn</button>
+										</form>
+									</div>
+								</article>
+							</div>
+							<div class="mrc-empty" th:if="${cashbackCenter != null and cashbackCenter.active and cashbackCenter.historyAvailable and #lists.isEmpty(cashbackCenter.rows)}">Chưa có cược đã đối soát trong kỳ hiện tại. Hãy chơi game và quay lại tab này để xem phần thua ròng.</div>
+						</section>
+
 						<section class="mrc-panel" data-reward-panel="promotions">
 							<div class="mrc-panel-head"><div><h3>Khuyến mãi đang mở</h3><p>Chọn chương trình phù hợp và xem đầy đủ điều kiện trước khi tham gia.</p></div></div>
 							<div class="mrc-promo-grid" th:if="${promoCards != null and !#lists.isEmpty(promoCards)}">
@@ -2600,37 +2631,6 @@
 						</script>
 					</div>
 
-					<!-- Section: REFERRAL -->
-					<div th:if="${mcSection=='referral'}"
-						class="me-card me-card--plain">
-						<div class="me-plain__title">Giới thiệu nhận thưởng</div>
-						<div class="me-plain__sub">Bạn có thể nối thêm bảng referral
-							sau. Layout đã sẵn để đẩy doanh thu mảng affiliate.</div>
-						<div class="promo-lobby-guide mt-3">
-							<div class="promo-lobby-guide__item">Mời bạn bè đăng ký
-								bằng mã giới thiệu cá nhân.</div>
-							<div class="promo-lobby-guide__item">Khi bạn bè nạp thành
-								công, hệ thống có thể cộng thưởng theo mốc.</div>
-							<div class="promo-lobby-guide__item">Có thể mở thêm bảng
-								thống kê F1/F2 và doanh thu giới thiệu.</div>
-						</div>
-					</div>
-
-					<!-- Section: CASHBACK -->
-					<div th:if="${mcSection=='cashback'}"
-						class="me-card me-card--plain">
-						<div class="me-plain__title">Tự hoàn tiền</div>
-						<div class="me-plain__sub">Khu này giữ chỗ cho cashback theo
-							ngày/tuần. Bạn có thể nối thêm từ bảng cược lịch sử.</div>
-						<div class="promo-lobby-guide mt-3">
-							<div class="promo-lobby-guide__item">Gợi ý rule: hoàn 0.3%
-								tổng cược hợp lệ theo ngày.</div>
-							<div class="promo-lobby-guide__item">Gợi ý rule: hoàn 1%
-								cho người chơi VIP vào cuối tuần.</div>
-							<div class="promo-lobby-guide__item">Có thể chuyển cashback
-								sang bảng promo.missions hoặc wallet bonus.</div>
-						</div>
-					</div>
 
 					<!-- Section: TRANSACTIONS -->
 					<div th:if="${mcSection=='transactions'}"
@@ -3848,8 +3848,6 @@
                      and mcSection!='deposit'
                      and mcSection!='withdraw'
                      and mcSection!='rewards'
-                     and mcSection!='referral'
-                     and mcSection!='cashback'
                      and mcSection!='transactions'
                      and mcSection!='security'
                      and mcSection!='devices'
@@ -3863,15 +3861,11 @@
 						class="me-card me-card--plain">
 						<div class="me-plain__title"
 							th:text="${
-            mcSection=='profitloss' ? 'Lịch sử lãi lỗ' :
             mcSection=='mailbox' ? 'Hộp thư' : 'Trung tâm của tôi'
           }">Trang</div>
 						<div class="me-plain__sub">Khu vực này đang được cập nhật
 							giao diện và dữ liệu.</div>
 						<div class="me-plain__actions">
-							<a th:if="${mcSection=='profitloss'}"
-								class="btn btn-outline-secondary" th:href="@{/me/profitloss}">Xem
-								lãi/lỗ</a>
 						</div>
 					</div>
 				</div>
@@ -4487,16 +4481,7 @@
     var stateText = document.getElementById('withdrawSummaryState');
     var submitButton = document.getElementById('withdrawSubmitButton');
     var otpButton = document.getElementById('withdrawSendOtpButton');
-    var otpButtonText = document.getElementById('withdrawOtpButtonText');
-    var otpPanel = document.getElementById('withdrawOtpPanel');
-    var otpInputWrap = document.getElementById('withdrawOtpInputWrap');
-    var otpInput = document.getElementById('withdrawOtpCode');
     var otpHint = document.getElementById('withdrawOtpHint');
-    var otpCountdown = document.getElementById('withdrawOtpCountdown');
-    var otpExpiryKey = 'casino.withdrawOtpExpiresAt';
-    var otpResendKey = 'casino.withdrawOtpResendAt';
-    var otpAmountKey = 'casino.withdrawOtpAmount';
-    var otpTimer = null;
 
     function fmtNumber(value) {
       return new Intl.NumberFormat('vi-VN').format(value || 0);
@@ -4515,82 +4500,6 @@
         var same = (parseInt(btn.getAttribute('data-amount') || '0', 10) || 0) === amount;
         btn.classList.toggle('is-active', same);
       });
-    }
-
-    function getRemainingSeconds(key) {
-      var until = parseInt(sessionStorage.getItem(key) || '0', 10) || 0;
-      return Math.max(0, Math.ceil((until - Date.now()) / 1000));
-    }
-
-    function formatCountdown(totalSeconds) {
-      var seconds = Math.max(0, totalSeconds || 0);
-      var minutes = Math.floor(seconds / 60);
-      var remain = seconds % 60;
-      return String(minutes).padStart(2, '0') + ':' + String(remain).padStart(2, '0');
-    }
-
-    function clearOtpUi(clearStorage) {
-      if (otpTimer) window.clearInterval(otpTimer);
-      otpTimer = null;
-      if (otpInputWrap) otpInputWrap.hidden = true;
-      if (otpInput) {
-        otpInput.required = false;
-        if (clearStorage) otpInput.value = '';
-      }
-      if (otpButtonText) otpButtonText.textContent = 'Gửi mã OTP';
-      if (clearStorage) {
-        sessionStorage.removeItem(otpExpiryKey);
-        sessionStorage.removeItem(otpResendKey);
-        sessionStorage.removeItem(otpAmountKey);
-      }
-    }
-
-    function updateOtpCountdown() {
-      var expires = getRemainingSeconds(otpExpiryKey);
-      var resend = getRemainingSeconds(otpResendKey);
-      if (otpInputWrap) otpInputWrap.hidden = expires <= 0 && !sessionStorage.getItem(otpExpiryKey);
-      if (otpInput) {
-        otpInput.required = expires > 0;
-        otpInput.disabled = expires <= 0;
-      }
-      if (otpCountdown) {
-        otpCountdown.textContent = expires > 0 ? formatCountdown(expires) : 'Hết hạn';
-        otpCountdown.classList.toggle('is-expired', expires <= 0);
-      }
-      if (otpHint) {
-        otpHint.textContent = expires > 0
-          ? 'Mã có hiệu lực trong ' + formatCountdown(expires) + '.'
-          : 'Mã đã hết hạn, hãy gửi lại OTP mới.';
-        otpHint.classList.toggle('is-required', true);
-      }
-      if (otpButtonText) {
-        otpButtonText.textContent = resend > 0
-          ? 'Gửi lại sau ' + resend + 's'
-          : (sessionStorage.getItem(otpExpiryKey) ? 'Gửi lại mã OTP' : 'Gửi mã OTP');
-      }
-      if (otpButton) {
-        var amount = parseInt(amountInput.value || '0', 10) || 0;
-        var threshold = readIntAttr('data-threshold');
-        otpButton.disabled = amount < threshold || resend > 0;
-      }
-      if (expires <= 0 && resend <= 0 && otpTimer) {
-        window.clearInterval(otpTimer);
-        otpTimer = null;
-      }
-    }
-
-    function restoreOtpUi() {
-      var expires = getRemainingSeconds(otpExpiryKey);
-      var storedAmount = parseInt(sessionStorage.getItem(otpAmountKey) || '0', 10) || 0;
-      var currentAmount = parseInt(amountInput.value || '0', 10) || 0;
-      if (storedAmount > 0 && currentAmount === 0) {
-        amountInput.value = String(storedAmount);
-      }
-      if (sessionStorage.getItem(otpExpiryKey)) {
-        if (otpInputWrap) otpInputWrap.hidden = false;
-        updateOtpCountdown();
-        if (!otpTimer) otpTimer = window.setInterval(updateOtpCountdown, 1000);
-      }
     }
 
     function syncState() {
@@ -4645,12 +4554,12 @@
       if (submitButton) submitButton.disabled = !valid;
 
       var otpRequired = threshold > 0 && amount >= threshold;
-      if (otpPanel) otpPanel.hidden = !otpRequired;
-      if (otpButton) otpButton.disabled = !otpRequired || !valid || getRemainingSeconds(otpResendKey) > 0;
-      if (!otpRequired) {
-        clearOtpUi(false);
-      } else {
-        restoreOtpUi();
+      if (otpButton) otpButton.disabled = !otpRequired || !valid;
+      if (otpHint) {
+        otpHint.textContent = otpRequired
+          ? 'Lệnh này cần OTP Email. Bấm “Gửi OTP” trước khi xác nhận.'
+          : 'OTP chỉ bắt buộc khi rút từ ' + fmtNumber(threshold) + ' CHIP.';
+        otpHint.classList.toggle('is-required', otpRequired);
       }
     }
 
@@ -4669,22 +4578,7 @@
       });
     }
 
-    if (otpButton) {
-      otpButton.addEventListener('click', function () {
-        var amount = parseInt(amountInput.value || '0', 10) || 0;
-        sessionStorage.setItem(otpAmountKey, String(amount));
-        sessionStorage.setItem(otpExpiryKey, String(Date.now() + 5 * 60 * 1000));
-        sessionStorage.setItem(otpResendKey, String(Date.now() + 60 * 1000));
-      });
-    }
-
-    amountInput.addEventListener('input', function () {
-      var storedAmount = parseInt(sessionStorage.getItem(otpAmountKey) || '0', 10) || 0;
-      var currentAmount = parseInt(amountInput.value || '0', 10) || 0;
-      if (storedAmount && currentAmount !== storedAmount) clearOtpUi(true);
-      syncState();
-    });
-    restoreOtpUi();
+    amountInput.addEventListener('input', syncState);
     syncState();
   });
 

@@ -191,11 +191,7 @@
 								<td th:text="${otp.consumedAt != null ? #temporals.format(otp.consumedAt,'dd/MM/yyyy HH:mm:ss'):'Not used'}"
 								></td>
 							</tr>
-<tr class="empty-row"
-								th:each="i : ${#numbers.sequence(otps.numberOfElements + 1, pageSize)}"
-								th:if="${otps.numberOfElements < pageSize}">
-								<td colspan="6">&nbsp;</td>
-							</tr>
+
 						</tbody>
 					</table>
 					<div class="d-flex justify-content-center mt-3">

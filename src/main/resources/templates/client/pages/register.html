@@ -10,12 +10,12 @@
           <div class="card-body p-4 p-md-5">
 
             <div class="d-flex align-items-center justify-content-between mb-3">
-              <h1 class="h4 mb-0">Register</h1>
-              <a class="btn btn-sm btn-outline-secondary" th:href="@{/auth/login}">Log in</a>
+              <h1 class="h4 mb-0">Đăng ký</h1>
+              <a class="btn btn-sm btn-outline-secondary" th:href="@{/auth/login}">Đăng nhập</a>
             </div>
 
             <div class="alert alert-success" th:if="${registerSuccess != null}" th:text="${registerSuccess}">
-              Registration successful.
+              Đăng ký thành công.
             </div>
 
             <!-- Quan trọng: th:object="${form}" phải nằm trong form -->
@@ -35,7 +35,7 @@
                        class="form-control"
                        th:field="*{username}"
                        autocomplete="username"
-                       placeholder="e.g. player01" />
+                       placeholder="vd: player01" />
                 <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('username')}" th:errors="*{username}">
                   Username error
                 </div>
@@ -48,14 +48,14 @@
                        class="form-control"
                        th:field="*{email}"
                        autocomplete="email"
-                       placeholder="e.g. player@gmail.com" />
+                       placeholder="vd: player@gmail.com" />
                 <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">
                   Email error
                 </div>
               </div>
 
               <div class="mb-3">
-                <label class="form-label" for="password">Password</label>
+                <label class="form-label" for="password">Mật khẩu</label>
                 <input id="password"
                        type="password"
                        class="form-control"
@@ -68,7 +68,7 @@
               </div>
 
               <div class="mb-3">
-                <label class="form-label" for="confirmPassword">Confirm password</label>
+                <label class="form-label" for="confirmPassword">Nhập lại mật khẩu</label>
                 <input id="confirmPassword"
                        type="password"
                        class="form-control"
@@ -80,11 +80,11 @@
                 </div>
               </div>
 
-              <button class="btn btn-success w-100" type="submit">Create account</button>
+              <button class="btn btn-success w-100" type="submit">Tạo tài khoản</button>
             </form>
 
             <div class="text-center mt-3">
-              <a th:href="@{/}">Back to home</a>
+              <a th:href="@{/}">Quay về trang chủ</a>
             </div>
 
           </div>

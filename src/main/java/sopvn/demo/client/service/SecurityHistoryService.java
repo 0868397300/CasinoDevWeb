@@ -10,6 +10,7 @@ import sopvn.demo.client.viewmodel.SecurityEventRowVm;
 import sopvn.demo.client.viewmodel.SecurityHistoryVm;
 import sopvn.demo.core.entity.SecurityEventEntity;
 import sopvn.demo.core.repository.SecurityEventRepository;
+import sopvn.demo.core.web.ClientIpResolver;
 
 import java.util.List;
 import java.util.Locale;
@@ -80,7 +81,7 @@ public class SecurityHistoryService {
                 type,
                 labelOf(type),
                 classOf(type),
-                blankToDash(event.getIp()),
+                blankToDash(ClientIpResolver.normalize(event.getIp())),
                 parseDevice(event.getUserAgent()),
                 blankToDash(event.getUserAgent()),
                 event.getCreatedAt()
