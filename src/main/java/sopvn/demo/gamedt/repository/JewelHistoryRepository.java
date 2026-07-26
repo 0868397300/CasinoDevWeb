@@ -164,12 +164,12 @@ public class JewelHistoryRepository {
                    TRY_CAST(JSON_VALUE(r.outcome_json, '$.multiplier') AS decimal(18,2)) AS multiplier,
                    TRY_CAST(JSON_VALUE(r.outcome_json, '$.breakChance') AS decimal(18,4)) AS break_chance,
                    b.total_stake AS stake,
-                   ISNULL((SELECT SUM(ISNULL(bi.payout,0)) FROM game.bet_items bi WHERE bi.bet_id = b.id), 0) AS payout,
-                   ISNULL((SELECT SUM(ISNULL(bi.payout,0)) FROM game.bet_items bi WHERE bi.bet_id = b.id), 0) - b.total_stake AS net,
+                   ISNULL((SELECT SUM(ISNULL(bi.payout,0)) FROM game.bet_items bi WITH (READPAST) WHERE bi.bet_id = b.id), 0) AS payout,
+                   ISNULL((SELECT SUM(ISNULL(bi.payout,0)) FROM game.bet_items bi WITH (READPAST) WHERE bi.bet_id = b.id), 0) - b.total_stake AS net,
                    JSON_VALUE(r.outcome_json, '$.status') AS status,
                    CONVERT(varchar(19), COALESCE(r.settled_at, b.settled_at, r.opened_at), 120) AS finished_at
-              FROM game.bets b
-              JOIN game.game_rounds r ON r.id = b.round_id
+              FROM game.bets b WITH (READPAST)
+              JOIN game.game_rounds r WITH (READPAST) ON r.id = b.round_id
              WHERE b.user_id = ? AND r.game_id = ?
              ORDER BY COALESCE(r.settled_at, b.settled_at, r.opened_at) DESC, r.id DESC
         """)
