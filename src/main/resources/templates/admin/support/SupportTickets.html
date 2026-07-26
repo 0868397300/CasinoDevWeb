@@ -208,8 +208,8 @@
 								<label>Status</label> <select name="status">
 									<option value="">All</option>
 									<option value="OPEN">OPEN</option>
-									<option value="PROCESSING">PROCESSING</option>
-									<option value="CLOSED">CLOSED</option>
+									<option value="IN_PROGRESS">IN_PROGRESS</option>
+									<option value="RESOLVED">RESOLVED</option>
 								</select>
 							</div>
 
@@ -268,9 +268,9 @@
 								<td><span class="badge badge-success"
 									th:if="${ticket.status == 'OPEN'}"> OPEN </span> <span
 									class="badge badge-warning"
-									th:if="${ticket.status == 'PROCESSING'}"> PROCESSING </span> <span
-									class="badge badge-danger" th:if="${ticket.status == 'CLOSED'}">
-										CLOSED </span></td>
+									th:if="${ticket.status == 'IN_PROGRESS'}"> IN_PROGRESS </span> <span
+									class="badge badge-danger" th:if="${ticket.status == 'RESOLVED'}">
+										RESOLVED </span></td>
 
 								<td th:text="${ticket.subject}"></td>
 

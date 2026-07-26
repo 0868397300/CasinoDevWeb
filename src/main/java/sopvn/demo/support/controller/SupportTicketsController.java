@@ -6,15 +6,15 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import sopvn.demo.core.repository.RoleRepository;
-import sopvn.demo.core.repository.UserRepository;
 import sopvn.demo.support.entity.SupportTicketEntity;
 import sopvn.demo.support.entity.TicketMessageEntity;
 import sopvn.demo.support.repository.SupportTicketRepository;
@@ -24,80 +24,88 @@ import sopvn.demo.support.repository.TicketMessageRepository;
 @RequestMapping("/admin")
 public class SupportTicketsController {
 
-	private SupportTicketRepository supportTicketsRepository;
-	private TicketMessageRepository ticketMessageRepository ; 
+    private final SupportTicketRepository supportTicketsRepository;
+    private final TicketMessageRepository ticketMessageRepository;
 
-	public SupportTicketsController(SupportTicketRepository supportTicketsRepository, TicketMessageRepository ticketMessageRepository) {
-		this.supportTicketsRepository = supportTicketsRepository;
-		this.ticketMessageRepository = ticketMessageRepository ; 
-	}
-	@GetMapping("/ticket")
+    public SupportTicketsController(
+            SupportTicketRepository supportTicketsRepository,
+            TicketMessageRepository ticketMessageRepository) {
+        this.supportTicketsRepository = supportTicketsRepository;
+        this.ticketMessageRepository = ticketMessageRepository;
+    }
 
-	public String index(@RequestParam(defaultValue = "0") int page, Model model) {
+    @GetMapping("/ticket")
+    public String index(@RequestParam(defaultValue = "0") int page, Model model) {
+        int safePage = Math.max(page, 0);
 
-		
-		
-		
-		
-		
-		
-		Page<SupportTicketEntity> tickets =
-	            supportTicketsRepository.findAllWithUser(
-	                    PageRequest.of(page, 7));
-		
-		model.addAttribute("currentPage", page);
-	    model.addAttribute("tickets", tickets);
+        Page<SupportTicketEntity> tickets = supportTicketsRepository.findAllWithUser(
+                PageRequest.of(safePage, 7));
 
-		    model.addAttribute("activeModule", "SUPPORT");
-		    model.addAttribute("activeTab", "TICKETS");
-		return "admin/support/SupportTickets";
+        model.addAttribute("currentPage", safePage);
+        model.addAttribute("tickets", tickets);
+        model.addAttribute("activeModule", "SUPPORT");
+        model.addAttribute("activeTab", "TICKETS");
 
-	}
-	
-	@GetMapping("/ticket/{id}")
-	public String detail(@PathVariable Long id, Model model) {
-		List<TicketMessageEntity> messages =
-		        ticketMessageRepository
-		            .findByTicketIdOrderByCreatedAtAsc(id);
+        return "admin/support/SupportTickets";
+    }
 
-		model.addAttribute("messages",messages);
-	    SupportTicketEntity ticket = supportTicketsRepository
-	            .findDetailById(id)
-	            .orElseThrow(() -> new RuntimeException("Ticket not found"));
+    @GetMapping("/ticket/{id}")
+    public String detail(@PathVariable Long id, Model model) {
+        SupportTicketEntity ticket = supportTicketsRepository.findDetailById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Ticket not found: " + id));
 
-	    model.addAttribute("ticket", ticket);
+        List<TicketMessageEntity> messages = ticketMessageRepository
+                .findByTicketIdOrderByCreatedAtAsc(id);
 
-	    model.addAttribute("activeModule", "SUPPORT");
-	    model.addAttribute("activeTab", "TICKETS");
+        model.addAttribute("ticket", ticket);
+        model.addAttribute("messages", messages);
+        model.addAttribute("activeModule", "SUPPORT");
+        model.addAttribute("activeTab", "TICKETS");
 
-	    return "admin/support/SupportTicketDetail";
-	}
-	
-	
-	@PostMapping("/ticket/{id}/reply")
-	public String reply(@PathVariable Long id,
-	                    @RequestParam("message") String message) {
+        return "admin/support/SupportTicketDetail";
+    }
 
-	    SupportTicketEntity ticket = supportTicketsRepository
-	            .findById(id)
-	            .orElseThrow(() -> new RuntimeException("Ticket not found"));
+    @PostMapping("/ticket/{id}/reply")
+    @Transactional
+    public String reply(
+            @PathVariable Long id,
+            @RequestParam(name = "message", required = false) String message,
+            RedirectAttributes redirectAttributes) {
 
-	    TicketMessageEntity reply = new TicketMessageEntity();
-	    if (message == null || message.trim().isEmpty()) {
-	        return "redirect:/admin/ticket/" + id;
-	    }
-	    reply.setTicket(ticket);
-	    reply.setSenderType("ADMIN");
-	    reply.setMessage(message);
-	    reply.setCreatedAt(LocalDateTime.now());
-	    if ("OPEN".equals(ticket.getStatus())) {
+        String content = message == null ? "" : message.trim();
+        if (content.isEmpty()) {
+            redirectAttributes.addFlashAttribute(
+                    "supportError",
+                    "Reply content must not be empty.");
+            return "redirect:/admin/ticket/" + id;
+        }
 
-	        ticket.setStatus("PROCESSING");
+        SupportTicketEntity ticket = supportTicketsRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Ticket not found: " + id));
 
-	        supportTicketsRepository.save(ticket);
-	    }
-	    ticketMessageRepository.save(reply);
+        /*
+         * Database constraint CK_support_tickets_status only accepts:
+         * OPEN, IN_PROGRESS, RESOLVED.
+         * The old code used PROCESSING, which caused SQL Server error 547 and HTTP 500
+         * on the first admin reply to an OPEN ticket.
+         */
+        if ("OPEN".equalsIgnoreCase(ticket.getStatus())) {
+            ticket.setStatus("IN_PROGRESS");
+            ticket.setClosedAt(null);
+            supportTicketsRepository.save(ticket);
+        }
 
-	    return "redirect:/admin/ticket/" + id;
-	}
+        TicketMessageEntity reply = new TicketMessageEntity();
+        reply.setTicket(ticket);
+        reply.setSenderType("ADMIN");
+        reply.setMessage(content);
+        reply.setCreatedAt(LocalDateTime.now());
+        ticketMessageRepository.save(reply);
+
+        redirectAttributes.addFlashAttribute(
+                "supportSuccess",
+                "Reply sent successfully.");
+
+        return "redirect:/admin/ticket/" + id;
+    }
 }

@@ -83,6 +83,18 @@
 
 <div layout:fragment="content">
 
+    <div class="alert alert-success"
+         role="alert"
+         th:if="${supportSuccess != null}"
+         th:text="${supportSuccess}">
+    </div>
+
+    <div class="alert alert-danger"
+         role="alert"
+         th:if="${supportError != null}"
+         th:text="${supportError}">
+    </div>
+
     <!-- Ticket Information -->
 
     <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
@@ -233,7 +245,7 @@
     name="message"
     placeholder="Type your reply..."
     style="height:150px;"
-    required>></textarea>
+    required></textarea>
 
             <br>
 
