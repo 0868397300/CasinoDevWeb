@@ -143,15 +143,15 @@
 								<div style="width: 150px;">
 									<select name="holdType" class="form-control" style="height: 38px; padding: 6px 12px; border-radius: 8px;">
 										<option value="">All Hold Types</option>
-										<option value="WITHDRAW" th:selected="${holdType == 'WITHDRAW' or holdType == 'WITHDRAWAL'}">Rút tiền</option>
-										<option value="MANUAL_HOLD" th:selected="${holdType == 'MANUAL_HOLD'}">Admin tạm giữ</option>
+										<option value="WITHDRAW" th:selected="${holdType == 'WITHDRAW' or holdType == 'WITHDRAWAL'}">Withdrawal</option>
+										<option value="MANUAL_HOLD" th:selected="${holdType == 'MANUAL_HOLD'}">Manual Admin Hold</option>
 									</select>
 								</div>
 								<div style="width: 150px;">
 									<select name="refType" class="form-control" style="height: 38px; padding: 6px 12px; border-radius: 8px;">
 										<option value="">All References</option>
-										<option value="WITHDRAW_REQUEST" th:selected="${refType == 'WITHDRAW_REQUEST'}">Lệnh rút tiền</option>
-										<option value="ADMIN_ACTION" th:selected="${refType == 'ADMIN_ACTION'}">Thao tác quản trị</option>
+										<option value="WITHDRAW_REQUEST" th:selected="${refType == 'WITHDRAW_REQUEST'}">Withdrawal Request</option>
+										<option value="ADMIN_ACTION" th:selected="${refType == 'ADMIN_ACTION'}">Admin Action</option>
 									</select>
 								</div>
 								<button type="submit" class="btn-premium btn-premium-primary" title="Search">
@@ -189,32 +189,32 @@
 						</div>
 
 						<!-- Table -->
-						<div class="table-responsive premium-table-container">
-							<table class="table premium-table">
+						<div class="table-responsive premium-table-container">							<table class="table premium-table">
 								<thead>
 									<tr>
-										<th style="width:90px;">ID</th>
-										<th>Player</th>
-										<th class="text-right">Amount Held</th>
-										<th style="min-width:280px;">Lý do giữ tiền</th>
-										<th>Loại / Trạng thái</th>
-										<th>Tham chiếu</th>
-										<th class="text-center" style="width: 120px;">Action</th>
+										<th class="text-left" style="width: 7%;">ID</th>
+										<th class="text-left" style="width: 17%;">Player</th>
+										<th class="text-right" style="width: 14%;">Amount Held</th>
+										<th class="text-left" style="width: 16%;">Hold Type</th>
+										<th class="text-left" style="width: 20%;">Reason</th>
+										<th class="text-left" style="width: 14%;">Reference</th>
+										<th class="text-center" style="width: 10%;">Status</th>
+										<th class="text-center" style="width: 12%;">Action</th>
 									</tr>
 								</thead>
 								<tbody>
 									<tr th:if="${holdPage.isEmpty()}">
-										<td colspan="7" class="text-center text-muted py-5">
+										<td colspan="8" class="text-center text-muted py-5">
 											<i class="material-icons" style="font-size: 40px; color: #cbd5e1; width: 40px !important; height: 40px !important; display: inline-block !important;">lock_open</i>
 											<p class="mt-2 font-weight-bold mb-0">No hold records found.</p>
 										</td>
 									</tr>
 									<tr th:each="hold : ${holdPage}">
-										<td class="text-center">
-											<div class="text-muted font-weight-bold" th:text="'#' + ${hold.id}">1</div>
+										<td class="text-left">
+											<div class="font-weight-bold text-dark" th:text="'#' + ${hold.id}">1</div>
 											<div class="text-muted mt-1 small" style="font-size: 11px;" th:text="${hold.createdAt != null ? #temporals.format(hold.createdAt, 'dd/MM/yyyy HH:mm') : '—'}"></div>
 										</td>
-										<td>
+										<td class="text-left">
 											<a th:href="@{/admin/wallets/{id}(id=${hold.walletId})}" class="font-weight-bold text-primary" style="text-decoration:none;" th:text="${hold.username != null ? hold.username : 'Unknown'}">User</a>
 											<div class="text-muted" style="font-size:11px;" th:text="${hold.email != null ? hold.email : ''}"></div>
 										</td>
@@ -222,28 +222,27 @@
 											<span th:text="${#numbers.formatDecimal(hold.amount, 0, 'COMMA', 0, 'POINT')}"></span>
 											<small class="text-muted font-weight-normal" style="font-size:11px;"> CHIP</small>
 										</td>
-										<td>
-											<div class="font-weight-bold text-dark" th:text="${hold.reasonTitle}">Reason</div>
-											<div class="text-muted mt-1" style="font-size:11px;line-height:1.45;" th:text="${hold.reasonDetail}"></div>
-										</td>
-										<td>
+										<td class="text-left">
 											<span class="badge badge-dark" th:text="${hold.holdTypeLabel}">TYPE</span>
-											<div class="mt-2">
-												<span th:if="${hold.status == 'HELD'}" class="badge badge-warning" th:text="${hold.statusLabel}"></span>
-												<span th:if="${hold.status == 'RELEASED'}" class="badge badge-success" th:text="${hold.statusLabel}"></span>
-												<span th:if="${hold.status == 'CONSUMED'}" class="badge badge-dark" th:text="${hold.statusLabel}"></span>
-											</div>
 										</td>
-										<td>
-											<a th:if="${hold.referenceUrl != null}" th:href="${hold.referenceUrl}" class="font-weight-bold text-primary small" th:text="${hold.referenceLabel}"></a>
+										<td class="text-left">
+											<span class="font-weight-bold text-dark small" th:title="${hold.reasonDetail}" th:text="${hold.reasonTitle}">Reason</span>
+										</td>
+										<td class="text-left">
+											<a th:if="${hold.referenceUrl != null}" th:href="${hold.referenceUrl}" class="font-weight-bold text-primary small text-decoration-none" th:title="${hold.referenceLabel}" th:text="${hold.referenceLabel}"></a>
 											<span th:if="${hold.referenceUrl == null}" class="font-weight-bold text-dark small" th:text="${hold.referenceLabel}"></span>
 										</td>
 										<td class="text-center">
-											<button th:if="${hold.status == 'HELD' and hold.refType != 'WITHDRAW_REQUEST'}" type="button" class="btn-premium btn-premium-outline text-danger" style="height:28px;font-size:0.78rem;padding:0 8px;" th:onclick="'openReleaseModal(' + ${hold.id} + ')'">
-												<i class="material-icons" style="font-size:14px;">lock_open</i> Giải phóng
+											<span th:if="${hold.status == 'HELD'}" class="badge badge-warning" th:text="${hold.statusLabel}">HELD</span>
+											<span th:if="${hold.status == 'RELEASED'}" class="badge badge-success" th:text="${hold.statusLabel}">RELEASED</span>
+											<span th:if="${hold.status == 'CONSUMED'}" class="badge badge-dark" th:text="${hold.statusLabel}">CONSUMED</span>
+										</td>
+										<td class="text-center">
+											<button th:if="${hold.status == 'HELD' and hold.refType != 'WITHDRAW_REQUEST'}" type="button" class="btn-premium btn-premium-outline text-danger" style="height:28px;font-size:0.78rem;padding:0 8px;" th:onclick="'openReleaseModal(' + ${hold.id} + ')'" title="Release hold balance">
+												<i class="material-icons" style="font-size:14px;">lock_open</i> Release
 											</button>
-											<a th:if="${hold.status == 'HELD' and hold.refType == 'WITHDRAW_REQUEST'}" th:href="${hold.referenceUrl}" class="badge badge-warning" style="font-size:0.7rem;text-decoration:none;">Xem lệnh rút</a>
-											<span th:if="${hold.status == 'RELEASED' or hold.status == 'CONSUMED'}" class="text-muted small">Đã xử lý</span>
+											<span th:if="${hold.status == 'HELD' and hold.refType == 'WITHDRAW_REQUEST'}" class="text-muted small" title="Withdrawal hold is processed automatically via payment module">—</span>
+											<span th:if="${hold.status == 'RELEASED' or hold.status == 'CONSUMED'}" class="text-muted small">—</span>
 										</td>
 									</tr>
 								</tbody>

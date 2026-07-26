@@ -1,5 +1,5 @@
 /*
-  Simple client for the “Mahjong Ways Jackpot” demo.
+  Simple client for "Nổ hũ - Đường mạt chược" demo.
   - POST /api/games/SLOTS_MJ_01/spin { bet, lines }
   - Update balance, jackpot pool, grid UI
 */
@@ -69,13 +69,13 @@
     const lines = Number(linesSelect.value || 0) || null;
 
     if (!bet || bet <= 0) {
-      resultText.textContent = 'Bet must be greater than 0';
+      resultText.textContent = 'Cược phải > 0';
       return;
     }
 
     spinBtn.disabled = true;
     autoBtn.disabled = true;
-    resultText.textContent = 'Spinning...';
+    resultText.textContent = 'Đang quay...';
     winValue.textContent = '0';
     jackpotLine.style.display = 'none';
     clearHighlights();
@@ -90,7 +90,7 @@
 
       const j = await r.json();
       if (!r.ok) {
-        resultText.textContent = j && j.message ? j.message : 'Bet error';
+        resultText.textContent = j && j.message ? j.message : 'Lỗi cược';
         return;
       }
 
@@ -106,15 +106,15 @@
         jackpotLine.style.display = '';
         jackpotWinValue.textContent = fmt(j.jackpotWin || 0);
         highlightJackpotMiddleRow();
-        resultText.textContent = 'JACKPOT!';
+        resultText.textContent = 'NỔ HŨ!';
       } else if (payout > 0) {
-        resultText.textContent = 'You Won!';
+        resultText.textContent = 'Thắng!';
         cells.forEach(c => c.classList.add('is-win'));
       } else {
-        resultText.textContent = 'No Win';
+        resultText.textContent = 'Không trúng';
       }
     } catch (e) {
-      resultText.textContent = 'Unable to call the API';
+      resultText.textContent = 'Không gọi được API';
     } finally {
       spinBtn.disabled = false;
       autoBtn.disabled = false;

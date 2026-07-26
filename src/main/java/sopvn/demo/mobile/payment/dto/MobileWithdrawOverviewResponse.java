@@ -9,7 +9,7 @@ public record MobileWithdrawOverviewResponse(
         String bankAccountName,
         String bankCode,
         String bankName,
-        String bankAccountNo,
+        String maskedBankAccountNo,
         LocalDateTime bankLinkedAt,
         boolean withdrawPasswordSet,
         int withdrawFailedAttempts,

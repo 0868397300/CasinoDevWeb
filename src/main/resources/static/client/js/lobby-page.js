@@ -58,7 +58,7 @@
     const end = Math.min(totalPages, currentPage + 2);
 
     parts.push('<button type="button" data-lobby-page="' + Math.max(1, currentPage - 1) + '" '
-      + (currentPage === 1 ? 'disabled' : '') + ' aria-label="Previous page">&lt;</button>');
+      + (currentPage === 1 ? 'disabled' : '') + ' aria-label="Trang trước">&lt;</button>');
 
     if (start > 1) {
       parts.push('<button type="button" data-lobby-page="1">1</button>');
@@ -98,12 +98,12 @@
     if (status) {
       const tagName = selectedTagName();
       if (total === 0) {
-        status.textContent = 'No matching games found' + (tagName ? ' with tag “' + tagName + '”' : '') + '.';
+        status.textContent = 'Không tìm thấy game phù hợp' + (tagName ? ' theo tag “' + tagName + '”' : '') + '.';
       } else {
         const from = fromIndex + 1;
         const to = Math.min(total, fromIndex + pageSize);
-        status.textContent = 'Showing ' + from + ' - ' + to + ' / ' + total + ' game'
-          + (tagName ? ' with tag “' + tagName + '”' : '');
+        status.textContent = 'Hiển thị ' + from + ' - ' + to + ' / ' + total + ' game'
+          + (tagName ? ' theo tag “' + tagName + '”' : '');
       }
     }
 
@@ -113,8 +113,8 @@
       const description = empty.querySelector('span');
       const keyword = text(search && search.value);
       if (total === 0 && (keyword || activeTag !== 'ALL')) {
-        if (title) title.textContent = 'No matching games found.';
-        if (description) description.textContent = 'Try another keyword or select a different tag.';
+        if (title) title.textContent = 'Không tìm thấy game phù hợp.';
+        if (description) description.textContent = 'Thử đổi từ khóa hoặc chọn tag khác.';
       }
     }
 
@@ -139,7 +139,7 @@
 
     filteredCards.sort((a, b) => {
       if (sort === 'az') {
-        return String(a.dataset.name || '').localeCompare(String(b.dataset.name || ''), 'en');
+        return String(a.dataset.name || '').localeCompare(String(b.dataset.name || ''), 'vi');
       }
       if (sort === 'bet') {
         return number(a.dataset.minBet) - number(b.dataset.minBet);

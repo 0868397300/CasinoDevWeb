@@ -10,7 +10,7 @@
     <header class="qcTop">
       <div class="qcTop__left">
         <div class="qcBadge" id="uiMode">NORMAL</div>
-        <div class="qcSmall">3600 WAYS</div>
+        <div class="qcSmall">3600 ĐƯỜNG</div>
       </div>
 
       <div class="qcMulbar" aria-label="Multiplier bar">
@@ -34,8 +34,8 @@
     <main class="qcStage">
       <div class="qcBoard">
         <div class="qcBoard__cap">
-          <div class="qcCapText">3600 WAYS</div>
-          <div class="qcCapText qcCapText--right">3600 WAYS</div>
+          <div class="qcCapText">3600 ĐƯỜNG</div>
+          <div class="qcCapText qcCapText--right">3600 ĐƯỜNG</div>
         </div>
 
         <div class="qcFsAura" aria-hidden="true">
@@ -60,23 +60,23 @@
           <div class="qcWinPop" id="winPop" aria-hidden="true">+0</div>
         </div>
 
-        <button class="qcBuy" id="btnBuyFs" type="button">BUY FEATURE</button>
+        <button class="qcBuy" id="btnBuyFs" type="button">TÍNH NĂNG MUA</button>
       </div>
     </main>
 
     <footer class="qcBottom">
       <div class="qcTotal">
-        <span class="qcTotal__label">TOTAL WIN</span>
+        <span class="qcTotal__label">TỔNG THẮNG</span>
         <span class="qcTotal__value" id="uiWinTotal">0</span>
       </div>
 
       <div class="qcStats">
         <div class="qcStat">
-          <div class="qcStat__label">WIN</div>
+          <div class="qcStat__label">THẮNG</div>
           <div class="qcStat__value" id="uiWin">0</div>
         </div>
         <div class="qcStat">
-          <div class="qcStat__label">BALANCE</div>
+          <div class="qcStat__label">SỐ DƯ</div>
           <div class="qcStat__value" id="uiBalance">0</div>
         </div>
         <div class="qcStat">
@@ -96,7 +96,7 @@
         <div class="qcAuto" aria-label="Auto spin">
           <input class="qcAuto__input" id="qcAutoCount" type="number" min="1" max="5000" value="10" />
           <button class="qcCtrl" id="qcAutoStart" type="button">▶ AUTO</button>
-          <button class="qcCtrl" id="qcAutoStop" type="button" disabled>■ STOP</button>
+          <button class="qcCtrl" id="qcAutoStop" type="button" disabled>■ DỪNG</button>
         </div>
         <button class="qcCtrl" id="btnMenu" type="button">☰</button>
       </div>
@@ -111,29 +111,29 @@
 
     <!-- Free Spins Summary (gold panel) -->
     <div class="qcFsSummary" id="fsSummary" aria-hidden="true">
-      <div class="qcFsSummary__panel" role="dialog" aria-modal="true" aria-label="Free Spins Total Win">
-        <div class="qcFsSummary__title">FREE SPINS TOTAL WIN</div>
+      <div class="qcFsSummary__panel" role="dialog" aria-modal="true" aria-label="Tổng thắng Free Spins">
+        <div class="qcFsSummary__title">TỔNG THẮNG FREE SPINS</div>
         <div class="qcFsSummary__value" id="fsSummaryValue">0</div>
-        <button class="qcFsSummary__btn" id="btnFsSummaryClose" type="button">CLOSE</button>
+        <button class="qcFsSummary__btn" id="btnFsSummaryClose" type="button">ĐÓNG</button>
       </div>
     </div>
 
     <!-- Rules + Paytable (like Slots MJ) -->
     <div class="qcModal" id="qcModal" aria-hidden="true">
-      <div class="qcModal__panel" role="dialog" aria-modal="true" aria-label="Rules & Paytable">
+      <div class="qcModal__panel" role="dialog" aria-modal="true" aria-label="Thể lệ & Bảng trả thưởng">
         <div class="qcModal__head">
           <div class="qcModal__tabs" role="tablist">
-            <button class="qcTabBtn is-active" id="qcTabBtnPay" type="button" role="tab" aria-selected="true">PAYTABLE</button>
-            <button class="qcTabBtn" id="qcTabBtnRules" type="button" role="tab" aria-selected="false">GAME RULES</button>
+            <button class="qcTabBtn is-active" id="qcTabBtnPay" type="button" role="tab" aria-selected="true">BẢNG TRẢ THƯỞNG</button>
+            <button class="qcTabBtn" id="qcTabBtnRules" type="button" role="tab" aria-selected="false">LUẬT CHƠI</button>
           </div>
-          <button class="qcModal__close" id="btnQcModalClose" type="button" aria-label="Close">✕</button>
+          <button class="qcModal__close" id="btnQcModalClose" type="button" aria-label="Đóng">✕</button>
         </div>
 
         <div class="qcModal__body">
           <!-- Paytable -->
           <div class="qcTab is-active" id="qcTabPay" role="tabpanel">
             <div class="qcModalHint">
-              Winnings = <b>bet × symbol multiplier × multiplier</b>. If the total number of winning symbols is greater than 5, each additional symbol adds <b>+1.0x bet</b>.
+              Tiền thắng = <b>bet × hệ số item × multiplier</b>. Nếu tổng số ô thắng &gt; 5, mỗi ô vượt 5 cộng thêm <b>+1.0x bet</b>.
             </div>
 
             <div class="qcPayGrid" id="qcPayGrid">
@@ -262,24 +262,24 @@
             </div>
 
             <div class="qcModalHint qcModalHint--small">
-              The values in the table are base payouts calculated as <b>bet × symbol multiplier</b>. If a combo contains more than 5 winning symbols, each symbol from the sixth onward adds <b>+1.0x bet</b>. 1 chip = 1,000 VND.
+              Giá trị trong bảng là tiền cơ bản theo <b>bet × hệ số item</b>. Nếu combo dùng trên 5 ô thắng, từ ô thứ 6 trở đi mỗi ô cộng thêm <b>+1.0x bet</b>. 1 chip = 1.000đ.
             </div>
           </div>
 
           <!-- Rules -->
           <div class="qcTab" id="qcTabRules" role="tabpanel">
-            <h4 class="qcRulesTitle">Battle Clash Rules & Odds</h4>
-            <div class="qcLiveConfig" id="qcLiveConfig"><div class="qcLiveConfig__head"><strong>Active Rules & Odds</strong><small>Loading from the database...</small></div><div class="qcLiveConfig__grid"></div></div>
+            <h4 class="qcRulesTitle">Thể lệ & Tỉ lệ Quyết Chiến</h4>
+            <div class="qcLiveConfig" id="qcLiveConfig"><div class="qcLiveConfig__head"><strong>Luật chơi & tỉ lệ đang áp dụng</strong><small>Đang tải từ DB...</small></div><div class="qcLiveConfig__grid"></div></div>
             <ul class="qcRules">
-              <li><b>Grid:</b> 5 columns with row counts <b>6-5-6-5-4</b>, equivalent to <b>3,600 ways</b>.</li>
-              <li><b>Winning condition:</b> the same symbol must appear in <b>at least 3 consecutive columns from left to right</b>. Wild substitutes for most regular symbols.</li>
-              <li><b>Cascades:</b> winning symbols glow, crack, and turn into small gold coins. New symbols fall into place for the next cascade.</li>
-              <li><b>Multiplier:</b> the base game starts at <b>x1</b> and consecutive cascades increase it to <b>x2 → x4 → x8...</b>. Free Spins start at <b>x8</b> and rise to <b>x16 → x32 → x64...</b>.</li>
-              <li><b>Scatter:</b> landing <b>3 or more Scatter symbols</b> triggers the <b>SCATTER TRIGGER</b> screen and starts Free Spins.</li>
-              <li><b>Free Spins:</b> the <b>FREE SPINS START</b> screen displays the number of awarded spins.</li>
-              <li><b>Buy Feature:</b> purchase Free Spins instantly using the <b>BUY FEATURE</b> button. A confirmation dialog appears before chips are deducted.</li>
-              <li><b>Payout formula:</b> winnings are calculated as <b>ways × bet × tier ÷ 200 × multiplier</b>.</li>
-              <li><b>Jackpot:</b> only paid base-game spins contribute to the jackpot pool, which triggers with a very low probability.</li>
+              <li><b>Bàn chơi:</b> 5 cột với số hàng <b>6-5-6-5-4</b>, tương đương <b>3.600 ways</b>.</li>
+              <li><b>Điều kiện thắng:</b> cần có <b>ít nhất 3 cột liên tiếp từ trái sang phải</b> chứa cùng một biểu tượng. Wild có thể thay thế hầu hết biểu tượng thường.</li>
+              <li><b>Nổ dây chuyền:</b> sau khi trúng, các ô thắng sẽ phát sáng, nứt vỡ rồi biến thành xu vàng nhỏ. Biểu tượng mới rơi xuống và tiếp tục tính lượt nổ kế tiếp.</li>
+              <li><b>Hệ số nhân:</b> game thường bắt đầu ở <b>x1</b>; nếu nổ liên tục thì nhảy <b>x2 → x4 → x8...</b>. Trong Free Spins, hệ số bắt đầu từ <b>x8</b> rồi tăng <b>x16 → x32 → x64...</b>.</li>
+              <li><b>Scatter:</b> xuất hiện từ <b>3 biểu tượng Scatter trở lên</b> sẽ kích hoạt màn <b>SCATTER TRIGGER</b> và đưa người chơi vào vòng quay miễn phí.</li>
+              <li><b>Free Spins:</b> khi bắt đầu vòng miễn phí, bạn sẽ thấy màn <b>FREE SPINS START</b> kèm tổng số lượt miễn phí được nhận.</li>
+              <li><b>Mua tính năng:</b> có thể mua nhanh vòng miễn phí bằng nút <b>TÍNH NĂNG MUA</b>. Game sẽ hiển thị hộp xác nhận đẹp hơn trước khi trừ chip.</li>
+              <li><b>Công thức trả thưởng:</b> tiền thắng được tính theo <b>ways × bet × mốc ÷ 200 × multiplier</b>.</li>
+              <li><b>Jackpot:</b> hũ chỉ cộng từ các spin thường có cược và nổ với xác suất rất hiếm.</li>
             </ul>
           </div>
         </div>
@@ -289,13 +289,13 @@
     <!-- Scatter Trigger / Free Spins Start -->
     <div class="qcConfirm" id="qcConfirm" aria-hidden="true">
       <div class="qcConfirm__backdrop"></div>
-      <div class="qcConfirm__panel" role="dialog" aria-modal="true" aria-label="Confirm Feature Purchase">
-        <div class="qcConfirm__badge" id="qcConfirmBadge">BUY FEATURE</div>
-        <h3 class="qcConfirm__title" id="qcConfirmTitle">Confirm Purchase</h3>
-        <p class="qcConfirm__message" id="qcConfirmMessage">Use chips to buy this feature now?</p>
+      <div class="qcConfirm__panel" role="dialog" aria-modal="true" aria-label="Xác nhận mua tính năng">
+        <div class="qcConfirm__badge" id="qcConfirmBadge">MUA TÍNH NĂNG</div>
+        <h3 class="qcConfirm__title" id="qcConfirmTitle">Xác nhận mua</h3>
+        <p class="qcConfirm__message" id="qcConfirmMessage">Bạn có muốn sử dụng chip để mua nhanh tính năng này không?</p>
         <div class="qcConfirm__price" id="qcConfirmPrice">0 CHIP</div>
         <div class="qcConfirm__actions">
-          <button class="qcConfirm__btn qcConfirm__btn--ghost" id="qcConfirmCancel" type="button">CANCEL</button>
+          <button class="qcConfirm__btn qcConfirm__btn--ghost" id="qcConfirmCancel" type="button">HỦY</button>
           <button class="qcConfirm__btn qcConfirm__btn--solid" id="qcConfirmOk" type="button">MUA NGAY</button>
         </div>
       </div>
@@ -305,12 +305,12 @@
       <div class="qcFsIntro__back">
         <div class="qcFsIntro__ring"></div>
       </div>
-      <div class="qcFsIntro__panel" role="dialog" aria-modal="true" aria-label="Start Free Spins">
+      <div class="qcFsIntro__panel" role="dialog" aria-modal="true" aria-label="Bắt đầu vòng quay miễn phí">
         <div class="qcFsIntro__badge">SCATTER TRIGGER</div>
         <h2 class="qcFsIntro__title">FREE SPINS START</h2>
-        <p class="qcFsIntro__sub" id="qcFsIntroSub">3+ SCATTERS TRIGGER FREE SPINS</p>
-        <div class="qcFsIntro__count" id="qcFsIntroCount">10 <span>FREE SPINS</span></div>
-        <button class="qcFsIntro__btn" id="qcFsIntroBtn" type="button">START</button>
+        <p class="qcFsIntro__sub" id="qcFsIntroSub">3+ SCATTER KÍCH HOẠT VÒNG QUAY MIỄN PHÍ</p>
+        <div class="qcFsIntro__count" id="qcFsIntroCount">10 <span>LƯỢT MIỄN PHÍ</span></div>
+        <button class="qcFsIntro__btn" id="qcFsIntroBtn" type="button">BẮT ĐẦU</button>
       </div>
     </div>
 

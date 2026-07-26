@@ -122,17 +122,17 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
 
 
   const FEED_LABELS = {
-    JOIN: 'JOIN TABLE',
-    FIRE: 'FIRE',
-    HIT: 'HIT',
-    KILL: 'FISH DOWN',
-    SKILL: 'SKILL',
+    JOIN: 'VÀO BÀN',
+    FIRE: 'KHAI HỎA',
+    HIT: 'TRÚNG',
+    KILL: 'HẠ CÁ',
+    SKILL: 'KỸ NĂNG',
     JACKPOT: 'JACKPOT',
-    INFO: 'NOTICE'
+    INFO: 'THÔNG BÁO'
   };
   
   function fmt(value) {
-    return new Intl.NumberFormat('en-US').format(Math.max(0, Math.round(Number(value || 0))));
+    return new Intl.NumberFormat('vi-VN').format(Math.max(0, Math.round(Number(value || 0))));
   }
   function fmtShort(value) {
     const n = Number(value || 0);
@@ -437,7 +437,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     }).then(async (res) => {
       const text = await res.text();
       const data = text ? JSON.parse(text) : null;
-      if (!res.ok) throw new Error(data?.message || data?.error || `Error ${res.status}`);
+      if (!res.ok) throw new Error(data?.message || data?.error || `Lỗi ${res.status}`);
       return data;
     });
   }
@@ -457,17 +457,17 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
 
   function updateSkillLabels() {
     const mapping = [
-      [els.furyBtn, 'Torpedo', 'FURY_MODE', 'torpedo'],
-      [els.freezeBtn, 'Freeze', 'FREEZE_BOMB', 'freeze'],
-      [els.lightningBtn, 'Lightning Torpedoes', 'LIGHTNING_NET', 'lightning'],
-      [els.drillBtn, 'Vortex', 'DRILL_BULLET', 'vortex']
+      [els.furyBtn, 'Ngư lôi', 'FURY_MODE', 'torpedo'],
+      [els.freezeBtn, 'Đóng băng', 'FREEZE_BOMB', 'freeze'],
+      [els.lightningBtn, 'Lôi ngư sét', 'LIGHTNING_NET', 'lightning'],
+      [els.drillBtn, 'Vực Xoáy', 'DRILL_BULLET', 'vortex']
     ];
     mapping.forEach(([btn, label, code, kind]) => {
       if (!btn) return;
       const cost = skillChipCost(code);
       const remain = Math.ceil((Number(cooldowns()[code] || 0)) / 1000);
       const extra = code === 'LIGHTNING_NET'
-        ? `<small>${lightningAim ? 'SELECT TARGET' : (isEnergyReady(player()) || lightningCasting ? 'READY' : 'CHARGING')}</small>`
+        ? `<small>${lightningAim ? 'CHỌN ĐIỂM' : (isEnergyReady(player()) || lightningCasting ? 'SẴN SÀNG' : 'ĐANG TÍCH')}</small>`
         : remain > 0 ? `<small>CD ${remain}s</small>` : `<small>${fmt(cost)} chip</small>`;
       btn.innerHTML = `<span class="fish-skill-emblem fish-skill-emblem--${kind}" aria-hidden="true"><i></i></span><b>${label}</b>${extra}`;
       btn.classList.toggle('is-active', code === 'FREEZE_BOMB' && !!player().freezeActive);
@@ -483,7 +483,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   async function initStage() {
     try {
       if (!window.PIXI) {
-        throw new Error('PixiJS is not ready');
+        throw new Error('PixiJS chưa sẵn sàng');
       }
       app = new PIXI.Application();
       await app.init({ width: BASE_W, height: BASE_H, backgroundAlpha: 0, antialias: true, autoDensity: true, preference: 'webgl', powerPreference: 'high-performance', resolution: Math.min(window.devicePixelRatio || 1, 1.0) });
@@ -507,7 +507,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       app.ticker.minFPS = 30;
       app.ticker.add(onTick);
     } catch (err) {
-      console.warn('[FISH] Switching to the built-in renderer:', err);
+      console.warn('[FISH] Chuyển sang renderer nội bộ:', err);
       initDomFallback();
     }
   }
@@ -538,7 +538,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     stageHost.append(domFishLayer, domFxLayer);
     syncDomFallbackScale();
     if (!domAnimationFrame) domAnimationFrame = requestAnimationFrame(domFallbackTick);
-    setStatus('Using the built-in fish renderer — no CDN dependency.');
+    setStatus('Đang dùng bộ dựng cá nội bộ — không phụ thuộc CDN.');
   }
 
   function domFallbackTick(now) {
@@ -994,7 +994,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
   function showFloat(delta, x, y, kind = delta >= 0 ? 'plus' : 'minus') {
     const el = document.createElement('div');
     el.className = `fish-floating-chip fish-floating-chip--${kind}`;
-    el.textContent = kind === 'points' ? `+${fmt(delta)} points` : `${delta >= 0 ? '+' : ''}${fmt(delta)}`;
+    el.textContent = kind === 'points' ? `+${fmt(delta)} điểm` : `${delta >= 0 ? '+' : ''}${fmt(delta)}`;
     const p = fromStagePoint(x, y);
     el.style.left = `${p.x}px`;
     el.style.top = `${p.y}px`;
@@ -1619,7 +1619,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
         fishMap.set(target.instanceId, entity);
         if (target.isBoss && !announcedBoss.has(target.targetCode)) {
           announcedBoss.add(target.targetCode);
-          showBanner('boss', `${target.name} appeared!`);
+          showBanner('boss', `${target.name} xuất hiện!`);
         }
       } else {
         if (Number(target.hp || 0) < Number(entity.lastServerHp || target.hp || 0)) createImpact(entity.container.x, entity.container.y, 0x8df7ff);
@@ -1666,21 +1666,21 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     if (helpTab === 'details') {
       helpPages.innerHTML = `
         <div class="fish-help-rulebook">
-          <h3>Fish Shooting Rules</h3>
+          <h3>Luật chơi Bắn Cá</h3>
           <ol>
-            <li>Select a bullet level that fits your balance, then tap or click a fish to fire.</li>
-            <li>Larger fish have more health and higher rewards. Bosses pay more than regular fish.</li>
-            <li>Use Target Lock, Auto Fire, Torpedo, Freeze, and Lightning when the room allows them.</li>
-            <li>Jackpots open according to room and bet conditions. Defeating a lucky target may award an extra jackpot.</li>
-            <li>Winnings = bullet cost × the fish payout multiplier from the active configuration.</li>
+            <li>Chọn mức đạn phù hợp với số dư, sau đó chạm/click vào cá để bắn.</li>
+            <li>Cá càng lớn thì máu càng cao và thưởng càng lớn. Boss có thưởng cao hơn cá thường.</li>
+            <li>Có thể dùng Khóa mục tiêu, Tự động bắn, Ngư lôi, Đóng băng và Điện kích nếu phòng cho phép.</li>
+            <li>Jackpot mở theo điều kiện phòng và mức cược. Khi hạ đúng mục tiêu may mắn có thể nhận thêm jackpot.</li>
+            <li>Tiền thắng = chi phí đạn × hệ số thưởng của cá theo cấu hình đang áp dụng.</li>
           </ol>
           <div class="fish-help-rulebook__note">
-            <b>Room Configuration:</b> ${escapeHtml(cfgName(cfg))}<br>
+            <b>Cấu hình phòng:</b> ${escapeHtml(cfgName(cfg))}<br>
             <b>Engine:</b> ${escapeHtml(rule.engine || 'FISH_ARCADE')} ·
             <b>Scene:</b> ${escapeHtml(rule.sceneCode || state?.sceneCode || state?.roomCode || 'FISH')}
           </div>
         </div>`;
-      helpPageNo.textContent = 'Rules';
+      helpPageNo.textContent = 'Luật chơi';
       els.helpPrev && (els.helpPrev.disabled = true);
       els.helpNext && (els.helpNext.disabled = true);
       return;
@@ -1689,25 +1689,25 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     const payoutRows = Object.entries(fishPayout).map(([k, v]) => ({
       name: String(k),
       rewardLabel: `x${v}`,
-      description: 'Payout multipliers come from the active odds profile.'
+      description: 'Tỉ lệ thưởng lấy từ odds profile đang áp dụng.'
     }));
     const displayRows = [...rows, ...payoutRows];
     helpPages.innerHTML = `
       <div class="fish-help-all-rates">
         <div class="fish-help-all-rates__head">
-          <h3>Fish Payout List</h3>
+          <h3>Danh sách thưởng cá</h3>
           <span>${escapeHtml(cfgName(cfg))}</span>
         </div>
         <div class="fish-help-all-rates__grid">
           ${displayRows.length ? displayRows.map((row) => `
             <div class="fish-help-entry fish-help-entry--card">
-              <strong>${escapeHtml(row.name || row.code || 'Target')}</strong>
+              <strong>${escapeHtml(row.name || row.code || 'Mục tiêu')}</strong>
               <span>${escapeHtml(row.rewardLabel || row.reward || '')}</span>
               <small>${escapeHtml(row.description || row.group || '')}</small>
-            </div>`).join('') : '<div class="fish-help-empty">No fish data is available from the server.</div>'}
+            </div>`).join('') : '<div class="fish-help-empty">Chưa có dữ liệu danh sách cá từ server.</div>'}
         </div>
       </div>`;
-    helpPageNo.textContent = `${displayRows.length} items`;
+    helpPageNo.textContent = `${displayRows.length} mục`;
     els.helpPrev && (els.helpPrev.disabled = true);
     els.helpNext && (els.helpNext.disabled = true);
   }
@@ -1722,13 +1722,13 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     const rule = cfgRule(cfg), odds = cfgOdds(cfg), ps = player();
     els.liveConfig.querySelector('small').textContent = cfgName(cfg);
     const fishPayout = odds.fishPayout || odds.payoutTable || {};
-    const payoutPreview = Object.entries(fishPayout).slice(0,4).map(([k,v]) => `${k}: x${v}`).join(' • ') || 'Based on fish type in the database';
+    const payoutPreview = Object.entries(fishPayout).slice(0,4).map(([k,v]) => `${k}: x${v}`).join(' • ') || 'Theo loại cá trong DB';
     els.liveConfig.querySelector('.fish-live-config__grid').innerHTML = `
       <div class="fish-live-config__item"><span>Engine</span><b>${rule.engine || 'FISH_ARCADE'}</b></div>
       <div class="fish-live-config__item"><span>Scene</span><b>${rule.sceneCode || state?.sceneCode || state?.roomCode || 'FISH'}</b></div>
-      <div class="fish-live-config__item"><span>Current Bullet</span><b>${fmtShort(ps.bulletCost || 0)} chip</b></div>
-      <div class="fish-live-config__item"><span>Cannon Level</span><b>${ps.cannonLevel || 1}</b></div>
-      <div class="fish-live-config__item fish-live-config__wide"><span>Fish Payouts</span><b>${payoutPreview}</b></div>`;
+      <div class="fish-live-config__item"><span>Đạn hiện tại</span><b>${fmtShort(ps.bulletCost || 0)} chip</b></div>
+      <div class="fish-live-config__item"><span>LV pháo</span><b>${ps.cannonLevel || 1}</b></div>
+      <div class="fish-live-config__item fish-live-config__wide"><span>Payout cá</span><b>${payoutPreview}</b></div>`;
   }
 
   function renderRealtimeUi() {
@@ -1737,12 +1737,12 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     const energyMax = Math.max(1, Number(ps.energyMax || 1));
     const energyPct = lightningCasting ? 100 : clamp(Math.round((energy * 100) / energyMax), 0, 100);
     ps.energyReady = energy >= energyMax || energyPct >= 99 || lightningCasting;
-    if (els.roomName) els.roomName.textContent = state?.roomName || 'Fish Shooting Lobby';
+    if (els.roomName) els.roomName.textContent = state?.roomName || 'Sảnh bắn cá';
     if (els.balancePocket) els.balancePocket.textContent = fmt(ps.balance || state?.currentBalance || 0);
     if (els.points) els.points.textContent = fmt(ps.pointBalance || 0);
     if (els.online) els.online.textContent = fmt(state?.onlinePlayers || 0);
     if (els.fishCount) els.fishCount.textContent = fmt(state?.fishCount || 0);
-    if (els.announcement) els.announcement.textContent = state?.announcement || 'Loading...';
+    if (els.announcement) els.announcement.textContent = state?.announcement || 'Đang tải...';
     if (els.cannonLevel) els.cannonLevel.textContent = fmt(ps.cannonLevel || 1);
     if (els.cannonLevelSide) els.cannonLevelSide.textContent = fmt(ps.cannonLevel || 1);
     if (els.bulletCost) els.bulletCost.textContent = fmtShort(ps.bulletCost || 0);
@@ -1755,8 +1755,8 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     }
     if (els.energyHint) {
       els.energyHint.textContent = lightningCasting
-        ? 'Lightning torpedoes are firing in rapid succession.'
-        : energyPct >= 100 ? 'The energy bar is full. Click to launch 10 large lightning torpedoes.' : 'Hit fish to charge the lightning-torpedo energy bar.';
+        ? 'Lôi ngư sét đang phóng liên hoàn.'
+        : energyPct >= 100 ? 'Thanh năng lượng đã đầy. Click để phóng 10 lôi ngư sét cỡ lớn.' : 'Bắn trúng cá để tích thanh năng lượng lôi ngư sét.';
     }
     els.energyWrap?.classList.toggle('is-charged', energyPct >= 100 || lightningCasting);
     stageWrap.classList.toggle('is-frozen', !!ps.freezeActive);
@@ -1883,7 +1883,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       if (!domFallback && app && window.PIXI) {
         const warm = () => {
           Promise.resolve(prewarmFishFrames(PIXI, visibleTargets.map(spritePathFor)))
-            .catch((error) => console.warn('[FISH] Unable to prewarm sprite:', error));
+            .catch((error) => console.warn('[FISH] Không thể prewarm sprite:', error));
         };
         if ('requestIdleCallback' in window) {
           window.requestIdleCallback(warm, { timeout: 900 });
@@ -1893,10 +1893,10 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       }
       if (!silent) {
         const rn = dynamicRuleName(state.ruleConfig || {});
-        setStatus((state.banner || 'The ocean is alive.') + (rn ? ` • ${rn}` : ''));
+        setStatus((state.banner || 'Đại dương đang sôi động.') + (rn ? ` • ${rn}` : ''));
       }
     } catch (err) {
-      setStatus(err.message || 'Unable to load the room state.');
+      setStatus(err.message || 'Không tải được trạng thái phòng.');
     }
   }
 
@@ -1940,14 +1940,14 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       }
       renderUi();
       if (payload.result?.killed) {
-        showBanner('hit', payload.result.targetName || 'Target Defeated');
+        showBanner('hit', payload.result.targetName || 'Hạ mục tiêu');
         playFx('coin');
       } else {
         playFx('hit');
       }
-      setStatus(payload.message || state?.announcement || 'Fire.');
+      setStatus(payload.message || state?.announcement || 'Khai hỏa.');
     } catch (err) {
-      setStatus(err.message || 'Unable to fire.');
+      setStatus(err.message || 'Không thể khai hỏa.');
     }
   }
 
@@ -1972,7 +1972,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       const next = await api(`/api/games/FISH_01/rooms/${roomCode}/cannon`, 'POST', { level: nextLevel });
       mergeActionState(next.state || next);
       renderUi();
-      setStatus(next.message || `Cannon upgraded to Lv ${nextLevel}`);
+      setStatus(next.message || `Đổi cấp pháo Lv ${nextLevel}`);
     } catch (err) { setStatus(err.message); }
   }
 
@@ -2025,7 +2025,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       mergeActionState(payload.state);
       syncTargets(state.targets || state.fishes || []);
       renderUi();
-      setStatus(payload.message || 'The ocean has been frozen for 5 seconds.');
+      setStatus(payload.message || 'Đại dương đã đóng băng 5 giây.');
     } catch (err) { setStatus(err.message); }
   }
 
@@ -2106,7 +2106,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     stageWrap.classList.toggle('is-torpedo-aim', torpedoAim);
     updateSkillLabels();
     applyCannonSkin();
-    setStatus(torpedoAim ? 'Aim the torpedo blast point, then click the game area.' : 'Torpedo aiming cancelled.');
+    setStatus(torpedoAim ? 'Ngắm điểm nổ cho ngư lôi rồi click vào màn chơi.' : 'Đã hủy ngắm ngư lôi.');
   }
 
   async function castTorpedo(point) {
@@ -2135,8 +2135,8 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       mergeActionState(payload.state);
       renderUi();
       syncTargets(state.targets || state.fishes || []);
-      setStatus(payload.message || 'The torpedo exploded.');
-      showBanner('hit', 'Torpedo Explosion');
+      setStatus(payload.message || 'Ngư lôi đã phát nổ.');
+      showBanner('hit', 'Ngư lôi phát nổ');
     } catch (err) { setStatus(err.message); }
   }
 
@@ -2202,7 +2202,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
 
   function armLightning() {
     if (lightningCasting) return;
-    if (!isEnergyReady(player())) return setStatus('The lightning energy bar is not full.');
+    if (!isEnergyReady(player())) return setStatus('Thanh điện kích chưa đầy.');
     torpedoAim = false;
     vortexAim = false;
     stageWrap.classList.remove('is-torpedo-aim', 'is-vortex-aim');
@@ -2210,11 +2210,11 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     stageWrap.classList.toggle('is-lightning-aim', lightningAim);
     updateSkillLabels();
     applyCannonSkin();
-    setStatus(lightningAim ? 'Select where to launch the lightning torpedoes.' : 'Lightning-torpedo aiming cancelled.');
+    setStatus(lightningAim ? 'Chọn vị trí phóng Lôi ngư sét.' : 'Đã hủy ngắm Lôi ngư sét.');
   }
 
   async function castLightning(point) {
-    if (lightningCasting || !isEnergyReady(player())) return setStatus('The lightning energy bar is not full.');
+    if (lightningCasting || !isEnergyReady(player())) return setStatus('Thanh điện kích chưa đầy.');
 
     lightningAim = false;
     stageWrap.classList.remove('is-lightning-aim');
@@ -2237,13 +2237,13 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       stageWrap.classList.remove('is-lightning-cast');
       mainCannon?.classList.remove('is-lightning');
       renderUi();
-      return setStatus(err.message || 'Lightning-torpedo attack failed.');
+      return setStatus(err.message || 'Lôi ngư sét thất bại.');
     }
 
     playFx('skill');
     stagePulse('lightning', 1500);
     overlayFlash('lightning', 1450);
-    setStatus('Launched 10 large lightning torpedoes.');
+    setStatus('Đã phóng 10 lôi ngư sét cỡ lớn.');
 
     const victimIds = payload?.result?.victimIds || [];
     const localVictims = (victimIds.length
@@ -2367,7 +2367,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     stageWrap.classList.toggle('is-vortex-aim', vortexAim);
     updateSkillLabels();
     applyCannonSkin();
-    setStatus(vortexAim ? 'Select where to deploy Neptune’s Vortex.' : 'Neptune’s Vortex aiming cancelled.');
+    setStatus(vortexAim ? 'Chọn vị trí thả Vực Xoáy Hải Vương.' : 'Đã hủy ngắm Vực Xoáy Hải Vương.');
   }
 
   async function castVortex(point) {
@@ -2400,10 +2400,10 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       mergeActionState(payload.state);
       syncTargets(state.targets || state.fishes || []);
       renderUi();
-      setStatus(payload.message || 'Neptune’s Vortex consumed the targeted area.');
-      showBanner('hit', 'Neptune’s Vortex');
+      setStatus(payload.message || 'Vực Xoáy Hải Vương đã nuốt trọn vùng ngắm.');
+      showBanner('hit', 'Vực Xoáy Hải Vương');
     } catch (err) {
-      setStatus(err.message || 'Unable to activate Neptune’s Vortex.');
+      setStatus(err.message || 'Không thể kích hoạt Vực Xoáy Hải Vương.');
     }
   }
 
@@ -2437,7 +2437,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       menuToggleBtn.type = 'button';
       menuToggleBtn.className = 'fish-menu-collapse';
       menuToggleBtn.textContent = '☰ Menu';
-      const syncMenuLabel = () => { if (menuToggleBtn) menuToggleBtn.textContent = leftDock.classList.contains('is-collapsed') ? '☰ Open Menu' : '☰ Menu'; };
+      const syncMenuLabel = () => { if (menuToggleBtn) menuToggleBtn.textContent = leftDock.classList.contains('is-collapsed') ? '☰ Mở menu' : '☰ Menu'; };
       menuToggleBtn.addEventListener('click', () => { leftDock.classList.toggle('is-collapsed'); syncMenuLabel(); });
       stageWrap.appendChild(menuToggleBtn);
       if (window.innerWidth < 1500) leftDock.classList.add('is-collapsed');
@@ -2497,14 +2497,14 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     els.soundBtn?.addEventListener('click', () => {
       audioEnabled = !audioEnabled;
       if (els.soundBtn) els.soundBtn.textContent = audioEnabled ? '🔊' : '🔇';
-      setStatus(audioEnabled ? 'Sound enabled.' : 'Sound disabled.');
+      setStatus(audioEnabled ? 'Đã bật âm.' : 'Đã tắt âm.');
     });
     els.fullscreenBtn?.addEventListener('click', async () => {
       try {
         if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
         else await document.exitFullscreen();
       } catch (_) {
-        setStatus('The browser did not allow fullscreen mode.');
+        setStatus('Trình duyệt không cho phép bật toàn màn hình.');
       }
     });
     document.addEventListener('fullscreenchange', () => {
@@ -2525,7 +2525,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
       helpPageIndex = 0;
       renderHelp();
     }));
-    els.eventBtn?.addEventListener('click', () => showBanner('hit', 'This event will continue in a later phase.'));
+    els.eventBtn?.addEventListener('click', () => showBanner('hit', 'Sự kiện đang được nối tiếp ở giai đoạn sau.'));
   }
 
 
@@ -2558,7 +2558,7 @@ import { bezier, bezierTangent, makeFishPath, randomRange } from './fish/fish-ro
     try {
       await api(`/api/games/FISH_01/rooms/${roomCode}/join`, 'POST');
     } catch (err) {
-      setStatus(err.message || 'Unable to enter the room.');
+      setStatus(err.message || 'Không thể vào phòng.');
     }
     await refreshState(true);
     connectRealtime();

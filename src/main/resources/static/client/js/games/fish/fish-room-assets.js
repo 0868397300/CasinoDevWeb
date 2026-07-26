@@ -45,23 +45,23 @@ export function buildFishAssetHelpers(assetBase) {
   function resolveSpritePath(target) {
     const combined = `${target?.spriteKey || ''} ${target?.targetCode || ''} ${target?.name || ''} ${target?.animationStyle || ''}`.toLowerCase();
     const code = String(target?.targetCode || '').toUpperCase();
-    if (code === 'BOSS_OCEAN_KRAKEN' || combined.includes('kraken') || combined.includes('squid') || combined.includes('b\u1EA1ch tu\u1ED9c')) return spriteFiles.boss_ocean_kraken;
-    if (combined.includes('seahorse') || combined.includes('h\u1EA3i m\u00E3')) return spriteFiles.fish_seahorse;
-    if (combined.includes('puffer') || combined.includes('n\u00F3c')) return spriteFiles.fish_puffer;
-    if (combined.includes('jelly') || combined.includes('s\u1EE9a')) return spriteFiles.fish_jelly;
-    if (combined.includes('lobster') || combined.includes('t\u00F4m')) return spriteFiles.fish_lobster;
+    if (code === 'BOSS_OCEAN_KRAKEN' || combined.includes('kraken') || combined.includes('squid') || combined.includes('bạch tuộc')) return spriteFiles.boss_ocean_kraken;
+    if (combined.includes('seahorse') || combined.includes('hải mã')) return spriteFiles.fish_seahorse;
+    if (combined.includes('puffer') || combined.includes('nóc')) return spriteFiles.fish_puffer;
+    if (combined.includes('jelly') || combined.includes('sứa')) return spriteFiles.fish_jelly;
+    if (combined.includes('lobster') || combined.includes('tôm')) return spriteFiles.fish_lobster;
     if (combined.includes('crab') || combined.includes('cua')) return target?.isBoss ? spriteFiles.boss_treasure_crab : spriteFiles.fish_lobster;
-    if (combined.includes('turtle') || combined.includes('r\u00F9a')) return target?.isBoss || target?.isJackpot ? spriteFiles.special_fortune_turtle : spriteFiles.fish_turtle;
-    if (combined.includes('angel') || combined.includes('thi\u00EAn th\u1EA7n')) return spriteFiles.fish_angel;
-    if (combined.includes('crystal') || combined.includes('pha l\u00EA') || combined.includes('b\u0103ng')) return spriteFiles.fish_crystal;
-    if (combined.includes('coral') || combined.includes('san h\u00F4')) return spriteFiles.fish_coral;
-    if (combined.includes('green') || combined.includes('leaf') || combined.includes('l\u00E1')) return spriteFiles.fish_guppy;
+    if (combined.includes('turtle') || combined.includes('rùa')) return target?.isBoss || target?.isJackpot ? spriteFiles.special_fortune_turtle : spriteFiles.fish_turtle;
+    if (combined.includes('angel') || combined.includes('thiên thần')) return spriteFiles.fish_angel;
+    if (combined.includes('crystal') || combined.includes('pha lê') || combined.includes('băng')) return spriteFiles.fish_crystal;
+    if (combined.includes('coral') || combined.includes('san hô')) return spriteFiles.fish_coral;
+    if (combined.includes('green') || combined.includes('leaf') || combined.includes('lá')) return spriteFiles.fish_guppy;
     if (combined.includes('round') || combined.includes('butterfly')) return spriteFiles.fish_round;
     if (combined.includes('sting') || combined.includes('ray') || String(target?.animationStyle || '').toUpperCase() === 'RAY') return spriteFiles.fish_manta;
-    if (combined.includes('sword') || combined.includes('ki\u1EBFm') || combined.includes('catfish')) return spriteFiles.fish_swordfish;
+    if (combined.includes('sword') || combined.includes('kiếm') || combined.includes('catfish')) return spriteFiles.fish_swordfish;
     if (combined.includes('dragon') || String(target?.animationStyle || '').toUpperCase() === 'DRAGON') return target?.isBoss || target?.isJackpot ? spriteFiles.legend_rainbow_dragon : spriteFiles.fish_fire_dragon;
-    if (combined.includes('armor') || combined.includes('gi\u00E1p')) return spriteFiles.special_armor_fish;
-    if (combined.includes('purple') || combined.includes('t\u00EDm')) return spriteFiles.special_purple_fin;
+    if (combined.includes('armor') || combined.includes('giáp')) return spriteFiles.special_armor_fish;
+    if (combined.includes('purple') || combined.includes('tím')) return spriteFiles.special_purple_fin;
     if (target?.isBoss || target?.isJackpot) return spriteFiles.legend_rainbow_dragon;
     return groupFallback[String(target?.targetGroup || '').toUpperCase()] || groupFallback.COMMON;
   }
@@ -235,7 +235,7 @@ export function buildFishAssetHelpers(assetBase) {
       entity.swimRig = { body, slices, mode: rig.profile.mode, amplitude: rig.profile.amplitude, width, height };
       entity.spritePath = path;
     } catch (error) {
-      console.warn('[FISH] Unable to build fish rig:', path, error);
+      console.warn('[FISH] Không dựng được rig cá:', path, error);
     }
   }
 

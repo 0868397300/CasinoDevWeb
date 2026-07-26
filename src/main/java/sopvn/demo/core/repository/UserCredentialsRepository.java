@@ -14,10 +14,7 @@ import java.util.Optional;
 public interface UserCredentialsRepository extends JpaRepository<UserCredentialsEntity, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("""
-            SELECT credentials
-            FROM UserCredentialsEntity credentials
-            WHERE credentials.userId = :userId
-            """)
+    @Query("SELECT c FROM UserCredentialsEntity c WHERE c.userId = :userId")
     Optional<UserCredentialsEntity> findByIdForUpdate(@Param("userId") Long userId);
 }
+

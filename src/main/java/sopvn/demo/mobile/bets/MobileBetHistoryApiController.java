@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -45,12 +46,16 @@ public class MobileBetHistoryApiController {
     public MobileBetHistoryResponse getMyBets(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(defaultValue = "ALL") String period,
+            @RequestParam(defaultValue = "") String dateFrom,
+            @RequestParam(defaultValue = "") String dateTo,
             @RequestParam(required = false) Long providerId,
             @RequestParam(required = false) Long gameId,
-            @RequestParam(defaultValue = "ALL") String status
+            @RequestParam(defaultValue = "ALL") String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
     ) {
         MobileAuthService.AccessClaims claims = mobileAuthService.validateAccessToken(authorization);
-        DateRange range = resolveRange(period);
+        DateRange range = resolveRange(period, dateFrom, dateTo);
 
         long rawCount = betHistoryRepository.countBetHistory(
                 claims.userId(), range.fromUtc(), range.toUtcExclusive(), null, providerId, null);
@@ -64,7 +69,13 @@ public class MobileBetHistoryApiController {
                 .filter(row -> matchesStatus(row, normalizedStatus))
                 .toList();
 
-        List<MobileBetRowResponse> entries = filtered.stream().map(row -> new MobileBetRowResponse(
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 50);
+        long totalElements = filtered.size();
+        int totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / safeSize);
+        int fromIndex = Math.min(safePage * safeSize, filtered.size());
+        int toIndex = Math.min(fromIndex + safeSize, filtered.size());
+        List<MobileBetRowResponse> entries = filtered.subList(fromIndex, toIndex).stream().map(row -> new MobileBetRowResponse(
                 row.betId, row.roundNo, row.betStatus, statusLabel(row.betStatus), row.placedAt,
                 row.totalStake, row.payout, row.profit, row.validStake,
                 row.gameId, row.gameName, row.gameCode, row.providerId, row.providerName
@@ -108,7 +119,8 @@ public class MobileBetHistoryApiController {
         long totalStake = filtered.stream().mapToLong(row -> row.totalStake).sum();
         long totalPayout = filtered.stream().mapToLong(row -> row.payout).sum();
         return new MobileBetHistoryResponse(entries, providers, games, totalStake, totalPayout,
-                totalPayout - totalStake, entries.size());
+                totalPayout - totalStake, totalElements, safePage, safeSize, totalPages,
+                totalPages == 0 || safePage >= totalPages - 1);
     }
 
     private boolean matchesStatus(BetHistoryRowVm row, String status) {
@@ -129,18 +141,52 @@ public class MobileBetHistoryApiController {
         return "Đã thanh toán";
     }
 
-    private DateRange resolveRange(String period) {
+    private DateRange resolveRange(String period, String dateFrom, String dateTo) {
         LocalDate today = LocalDate.now(VIETNAM);
-        String value = period == null ? "ALL" : period.trim().toUpperCase(Locale.ROOT);
-        LocalDate from = switch (value) {
-            case "TODAY" -> today;
-            case "7D" -> today.minusDays(6);
-            case "30D" -> today.minusDays(29);
-            default -> LocalDate.of(2000, 1, 1);
-        };
-        LocalDateTime fromUtc = from.atStartOfDay(VIETNAM).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
-        LocalDateTime toUtc = today.plusDays(1).atStartOfDay(VIETNAM).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
+        String fromText = dateFrom == null ? "" : dateFrom.trim();
+        String toText = dateTo == null ? "" : dateTo.trim();
+
+        LocalDate from;
+        LocalDate toInclusive;
+        if (!fromText.isBlank() || !toText.isBlank()) {
+            if (fromText.isBlank() || toText.isBlank()) {
+                throw new IllegalArgumentException("Vui lòng chọn đủ ngày bắt đầu và ngày kết thúc.");
+            }
+            from = parseDate(fromText, "Ngày bắt đầu");
+            toInclusive = parseDate(toText, "Ngày kết thúc");
+            if (toInclusive.isBefore(from)) {
+                throw new IllegalArgumentException("Ngày kết thúc không được trước ngày bắt đầu.");
+            }
+            if (toInclusive.isAfter(today)) {
+                throw new IllegalArgumentException("Ngày kết thúc không được lớn hơn hôm nay.");
+            }
+        } else {
+            String value = period == null ? "ALL" : period.trim().toUpperCase(Locale.ROOT);
+            from = switch (value) {
+                case "TODAY" -> today;
+                case "YESTERDAY" -> today.minusDays(1);
+                case "7D" -> today.minusDays(6);
+                case "30D" -> today.minusDays(29);
+                case "MONTH" -> today.withDayOfMonth(1);
+                case "YEAR" -> today.withDayOfYear(1);
+                default -> LocalDate.of(2000, 1, 1);
+            };
+            toInclusive = "YESTERDAY".equals(value) ? today.minusDays(1) : today;
+        }
+
+        LocalDateTime fromUtc = from.atStartOfDay(VIETNAM)
+                .withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
+        LocalDateTime toUtc = toInclusive.plusDays(1).atStartOfDay(VIETNAM)
+                .withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
         return new DateRange(fromUtc, toUtc);
+    }
+
+    private LocalDate parseDate(String value, String fieldLabel) {
+        try {
+            return LocalDate.parse(value);
+        } catch (DateTimeParseException ex) {
+            throw new IllegalArgumentException(fieldLabel + " không đúng định dạng yyyy-MM-dd.");
+        }
     }
 
     private record DateRange(LocalDateTime fromUtc, LocalDateTime toUtcExclusive) {}

@@ -93,7 +93,7 @@
 
     return `
       <a class="qq-jackpot-game" href="${href}" target="_blank" rel="noopener noreferrer" data-game-id="${gameId}" data-game-code="${gameCode}">
-        <button type="button" class="favorite-heart favorite-heart--on-card favorite-heart--tiny" data-favorite-game-id="${gameId}" aria-label="Favorite ${gameName}" aria-pressed="false">♡</button>
+        <button type="button" class="favorite-heart favorite-heart--on-card favorite-heart--tiny" data-favorite-game-id="${gameId}" aria-label="Yêu thích ${gameName}" aria-pressed="false">♡</button>
         ${thumbHtml}
         <span class="qq-jackpot-game__name">${gameName}</span>
         <span class="qq-jackpot-game__value jackpot-item__value" data-game-id="${gameId}" data-value="${value}">${fmt(value)}</span>
@@ -118,12 +118,12 @@
     const box = document.getElementById('jackpotRecentWins');
     if (!box) return;
     if (!Array.isArray(wins) || wins.length === 0) {
-      box.innerHTML = '<div class="qq-jackpot-winners__empty">No jackpot win history yet.</div>';
+      box.innerHTML = '<div class="qq-jackpot-winners__empty">Chưa có lịch sử trúng jackpot.</div>';
       return;
     }
 
     box.innerHTML = wins.slice(0, 8).map(w => {
-      const user = safeText(w.username, 'Players');
+      const user = safeText(w.username, 'Người chơi');
       const game = safeText(w.gameName, 'Jackpot');
       const amount = safeText(w.amountText, fmt(w.amount || 0));
       return `
@@ -138,8 +138,8 @@
   function setSyncText(ok) {
     const el = document.getElementById('jackpotSyncText');
     if (!el) return;
-    const t = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    el.textContent = ok ? `Updated ${t}` : 'API Connection Lost';
+    const t = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    el.textContent = ok ? `Đã cập nhật ${t}` : 'Mất kết nối API';
   }
 
   async function refreshJackpot() {
@@ -216,7 +216,7 @@
     qs('#jackpotHistoryTotalAmount') && (qs('#jackpotHistoryTotalAmount').textContent = safe(summary?.totalAmountText, '0'));
     qs('#jackpotHistoryTotalWins') && (qs('#jackpotHistoryTotalWins').textContent = fmt(summary?.totalWins || 0));
     qs('#jackpotHistoryBiggest') && (qs('#jackpotHistoryBiggest').textContent = safe(summary?.biggestAmountText, '0'));
-    qs('#jackpotHistoryLatest') && (qs('#jackpotHistoryLatest').textContent = safe(summary?.latestAtText, 'None'));
+    qs('#jackpotHistoryLatest') && (qs('#jackpotHistoryLatest').textContent = safe(summary?.latestAtText, 'Chưa có'));
   }
 
   function rowTemplate(w) {
@@ -225,7 +225,7 @@
       ? `<span class="jackpot-win-row__thumb" style="background-image:url('${thumb.replace(/'/g, '%27')}')"></span>`
       : `<span class="jackpot-win-row__thumb jackpot-win-row__thumb--fallback">🏆</span>`;
     const href = safe(w.launchUrl || w.launch_url, '#');
-    const user = safe(w.maskedUsername || w.username, 'Players');
+    const user = safe(w.maskedUsername || w.username, 'Người chơi');
     const game = safe(w.gameName || w.game_name, 'Jackpot');
     const code = safe(w.gameCode || w.game_code, '');
     const room = safe(w.roomName || w.room_name, 'Jackpot pool');
@@ -238,7 +238,7 @@
         <div class="jackpot-win-row__main">
           <div class="jackpot-win-row__title">
             <b>${user}</b>
-            <span>just hit the jackpot</span>
+            <span>vừa nổ hũ</span>
           </div>
           <div class="jackpot-win-row__meta">
             <a href="${href}" target="_blank" rel="noopener noreferrer">${game}</a>
@@ -279,7 +279,7 @@
 
     async function load() {
       try {
-        setStatus('Loading data...');
+        setStatus('Đang tải dữ liệu...');
         const params = new URLSearchParams();
         params.set('page', String(page));
         params.set('size', String(size?.value || 12));
@@ -290,7 +290,7 @@
           cache: 'no-store',
           headers: { 'Accept': 'application/json' }
         });
-        if (!res.ok) throw new Error('API error');
+        if (!res.ok) throw new Error('API lỗi');
         const data = await res.json();
         const rows = Array.isArray(data.rows) ? data.rows : [];
         totalPages = Math.max(1, Number(data.totalPages || 1));
@@ -300,17 +300,17 @@
         if (!rows.length) {
           list.innerHTML = `
             <div class="jackpot-history-empty">
-              <b>No matching jackpot history.</b>
+              <b>Chưa có lịch sử jackpot phù hợp.</b>
             </div>`;
-          setStatus('No Data');
+          setStatus('Không có dữ liệu');
         } else {
           list.innerHTML = rows.map(rowTemplate).join('');
-          setStatus(`${fmt(data.total || rows.length)} records`);
+          setStatus(`${fmt(data.total || rows.length)} bản ghi`);
         }
         syncPager();
       } catch (e) {
-        if (list) list.innerHTML = '<div class="jackpot-history-empty"><b>Unable to load jackpot history.</b><span>Check the /api/jackpots/wins API or the database connection.</span></div>';
-        setStatus('API Connection Lost');
+        if (list) list.innerHTML = '<div class="jackpot-history-empty"><b>Không tải được lịch sử jackpot.</b><span>Kiểm tra lại API /api/jackpots/wins hoặc kết nối database.</span></div>';
+        setStatus('Mất kết nối API');
         syncPager();
       }
     }

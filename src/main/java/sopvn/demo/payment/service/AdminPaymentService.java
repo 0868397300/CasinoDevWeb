@@ -26,7 +26,6 @@ import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 public class AdminPaymentService {
@@ -185,7 +184,7 @@ public class AdminPaymentService {
 
     @Transactional
     public void approveWithdraw(Long requestId, Long adminId) {
-        WithdrawRequestEntity req = withdrawRepository.findById(requestId)
+        WithdrawRequestEntity req = withdrawRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new RuntimeException("Withdrawal request #" + requestId + " not found"));
 
         if (!"PENDING_REVIEW".equals(req.getStatus())) {
@@ -195,11 +194,7 @@ public class AdminPaymentService {
         // --- KIỂM SOÁT RỦI RO (RISK CONTROL) ---
         try {
             Long userId = req.getUser().getId();
-            Number totalDepObj = (Number) entityManager.createQuery("SELECT SUM(d.amount) FROM DepositOrderEntity d WHERE d.user.id = :userId AND d.status = 'SUCCESS'")
-                    .setParameter("userId", userId)
-                    .getSingleResult();
-            long totalDepositVnd = totalDepObj != null ? totalDepObj.longValue() : 0L;
-            long totalDepositChip = totalDepositVnd / 1000;
+            long totalDepositChip = totalCreditedDepositChip(userId);
             long withdrawAmount = req.getAmountChip() != null ? req.getAmountChip() : 0L;
 
             // Cảnh báo nếu: user nạp 0đ mà rút tiền, hoặc rút nhiều gấp 10 lần nạp
@@ -223,14 +218,14 @@ public class AdminPaymentService {
 
         supportNotificationService.notifyUser(req.getUser().getId(),
                 "WITHDRAW_APPROVED",
-                "Withdrawal request approved",
-                "Withdrawal request #" + req.getId() + " has been approved by admin. System is awaiting gateway payout confirmation.",
+                "Lệnh rút đã được duyệt",
+                "Lệnh rút #" + req.getId() + " đã được duyệt và đang chờ xác nhận chuyển khoản ngân hàng.",
                 "{\"withdrawRequestId\":" + req.getId() + "}");
     }
 
     @Transactional
     public void rejectWithdraw(Long requestId, Long adminId, String reason) {
-        WithdrawRequestEntity req = withdrawRepository.findById(requestId)
+        WithdrawRequestEntity req = withdrawRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new RuntimeException("Withdrawal request #" + requestId + " not found"));
 
         if (!"PENDING_REVIEW".equals(req.getStatus())) {
@@ -253,14 +248,14 @@ public class AdminPaymentService {
 
         supportNotificationService.notifyUser(req.getUser().getId(),
                 "WITHDRAW_REJECTED",
-                "Withdrawal request rejected",
-                "Withdrawal request #" + req.getId() + " has been rejected. Reason: " + reason,
+                "Lệnh rút đã bị từ chối",
+                "Lệnh rút #" + req.getId() + " đã bị từ chối. Lý do: " + reason + ". CHIP giữ đã được hoàn về ví.",
                 "{\"withdrawRequestId\":" + req.getId() + "}");
     }
 
     @Transactional
     public void simulateWebhookBankSuccess(Long requestId) {
-        WithdrawRequestEntity req = withdrawRepository.findById(requestId)
+        WithdrawRequestEntity req = withdrawRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new RuntimeException("Withdrawal request #" + requestId + " not found"));
 
         if ("PAID".equals(req.getStatus())) {
@@ -319,14 +314,14 @@ public class AdminPaymentService {
         // Available balance đã bị trừ ngay lúc tạo lệnh rút bằng ledger WITHDRAW_HOLD.
         supportNotificationService.notifyUser(req.getUser().getId(),
                 "WITHDRAW_PAID",
-                "Withdrawal completed",
-                "Withdrawal request #" + req.getId() + " has been successfully completed and paid.",
+                "Rút tiền hoàn tất",
+                "Lệnh rút #" + req.getId() + " đã chuyển khoản thành công.",
                 "{\"withdrawRequestId\":" + req.getId() + "}");
     }
 
     @Transactional
     public void simulateWebhookBankFailure(Long requestId, String reason) {
-        WithdrawRequestEntity req = withdrawRepository.findById(requestId)
+        WithdrawRequestEntity req = withdrawRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new RuntimeException("Withdrawal request #" + requestId + " not found"));
 
         if (!"APPROVED".equals(req.getStatus())) {
@@ -375,20 +370,20 @@ public class AdminPaymentService {
             ledger.setAmount(holdAmount);
             ledger.setRefType("WITHDRAW_REQUEST");
             ledger.setRefId(requestId);
-            ledger.setIdempotencyKey("WD_REFUND_" + requestId + "_" + System.currentTimeMillis());
+            ledger.setIdempotencyKey("WD_REFUND_" + requestId);
             ledger.setCreatedAt(LocalDateTime.now());
             ledgerRepository.save(ledger);
         }
 
-        req.setStatus("REJECTED");
+        req.setStatus("FAILED");
         req.setNote((req.getNote() != null ? req.getNote() + " | " : "") + "Payout error: " + reason);
         req.setDecidedAt(LocalDateTime.now());
         withdrawRepository.save(req);
 
         supportNotificationService.notifyUser(req.getUser().getId(),
                 "WITHDRAW_FAILED",
-                "Bank payout transfer failed - Balance refunded",
-                "Withdrawal request #" + req.getId() + " encountered a bank transfer error (" + reason + "). The amount of " + (hold != null ? hold.getAmount() : 0) + " CHIP has been refunded to your available balance.",
+                "Chuyển khoản rút tiền thất bại - Đã hoàn CHIP",
+                "Lệnh rút #" + req.getId() + " gặp lỗi chuyển khoản (" + reason + "). " + (hold != null ? hold.getAmount() : 0) + " CHIP đã được hoàn về số dư khả dụng.",
                 "{\"withdrawRequestId\":" + req.getId() + "}");
     }
 
@@ -401,35 +396,42 @@ public class AdminPaymentService {
         if (requests == null || requests.isEmpty()) return warnings;
 
         try {
-            List<Long> userIds = requests.stream()
-                    .map(r -> r.getUser().getId())
-                    .distinct()
-                    .collect(Collectors.toList());
-
-            List<Object[]> stats = entityManager.createQuery(
-                    "SELECT d.user.id, SUM(d.amount) FROM DepositOrderEntity d WHERE d.user.id IN :userIds AND d.status = 'SUCCESS' GROUP BY d.user.id",
-                    Object[].class)
-                    .setParameter("userIds", userIds)
-                    .getResultList();
-
             Map<Long, Long> userTotalDeposits = new HashMap<>();
-            for (Object[] stat : stats) {
-                userTotalDeposits.put(((Number) stat[0]).longValue(), ((Number) stat[1]).longValue());
-            }
-
             for (WithdrawRequestEntity req : requests) {
-                long totalDepositVnd = userTotalDeposits.getOrDefault(req.getUser().getId(), 0L);
-                long totalDepositChip = totalDepositVnd / 1000;
+                Long userId = req.getUser().getId();
+                long totalDepositChip = userTotalDeposits.computeIfAbsent(
+                        userId,
+                        this::totalCreditedDepositChip
+                );
                 long withdrawAmount = req.getAmountChip() != null ? req.getAmountChip() : 0L;
 
                 if (withdrawAmount > 0 && (totalDepositChip == 0 || withdrawAmount > totalDepositChip * 10)) {
-                    warnings.put(req.getId(), String.format("Deposit %d - Withdraw %d", totalDepositChip, withdrawAmount));
+                    warnings.put(req.getId(), String.format("Nạp %d CHIP - Rút %d CHIP", totalDepositChip, withdrawAmount));
                 }
             }
         } catch (Exception e) {
             // Bỏ qua lỗi query để không ảnh hưởng đến luồng chính
         }
         return warnings;
+    }
+
+    /**
+     * Tổng CHIP thực tế đã cộng từ các đơn nạp. Đọc ledger thay vì suy ra từ
+     * amount/1.000 để không sai khi gói nạp có chip_amount hoặc bonus riêng.
+     */
+    private long totalCreditedDepositChip(Long userId) {
+        if (userId == null) return 0L;
+        Object value = entityManager.createNativeQuery("""
+                SELECT COALESCE(SUM(le.amount), 0)
+                FROM wallet.wallet_ledger_entries le
+                INNER JOIN wallet.wallets w ON w.id = le.wallet_id
+                WHERE w.user_id = ?
+                  AND le.direction = N'CREDIT'
+                  AND le.ref_type = N'DEPOSIT_ORDER'
+                """)
+                .setParameter(1, userId)
+                .getSingleResult();
+        return value == null ? 0L : ((Number) value).longValue();
     }
 
     // ==========================================
@@ -482,11 +484,13 @@ public class AdminPaymentService {
     // ==========================================
 
     private long calculateChipFromOrder(DepositOrderEntity order) {
-        long baseChip = DepositChipCalculator.baseChip(order.getAmount());
-        long packageBonus = order.getDepositPackage() == null
-                || order.getDepositPackage().getBonusChip() == null
+        DepositPackageEntity depositPackage = order.getDepositPackage();
+        long baseChip = DepositChipCalculator.resolveBaseChip(
+                order.getAmount(),
+                depositPackage == null ? null : depositPackage.getChipAmount());
+        long packageBonus = depositPackage == null || depositPackage.getBonusChip() == null
                 ? 0L
-                : order.getDepositPackage().getBonusChip();
+                : depositPackage.getBonusChip();
         long paymentBonus = DepositChipCalculator.automaticBonusChip(baseChip);
         return baseChip + packageBonus + paymentBonus;
     }

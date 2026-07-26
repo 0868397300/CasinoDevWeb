@@ -94,7 +94,7 @@ public class TaiXiuApiController {
                                       HttpSession session) {
         Long userId = AuthSession.getUserId(session);
         if (userId == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please log in to place a bet.");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập để cược.");
         }
         try {
             return ResponseEntity.ok(taiXiuService.placeBet(roomCode, userId, request));

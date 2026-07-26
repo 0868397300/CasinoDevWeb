@@ -29,7 +29,7 @@ public class CrashController {
         Long userId = AuthSession.getUserId(session);
         if (userId == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("message", "Please log in"));
+                    .body(Map.of("message", "Vui lòng đăng nhập"));
         }
 
         long walletId = walletService.ensureWallet(userId);
@@ -50,7 +50,7 @@ public class CrashController {
                                       HttpSession session) {
         Long userId = AuthSession.getUserId(session);
         if (userId == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please log in to place a bet.");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập để đặt cược.");
         }
 
         return ResponseEntity.ok(crashService.placeBet(userId, request));
@@ -62,7 +62,7 @@ public class CrashController {
                                      HttpSession session) {
         Long userId = AuthSession.getUserId(session);
         if (userId == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please log in to cash out.");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập để cashout.");
         }
 
         return ResponseEntity.ok(crashService.cashout(userId, roundId, request));

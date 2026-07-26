@@ -34,7 +34,7 @@ public class CrashLeaderboardRefreshService {
             leaderBoardService.rebuildDailyLeaderboardByPayout(GAME_CODE);
         } catch (Exception ex) {
             pending.set(true);
-            log.debug("Aircraft leaderboard refresh postponed: {}", ex.getMessage());
+            log.debug("Tạm hoãn refresh BXH Máy bay: {}", ex.getMessage());
         } finally {
             running.set(false);
         }

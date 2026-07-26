@@ -175,41 +175,43 @@ public class MobileAuthService {
         UUID sessionId = null;
         String tokenHash = null;
 
+        // Ưu tiên session id trong access token của chính request logout. Đây là
+        // mã phiên ổn định và ngăn một request logout cũ vô tình thu hồi phiên mới
+        // khi refresh token đã được xoay hoặc client vừa đăng nhập lại.
+        if (authorizationHeader != null && !authorizationHeader.isBlank()) {
+            try {
+                AccessClaims claims = readSignedAccessClaimsForLogout(authorizationHeader);
+                userId = claims.userId();
+                sessionId = claims.sessionId();
+            } catch (MobileAuthException ignored) {
+                // Access token có thể đã hết hạn. Khi đó mới dùng refresh token
+                // làm phương án dự phòng để logout vẫn idempotent.
+            }
+        }
+
         if (refreshToken != null && !refreshToken.isBlank()) {
             tokenHash = sha256(refreshToken);
             RefreshSessionRow row = findRefreshSessionByHash(tokenHash);
             if (row != null) {
-                userId = row.userId();
-                sessionId = row.sessionId();
-            }
-        }
-
-        // A refresh request may rotate token_hash immediately before logout.
-        // The access token still carries the stable session id, allowing logout
-        // to revoke the correct row and release the device lease deterministically.
-        if (authorizationHeader != null && !authorizationHeader.isBlank()) {
-            try {
-                // Logout must only identify the session encoded in the old token.
-                // It must not touch/reclaim an active-login lease because a new login
-                // may already be starting on the same browser/device.
-                AccessClaims claims = readSignedAccessClaimsForLogout(authorizationHeader);
-                if (userId == null) userId = claims.userId();
-                if (sessionId == null) sessionId = claims.sessionId();
-            } catch (MobileAuthException ignored) {
-                // Logout remains idempotent even when the access token already
-                // expired or the session was previously released.
+                if (userId == null || sessionId == null) {
+                    userId = row.userId();
+                    sessionId = row.sessionId();
+                }
+                // Nếu access token và refresh token không cùng phiên, tuyệt đối
+                // không dùng refresh token trong body để đổi mục tiêu logout.
             }
         }
 
         if (sessionId != null && userId != null) {
             revokeRefreshSession(sessionId, userId);
+            singleLoginSessionService.releaseMobile(userId, sessionId);
+            validatedSessionsUntil.remove(sessionId);
         } else if (tokenHash != null) {
+            // Trường hợp client cũ chỉ gửi refresh token.
             revokeRefreshToken(tokenHash);
         }
 
-        singleLoginSessionService.releaseMobile(userId, sessionId);
         em.flush();
-        if (sessionId != null) validatedSessionsUntil.remove(sessionId);
         writeSecurityEvent(userId, "MOBILE_LOGOUT", clientIp(httpRequest), userAgent(httpRequest));
     }
 

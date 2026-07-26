@@ -10098,3 +10098,82 @@ body.lobby-modal-open{ overflow:hidden; }
 @media (max-width:360px){
   .deposit-6623-packages{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
+
+/* Unified date-range popup for bet and wallet transaction histories. */
+.history-date-filter-host{position:relative;display:flex;align-items:center;max-width:420px}
+.history-date-filter-trigger{width:100%;min-height:48px;display:flex;align-items:center;gap:10px;padding:11px 14px;border:1px solid rgba(242,193,78,.42);border-radius:14px;background:#171717;color:#f8f1df;cursor:pointer;text-align:left;transition:.18s ease}
+.history-date-filter-trigger:hover{border-color:#f2c14e;background:#1e1a10}
+.history-date-filter-trigger__icon{color:#f2c14e;font-size:17px}
+.history-date-filter-trigger strong{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.history-date-filter-trigger__arrow{color:#bdb7a5;font-size:18px}
+.history-date-modal{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.72);opacity:0;transition:opacity .16s ease}
+.history-date-modal.is-open{opacity:1}
+.history-date-dialog{width:min(458px,calc(100vw - 24px));overflow:hidden;padding:14px;border:1px solid #453a20;border-radius:14px;background:#171717;color:#f7f1de;box-shadow:0 30px 90px rgba(0,0,0,.65);transform:translateY(10px) scale(.985);transition:transform .16s ease}
+.history-date-modal.is-open .history-date-dialog{transform:translateY(0) scale(1)}
+.history-date-dialog__head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.history-date-dialog__head b{font-size:17px}
+.history-date-dialog__head button{border:0;background:transparent;color:#f2c14e;font-weight:800;cursor:pointer}
+.history-date-quick{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.history-date-quick button{min-height:46px;border:1px solid #343434;border-radius:10px;background:#191919;color:#e8e2d4;font-size:15px;cursor:pointer}
+.history-date-quick button.is-active{border-color:#e0b744;background:#1d1a11;color:#f4cc67}
+.history-date-custom-title{margin:14px 0 8px;font-weight:800}
+.history-date-custom{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.history-date-custom label{display:grid;gap:8px;color:#aaa59a;font-size:13px;font-weight:800;text-align:center}
+.history-date-custom input{width:100%;min-height:116px;padding:12px;border:0;border-top:1px solid #353535;border-bottom:1px solid #353535;background:#171717;color:#f7f1de;color-scheme:dark;text-align:center;font-size:16px;outline:none}
+.history-date-custom input:focus{border-color:#d9b64d}
+.history-date-dialog__actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.history-date-dialog__actions button{min-height:52px;border-radius:10px;font-weight:850;cursor:pointer}
+.history-date-dialog__actions .is-cancel{border:1px solid #d9b64d;background:#171717;color:#e5bf57}
+.history-date-dialog__actions .is-confirm{border:1px solid #d9b64d;background:#d9b64d;color:#5c3b00}
+@media(max-width:620px){.history-date-filter-host{max-width:none}.history-date-custom{gap:8px}.history-date-custom input{min-height:82px;padding:8px;font-size:14px}}
+
+/* Bộ lọc ngày dùng chung cho lịch sử Ví. */
+body.history-date-filter-open{overflow:hidden}
+.history-date-custom input[type="date"]{cursor:pointer;color-scheme:dark}
+.history-date-custom input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;filter:invert(88%) sepia(63%) saturate(641%) hue-rotate(338deg) brightness(104%)}
+
+/* Mobile-inspired withdraw OTP panel */
+.withdraw-otp-panel {
+  margin-top: 14px;
+  padding: 15px;
+  border: 1px solid rgba(255, 207, 74, .30);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(255, 204, 62, .10), rgba(255, 255, 255, .025));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+}
+.withdraw-otp-panel[hidden], .withdraw-otp-input-wrap[hidden] { display: none !important; }
+.withdraw-otp-panel__head { display: flex; align-items: flex-start; gap: 11px; }
+.withdraw-otp-panel__icon {
+  width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+  color: #1b1400; background: linear-gradient(135deg, #ffe68c, #ffc834);
+  font-size: 19px; font-weight: 1000; flex: 0 0 auto;
+}
+.withdraw-otp-panel__head strong { display: block; color: #fff2bd; font-size: 15px; font-weight: 1000; }
+.withdraw-otp-panel__head span { display: block; margin-top: 4px; color: rgba(255,244,207,.62); font-size: 12px; line-height: 1.45; }
+.withdraw-otp-send {
+  width: 100%; min-height: 46px; margin-top: 13px; border: 1px solid rgba(255,207,74,.42);
+  border-radius: 13px; color: #ffe89b; background: rgba(255,205,66,.08);
+  font-weight: 1000; display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: .18s ease;
+}
+.withdraw-otp-send:hover:not(:disabled) { transform: translateY(-1px); background: rgba(255,205,66,.14); }
+.withdraw-otp-send:disabled { opacity: .42; cursor: not-allowed; }
+.withdraw-otp-send__icon { font-size: 16px; }
+.withdraw-otp-input-wrap { margin-top: 12px; }
+.withdraw-otp-input-wrap > label { display: block; margin-bottom: 7px; color: rgba(255,244,207,.72); font-size: 13px; font-weight: 900; }
+.withdraw-otp-input-row { position: relative; }
+.withdraw-otp-input-row input {
+  width: 100%; height: 50px; border: 1px solid rgba(255,255,255,.13); border-radius: 13px;
+  outline: 0; padding: 0 82px 0 14px; color: #fff; background: #111;
+  font-size: 18px; font-weight: 900; letter-spacing: 7px;
+}
+.withdraw-otp-input-row input:focus { border-color: rgba(255,207,74,.55); box-shadow: 0 0 0 3px rgba(255,207,74,.08); }
+.withdraw-otp-countdown {
+  position: absolute; right: 13px; top: 50%; transform: translateY(-50%);
+  color: #ffd45d; font-size: 13px; font-weight: 1000; letter-spacing: 0;
+}
+.withdraw-otp-countdown.is-expired { color: #ff8e8e; }
+@media (max-width: 640px) {
+  .withdraw-otp-panel { padding: 13px; }
+  .withdraw-otp-input-row input { font-size: 16px; letter-spacing: 5px; }
+}

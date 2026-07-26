@@ -272,7 +272,7 @@ public class FishArcadeService {
                                 speed,
                                 mega,
                                 lucky,
-                                hot == null ? "Rainbow Fish" : hot.name(),
+                                hot == null ? "Cá ngũ sắc" : hot.name(),
                                 lobbyHint(runtime, hot),
                                 chipOptions(runtime),
                                 runtime.rulePayload
@@ -415,13 +415,13 @@ public class FishArcadeService {
             SpawnedTarget target = resolveTarget(runtime, player, request);
             boolean missedShot = target == null;
             if (missedShot && runtime.targets.isEmpty()) {
-                throw new IllegalStateException("The room is loading fish. Try again shortly.");
+                throw new IllegalStateException("Phòng đang tải cá, thử lại sau.");
             }
 
             long walletId = ensureWalletId(player, userId);
             long balance = walletService.getAvailableBalance(walletId);
             if (balance < bulletCost) {
-                throw new IllegalStateException("Insufficient balance to fire this bullet.");
+                throw new IllegalStateException("Số dư không đủ để bắn viên đạn này.");
             }
 
             walletService.debit(walletId, "BET", bulletCost, "FISH_FIRE", runtime.currentRoundId, fireId(request));
@@ -469,7 +469,7 @@ public class FishArcadeService {
                     }
                 }
                 runtime.targets.removeIf(t -> Objects.equals(t.instanceId(), target.instanceId()));
-                runtime.announcement = target.name() + " was defeated! +" + formatChip(basePayout + jackpotWin) + " chip";
+                runtime.announcement = target.name() + " bị hạ! +" + formatChip(basePayout + jackpotWin) + " chip";
                 addFeed(runtime, feedEvent("KILL", target.name() + " +" + formatChip(basePayout + jackpotWin), target.name(), target.targetGroup(), basePayout, jackpotWin, eventPoints));
                 try {
                     repo.insertKillLog(fireBatchId, sessionId, gameInfo.id(), runtime.meta.roomId(), userId,
@@ -479,11 +479,11 @@ public class FishArcadeService {
                 } catch (Exception ignored) {
                 }
             } else if (target != null) {
-                runtime.announcement = "The net hit " + target.name() + " but did not trigger.";
-                addFeed(runtime, feedEvent("HIT", "The net captured " + target.name(), target.name(), target.targetGroup(), 0L, 0L, 0));
+                runtime.announcement = "Lưới đã trúng " + target.name() + " nhưng chưa nổ.";
+                addFeed(runtime, feedEvent("HIT", "Lưới chụp trúng " + target.name(), target.name(), target.targetGroup(), 0L, 0L, 0));
             } else {
-                runtime.announcement = "Missed. No fish were inside the center of the net.";
-                addFeed(runtime, feedEvent("MISS", "Missed Shot", null, "MISS", 0L, 0L, 0));
+                runtime.announcement = "Bắn trượt, chưa có cá nào trong tâm lưới.";
+                addFeed(runtime, feedEvent("MISS", "Bắn trượt", null, "MISS", 0L, 0L, 0));
             }
 
             Map<String, Object> settleMeta = new LinkedHashMap<>();
@@ -530,7 +530,7 @@ public class FishArcadeService {
 
     public FishSkillResponse useSkill(String roomCode, long userId, FishSkillRequest request) {
         if (request == null || request.skillCode() == null || request.skillCode().isBlank()) {
-            throw new IllegalArgumentException("Missing skill code.");
+            throw new IllegalArgumentException("Thiếu mã kỹ năng.");
         }
         RoomRuntime runtime = getRuntime(roomCode);
         synchronized (runtime.lock) {
@@ -543,17 +543,17 @@ public class FishArcadeService {
 
             FishArcadeRepository.FishSkillRow skill = runtime.skillMap.get(request.skillCode().trim().toUpperCase(Locale.ROOT));
             if (skill == null) {
-                throw new IllegalArgumentException("The skill does not exist.");
+                throw new IllegalArgumentException("Kỹ năng không tồn tại.");
             }
             if (skill.unlockCannonLevel() > player.cannonLevel) {
-                throw new IllegalStateException("The cannon level is too low to unlock this skill.");
+                throw new IllegalStateException("Cấp pháo chưa đủ để mở kỹ năng này.");
             }
 
             LocalDateTime now = LocalDateTime.now();
             LocalDateTime cooldownUntil = player.skillCooldowns.get(skill.skillCode());
             if (cooldownUntil != null && cooldownUntil.isAfter(now)) {
                 long sec = Duration.between(now, cooldownUntil).toSeconds();
-                throw new IllegalStateException("The skill is on cooldown: " + Math.max(1, sec) + " seconds remaining.");
+                throw new IllegalStateException("Kỹ năng đang hồi chiêu: còn " + Math.max(1, sec) + " giây.");
             }
 
             long walletId = ensureWalletId(player, userId);
@@ -566,7 +566,7 @@ public class FishArcadeService {
             long dynamicChipCost = resolveSkillChipCost(runtime, player, skill);
             if (!"LIGHTNING_NET".equalsIgnoreCase(skill.skillCode())) {
                 if (balance < dynamicChipCost) {
-                    throw new IllegalStateException("Insufficient balance to use this skill.");
+                    throw new IllegalStateException("Số dư không đủ để dùng kỹ năng này.");
                 }
                 if (dynamicChipCost > 0) {
                     walletService.debit(walletId, "BET", dynamicChipCost, "FISH_SKILL", runtime.currentRoundId, "FISH_SKILL_" + UUID.randomUUID());
@@ -608,7 +608,7 @@ public class FishArcadeService {
                         } catch (Exception ignored) {
                         }
                     }
-                    runtime.announcement = "The torpedo exploded and cleared fish near the target.";
+                    runtime.announcement = "Ngư lôi đã phát nổ, quét sạch đàn cá gần mục tiêu.";
                     result.put("centerX", centerX);
                     result.put("centerY", centerY);
                     result.put("radius", blastRadius);
@@ -617,13 +617,13 @@ public class FishArcadeService {
                 }
                 case "FREEZE_BOMB" -> {
                     runtime.freezeUntil = now.plus(Duration.ofMillis(skill.durationMs() == null ? 5000L : Math.max(5000L, skill.durationMs())));
-                    runtime.announcement = "The ocean is frozen for 5 seconds.";
+                    runtime.announcement = "Đại dương bị đóng băng trong 5 giây.";
                     result.put("freezeUntil", runtime.freezeUntil.toString());
                 }
                 case "LIGHTNING_NET" -> {
                     long neededEnergy = player.lightningEnergyCap(runtime);
                     if (player.lightningEnergy < neededEnergy) {
-                        throw new IllegalStateException("The lightning energy bar is not full.");
+                        throw new IllegalStateException("Năng lượng điện kích chưa đầy.");
                     }
                     ensureTargetPopulation(runtime);
                     double centerX = request.clickX() == null ? 800d : request.clickX();
@@ -657,7 +657,7 @@ public class FishArcadeService {
                         } catch (Exception ignored) {
                         }
                     }
-                    runtime.announcement = "Ten lightning torpedoes struck the targeted area.";
+                    runtime.announcement = "10 lôi ngư sét đã phát nổ chính xác tại vùng ngắm.";
                     result.put("victimCount", victims.size());
                     result.put("victimIds", victims.stream().map(SpawnedTarget::instanceId).toList());
                     result.put("energyUsed", neededEnergy);
@@ -704,7 +704,7 @@ public class FishArcadeService {
                         } catch (Exception ignored) {
                         }
                     }
-                    runtime.announcement = "Neptune’s Vortex pulled in and crushed fish in the targeted area.";
+                    runtime.announcement = "Vực Xoáy Hải Vương đã hút chặt và nghiền nát đàn cá trong vùng ngắm.";
                     result.put("centerX", centerX);
                     result.put("centerY", centerY);
                     result.put("radius", vortexRadius);
@@ -712,7 +712,7 @@ public class FishArcadeService {
                     result.put("victimIds", victims.stream().map(SpawnedTarget::instanceId).toList());
                 }
                 default -> {
-                    runtime.announcement = skillName + " is ready.";
+                    runtime.announcement = skillName + " đã sẵn sàng.";
                     result.put("ok", true);
                 }
             }
@@ -771,7 +771,7 @@ public class FishArcadeService {
             int level = clampInt(request == null ? null : request.level(), runtime.meta.minCannonLevel(), runtime.meta.maxCannonLevel(), player.cannonLevel);
             player.cannonLevel = level;
             player.bulletCost = normalizeBulletCost(runtime, (long) level * runtime.meta.betStep(), level);
-            return actionState(runtime, userId, "Change Cannon Level", "Cannon level changed to Lv " + level + ".");
+            return actionState(runtime, userId, "Đổi cấp pháo", "Cấp pháo đã đổi sang Lv " + level + ".");
         }
     }
 
@@ -781,7 +781,7 @@ public class FishArcadeService {
             PlayerRuntime player = getOrCreatePlayer(runtime, userId);
             player.lastSeenAt = LocalDateTime.now();
             player.autoFire = request != null && Boolean.TRUE.equals(request.enabled());
-            return actionState(runtime, userId, "Auto Fire", player.autoFire ? "Auto Fire enabled." : "Auto Fire disabled.");
+            return actionState(runtime, userId, "Tự động bắn", player.autoFire ? "Đã bật tự động bắn." : "Đã tắt tự động bắn.");
         }
     }
 
@@ -794,7 +794,7 @@ public class FishArcadeService {
             String message;
             if (!player.lockTarget) {
                 player.lockedTargetInstanceId = null;
-                message = "Target Lock disabled.";
+                message = "Đã tắt khóa mục tiêu.";
             } else {
                 SpawnedTarget target = runtime.targets.stream()
                         .max(Comparator
@@ -802,15 +802,15 @@ public class FishArcadeService {
                                 .thenComparingDouble(t -> -Math.hypot(t.x - 800d, t.y - 450d)))
                         .orElse(null);
                 player.lockedTargetInstanceId = target == null ? null : target.instanceId;
-                message = target == null ? "Target Lock enabled." : "Locked onto " + target.name + ".";
+                message = target == null ? "Đã bật khóa mục tiêu." : "Đã khóa " + target.name + ".";
             }
-            return actionState(runtime, userId, "Target Lock", message);
+            return actionState(runtime, userId, "Khóa mục tiêu", message);
         }
     }
 
     public Map<String, Object> lockTarget(String roomCode, long userId, LockTargetRequest request) {
         if (request == null || request.targetInstanceId() == null || request.targetInstanceId().isBlank()) {
-            throw new IllegalArgumentException("No target was selected for locking.");
+            throw new IllegalArgumentException("Thiếu mục tiêu để khóa.");
         }
         RoomRuntime runtime = getRuntime(roomCode);
         synchronized (runtime.lock) {
@@ -819,10 +819,10 @@ public class FishArcadeService {
             SpawnedTarget target = runtime.targets.stream()
                     .filter(t -> request.targetInstanceId().equals(t.instanceId))
                     .findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("The target is no longer in the room."));
+                    .orElseThrow(() -> new IllegalArgumentException("Mục tiêu không còn trong phòng."));
             player.lockTarget = true;
             player.lockedTargetInstanceId = target.instanceId;
-            return actionState(runtime, userId, "Target Lock", "Locked onto " + target.name + ".");
+            return actionState(runtime, userId, "Khóa mục tiêu", "Đã khóa " + target.name + ".");
         }
     }
 
@@ -892,7 +892,7 @@ public class FishArcadeService {
             gameInfo = gameCatalogService.findByCode(GAME_CODE);
         }
         if (gameInfo == null) {
-            throw new IllegalStateException("Game FISH_01 was not found in the catalog.");
+            throw new IllegalStateException("Không tìm thấy game FISH_01 trong catalog.");
         }
     }
 
@@ -929,7 +929,7 @@ public class FishArcadeService {
             Map<String, Object> oddsMap = parseJsonMap(cfg == null ? null : cfg.oddsParamsJson());
             runtime.rulePayload = cfg == null ? Map.of() : cfg.toPayload(ruleMap, oddsMap);
         } catch (Exception ex) {
-            throw new IllegalStateException("Unable to lock the Fish Shooting configuration for the new round. The round was not opened to prevent using an incorrect configuration.", ex);
+            throw new IllegalStateException("Không thể chốt cấu hình Bắn cá cho vòng mới. Vòng mới chưa được mở để tránh dùng sai cấu hình.", ex);
         }
     }
 
@@ -964,7 +964,7 @@ public class FishArcadeService {
             runtime = runtimes.get(roomCode);
         }
         if (runtime == null) {
-            throw new IllegalArgumentException("Fish Shooting room not found: " + roomCode);
+            throw new IllegalArgumentException("Không tìm thấy phòng bắn cá: " + roomCode);
         }
         return runtime;
     }
@@ -1477,19 +1477,19 @@ public class FishArcadeService {
     }
 
     private String displaySkillName(FishArcadeRepository.FishSkillRow skill) {
-        if (skill == null) return "Skill";
-        if ("DRILL_BULLET".equalsIgnoreCase(skill.skillCode())) return "Neptune’s Vortex";
-        if ("LIGHTNING_NET".equalsIgnoreCase(skill.skillCode())) return "Lightning Torpedoes";
+        if (skill == null) return "Kỹ năng";
+        if ("DRILL_BULLET".equalsIgnoreCase(skill.skillCode())) return "Vực Xoáy Hải Vương";
+        if ("LIGHTNING_NET".equalsIgnoreCase(skill.skillCode())) return "Lôi ngư sét";
         return skill.name();
     }
 
     private String displaySkillDescription(FishArcadeRepository.FishSkillRow skill) {
         if (skill == null) return "";
         if ("DRILL_BULLET".equalsIgnoreCase(skill.skillCode())) {
-            return "Deploy a vortex at the selected point to pull in and crush fish in the target area.";
+            return "Thả xoáy nước vào điểm chỉ định, hút và nghiền nát đàn cá trong vùng ngắm.";
         }
         if ("LIGHTNING_NET".equalsIgnoreCase(skill.skillCode())) {
-            return "Launch 10 large lightning torpedoes into the selected area when the energy bar is full.";
+            return "Phóng 10 lôi ngư sét cỡ lớn vào vùng chỉ định khi thanh năng lượng đã đầy.";
         }
         return skill.description();
     }
@@ -1572,14 +1572,14 @@ public class FishArcadeService {
         String key = ((target.spriteKey == null ? "" : target.spriteKey) + " "
                 + (target.targetCode == null ? "" : target.targetCode) + " "
                 + (target.name == null ? "" : target.name)).toLowerCase(Locale.ROOT);
-        if (key.contains("jelly") || key.contains("s\u1EE9a")) return "JELLY";
-        if (key.contains("turtle") || key.contains("r\u00F9a")) return "TURTLE";
-        if (key.contains("crab") || key.contains("cua") || key.contains("lobster") || key.contains("t\u00F4m")) return "CRUSTACEAN";
-        if (key.contains("squid") || key.contains("m\u1EF1c") || key.contains("octopus")
-                || key.contains("kraken") || key.contains("tu\u1ED9c")) return "SQUID";
-        if (key.contains("ray") || key.contains("stingray") || key.contains("\u0111u\u1ED1i")) return "RAY";
-        if (key.contains("dragon") || key.contains("r\u1ED3ng")) return "DRAGON";
-        if (key.contains("puffer") || key.contains("n\u00F3c")) return "PUFFER";
+        if (key.contains("jelly") || key.contains("sứa")) return "JELLY";
+        if (key.contains("turtle") || key.contains("rùa")) return "TURTLE";
+        if (key.contains("crab") || key.contains("cua") || key.contains("lobster") || key.contains("tôm")) return "CRUSTACEAN";
+        if (key.contains("squid") || key.contains("mực") || key.contains("octopus")
+                || key.contains("kraken") || key.contains("tuộc")) return "SQUID";
+        if (key.contains("ray") || key.contains("stingray") || key.contains("đuối")) return "RAY";
+        if (key.contains("dragon") || key.contains("rồng")) return "DRAGON";
+        if (key.contains("puffer") || key.contains("nóc")) return "PUFFER";
         return "FISH";
     }
 
@@ -1626,8 +1626,8 @@ public class FishArcadeService {
     }
 
     private String lobbyHint(RoomRuntime runtime, SpawnedTarget hot) {
-        String hotName = hot == null ? "Rainbow Fish" : hot.name;
-        return hotName + " is the hot target • step " + runtime.meta.betStep() + " chips • cannon 1-" + runtime.meta.maxCannonLevel();
+        String hotName = hot == null ? "Cá ngũ sắc" : hot.name;
+        return hotName + " đang là mục tiêu nóng • step " + runtime.meta.betStep() + " chip • pháo 1-" + runtime.meta.maxCannonLevel();
     }
 
     private Map<String, Object> feedEvent(String type, String text, String targetName, String targetGroup, long payout, long jackpotWin, int eventPoints) {
@@ -1727,7 +1727,7 @@ public class FishArcadeService {
         volatile long currentRoundNo;
         volatile long lastAdvanceNanos;
         volatile LocalDateTime freezeUntil;
-        volatile String announcement = "The ocean is open. Lock onto targets to hunt large fish.";
+        volatile String announcement = "Đại dương mở cửa, khóa mục tiêu để săn cá lớn.";
 
         RoomRuntime(FishArcadeRepository.FishRoomRow meta,
                     List<FishArcadeRepository.FishTargetRow> targetSeed,

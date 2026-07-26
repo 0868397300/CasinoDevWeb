@@ -4,7 +4,7 @@
 
   const $ = (s, p = document) => p.querySelector(s);
   const $$ = (s, p = document) => Array.from(p.querySelectorAll(s));
-  const fmt = (n) => new Intl.NumberFormat('en-US').format(Number(n || 0));
+  const fmt = (n) => new Intl.NumberFormat('vi-VN').format(Number(n || 0));
 
   const state = {
     roomCode: root.dataset.initialRoom || 'T01',
@@ -71,7 +71,7 @@
   };
 
   function phaseText(phase) {
-    return ({ BETTING: 'BETTING', LOCKED: 'BETS LOCKED', DEALING: 'DEALING', SETTLED: 'SETTLED' }[phase]) || phase || '--';
+    return ({ BETTING: 'ĐANG CƯỢC', LOCKED: 'KHÓA CƯỢC', DEALING: 'ĐANG CHIA', SETTLED: 'ĐÃ CHỐT' }[phase]) || phase || '--';
   }
 
   function winnerShort(code) {
@@ -134,7 +134,7 @@
     els.timer.textContent = String(seconds);
     updateTimerStyles(seconds, state.countdownSync.phase);
     if (state.countdownSync.phase === 'BETTING') {
-      const msg = `Place bets within ${seconds}s • ${els.topPlayers?.textContent || '0 players'} • ${els.topTotalBet?.textContent || '0 chip'}`;
+      const msg = `Đặt cược trong ${seconds}s • ${els.topPlayers?.textContent || '0 người'} • ${els.topTotalBet?.textContent || '0 chip'}`;
       if (els.announcement) els.announcement.textContent = msg;
       if (els.announcementMirror) els.announcementMirror.textContent = msg;
     }
@@ -164,7 +164,7 @@
           <span>${t.countdownSeconds}s</span>
         </div>
         <div class="bac-table-card__foot">
-          <span>${t.totalPlayers || 0} players</span>
+          <span>${t.totalPlayers || 0} người</span>
           <span>${fmt(t.totalBetAmount || 0)} chip</span>
         </div>
       </button>
@@ -240,25 +240,25 @@
 
   function renderEvents(events) {
     const labelMap = {
-      ROUND_OPEN: 'Round Open',
-      BETS_LOCKED: 'Bets Locked',
-      DEAL_START: 'Dealing Started',
-      CARD_REVEAL: 'Reveal Card',
+      ROUND_OPEN: 'Mở round',
+      BETS_LOCKED: 'Khóa cược',
+      DEAL_START: 'Bắt đầu chia',
+      CARD_REVEAL: 'Lật bài',
       DEALER_CUE: 'Dealer cue',
-      ROUND_SETTLED: 'Result',
-      ROUND_RESULT: 'Announcement',
-      SHUFFLE_SHOE: 'Shuffle',
-      SHOE_SHUFFLED: 'Shuffle',
-      PLAYER_BET: 'New Bet',
-      BET_ACCEPTED: 'Bet Accepted',
-      BET_REJECTED: 'Bet Rejected'
+      ROUND_SETTLED: 'Kết quả',
+      ROUND_RESULT: 'Công bố',
+      SHUFFLE_SHOE: 'Xào bài',
+      SHOE_SHUFFLED: 'Xào bài',
+      PLAYER_BET: 'Có cược mới',
+      BET_ACCEPTED: 'Nhận cược',
+      BET_REJECTED: 'Từ chối cược'
     };
     els.eventFeed.innerHTML = (events || []).slice(0, 8).map(ev => {
       const type = ev?.eventType || '--';
-      const dt = ev?.createdAt ? new Date(ev.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '--:--';
+      const dt = ev?.createdAt ? new Date(ev.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '--:--';
       const label = labelMap[type] || type;
       return `<div class="bac-event-item"><span class="t">${dt}</span><strong>${label}</strong></div>`;
-    }).join('') || '<div class="bac-event-item"><strong>No events yet</strong></div>';
+    }).join('') || '<div class="bac-event-item"><strong>Chưa có event</strong></div>';
   }
 
   function updateWinningBoxes(winningSelections) {
@@ -317,7 +317,7 @@
   function speakDealer(text, voiceKey, durationMs) {
     const rawKey = String(voiceKey || '').trim();
     const resultKey = rawKey.split(':').pop() || '';
-    // Read only the final round result; skip per-card cues and intermediate announcements.
+    // Chỉ đọc kết quả cuối ván; bỏ toàn bộ cue lật từng lá và các câu trung gian.
     if (!(resultKey === 'settled' || resultKey.startsWith('result_'))) {
       return;
     }
@@ -335,7 +335,7 @@
       window.speechSynthesis.cancel();
       if (!state.speechVoice) state.speechVoice = pickSpeechVoice();
       const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = state.speechVoice?.lang || 'en-US';
+      utter.lang = state.speechVoice?.lang || 'vi-VN';
       utter.rate = 1.22;
       utter.pitch = 1.06;
       if (state.speechVoice) utter.voice = state.speechVoice;
@@ -394,15 +394,15 @@
     els.maxBet.textContent = fmt(data.maxBet);
     els.shoeRemaining.textContent = fmt(data.shoeRemaining);
     els.cutCard.textContent = fmt(data.cutCardAt);
-    els.shuffleFlag.textContent = data.shufflePending ? 'Preparing to Shuffle' : 'Shoe in Progress';
+    els.shuffleFlag.textContent = data.shufflePending ? 'Chuẩn bị xào bài' : 'Đang chạy shoe';
     els.playerScore.textContent = data.playerScore || 0;
     els.bankerScore.textContent = data.bankerScore || 0;
-    els.winnerLabel.textContent = data.winnerLabel || 'Betting Open';
-    els.announcement.textContent = data.announcement || 'Please place your bets';
-    els.announcementMirror.textContent = data.announcement || 'Please place your bets';
+    els.winnerLabel.textContent = data.winnerLabel || 'Đang mở cược';
+    els.announcement.textContent = data.announcement || 'Xin mời đặt cược';
+    els.announcementMirror.textContent = data.announcement || 'Xin mời đặt cược';
     els.resultQuick.textContent = data.winner ? `${data.winnerLabel} • ${data.playerScore}-${data.bankerScore}` : '--';
     els.stagePlayers.textContent = fmt(data.totalPlayers || 0);
-    els.topPlayers.textContent = `${fmt(data.totalPlayers || 0)} players`;
+    els.topPlayers.textContent = `${fmt(data.totalPlayers || 0)} người`;
     els.stageTotalBet.textContent = fmt(data.totalBetAmount || 0);
     els.topTotalBet.textContent = `${fmt(data.totalBetAmount || 0)} chip`;
     els.voiceLabel.textContent = data.dealerVoiceKey || 'Voice cue ready';
@@ -429,15 +429,15 @@
     if (Array.isArray(data.tables) && data.tables.length) renderTables(data.tables);
 
     if (locked) {
-      setStatus(data.announcement || (data.phase === 'SETTLED' ? 'The round is settled. Waiting for the next round.' : 'Bets are locked / cards are being dealt.'));
+      setStatus(data.announcement || (data.phase === 'SETTLED' ? 'Ván đã chốt, chờ ván mới.' : 'Đang khóa cược / chia bài.'));
     } else if (!Object.keys(state.pending).length) {
-      setStatus(data.announcement || 'Please place your bets.');
+      setStatus(data.announcement || 'Xin mời đặt cược.');
     }
   }
 
   async function fetchTables() {
     const res = await fetch('/api/games/BACCARAT_01/tables');
-    if (!res.ok) throw new Error('Unable to load the table list.');
+    if (!res.ok) throw new Error('Không tải được danh sách bàn.');
     const data = await res.json();
     renderTables(data);
   }
@@ -445,11 +445,11 @@
   async function fetchState() {
     try {
       const res = await fetch(`/api/games/BACCARAT_01/tables/${encodeURIComponent(state.roomCode)}/state`);
-      if (!res.ok) throw new Error('Unable to load the table state.');
+      if (!res.ok) throw new Error('Không tải được trạng thái bàn.');
       const data = await res.json();
       applyRoomState(data);
     } catch (err) {
-      setStatus(err.message || 'Failed to load the table state.', true);
+      setStatus(err.message || 'Lỗi tải trạng thái bàn.', true);
     }
   }
 
@@ -458,7 +458,7 @@
       .filter(([, amount]) => Number(amount) > 0)
       .map(([selectionCode, amount]) => ({ selectionCode, amount }));
     if (!chips.length) {
-      setStatus('You have not selected a betting option.', true);
+      setStatus('Bạn chưa chọn cửa cược.', true);
       return;
     }
 
@@ -477,7 +477,7 @@
         })
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Unable to place the bet.');
+      if (!res.ok) throw new Error(data.message || 'Không đặt cược được.');
       state.balance = Number(data.balanceAfter || state.balance);
       els.balance.textContent = fmt(state.balance);
       confirmTargets.forEach(({ box, amount }) => {
@@ -488,10 +488,10 @@
       state.pending = {};
       refreshPendingBadges();
       renderTotals(data.selectionTotals || {});
-      setStatus(`Bet slip #${data.betId} submitted • Total ${fmt(data.totalStake)} chips.`);
+      setStatus(`Đã gửi phiếu cược #${data.betId} • Tổng ${fmt(data.totalStake)} chip.`);
       await fetchState();
     } catch (err) {
-      setStatus(err.message || 'Unable to place the bet.', true);
+      setStatus(err.message || 'Không đặt cược được.', true);
     } finally {
       els.btnSubmit.disabled = false;
     }
@@ -516,14 +516,14 @@
         state.pending[key] = Number(state.pending[key] || 0) + state.selectedChip;
         refreshPendingBadges();
         spawnFlyingChip(activeChipButton(), btn, state.selectedChip, false);
-        setStatus(`Added ${fmt(state.selectedChip)} chips to ${btn.querySelector('.title')?.textContent || key}.`);
+        setStatus(`Đã cộng ${fmt(state.selectedChip)} vào cửa ${btn.querySelector('.title')?.textContent || key}.`);
       });
     });
 
     els.btnClear.addEventListener('click', () => {
       state.pending = {};
       refreshPendingBadges();
-      setStatus('Selected bet slip cleared.');
+      setStatus('Đã xóa phiếu cược đang chọn.');
     });
 
     els.btnSubmit.addEventListener('click', submitBets);

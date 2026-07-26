@@ -13,26 +13,26 @@
 
     <div class="tx-room__topbar">
       <div class="tx-room__brand">
-        <a class="tx-room__back" th:href="@{/games/TAIXIU_01/play}">← Big & Small Lobby</a>
+        <a class="tx-room__back" th:href="@{/games/TAIXIU_01/play}">← Sảnh Tài Xỉu</a>
         <div>
-          <div class="tx-room__logo">Big & Small</div>
-          <div class="tx-room__sub" id="txRoomSub">Big & Small • Room</div>
-          <div class="tx-room__subline">1,000 VND = 1 chip • 3 dice • instant settlement</div>
+          <div class="tx-room__logo">Tài Xỉu</div>
+          <div class="tx-room__sub" id="txRoomSub">Big Small • Phòng</div>
+          <div class="tx-room__subline">1000 VND = 1 chip • 3 xúc xắc • trả thưởng tức thì</div>
         </div>
       </div>
       <div class="tx-room__tools">
-        <div class="tx-room__balance">Balance <strong id="txBalance" th:text="${chipBalance != null ? #numbers.formatInteger(chipBalance,0,'COMMA') : '0'}">0</strong> chip</div>
+        <div class="tx-room__balance">Số dư <strong id="txBalance" th:text="${chipBalance != null ? #numbers.formatInteger(chipBalance,0,'COMMA') : '0'}">0</strong> chip</div>
         <button type="button" class="tx-tool-btn" id="txMusicToggle">♪ Music</button>
         <button type="button" class="tx-tool-btn" id="txSoundToggle">🔊 SFX</button>
-        <button type="button" class="tx-tool-btn" id="txOpenRooms">Rooms</button>
+        <button type="button" class="tx-tool-btn" id="txOpenRooms">Phòng</button>
         <div class="tx-room__timer" id="txTimer">10</div>
       </div>
     </div>
 
     <div class="tx-room__statsbar">
-      <div class="tx-rate tx-rate--tai">Big <strong id="txRateTai">50%</strong></div>
-      <div class="tx-rate tx-rate--xiu">Small <strong id="txRateXiu">50%</strong></div>
-      <div class="tx-rate tx-rate--bao">Triple <strong id="txRateBao">0%</strong></div>
+      <div class="tx-rate tx-rate--tai">Tài <strong id="txRateTai">50%</strong></div>
+      <div class="tx-rate tx-rate--xiu">Xỉu <strong id="txRateXiu">50%</strong></div>
+      <div class="tx-rate tx-rate--bao">Bão <strong id="txRateBao">0%</strong></div>
       <div class="tx-streak" id="txRecentStrip"></div>
     </div>
 
@@ -41,30 +41,30 @@
       <div class="tx-room__overlay"></div>
 
       <div class="tx-room__drawer" id="txRoomDrawer">
-        <div class="tx-room__drawer-head">Choose Room</div>
+        <div class="tx-room__drawer-head">Chọn phòng</div>
         <div class="tx-room__drawer-list" id="txRoomList"></div>
       </div>
 
-      <div class="tx-room__phase" id="txPhaseText">Betting</div>
-      <div class="tx-room__announcement" id="txAnnouncement">Place bets within 10 seconds</div>
-      <div class="tx-room__phase-sub" id="txPhaseSub">Place your bet before betting closes</div>
+      <div class="tx-room__phase" id="txPhaseText">Đang đặt cược</div>
+      <div class="tx-room__announcement" id="txAnnouncement">Đặt cược trong 10 giây</div>
+      <div class="tx-room__phase-sub" id="txPhaseSub">Nhanh tay đặt cược trước khi đóng bát</div>
 
       <div class="tx-room__meta-row">
         <div class="tx-room__meta-card">
-          <span>Room</span>
+          <span>Phòng</span>
           <strong id="txRoomName">TX01</strong>
         </div>
         <div class="tx-room__meta-card">
-          <span>Round ID</span>
+          <span>Mã ván</span>
           <strong id="txRoundNo">0</strong>
         </div>
         <div class="tx-room__meta-card">
-          <span>Limits</span>
+          <span>Giới hạn</span>
           <strong id="txLimits">0 - 0</strong>
         </div>
         <div class="tx-room__meta-card">
-          <span>Table Total</span>
-          <strong id="txStageMeta">0 players • 0 chips</strong>
+          <span>Toàn bàn</span>
+          <strong id="txStageMeta">0 người • 0 chip</strong>
         </div>
       </div>
 
@@ -80,23 +80,23 @@
           </div>
         </div>
         <div class="tx-result-card" id="txResultCard">
-          <div class="tx-result-card__eyebrow">Round Result</div>
-          <div class="tx-result-card__label" id="txWinnerLabel">Waiting</div>
-          <div class="tx-result-card__sum">Total <strong id="txSumLabel">0</strong></div>
+          <div class="tx-result-card__eyebrow">Kết quả ván</div>
+          <div class="tx-result-card__label" id="txWinnerLabel">Đang chờ</div>
+          <div class="tx-result-card__sum">Tổng <strong id="txSumLabel">0</strong></div>
           <div class="tx-result-card__dice" id="txDiceText">? • ? • ?</div>
-          <div class="tx-result-card__hint">Triple = three of a kind; the house wins main bets</div>
+          <div class="tx-result-card__hint">Bão = bộ ba, nhà cái ăn cửa chính</div>
         </div>
       </div>
 
       <div class="tx-bets-grid">
         <button class="tx-bet-zone tx-bet-zone--tai" data-selection="TAI" type="button">
-          <span class="tx-bet-zone__title">Big</span>
+          <span class="tx-bet-zone__title">Tài</span>
           <small>11 - 17 • x1.985</small>
           <b data-total-for="TAI">0</b>
           <i data-stack-for="TAI"></i>
         </button>
         <button class="tx-bet-zone tx-bet-zone--xiu" data-selection="XIU" type="button">
-          <span class="tx-bet-zone__title">Small</span>
+          <span class="tx-bet-zone__title">Xỉu</span>
           <small>4 - 10 • x1.985</small>
           <b data-total-for="XIU">0</b>
           <i data-stack-for="XIU"></i>
@@ -106,8 +106,8 @@
       <div class="tx-bottom-panel">
         <div class="tx-history-panel">
           <div class="tx-panel__head">
-            <strong>Recent History</strong>
-            <span id="txHistoryHint">Triple awards the house</span>
+            <strong>Lịch sử gần</strong>
+            <span id="txHistoryHint">Bão sẽ ăn nhà cái</span>
           </div>
           <div class="tx-history-grid" id="txHistoryGrid"></div>
         </div>
@@ -115,23 +115,23 @@
         <div class="tx-controls-panel">
           <div class="tx-chip-row" id="txChipRow"></div>
           <div class="tx-action-row">
-            <div class="tx-action-note">Selected <strong id="txSelectedChip">0</strong> • Pending Confirmation <strong id="txPendingStake">0</strong></div>
+            <div class="tx-action-note">Đang chọn <strong id="txSelectedChip">0</strong> • Chờ xác nhận <strong id="txPendingStake">0</strong></div>
             <div class="tx-action-buttons">
-              <button class="tx-action-btn tx-action-btn--ghost" type="button" id="txClearBtn">Clear</button>
-              <button class="tx-action-btn tx-action-btn--confirm" type="button" id="txConfirmBtn">Confirm</button>
+              <button class="tx-action-btn tx-action-btn--ghost" type="button" id="txClearBtn">Xóa</button>
+              <button class="tx-action-btn tx-action-btn--confirm" type="button" id="txConfirmBtn">Xác nhận</button>
             </div>
           </div>
-          <div class="tx-status-bar" id="txStatusBar">Select a chip value, then choose Big or Small.</div>
+          <div class="tx-status-bar" id="txStatusBar">Chọn chip rồi bấm vào ô Tài hoặc Xỉu.</div>
         </div>
       </div>
     </div>
 
     <div class="tx-popup" id="txPopup" aria-live="polite">
       <div class="tx-popup__card">
-        <div class="tx-popup__title" id="txPopupTitle">Notice</div>
+        <div class="tx-popup__title" id="txPopupTitle">Thông báo</div>
         <div class="tx-popup__delta" id="txPopupDelta" hidden></div>
-        <div class="tx-popup__message" id="txPopupMessage">Message</div>
-        <button type="button" class="tx-popup__btn" id="txPopupClose">Got It</button>
+        <div class="tx-popup__message" id="txPopupMessage">Nội dung</div>
+        <button type="button" class="tx-popup__btn" id="txPopupClose">Đã hiểu</button>
       </div>
     </div>
   </section>

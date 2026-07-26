@@ -1,8 +1,8 @@
-/* Battle Clash 3600 Ways
-   - A win requires matching symbols across at least 3 consecutive columns from left to right.
-   - Gold-frame, crack, and break effects use cascade data from the server.
-   - WIN is the payout from each cascade.
-   - TOTAL WIN is the accumulated payout from all cascades in one spin.
+/* Quyet Chien 3600 ways
+   - 3 cột liên tiếp từ trái sang phải mới ăn
+   - Hiệu ứng khung vàng -> nứt -> bể dùng dữ liệu cascades từ server
+   - THẮNG = tiền của từng lượt nổ
+   - TỔNG THẮNG = cộng dồn theo từng lượt nổ trong 1 spin
 */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -11,7 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (mainEl) mainEl.classList.add("main-qc");
 
   const $ = (sel) => document.querySelector(sel);
-  const fmt = (n) => (Number(n) || 0).toLocaleString("en-US");
+  const fmt = (n) => (Number(n) || 0).toLocaleString("vi-VN");
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
@@ -86,17 +86,17 @@ document.addEventListener("DOMContentLoaded", () => {
       <div class="qcLiveConfig__item"><span>Ways</span><b>${rule.ways || 3600}</b></div>
       <div class="qcLiveConfig__item"><span>Buy feature</span><b>x${rule.buyFeatureCostX || 50}</b></div>
       <div class="qcLiveConfig__item"><span>Max win</span><b>x${rule.maxWinX || odds.maxWinX || '?'}</b></div>
-      <div class="qcLiveConfig__item qcLiveConfig__wide"><span>Active Paytable</span><b>${payPreview}</b></div>`;
+      <div class="qcLiveConfig__item qcLiveConfig__wide"><span>Paytable đang dùng</span><b>${payPreview}</b></div>`;
   }
   async function loadRuleConfig(){
     try{
       const r = await fetch('/api/games/QC_01/state', {headers:{Accept:'application/json'}});
       const j = await r.json();
       if(r.ok) renderRuleConfig(j.ruleConfig || {});
-    }catch(e){ if(qcLiveConfig) qcLiveConfig.querySelector('small').textContent = 'Unable to load configuration'; }
+    }catch(e){ if(qcLiveConfig) qcLiveConfig.querySelector('small').textContent = 'Không tải được config'; }
   }
 
-  function showQcConfirm({ badge = "BUY FEATURE", title = "Confirm Purchase", message = "", priceText = "0 CHIP", okText = "BUY NOW" } = {}) {
+  function showQcConfirm({ badge = "MUA TÍNH NĂNG", title = "Xác nhận mua", message = "", priceText = "0 CHIP", okText = "MUA NGAY" } = {}) {
     if (!qcConfirm) return Promise.resolve(window.confirm(`${title}
 ${message}
 ${priceText}`));
@@ -468,7 +468,7 @@ ${priceText}`));
     if (autoCountInput) autoCountInput.disabled = state.spinning || state.autoRunning;
     if (btnAutoStart) btnAutoStart.disabled = state.spinning || state.autoRunning;
     if (btnAutoStop) btnAutoStop.disabled = !state.autoRunning;
-    if (btnAutoStop) btnAutoStop.textContent = state.autoRunning ? `■ STOP (${state.autoLeft})` : "■ STOP";
+    if (btnAutoStop) btnAutoStop.textContent = state.autoRunning ? `■ DỪNG (${state.autoLeft})` : "■ DỪNG";
   }
 
   function normalizeBet(raw) {
@@ -732,11 +732,11 @@ ${priceText}`));
     if (!fsIntro || !fsIntroBtn || !fsIntroCount || !fsIntroSub) return;
 
     const spins = Math.max(1, Number(awarded) || 10);
-    fsIntroCount.innerHTML = `${fmt(spins)} <span>FREE SPINS</span>`;
+    fsIntroCount.innerHTML = `${fmt(spins)} <span>LƯỢT MIỄN PHÍ</span>`;
     fsIntroSub.textContent =
       source === "buy"
-        ? "FREE SPINS PURCHASED SUCCESSFULLY"
-        : `3+ SCATTER TRIGGERED ${fmt(spins)} FREE SPINS`;
+        ? "BẠN ĐÃ MUA THÀNH CÔNG VÒNG QUAY MIỄN PHÍ"
+        : `3+ SCATTER KÍCH HOẠT ${fmt(spins)} FREE SPINS`;
 
     fsIntro.classList.remove("is-enter");
     fsIntro.classList.add("is-show");
@@ -850,7 +850,7 @@ ${priceText}`));
     if (state.fsLeft <= 0) clampBet({ silent: true });
 
     if (!buyFs && state.fsLeft <= 0 && state.balance < state.bet) {
-      showToast("Not enough chips");
+      showToast("Không đủ chip");
       return;
     }
 
@@ -957,12 +957,12 @@ ${priceText}`));
       }
 
       if (wasFs && state.fsLeft <= 0) {
-        showToast("Free Spins ended");
+        showToast("Kết thúc FreeSpins");
         showFsSummary(state.fsTotal);
         state.fsTotal = 0;
       }
     } catch (e) {
-      showToast(e?.message || "Spin failed");
+      showToast(e?.message || "Lỗi quay");
     } finally {
       lockControls(false);
     }
@@ -983,13 +983,13 @@ ${priceText}`));
     state.autoLeft = count;
     refreshAutoUI();
 
-    showToast(`Auto: ${count} spins`);
+    showToast(`Auto: ${count} lượt`);
 
     while (state.autoRunning && state.autoLeft > 0) {
       if (state.autoStopRequested) break;
 
       if (state.fsLeft <= 0 && state.balance < state.bet) {
-        showToast("Not enough chips");
+        showToast("Không đủ chip");
         break;
       }
 
@@ -1009,7 +1009,7 @@ ${priceText}`));
   function stopAuto() {
     if (!state.autoRunning) return;
     state.autoStopRequested = true;
-    showToast("Auto stop requested");
+    showToast("Đã yêu cầu dừng Auto");
     refreshAutoUI();
   }
 
@@ -1052,11 +1052,11 @@ ${priceText}`));
     if (state.spinning || state.autoRunning) return;
     const price = Math.max(0, Number(state.bet) || 0) * 50;
     const ok = await showQcConfirm({
-      badge: "BUY FEATURE",
+      badge: "MUA TÍNH NĂNG",
       title: "Mua Free Spins",
-      message: "Use chips to buy Free Spins now?",
+      message: "Bạn có muốn dùng chip để mua nhanh vòng quay miễn phí không?",
       priceText: `${fmt(price)} CHIP`,
-      okText: "BUY NOW"
+      okText: "MUA NGAY"
     });
     if (!ok) return;
     await doSpin({ buyFs: true });
