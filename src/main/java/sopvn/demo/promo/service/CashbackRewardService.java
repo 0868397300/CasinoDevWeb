@@ -3,6 +3,8 @@ package sopvn.demo.promo.service;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.beans.factory.annotation.Value;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sopvn.demo.core.entity.UserEntity;
@@ -11,6 +13,7 @@ import sopvn.demo.payment.service.WagerRequirementService;
 import sopvn.demo.promo.entity.PromotionClaimEntity;
 import sopvn.demo.promo.entity.PromotionEntity;
 import sopvn.demo.promo.entity.PromotionRuleEntity;
+import sopvn.demo.promo.repository.CashbackHistoryRepository;
 import sopvn.demo.promo.repository.PromotionClaimRepository;
 import sopvn.demo.promo.repository.PromotionRepository;
 import sopvn.demo.promo.repository.PromotionRuleRepository;
@@ -21,11 +24,12 @@ import sopvn.demo.wallet.repository.WalletRepository;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-import java.sql.Timestamp;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -43,6 +47,8 @@ import java.util.regex.Pattern;
 @Service
 public class CashbackRewardService {
 
+    private static final Logger log = LoggerFactory.getLogger(CashbackRewardService.class);
+    private static final ZoneId VIETNAM_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final Pattern PERCENT_IN_CODE = Pattern.compile("(\\d{1,3})");
 
     /** 100 CHIP = 100.000đ khi 1 CHIP = 1.000đ. */
@@ -60,13 +66,12 @@ public class CashbackRewardService {
     private final WalletRepository walletRepository;
     private final WalletLedgerEntryRepository walletLedgerEntryRepository;
     private final WagerRequirementService wagerRequirementService;
+    private final CashbackHistoryRepository cashbackHistoryRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @PersistenceContext(unitName = "core")
     private EntityManager coreEm;
 
-    @PersistenceContext(unitName = "history")
-    private EntityManager historyEm;
 
     public CashbackRewardService(PromotionRepository promotionRepository,
                                  PromotionRuleRepository promotionRuleRepository,
@@ -74,7 +79,8 @@ public class CashbackRewardService {
                                  UserRepository userRepository,
                                  WalletRepository walletRepository,
                                  WalletLedgerEntryRepository walletLedgerEntryRepository,
-                                 WagerRequirementService wagerRequirementService) {
+                                 WagerRequirementService wagerRequirementService,
+                                 CashbackHistoryRepository cashbackHistoryRepository) {
         this.promotionRepository = promotionRepository;
         this.promotionRuleRepository = promotionRuleRepository;
         this.promotionClaimRepository = promotionClaimRepository;
@@ -82,6 +88,7 @@ public class CashbackRewardService {
         this.walletRepository = walletRepository;
         this.walletLedgerEntryRepository = walletLedgerEntryRepository;
         this.wagerRequirementService = wagerRequirementService;
+        this.cashbackHistoryRepository = cashbackHistoryRepository;
     }
 
     public static boolean isCashbackPromotion(PromotionEntity promotion) {
@@ -102,7 +109,10 @@ public class CashbackRewardService {
         WagerRequirementService.WagerSummary wagerSummary = wagerRequirementService.refreshAndSummarize(userId);
         CashbackConfig config = findConfig();
         CashbackCenterVm page = new CashbackCenterVm();
-        page.historyAvailable = wagerSummary.historyAvailable() && isHistoryAvailable();
+        // Việc hiển thị thua ròng chỉ phụ thuộc vào History DB. Tiến độ cược
+        // mở khóa có thể tạm giữ giá trị gần nhất nếu WagerRequirementService lỗi,
+        // nhưng không được làm mất toàn bộ số tiền thua đã đối soát.
+        page.historyAvailable = isHistoryAvailable();
 
         if (config == null) {
             page.active = false;
@@ -153,11 +163,12 @@ public class CashbackRewardService {
             row.payout = stat.payout();
             row.netLoss = stat.netLoss();
             row.turnoverRemaining = Math.max(0L, config.minTurnover() - row.turnover);
-            row.lossRemaining = 0L;
-            // Phiên bản hiện tại: chỉ cần đạt tổng cược SETTLED của game.
-            // Thưởng hoàn trả bằng 1% tổng cược, không còn bắt buộc phải thua ròng.
-            row.rewardChip = calculateReward(row.turnover, config);
-            row.eligible = row.turnoverRemaining <= 0L && row.rewardChip > 0L;
+            row.lossRemaining = Math.max(0L, config.minLoss() - row.netLoss);
+            // Hoàn tiền chỉ tính trên phần thua ròng: tổng cược trừ tổng payout.
+            row.rewardChip = calculateReward(row.netLoss, config);
+            row.eligible = row.turnoverRemaining <= 0L
+                    && row.lossRemaining <= 0L
+                    && row.rewardChip > 0L;
 
             PromotionClaimEntity claim = claimByGame.get(row.gameId);
             if (claim != null) {
@@ -178,6 +189,10 @@ public class CashbackRewardService {
                     row.wageringCompleted = live.remaining() <= 0L;
                 }
             }
+
+            row.wagerProgressPercent = row.requiredWager <= 0L
+                    ? 100
+                    : (int) Math.min(100L, (row.currentWager * 100L) / row.requiredWager);
 
             if (row.claimed) {
                 row.status = row.wageringCompleted ? "COMPLETED" : "WAGERING";
@@ -256,9 +271,14 @@ public class CashbackRewardService {
                     + formatChip(config.minTurnover() - stat.turnover()) + " CHIP ở game "
                     + resolveGameName(gameId) + " để đạt nhiệm vụ hoàn trả.");
         }
-        long reward = calculateReward(stat.turnover(), config);
+        if (stat.netLoss() < config.minLoss()) {
+            throw new IllegalArgumentException("Bạn cần thua ròng thêm "
+                    + formatChip(config.minLoss() - stat.netLoss()) + " CHIP ở game "
+                    + resolveGameName(gameId) + " để đạt điều kiện hoàn trả.");
+        }
+        long reward = calculateReward(stat.netLoss(), config);
         if (reward <= 0L) {
-            throw new IllegalArgumentException("Khoản hoàn trả tính được bằng 0 CHIP nên chưa thể nhận.");
+            throw new IllegalArgumentException("Game này chưa phát sinh thua ròng nên chưa có tiền hoàn trả.");
         }
 
         LocalDateTime now = LocalDateTime.now();
@@ -306,24 +326,30 @@ public class CashbackRewardService {
             return null;
         }
         for (PromotionEntity promotion : active) {
-            if (!isCashbackPromotion(promotion)) {
-                continue;
-            }
             List<PromotionRuleEntity> rules = promotionRuleRepository
                     .findByPromotion_IdOrderByIdAsc(promotion.getId());
             PromotionRuleEntity rule = rules == null || rules.isEmpty() ? null : rules.get(0);
+
+            // A legacy deposit promotion may still have a code/name containing
+            // REBATE or CASHBACK. Its explicit DEPOSIT rule must never be treated
+            // as a loss-cashback program.
+            if (!isCashbackConfig(promotion, rule)) {
+                continue;
+            }
             String json = rule == null ? "{}" : rule.getParamsJson();
 
-            // Theo yêu cầu nghiệp vụ hiện tại: hoàn cố định 1% tổng cược SETTLED.
-            // Không sửa database; giá trị 5% cũ trong code/rule không còn chi phối luồng client.
-            long percent = 1L;
+            long percent = Math.max(0L, Math.min(100L,
+                    readLong(json, "cashbackPercent",
+                            readLong(json, "rebatePercent",
+                                    readLong(json, "bonusPercent",
+                                            percentFromCode(promotion.getCode(), 1L))))));
 
-            // Không thay đổi database. Mức cược nhiệm vụ được cấu hình bằng application property.
-            // Mặc định 100 CHIP = 100.000đ vì 1 CHIP = 1.000đ.
-            long minTurnover = Math.max(1L, cashbackMinTurnoverChip);
-
-            // Giữ field trong ViewModel để tương thích giao diện cũ, nhưng 0 nghĩa là không bắt buộc thua ròng.
-            long minLoss = 0L;
+            // Dùng rule khi có; property chỉ là giá trị dự phòng.
+            long minTurnover = Math.max(0L,
+                    readLong(json, "minTurnoverChip",
+                            readLong(json, "minBetChip", cashbackMinTurnoverChip)));
+            long minLoss = Math.max(1L,
+                    readLong(json, "minLossChip", readLong(json, "minNetLossChip", 1L)));
             long maxReward = readLong(json, "maxRewardChip",
                     readLong(json, "maxBonusChip", readLong(json, "bonusChip", 0L)));
             // Không dùng multiplier 1x cũ vì 1 CHIP = 1.000đ.
@@ -347,43 +373,40 @@ public class CashbackRewardService {
         return null;
     }
 
-    @SuppressWarnings("unchecked")
+
+    private boolean isCashbackConfig(PromotionEntity promotion, PromotionRuleEntity rule) {
+        String ruleType = rule == null || rule.getRuleType() == null
+                ? ""
+                : rule.getRuleType().trim().toUpperCase(Locale.ROOT);
+
+        if (ruleType.contains("DEPOSIT")) {
+            return false;
+        }
+        if (ruleType.contains("CASHBACK")
+                || ruleType.contains("REBATE")
+                || "LOSS_REBATE".equals(ruleType)
+                || "LOSS_CASHBACK".equals(ruleType)) {
+            return true;
+        }
+        return isCashbackPromotion(promotion);
+    }
+
     private List<GameStat> loadGameStats(long userId, Period period) {
         try {
-            List<Object[]> rows = historyEm.createNativeQuery("""
-                    SELECT r.game_id,
-                           ISNULL(SUM(b.total_stake), 0) AS turnover,
-                           ISNULL(SUM(ISNULL(pay.total_payout, 0)), 0) AS payout
-                    FROM game.bets b
-                    JOIN game.game_rounds r ON r.id = b.round_id
-                    OUTER APPLY (
-                        SELECT SUM(i.payout) AS total_payout
-                        FROM game.bet_items i
-                        WHERE i.bet_id = b.id
-                    ) pay
-                    WHERE b.user_id = ?
-                      AND b.status = N'SETTLED'
-                      AND b.placed_at >= ?
-                      AND b.placed_at < ?
-                    GROUP BY r.game_id
-                    """)
-                    .setParameter(1, userId)
-                    .setParameter(2, Timestamp.valueOf(period.start()))
-                    .setParameter(3, Timestamp.valueOf(period.end()))
-                    .getResultList();
-
-            List<GameStat> result = new ArrayList<>();
-            for (Object[] row : rows) {
-                long gameId = toLong(row[0]);
-                long turnover = Math.max(0L, toLong(row[1]));
-                long payout = Math.max(0L, toLong(row[2]));
-                long loss = Math.max(0L, turnover - payout);
-                if (gameId > 0L && turnover > 0L) {
-                    result.add(new GameStat(gameId, turnover, payout, loss));
-                }
-            }
-            return result;
+            LocalDateTime startUtc = toUtc(period.start());
+            LocalDateTime endUtc = toUtc(period.end());
+            return cashbackHistoryRepository
+                    .loadSettledGameStats(userId, startUtc, endUtc)
+                    .stream()
+                    .map(row -> new GameStat(
+                            row.gameId(),
+                            row.turnover(),
+                            row.payout(),
+                            row.netLoss()
+                    ))
+                    .toList();
         } catch (Exception ex) {
+            log.error("Không thể đọc cược đã chốt để tính hoàn tiền cho user {}", userId, ex);
             return List.of();
         }
     }
@@ -411,9 +434,9 @@ public class CashbackRewardService {
 
     private boolean isHistoryAvailable() {
         try {
-            historyEm.createNativeQuery("SELECT TOP 1 1 FROM game.bets").getResultList();
-            return true;
+            return cashbackHistoryRepository.isAvailable();
         } catch (Exception ex) {
+            log.error("History DB không sẵn sàng cho tính năng hoàn tiền", ex);
             return false;
         }
     }
@@ -429,15 +452,22 @@ public class CashbackRewardService {
         }
     }
 
-    private long calculateReward(long turnover, CashbackConfig config) {
-        long reward = (Math.max(0L, turnover) * config.percent()) / 100L;
+    private long calculateReward(long netLoss, CashbackConfig config) {
+        long reward = (Math.max(0L, netLoss) * config.percent()) / 100L;
         return config.maxReward() > 0L ? Math.min(reward, config.maxReward()) : reward;
     }
 
     private Period currentWeeklyPeriod() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(VIETNAM_ZONE);
         LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         return new Period(monday.atStartOfDay(), monday.plusDays(7).atStartOfDay());
+    }
+
+    private LocalDateTime toUtc(LocalDateTime vietnamLocalDateTime) {
+        return vietnamLocalDateTime
+                .atZone(VIETNAM_ZONE)
+                .withZoneSameInstant(ZoneOffset.UTC)
+                .toLocalDateTime();
     }
 
     private long readLong(String json, String field, long fallback) {
@@ -558,6 +588,7 @@ public class CashbackRewardService {
         public long requiredWager;
         public long currentWager;
         public long remainingWager;
+        public int wagerProgressPercent;
         public boolean wageringCompleted;
         public String status;
         public String statusLabel;

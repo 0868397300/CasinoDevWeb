@@ -177,6 +177,7 @@ public class BaccaratAiService {
             Long userStake,
             Long userPayout,
             Long userNet,
+            String userMainSelection,
             String userBetStatus,
             String userResultText,
             List<TableSummary> tables
@@ -357,11 +358,13 @@ public class BaccaratAiService {
             Long userStake = null;
             Long userPayout = null;
             Long userNet = null;
+            String userMainSelection = null;
             String userBetStatus = null;
             String userResultText = null;
             if (viewerUserId != null) {
                 long walletId = walletService.ensureWallet(viewerUserId);
                 currentBalance = walletService.getAvailableBalance(walletId);
+                userMainSelection = findLockedMainSelection(runtime.currentRoundId, viewerUserId);
                 GameJdbcRepository.UserRoundSummary userSummary = repo.findUserRoundSummary(runtime.currentRoundId, viewerUserId);
                 if (userSummary != null) {
                     userStake = userSummary.totalStake();
@@ -428,6 +431,7 @@ public class BaccaratAiService {
                     userStake,
                     userPayout,
                     userNet,
+                    userMainSelection,
                     userBetStatus,
                     userResultText,
                     List.of()
@@ -455,6 +459,16 @@ public class BaccaratAiService {
             }
 
             List<BetChip> normalized = normalizeBets(runtime, req.chips());
+            String requestedMainSelection = mainSelectionFrom(normalized);
+            String lockedMainSelection = findLockedMainSelection(runtime.currentRoundId, userId);
+            if (requestedMainSelection != null
+                    && lockedMainSelection != null
+                    && !lockedMainSelection.equals(requestedMainSelection)) {
+                throw new IllegalStateException(
+                        "Bạn đã đặt cửa " + winnerLabel(lockedMainSelection)
+                                + " trong ván này nên không thể chuyển sang "
+                                + winnerLabel(requestedMainSelection) + ".");
+            }
             long totalStake = normalized.stream().mapToLong(BetChip::amount).sum();
             if (totalStake < runtime.effectiveMinBet) {
                 throw new IllegalArgumentException("Tổng cược nhỏ hơn mức tối thiểu của bàn.");
@@ -906,7 +920,36 @@ public class BaccaratAiService {
             validateSelection(runtime, code);
             grouped.merge(code, Math.max(0L, chip.amount()), Long::sum);
         }
-        return grouped.entrySet().stream().map(e -> new BetChip(e.getKey(), e.getValue())).toList();
+        List<BetChip> normalized = grouped.entrySet().stream()
+                .map(e -> new BetChip(e.getKey(), e.getValue()))
+                .toList();
+        long mainSelectionCount = normalized.stream()
+                .map(BetChip::selectionCode)
+                .filter(MAIN_SELECTIONS::contains)
+                .count();
+        if (mainSelectionCount > 1L) {
+            throw new IllegalArgumentException(
+                    "Mỗi ván chỉ được chọn một cửa chính: Con, Cái hoặc Hòa.");
+        }
+        return normalized;
+    }
+
+    private String mainSelectionFrom(List<BetChip> chips) {
+        if (chips == null) return null;
+        return chips.stream()
+                .map(BetChip::selectionCode)
+                .filter(MAIN_SELECTIONS::contains)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private String findLockedMainSelection(long roundId, long userId) {
+        for (String code : repo.findUserSelectionCodes(roundId, userId)) {
+            if (MAIN_SELECTIONS.contains(code)) {
+                return code;
+            }
+        }
+        return null;
     }
 
     private void validateSelection(RoomRuntime runtime, String code) {

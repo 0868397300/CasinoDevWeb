@@ -60,15 +60,7 @@ public class JewelGameService {
         }
 
         long gameId = gameId();
-
-        walletService.debit(
-                walletId,
-                "BET",
-                bet,
-                "JEWEL",
-                System.nanoTime(),
-                "JEWEL_BET_" + userId + "_" + System.nanoTime()
-        );
+        String requestRef = UUID.randomUUID().toString().replace("-", "");
 
         JewelSession s = new JewelSession();
         s.walletId = walletId;
@@ -83,19 +75,43 @@ public class JewelGameService {
         s.breakChance = 0;
         s.ruleConfig = cfg;
 
-        s.sessionId = historyRepository.createGameSession(userId, gameId);
-        long roundNo = historyRepository.nextRoundNo(gameId);
-        s.roundId = historyRepository.createRound(gameId, roundNo);
-        ruleConfigService.snapshotRound(s.roundId, cfg);
-        s.betId = historyRepository.createBet(
-                s.roundId,
-                userId,
-                bet,
-                "JEWEL_REQ_" + userId + "_" + System.nanoTime()
-        );
+        // Ghi History thành công trước rồi mới trừ CHIP. Hai datasource không thể
+        // tham gia cùng một local transaction, nên thứ tự này tránh trường hợp
+        // constraint History lỗi nhưng tiền người chơi đã bị trừ.
+        try {
+            s.sessionId = historyRepository.createGameSession(userId, gameId);
+            s.roundId = historyRepository.createRound(gameId);
+            ruleConfigService.snapshotRound(s.roundId, cfg);
+            s.betId = historyRepository.createBet(
+                    s.roundId,
+                    userId,
+                    bet,
+                    "JEWEL_REQ_" + userId + "_" + requestRef
+            );
+
+            walletService.debit(
+                    walletId,
+                    "BET",
+                    bet,
+                    "JEWEL",
+                    s.betId,
+                    "JEWEL_BET_" + userId + "_" + requestRef
+            );
+        } catch (RuntimeException ex) {
+            try {
+                historyRepository.cancelBetAndRound(
+                        s.betId,
+                        s.roundId,
+                        "{\"status\":\"CANCELED\",\"reason\":\"START_FAILED\"}"
+                );
+                historyRepository.endGameSession(s.sessionId);
+            } catch (Exception ignored) {
+                // Giữ nguyên lỗi gốc để API trả đúng nguyên nhân cho client.
+            }
+            throw ex;
+        }
 
         sessions.put(userId, s);
-
         return toResponse(userId, s, "Bắt đầu đào đá.");
     }
 

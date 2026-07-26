@@ -1,0 +1,26 @@
+FIX RUNTIME BẮN CÁ WEBSITE - 2026-07-24
+
+1. Nội dung đã sửa
+- Sửa lỗi PixiJS Graphics.close() thành closePath(), không còn rơi sang renderer DOM dự phòng.
+- Cá tiếp tục chạy bằng PixiJS/WebGL.
+- Nội suy vị trí mới kết hợp vận tốc server và vận tốc đo giữa hai snapshot.
+- Không còn dừng dự đoán sau 420 ms; mất một gói WebSocket cũng không làm cá đứng rồi nhích.
+- Sửa đầu nòng theo hình học của hướng click, không phụ thuộc khoảng trong suốt của ảnh súng.
+- Renderer dự phòng cũng được scale đúng hệ tọa độ 1600x900.
+- Giảm animation toàn màn hình gây tốn GPU; vẫn giữ tia sáng, bọt và caustic của Pixi.
+
+2. Cách chạy
+- Xóa thư mục target nếu có.
+- Clean project trong STS.
+- Chạy lại Spring Boot.
+- Vào phòng bắn cá và nhấn Ctrl + F5.
+
+3. Kiểm tra DevTools
+- Không được còn dòng: "Chuyển sang renderer nội bộ: ... close is not a function".
+- Canvas trong #fishPixiStage phải tồn tại.
+- Click 5 vị trí khác nhau: lưới đạn phải nổ đúng tâm con trỏ.
+- Quan sát cá 30 giây: chuyển động liên tục, không đứng rồi nhích theo nhịp 250 ms.
+
+4. Dòng cảnh báo content.d0f3cf01.js / unload
+Dòng này thường do tiện ích mở rộng của trình duyệt chèn content script, không nằm trong mã fish-room.js.
+Có thể kiểm tra bằng cửa sổ Ẩn danh tắt extension.

@@ -1,0 +1,20 @@
+FIX CÁ XỊN NHẤT - 24/07/2026
+
+1. Nội dung đã sửa
+- Kraken BOSS_OCEAN_KRAKEN được thu nhỏ còn 1/3 so với bản trước.
+- Thân cá trở về kích thước boss chuẩn, vẫn giữ nguyên hào quang và animation cao cấp.
+- Mỗi phòng chỉ được tồn tại tối đa 2 Kraken cùng lúc.
+- Khi đang có đủ 2 Kraken, backend loại Kraken khỏi danh sách cá được phép sinh thêm.
+- Khi một Kraken bơi ra khỏi màn hình hoặc bị tiêu diệt, hệ thống mới có thể sinh Kraken khác.
+- Website và mobile dùng chung dữ liệu đàn cá từ backend nên giới hạn này áp dụng giống nhau.
+
+2. Cách test website
+- Clean project và khởi động lại Spring Boot.
+- Vào một phòng bắn cá, nhấn Ctrl + F5.
+- Quan sát kích thước Kraken: phải nhỏ bằng khoảng 1/3 bản trước nhưng vẫn có hào quang.
+- Để phòng chạy liên tục và kiểm tra không lúc nào có quá 2 Kraken trên màn hình/phòng.
+- Khi một Kraken bơi ra khỏi vùng chơi hoặc bị hạ, chờ đàn cá bổ sung; Kraken mới có thể xuất hiện lại.
+
+3. Lưu ý
+- Không cần chạy lại SQL.
+- Giới hạn 2 con được xử lý tại FishArcadeService theo từng phòng, không phải chỉ ẩn ở giao diện.

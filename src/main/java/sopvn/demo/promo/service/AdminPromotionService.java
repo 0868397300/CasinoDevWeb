@@ -94,6 +94,19 @@ public class AdminPromotionService {
         p.setEndAt(endAt);
         p.setIsActive(computeIsActive(endAt));
         promotionRepository.save(p);
+
+        // CASHBACK_WEEKLY is a system-style promotion. Create its loss-based
+        // rule together with the promotion so the player Cashback tab can work
+        // immediately without a hidden/manual JSON step.
+        if ("CASHBACK_WEEKLY".equalsIgnoreCase(p.getCode())) {
+            PromotionRuleEntity cashbackRule = new PromotionRuleEntity();
+            cashbackRule.setPromotion(p);
+            cashbackRule.setRuleType("LOSS_REBATE");
+            cashbackRule.setParamsJson("{\"cashbackPercent\":1,\"minTurnoverChip\":100,"
+                    + "\"minLossChip\":1,\"maxRewardChip\":10000}");
+            cashbackRule.setMaxClaimsPerUser(0);
+            promotionRuleRepository.save(cashbackRule);
+        }
     }
 
     @Transactional

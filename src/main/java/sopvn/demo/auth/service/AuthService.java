@@ -11,6 +11,7 @@ import sopvn.demo.auth.repository.AccountRepository;
 import sopvn.demo.auth.rbac.AdminAccessPolicy;
 import sopvn.demo.client.service.UserDeviceService;
 import sopvn.demo.core.service.WalletService;
+import sopvn.demo.core.web.ClientIpResolver;
 
 @Service
 public class AuthService {
@@ -72,7 +73,7 @@ public class AuthService {
                 "WELCOME_BONUS_" + userId
         );
 
-        String ip = request != null ? request.getRemoteAddr() : null;
+        String ip = ClientIpResolver.resolve(request);
         String ua = request != null ? request.getHeader("User-Agent") : null;
 
         accountRepository.writeSecurityEvent(userId, "REGISTER", ip, ua);
@@ -111,7 +112,7 @@ public class AuthService {
     public void markLoginSuccess(long userId, HttpServletRequest request) {
         accountRepository.updateLastLogin(userId);
 
-        String ip = request != null ? request.getRemoteAddr() : null;
+        String ip = ClientIpResolver.resolve(request);
         String ua = request != null ? request.getHeader("User-Agent") : null;
 
         accountRepository.writeSecurityEvent(userId, "LOGIN", ip, ua);

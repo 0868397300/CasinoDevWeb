@@ -8,6 +8,8 @@
   let selectedChip = 0;
   let chipOptions = [];
   let pending = { TAI: 0, XIU: 0 };
+  let confirmedSelection = null;
+  let confirmedRoundId = 0;
   let roomDrawerOpen = false;
   let es = null;
   let musicEnabled = true;
@@ -225,8 +227,17 @@
     return null;
   }
 
+  function activeLockedSelection() {
+    const pendingSelection = activePendingSelection();
+    if (pendingSelection) return pendingSelection;
+    if (confirmedRoundId && Number(currentState?.roundId || 0) === Number(confirmedRoundId)) {
+      return confirmedSelection;
+    }
+    return null;
+  }
+
   function updateBetZoneLocks() {
-    const lockedSelection = activePendingSelection();
+    const lockedSelection = activeLockedSelection();
     const phaseLocked = !canSubmitBetNow();
     $$('[data-selection]').forEach(btn => {
       const sameSide = lockedSelection && btn.dataset.selection === lockedSelection;
@@ -237,7 +248,9 @@
       btn.disabled = shouldLock;
       btn.setAttribute('aria-disabled', shouldLock ? 'true' : 'false');
       btn.title = sideLocked
-        ? 'Mỗi ván chỉ được đặt một cửa: Tài hoặc Xỉu.'
+        ? (confirmedRoundId === Number(currentState?.roundId || 0)
+          ? `Bạn đã đặt ${labelText(lockedSelection)} trong ván này.`
+          : 'Mỗi ván chỉ được đặt một cửa: Tài hoặc Xỉu.')
         : phaseLocked ? 'Ván đã khóa hoặc sắp hết thời gian cược.' : '';
     });
   }
@@ -547,6 +560,16 @@
     if (!state) return;
     const prevPhase = currentState?.phase;
     const prevWinner = currentState?.winner;
+    const prevRoundId = Number(currentState?.roundId || 0);
+    const nextRoundId = Number(state.roundId || 0);
+    if (prevRoundId && prevRoundId !== nextRoundId) {
+      confirmedSelection = null;
+      confirmedRoundId = 0;
+    }
+    if (state.userMainSelection) {
+      confirmedSelection = String(state.userMainSelection).toUpperCase();
+      confirmedRoundId = nextRoundId;
+    }
     currentState = state;
     currentRoom = state.roomCode || currentRoom;
     const personalStatus = String(state.userBetStatus || '').toUpperCase();
@@ -735,6 +758,8 @@
       }
       const data = await res.json();
       pendingResultRoundId = Number(data.roundId || currentState?.roundId || 0);
+      confirmedSelection = chips[0]?.selectionCode || confirmedSelection;
+      confirmedRoundId = pendingResultRoundId;
       resetPending();
       safePlay(els.chipAudio, true);
       els.statusBar.textContent = `Đặt cược thành công ${fmt(data.totalStake)} chip. Còn lại ${fmt(data.balanceAfter)} chip.`;
@@ -761,8 +786,11 @@
     btn.addEventListener('click', () => {
       const selection = btn.dataset.selection;
       if (btn.classList.contains('is-locked')) {
-        const lockedSide = activePendingSelection();
-        showInlineMessage(`Bạn đã chọn ${labelText(lockedSide)}. Hãy xóa vé chờ trước khi đổi cửa.`);
+        const lockedSide = activeLockedSelection();
+        const confirmed = confirmedRoundId === Number(currentState?.roundId || 0);
+        showInlineMessage(confirmed
+          ? `Bạn đã đặt ${labelText(lockedSide)} trong ván này nên không thể đổi sang cửa khác.`
+          : `Bạn đã chọn ${labelText(lockedSide)}. Hãy xóa vé chờ trước khi đổi cửa.`);
         return;
       }
       if (!selectedChip) {

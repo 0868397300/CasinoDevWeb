@@ -6,10 +6,15 @@
   // 1) heartbeat lease ngắn;
   // 2) sendBeacon khi tab cuối cùng đóng;
   // 3) phối hợp nhiều tab để đóng một tab không làm tab còn lại bị đăng xuất.
+  // Không dùng sự kiện freeze để nhả phiên vì trình duyệt có thể freeze tab chỉ
+  // do người chơi chuyển sang tab game; freeze không đồng nghĩa với đóng web.
   const TAB_PREFIX = 'casino.session.open-tab.';
   const TAB_TTL_MS = 7000;
   const TAB_PULSE_MS = 2000;
   const HEARTBEAT_MS = 10000;
+  // Game pages run in a separate tab. They keep the shared session alive, but
+  // closing/reloading that tab must never shorten the lease used by the lobby tab.
+  const isGameWindow = document.body?.dataset?.casinoSessionWindow === 'game';
 
   const tabId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const tabKey = TAB_PREFIX + tabId;
@@ -98,6 +103,7 @@
   }
 
   function sendClosingBeacon() {
+    if (isGameWindow) return;
     if (closingSent || externalPaymentUntil > Date.now()) return;
     unregisterCurrentTab();
     if (hasAnotherLiveTab()) return;
@@ -163,7 +169,6 @@
   window.addEventListener('online', heartbeat);
   window.addEventListener('pagehide', handlePageHide, { capture: true });
   window.addEventListener('beforeunload', sendClosingBeacon, { capture: true });
-  window.addEventListener('freeze', sendClosingBeacon, { capture: true });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       closingSent = false;

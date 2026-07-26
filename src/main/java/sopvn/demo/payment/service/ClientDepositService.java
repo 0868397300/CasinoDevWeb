@@ -1,15 +1,18 @@
 package sopvn.demo.payment.service;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sopvn.demo.core.entity.UserEntity;
 import sopvn.demo.core.repository.UserRepository;
+import sopvn.demo.core.web.ClientIpResolver;
 import sopvn.demo.payment.entity.DepositEventEntity;
 import sopvn.demo.payment.entity.DepositOrderEntity;
 import sopvn.demo.payment.entity.DepositPackageEntity;
 import sopvn.demo.payment.entity.PaymentGatewayConfigEntity;
+import sopvn.demo.payment.event.DepositSucceededEvent;
 import sopvn.demo.payment.repository.DepositEventRepository;
 import sopvn.demo.payment.repository.DepositOrderRepository;
 import sopvn.demo.payment.repository.DepositPackageRepository;
@@ -51,6 +54,7 @@ public class ClientDepositService {
     private final PromotionRewardService promotionRewardService;
     private final WithdrawClientService withdrawClientService;
     private final DepositOrderLifecycleService depositOrderLifecycleService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public ClientDepositService(DepositOrderRepository depositOrderRepository,
                                 DepositPackageRepository depositPackageRepository,
@@ -62,7 +66,8 @@ public class ClientDepositService {
                                 PromotionRepository promotionRepository,
                                 PromotionRewardService promotionRewardService,
                                 WithdrawClientService withdrawClientService,
-                                DepositOrderLifecycleService depositOrderLifecycleService) {
+                                DepositOrderLifecycleService depositOrderLifecycleService,
+                                ApplicationEventPublisher eventPublisher) {
         this.depositOrderRepository = depositOrderRepository;
         this.depositPackageRepository = depositPackageRepository;
         this.depositEventRepository = depositEventRepository;
@@ -74,6 +79,7 @@ public class ClientDepositService {
         this.promotionRewardService = promotionRewardService;
         this.withdrawClientService = withdrawClientService;
         this.depositOrderLifecycleService = depositOrderLifecycleService;
+        this.eventPublisher = eventPublisher;
     }
 
     /**
@@ -320,6 +326,7 @@ public class ClientDepositService {
         CallbackResult refreshed = analyzeCallback(params, config.getSecret());
         // Ghi event sau bước khóa/chốt đơn để tránh RETURN và IPN cùng giữ khóa FK rồi chờ nâng cấp khóa.
         logEvent(refreshed.order(), "USER_RETURN", params, refreshed.signatureValid());
+        publishPromotionSettlementIfSuccessful(refreshed);
         return refreshed;
     }
 
@@ -355,13 +362,16 @@ public class ClientDepositService {
         }
         if (!depositOrderLifecycleService.mayStillBeConfirmed(result.order().getStatus())) {
             logEvent(result.order(), "IPN_RECEIVED", params, true);
+            publishPromotionSettlementIfSuccessful(result);
             response.put("RspCode", "02");
             response.put("Message", "Order already confirmed");
             return response;
         }
 
         finalizeSuccessfulOrder(result.order(), params);
-        logEvent(result.order(), "IPN_RECEIVED", params, true);
+        CallbackResult refreshed = analyzeCallback(params, config.getSecret());
+        logEvent(refreshed.order(), "IPN_RECEIVED", params, true);
+        publishPromotionSettlementIfSuccessful(refreshed);
         response.put("RspCode", "00");
         response.put("Message", "Confirm success");
         return response;
@@ -435,17 +445,37 @@ public class ClientDepositService {
         order.setPayDate(parseVnPayDate(params.get("vnp_PayDate")));
         depositOrderRepository.save(order);
 
-        long promoChip = 0L;
-        if (order.getSelectedPromotion() != null && order.getSelectedPromotion().getId() != null) {
-            promoChip = promotionRewardService.applySelectedDepositPromotion(
-                    order, wallet, order.getSelectedPromotion().getId());
-        }
-        if (promoChip > 0L || chipToAdd > 0L) {
+        // Chỉ commit CHIP nạp gốc trong transaction callback. Phần thưởng khuyến mãi
+        // được xử lý AFTER_COMMIT ở transaction độc lập để lỗi claim/ledger BONUS
+        // không thể rollback thanh toán thật hoặc làm return URL trả HTTP 500.
+        if (!depositAlreadyCredited && chipToAdd > 0L) {
             walletRepository.save(wallet);
         }
         logEvent(order, "STATUS_SUCCESS", params, true);
     }
 
+
+    /**
+     * Phân tích callback mà không thay đổi đơn/ví. Controller dùng phương thức này
+     * để vẫn render được trang kết quả nếu một lỗi hạ tầng bất ngờ xảy ra.
+     */
+    @Transactional(readOnly = true)
+    public CallbackResult inspectCallback(Map<String, String> params) {
+        PaymentGatewayConfigEntity config = getSandboxConfig();
+        return analyzeCallback(params, config.getSecret());
+    }
+
+    private void publishPromotionSettlementIfSuccessful(CallbackResult result) {
+        if (result == null
+                || !result.signatureValid()
+                || !result.success()
+                || !result.amountMatched()
+                || result.order() == null
+                || !"SUCCESS".equalsIgnoreCase(result.order().getStatus())) {
+            return;
+        }
+        eventPublisher.publishEvent(new DepositSucceededEvent(result.order().getOrderCode()));
+    }
 
     private LocalDateTime parseVnPayDate(String raw) {
         String value = trim(raw);
@@ -558,11 +588,8 @@ public class ClientDepositService {
     }
 
     private String resolveClientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
+        String ip = ClientIpResolver.resolve(request);
+        return ip == null || ip.isBlank() ? "127.0.0.1" : ip;
     }
 
     private String normalizeBankCode(String bankCode) {

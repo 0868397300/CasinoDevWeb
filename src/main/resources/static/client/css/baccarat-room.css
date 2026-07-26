@@ -641,3 +641,7 @@
   line-height:12px;
   font-size:.48rem;
 }
+
+/* Một ván chỉ được chọn một cửa chính: Con, Cái hoặc Hòa. */
+.bet-area.is-locked{opacity:.38;filter:grayscale(.35);cursor:not-allowed;transform:none!important;box-shadow:none!important}
+.bet-area.is-locked:hover{transform:none!important;filter:grayscale(.35)}

@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import sopvn.demo.core.web.ClientIpResolver;
 import sopvn.demo.auth.dto.RegisterForm;
 import sopvn.demo.auth.exception.DuplicateUserException;
 import sopvn.demo.auth.exception.ActiveLoginExistsException;
@@ -889,12 +890,7 @@ public class MobileAuthService {
     }
 
     private String clientIp(HttpServletRequest request) {
-        if (request == null) return null;
-        String forwarded = trim(request.getHeader("X-Forwarded-For"));
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
+        return ClientIpResolver.resolve(request);
     }
 
     private String userAgent(HttpServletRequest request) {

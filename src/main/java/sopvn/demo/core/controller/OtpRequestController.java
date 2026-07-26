@@ -46,10 +46,8 @@ public class OtpRequestController {
 	        @RequestParam(defaultValue = "0") int page,
 
 	        Model model) {
-	    System.out.println("===== OTP CONTROLLER =====");
 
-	    PageRequest pageable = PageRequest.of(page, 7);
-	    System.out.println("Before repository");
+	    PageRequest pageable = PageRequest.of(page, 10);
 
 	    Page<OtpRequestEntity> otps =
 	            otpRequestRepository.searchOtpRequests(
@@ -57,13 +55,11 @@ public class OtpRequestController {
 	                    channel,
 	                    pageable
 	            );
-	    System.out.println("After repository");
 
 	    model.addAttribute("otps", otps);
-	    System.out.println("Before return");
 
 	    model.addAttribute("currentPage", page);
-	    model.addAttribute("pageSize", 7);
+	    model.addAttribute("pageSize", 10);
 
 	    model.addAttribute("activeModule", "USERS");
 	    model.addAttribute("activeTab", "OTP");

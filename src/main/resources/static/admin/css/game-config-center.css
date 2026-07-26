@@ -1071,3 +1071,66 @@ button.gcc-game-tile { font: inherit; }
   .gcc-game-tile:not(.active) { background: #f7f9fc; }
   .gcc-version-card { box-shadow: inset 3px 0 0 #c7ced9; }
 }
+
+/* ===== Recovered contrast fix: readable dark text on light admin panels ===== */
+.gcc-control-room-page,
+.gcc-control-room-page .gcc-card,
+.gcc-control-room-page .gcc-page-intro,
+.gcc-control-room-page .gcc-workflow-step,
+.gcc-control-room-page .gcc-table,
+.gcc-control-room-page .gcc-table td,
+.gcc-control-room-page .gcc-table th,
+.gcc-control-room-page label,
+.gcc-control-room-page p,
+.gcc-control-room-page small,
+.gcc-control-room-page span,
+.gcc-control-room-page b,
+.gcc-control-room-page strong,
+.gcc-control-room-page h1,
+.gcc-control-room-page h2,
+.gcc-control-room-page h3,
+.gcc-control-room-page h4 {
+  color: #111827;
+  text-shadow: none;
+}
+.gcc-control-room-page .gcc-muted,
+.gcc-control-room-page .gcc-card.stat > small,
+.gcc-control-room-page .gcc-workflow-step p,
+.gcc-control-room-page .gcc-page-intro p,
+.gcc-control-room-page .gcc-table small {
+  color: #4b5563 !important;
+}
+.gcc-control-room-page .gcc-studio-header,
+.gcc-control-room-page .gcc-studio-header h1,
+.gcc-control-room-page .gcc-studio-header h2,
+.gcc-control-room-page .gcc-studio-header h3,
+.gcc-control-room-page .gcc-studio-header p,
+.gcc-control-room-page .gcc-studio-header span,
+.gcc-control-room-page .gcc-studio-header b,
+.gcc-control-room-page .gcc-studio-header small,
+.gcc-control-room-page .gcc-hero,
+.gcc-control-room-page .gcc-hero h1,
+.gcc-control-room-page .gcc-hero h2,
+.gcc-control-room-page .gcc-hero h3,
+.gcc-control-room-page .gcc-hero p,
+.gcc-control-room-page .gcc-hero span,
+.gcc-control-room-page .gcc-hero b,
+.gcc-control-room-page .gcc-hero small,
+.gcc-control-room-page .gcc-studio-tabs a.active,
+.gcc-control-room-page .gcc-studio-tabs a.active b,
+.gcc-control-room-page .gcc-studio-tabs a.active span,
+.gcc-control-room-page .gcc-studio-tabs a.active small,
+.gcc-control-room-page .gcc-step-tabs a.active,
+.gcc-control-room-page .gcc-step-tabs a.active b,
+.gcc-control-room-page .gcc-step-tabs a.active span,
+.gcc-control-room-page .gcc-step-tabs a.active small,
+.gcc-control-room-page .gcc-btn:not(.secondary):not(.ghost),
+.gcc-control-room-page .gcc-mini:not(.secondary):not(.warn):not(.danger) {
+  color: #ffffff !important;
+}
+.gcc-control-room-page input,
+.gcc-control-room-page select,
+.gcc-control-room-page textarea {
+  color: #111827 !important;
+  background-color: #ffffff !important;
+}
