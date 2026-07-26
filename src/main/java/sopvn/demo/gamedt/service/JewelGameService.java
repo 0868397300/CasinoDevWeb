@@ -210,7 +210,7 @@ public class JewelGameService {
         r.setRuleConfig(cfg.payload());
         r.setChipBalance(walletService.getAvailableBalance(walletId));
         r.setMessage(msg);
-        r.setRecentRounds(mapRecent(historyRepository.findRecentRounds(userId, gameId, 20)));
+        r.setRecentRounds(safeRecentRounds(userId, gameId));
 
         if (s == null) {
             r.setActive(false);
@@ -234,6 +234,16 @@ public class JewelGameService {
         r.setBreakChance(s.breakChance);
 
         return r;
+    }
+    
+    private List<Map<String, Object>> safeRecentRounds(long userId, long gameId) {
+        try {
+            return mapRecent(historyRepository.findRecentRounds(userId, gameId, 20));
+        } catch (RuntimeException ex) {
+            // Lịch sử chỉ để hiển thị phụ.
+            // Không được để lỗi lock/timeout của History làm hỏng START/CLICK/CASHOUT.
+            return new ArrayList<>();
+        }
     }
 
     private List<Map<String, Object>> mapRecent(List<Object[]> rows) {
