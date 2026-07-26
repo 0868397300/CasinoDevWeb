@@ -58,6 +58,11 @@
           letter-spacing: -0.12px;
         }
 
+        .mdc-expansion-panel-link .admin-menu-group-label.is-compact {
+          font-size: 0.75rem;
+          letter-spacing: -0.25px;
+        }
+
         .mdc-expansion-panel-link i.mdc-drawer-item-icon,
         .mdc-expansion-panel-link .mdc-drawer-arrow {
           flex: 0 0 auto;
@@ -236,7 +241,7 @@
                 payment
               </i>
 
-              <span class="admin-menu-group-label">
+              <span class="admin-menu-group-label is-compact">
                 Deposit &amp; Withdraw
               </span>
 
@@ -374,15 +379,59 @@
                th:classappend="${activeModule == 'SUPPORT'} ? 'mdc-drawer-item--activated' : ''"
                th:if="${authCanSupport or authRoleCode == 'SYS_ADMIN'}">
 
-            <a class="mdc-drawer-link" href="/admin/support">
+            <a class="mdc-expansion-panel-link"
+               href="#"
+               data-toggle="expansionPanel"
+               data-target="support-sub-menu">
 
               <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon"
                  aria-hidden="true">
                 headset_mic
               </i>
 
-              Support Center
+              <span class="admin-menu-group-label">
+                Support Center
+              </span>
+
+              <i class="mdc-drawer-arrow material-icons">
+                chevron_right
+              </i>
             </a>
+
+            <div class="mdc-expansion-panel"
+                 id="support-sub-menu"
+                 th:style="${activeModule == 'SUPPORT'}
+                            ? 'display: block;'
+                            : ''">
+
+              <div style="padding-bottom: 10px; padding-top: 5px;">
+
+                <a href="/admin/ticket"
+                   class="custom-sub-item"
+                   th:classappend="${activeTab == 'TICKETS'} ? 'is-active' : ''">
+                  Support Tickets
+                </a>
+
+                <a href="/admin/faq"
+                   class="custom-sub-item"
+                   th:classappend="${activeTab == 'FAQ'} ? 'is-active' : ''">
+                  FAQ
+                </a>
+
+                <a href="/admin/notification"
+                   class="custom-sub-item"
+                   th:classappend="${activeTab == 'NOTIFICATION'} ? 'is-active' : ''">
+                  Notifications
+                </a>
+
+                <a href="/admin/deviceToken"
+                   class="custom-sub-item"
+                   th:classappend="${activeTab == 'DEVICE_TOKEN'} ? 'is-active' : ''">
+                  Device Tokens
+                </a>
+
+              </div>
+            </div>
           </div>
 
           <!-- Risk & Audit -->
@@ -391,7 +440,6 @@
                th:if="${authCanRisk or authRoleCode == 'SYS_ADMIN'}">
 
             <a class="mdc-drawer-link" href="/admin/risk">
-
               <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon"
                  aria-hidden="true">
                 security

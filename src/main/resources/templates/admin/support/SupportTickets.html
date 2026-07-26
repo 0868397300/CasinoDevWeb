@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
+<head>
+<meta charset="UTF-8">
+<title>Support Ticket</title>
+
+
+
+<style>
+.role-cell {
+	position: relative;
+}
+
+.role-name {
+	cursor: pointer;
+	color: #2196F3;
+	font-weight: 600;
+}
+
+.role-popup {
+	display: none;
+	position: absolute;
+	left: 70%;
+	top: 0;
+	background: white;
+	border: 1px solid #ddd;
+	border-radius: 10px;
+	box-shadow: 0 5px 20px rgba(0, 0, 0, .2);
+	padding: 12px;
+	width: 260px;
+	z-index: 999;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+
+.role-popup button {
+	height: 36px;
+	border: none;
+	background: #f5f5f5;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: .2s;
+}
+
+.role-popup button:hover {
+	background: #2196F3;
+	color: white;
+}
+
+/* change button*/
+.role-popup button:not(.change-btn):not(.exit-btn) {
+	height: 36px;
+	border: none;
+	background: #f5f5f5;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: .2s;
+}
+
+.role-popup button:not(.change-btn):not(.exit-btn):hover {
+	background: #2196F3;
+	color: white;
+}
+
+.table-responsive {
+	overflow: visible !important;
+}
+
+.mdc-card {
+	overflow: visible !important;
+}
+
+.role-cell {
+	position: relative;
+	overflow: visible;
+}
+
+/*pagination*/
+.pagination {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 10px;
+	margin: 25px 0;
+	width: 100%; /* Đảm bảo chiếm trọn chiều ngang chiếm chỗ */
+	clear: both; /* Ngắt toàn bộ float nếu layout tổng có dùng float */
+	position: relative;
+}
+
+.page-btn {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-width: 42px;
+	height: 42px;
+	padding: 0 14px;
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	background: white;
+	color: #444;
+	text-decoration: none;
+	font-weight: 600;
+	transition: .2s;
+}
+
+.page-btn:hover {
+	background: #f3f3f3;
+}
+
+.page-btn.active {
+	background: #1976d2;
+	color: #fff;
+	border-color: #1976d2;
+}
+
+.table tbody tr, .empty-row {
+	height: 63px;
+}
+
+.page-btn.disabled {
+	pointer-events: none;
+	opacity: .4;
+}
+
+/* Search Box */
+.search-card {
+	padding: 8px 12px;
+	margin: 8px 15px;
+	border: 1px solid #e0e0e0;
+	border-radius: 10px;
+	background: #fafafa;
+}
+
+.search-grid {
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	gap: 15px;
+	margin-bottom: 18px;
+}
+
+.search-group {
+	display: flex;
+	flex-direction: column;
+}
+
+.search-group label {
+	font-size: 13px;
+	font-weight: 600;
+	margin-bottom: 6px;
+	color: #555;
+}
+
+.search-group input, .search-group select {
+	height: 40px;
+	padding: 0 12px;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	outline: none;
+	transition: .2s;
+}
+
+.search-group input:focus, .search-group select:focus {
+	border-color: #1976d2;
+}
+
+.search-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+}
+</style>
+
+
+
+
+</head>
+<body>
+	<div layout:fragment="content">
+		<div
+			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+			<div class="mdc-card p-0">
+				<h6 class="card-title card-padding pb-0">Support Ticket</h6>
+				<div class="search-card">
+
+					<form th:action="@{/admin/support/tickets}" method="get">
+
+						<div class="search-grid">
+
+							<div class="search-group">
+								<label>User</label> <input type="text" name="username"
+									th:value="${username}" placeholder="Username">
+							</div>
+
+							<div class="search-group">
+								<label>Category</label> <select name="category">
+									<option value="">All</option>
+									<option value="ACCOUNT">Account</option>
+									<option value="DEPOSIT">Deposit</option>
+									<option value="WITHDRAW">Withdraw</option>
+									<option value="GAME">Game</option>
+									<option value="OTHER">Other</option>
+								</select>
+							</div>
+
+							<div class="search-group">
+								<label>Status</label> <select name="status">
+									<option value="">All</option>
+									<option value="OPEN">OPEN</option>
+									<option value="PROCESSING">PROCESSING</option>
+									<option value="CLOSED">CLOSED</option>
+								</select>
+							</div>
+
+							<div class="search-group">
+								<label>Priority</label> <select name="priority">
+									<option value="">All</option>
+									<option value="LOW">LOW</option>
+									<option value="NORMAL">NORMAL</option>
+									<option value="HIGH">HIGH</option>
+								</select>
+							</div>
+
+							<div class="search-group">
+								<label>Subject</label> <input type="text" name="subject"
+									th:value="${subject}" placeholder="Subject">
+							</div>
+
+						</div>
+
+						<div class="search-actions">
+
+							<button class="mdc-button mdc-button--raised">Search</button>
+
+							<a th:href="@{/admin/support/tickets}"
+								class="mdc-button mdc-button--outlined"> Reset </a>
+
+						</div>
+
+					</form>
+
+				</div>
+				<div class="table-responsive">
+					<table class="table table-hoverable">
+						<thead>
+							<tr>
+								<th>ID</th>
+								<th>User</th>
+								<th>Category</th>
+								<th>Subject</th>
+								<th>Status</th>
+								<th>Priority</th>
+								<th>Created At</th>
+								<th></th>
+							</tr>
+						</thead>
+						<tbody>
+
+							<tr th:each="ticket, stat : ${tickets.content}">
+
+								<td th:text="${tickets.number * tickets.size + stat.index + 1}"></td>
+
+								<td th:text="${ticket.user.username}"></td>
+
+								<td th:text="${ticket.category}"></td>
+
+								<td><span class="badge badge-success"
+									th:if="${ticket.status == 'OPEN'}"> OPEN </span> <span
+									class="badge badge-warning"
+									th:if="${ticket.status == 'PROCESSING'}"> PROCESSING </span> <span
+									class="badge badge-danger" th:if="${ticket.status == 'CLOSED'}">
+										CLOSED </span></td>
+
+								<td th:text="${ticket.subject}"></td>
+
+								<td th:text="${ticket.priority}"></td>
+
+								<td
+									th:text="${#temporals.format(ticket.createdAt,'yyyy-MM-dd HH:mm')}"></td>
+
+								<td class="text-center"><a
+									class="mdc-button mdc-button--outlined"
+									th:href="@{/admin/ticket/{id}(id=${ticket.id})}"> View </a></td>
+
+							</tr>
+							<tr th:if="${tickets.totalElements == 0}">
+								<td colspan="8" class="text-center text-muted">No support
+									tickets found.</td>
+							</tr>
+							<tr class="empty-row"
+    th:if="${tickets.totalElements > 0 and tickets.numberOfElements < tickets.size}"
+    th:each="i : ${#numbers.sequence(1, tickets.size - tickets.numberOfElements)}">
+
+    <td colspan="8">&nbsp;</td>
+
+</tr>
+						</tbody>
+					</table>
+					<div class="pagination">
+
+						<!-- Previous -->
+						<a class="page-btn"
+							th:classappend="${tickets.first} ? ' disabled' : ''"
+							th:href="@{/admin/ticket(page=${tickets.number-1})}">
+							Previous </a>
+
+						<!-- Page Number -->
+						<a th:each="i : ${#numbers.sequence(0, tickets.totalPages-1)}"
+							class="page-btn"
+							th:classappend="${i == tickets.number} ? ' active' : ''"
+							th:text="${i+1}" th:href="@{/admin/ticket(page=${i})}"> </a>
+
+						<!-- Next -->
+						<a class="page-btn"
+							th:classappend="${tickets.last} ? ' disabled' : ''"
+							th:href="@{/admin/ticket(page=${tickets.number+1})}"> Next </a>
+
+					</div>
+				</div>
+			</div>
+		</div>
+
+
+
+	</div>
+
+</body>
+</html>
