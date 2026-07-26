@@ -1,30 +1,31 @@
 package sopvn.demo.risk.controller;
 
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-import sopvn.demo.core.repository.UserDeviceRepository;
 import sopvn.demo.core.repository.UserRepository;
 
 @Controller
-@RequestMapping("admin")
-public class riskController {
-
+@RequestMapping("/admin")
+public class RiskEventController {
 	private UserRepository userRepository ; 
 	
 	
-	public riskController(UserRepository userRepository) {
+	public RiskEventController(UserRepository userRepository) {
 		this.userRepository = userRepository ; 
 	}
 	
 	
-	@GetMapping("risk") 
-	public String index() {
+	@GetMapping("riskEvent") 
+	public String index(Model model) {
 		
-		return "admin/risk/RiskIndex" ; 
+		
+		
+		
+	    model.addAttribute("activeModule", "AUDIT");
+        model.addAttribute("activeTab", "EVENT");
+		return "admin/risk/RiskEvent" ; 
 	}
-	
-	
-	
 }

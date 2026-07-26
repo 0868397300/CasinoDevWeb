@@ -1,6 +1,7 @@
 package sopvn.demo.game.repository;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -32,8 +33,8 @@ public interface LeaderBoardRepository extends JpaRepository<LeaderboardEntity, 
 		    WHERE l.game.id = :gameId
 		      AND l.scope = :scope
 		      AND NOT (
-		          l.periodEnd < :start OR
-		          l.periodStart > :end
+		          l.periodEnd <= :start OR
+		          l.periodStart >= :end
 		      )
 		""")
 		boolean existsOverlap(
@@ -60,5 +61,23 @@ public interface LeaderBoardRepository extends JpaRepository<LeaderboardEntity, 
 		    @Param("start") LocalDate start,
 		    @Param("end") LocalDate end,
 		    @Param("id") Long id
+		);
+	@Query("""
+		    SELECT l
+		    FROM LeaderboardEntity l
+		    JOIN FETCH l.game g
+		    WHERE UPPER(TRIM(l.scope)) = :scope
+		      AND g.code = :gameCode
+		      AND l.periodStart <= :currentDate
+		      AND l.periodEnd > :currentDate
+		    ORDER BY
+		        l.periodStart DESC,
+		        l.id DESC
+		    """)
+		List<LeaderboardEntity> findCurrentLeaderboard(
+		        @Param("scope") String scope,
+		        @Param("gameCode") String gameCode,
+		        @Param("currentDate") LocalDate currentDate,
+		        Pageable pageable
 		);
 }

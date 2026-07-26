@@ -58,43 +58,56 @@ public class LeaderBoardController {
 	}
 
 	@PostMapping("/newLeaderboard")
-	public String newLeaderboard(LeaderboardEntity item,
-	                             RedirectAttributes rdra,
-	                             @RequestParam Long gameId) {
-	    try {
+	public String newLeaderboard(LeaderboardEntity item, RedirectAttributes rdra, @RequestParam Long gameId) {
+		try {
+			GameEntity game = gameService.getGameById(gameId);
 
-	        GameEntity game = gameService.getGameById(gameId);
-	        item.setGame(game);
+			if (game == null) {
+				rdra.addFlashAttribute("message", "Game not found.");
+				rdra.addFlashAttribute("type", "error");
 
-	        int result = leaderBoardService.add(item);
+				return "redirect:/admin/gameAdmin";
+			}
 
-	        if (result == 1) {
-	            rdra.addFlashAttribute("message", "Add leaderboard success!");
-	            rdra.addFlashAttribute("type", "success");
-	            return "redirect:/admin/leaderBoard?gameId=" + gameId;
-	        }
+			item.setGame(game);
 
-	        if (result == 2) {
-	            rdra.addFlashAttribute("message", "Time already exist!");
-	        } else if (result == 3) {
-	            rdra.addFlashAttribute("message", "Period start must before period end!");
-	        } else if (result == 4) {
-	            rdra.addFlashAttribute("message", "Weekly only 7 days!");
-	        } else if (result == 5) {
-	            rdra.addFlashAttribute("message", "Monthly must be full month (28-31 days)!");
-	        } else {
-	            rdra.addFlashAttribute("message", "Có lỗi xảy ra!");
-	        }
+			int result = leaderBoardService.add(item);
 
-	        rdra.addFlashAttribute("type", "error");
-	        return "redirect:/admin/addLeaderboard?gameId=" + gameId;
+			if (result == 1) {
+				rdra.addFlashAttribute("message", "Leaderboard added successfully.");
+				rdra.addFlashAttribute("type", "success");
 
-	    } catch (Exception e) {
-	        e.printStackTrace();
-	        rdra.addFlashAttribute("message", "Có lỗi xảy ra!");
-	        rdra.addFlashAttribute("type", "error");
-	        return "redirect:/admin/addLeaderboard?gameId=" + gameId;
-	    }
+				return "redirect:/admin/leaderBoard?gameId=" + gameId;
+			}
+
+			String message = switch (result) {
+
+			case 2 -> "A leaderboard already exists for this time period.";
+
+			case 3 -> "The end date must be after or equal to the start date.";
+
+			case 4 -> "Weekly leaderboard must start on Monday and end on Sunday.";
+
+			case 5 ->
+				"Monthly leaderboard must start on the first day of the month and end on the last day of the month.";
+
+			case 6 -> "Cannot create a leaderboard for a period that has already started or passed.";
+
+			default -> "Unable to add the leaderboard.";
+			};
+			rdra.addFlashAttribute("message", message);
+			rdra.addFlashAttribute("type", "error");
+
+			return "redirect:/admin/addLeaderboard?gameId=" + gameId;
+
+		} catch (Exception exception) {
+			exception.printStackTrace();
+
+			rdra.addFlashAttribute("message", "An error occurred while adding the leaderboard.");
+			rdra.addFlashAttribute("type", "error");
+
+			return "redirect:/admin/addLeaderboard?gameId=" + gameId;
+		}
 	}
 
 	//
@@ -126,7 +139,7 @@ public class LeaderBoardController {
 	public String detailLeaderBoard(@PathVariable Long id, Model model, @RequestParam Long gameId) {
 		try {
 			LeaderboardEntity lb = leaderBoardService.getLeaderboardById(id);
-			model.addAttribute("leaderBoard", leaderBoardService.getLeaderboardById(id));
+			model.addAttribute("leaderBoard", lb);
 			model.addAttribute("gameId", gameId);
 			return "admin/game/leaderBoardDetail";
 		} catch (Exception e) {
@@ -136,56 +149,65 @@ public class LeaderBoardController {
 	}
 
 	@PostMapping("/updateLeaderboard")
-	public String updateLeaderboard(LeaderboardEntity item,
-	                                RedirectAttributes rdra,
-	                                @RequestParam Long gameId) {
-	    try {
+	public String updateLeaderboard(LeaderboardEntity item, RedirectAttributes rdra, @RequestParam Long gameId) {
+		try {
+			if (item == null || item.getId() == null) {
+				rdra.addFlashAttribute("message", "The leaderboard ID is required.");
+				rdra.addFlashAttribute("type", "error");
 
-	        GameEntity game = gameService.getGameById(gameId);
-	        if (game == null) {
-	            rdra.addFlashAttribute("message", "Game not found!");
-	            rdra.addFlashAttribute("type", "error");
-	            return "redirect:/admin/gameAdmin";
-	        }
+				return "redirect:/admin/leaderBoard?gameId=" + gameId;
+			}
 
-	        item.setGame(game);
+			GameEntity game = gameService.getGameById(gameId);
 
-	        int result = leaderBoardService.update(item);
+			if (game == null) {
+				rdra.addFlashAttribute("message", "Game not found.");
+				rdra.addFlashAttribute("type", "error");
 
-	        if (result == 1) {
-	            rdra.addFlashAttribute("message", "Update leaderboard success!");
-	            rdra.addFlashAttribute("type", "success");
-	            return "redirect:/admin/leaderBoard?gameId=" + gameId;
-	        }
+				return "redirect:/admin/gameAdmin";
+			}
 
-	        String message;
-	        switch (result) {
-	            case 2:
-	                message = "Time already exist!";
-	                break;
-	            case 3:
-	                message = "Period start must before period end!";
-	                break;
-	            case 4:
-	                message = "Weekly must be exactly 7 days!";
-	                break;
-	            case 5:
-	                message = "Monthly must be full month (28-31 days)!";
-	                break;
-	            default:
-	                message = "System error (code=" + result + ")";
-	        }
+			item.setGame(game);
 
-	        rdra.addFlashAttribute("message", message);
-	        rdra.addFlashAttribute("type", "error");
+			int result = leaderBoardService.update(item);
 
-	        return "redirect:/admin/leaderBoard/" + item.getId() + "?gameId=" + gameId;
+			if (result == 1) {
+				rdra.addFlashAttribute("message", "Leaderboard updated successfully.");
+				rdra.addFlashAttribute("type", "success");
 
-	    } catch (Exception e) {
-	        e.printStackTrace();
-	        rdra.addFlashAttribute("message", e.getMessage());
-	        rdra.addFlashAttribute("type", "error");
-	        return "redirect:/admin/leaderBoard?gameId=" + gameId;
-	    }
+				return "redirect:/admin/leaderBoard?gameId=" + gameId;
+			}
+
+			String message = switch (result) {
+
+			case 2 -> "A leaderboard already exists for this time period.";
+
+			case 3 -> "The end date must be after or equal to the start date.";
+
+			case 4 -> "Weekly leaderboard must start on Monday and end on Sunday.";
+
+			case 5 ->
+				"Monthly leaderboard must start on the first day of the month and end on the last day of the month.";
+
+			case 6 -> "Cannot update a leaderboard whose period has already started or passed.";
+
+			case 0 -> "Leaderboard not found or invalid data.";
+
+			default -> "Unable to update the leaderboard.";
+			};
+
+			rdra.addFlashAttribute("message", message);
+			rdra.addFlashAttribute("type", "error");
+
+			return "redirect:/admin/leaderBoard/" + item.getId() + "?gameId=" + gameId;
+
+		} catch (Exception exception) {
+			exception.printStackTrace();
+
+			rdra.addFlashAttribute("message", "An error occurred while updating the leaderboard.");
+			rdra.addFlashAttribute("type", "error");
+
+			return "redirect:/admin/leaderBoard?gameId=" + gameId;
+		}
 	}
 }

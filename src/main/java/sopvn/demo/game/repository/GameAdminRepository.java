@@ -1,11 +1,14 @@
 package sopvn.demo.game.repository;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import sopvn.demo.game.dto.GameActiveOptionDto;
 import sopvn.demo.game.entity.GameEntity;
 import sopvn.demo.game.entity.GameProviderEntity;
 
@@ -74,4 +77,13 @@ public interface GameAdminRepository extends JpaRepository<GameEntity, Long> {
 			where gr.game.id = :gameId
 			""")
 	boolean existsRuleSetByGameId(@Param("gameId") Long gameId);
+	@Query("""
+		SELECT
+        g.id AS id,
+        g.code AS code,
+        g.name AS name
+		FROM GameEntity g
+		WHERE g.status = 'ACTIVE' ORDER BY g.name ASC
+			""")
+	List<GameActiveOptionDto> findActiveGameOpstions();
 }
