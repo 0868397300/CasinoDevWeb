@@ -334,10 +334,41 @@
 						th:classappend="${activeModule == 'SUPPORT'} ? 'mdc-drawer-item--activated' : ''"
 						th:attr="data-access=${authCanSupport ? 'allowed' : 'denied'}"
 						th:title="${authCanSupport ? 'Bạn có quyền truy cập Support Center' : 'Mục này không thuộc quyền của vai trò hiện tại'}">
-						<a class="mdc-drawer-link" href="/admin/support"> <i
+
+						<a class="mdc-expansion-panel-link" href="#"
+							data-toggle="expansionPanel" data-target="support-sub-menu">
+
+							<i
 							class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon"
-							aria-hidden="true">headset_mic</i> Support Center
+							aria-hidden="true"> headset_mic </i> <span
+							class="admin-menu-group-label"> Support Center </span> <i
+							class="mdc-drawer-arrow material-icons"> chevron_right </i>
 						</a>
+
+						<div class="mdc-expansion-panel" id="support-sub-menu"
+							th:style="${activeModule == 'SUPPORT'} ? 'display:block;' : ''">
+
+							<a href="/admin/ticket" class="custom-sub-item"
+								th:attr="data-access=${authCanSupport ? 'allowed' : 'denied'}"
+								th:title="${authCanSupport ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
+								th:classappend="${activeTab == 'TICKETS'} ? 'is-active' : ''">
+								Support Tickets </a> <a href="/admin/faq"
+								class="custom-sub-item"
+								th:attr="data-access=${authCanSupport ? 'allowed' : 'denied'}"
+								th:title="${authCanSupport ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
+								th:classappend="${activeTab == 'FAQ'} ? 'is-active' : ''">
+								FAQ </a> <a href="/admin/notification"
+								class="custom-sub-item"
+								th:attr="data-access=${authCanSupport ? 'allowed' : 'denied'}"
+								th:title="${authCanSupport ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
+								th:classappend="${activeTab == 'NOTIFICATION'} ? 'is-active' : ''">
+								Notifications </a> <a href="/admin/deviceToken"
+								class="custom-sub-item"
+								th:attr="data-access=${authCanSupport ? 'allowed' : 'denied'}"
+								th:title="${authCanSupport ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
+								th:classappend="${activeTab == 'DEVICE_TOKEN'} ? 'is-active' : ''">
+								Device Tokens </a>
+						</div>
 					</div>
 
 					<div class="mdc-list-item mdc-drawer-item"
@@ -357,46 +388,20 @@
 
 
 
-	<a href="/admin/riskRule" class="custom-sub-item"
+							<a href="/admin/riskRule" class="custom-sub-item"
 								th:attr="data-access=${authCanAudit ? 'allowed' : 'denied'}"
 								th:title="${authCanAudit ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
 								th:classappend="${activeTab == 'RULE'} ? 'is-active' : ''">
-								 Risk Rule </a>
-								
-									<a href="/admin/riskEvent" class="custom-sub-item"
+								Risk Rule </a> <a href="/admin/riskEvent" class="custom-sub-item"
 								th:attr="data-access=${authCanAudit ? 'allowed' : 'denied'}"
 								th:title="${authCanAudit ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
 								th:classappend="${activeTab == 'EVENT'} ? 'is-active' : ''">
-								Risk Event </a>
-								
-									<a href="/admin/riskCases" class="custom-sub-item"
+								Risk Event </a> <a href="/admin/riskCases" class="custom-sub-item"
 								th:attr="data-access=${authCanAudit ? 'allowed' : 'denied'}"
 								th:title="${authCanAudit ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
 								th:classappend="${activeTab == 'CASES'} ? 'is-active' : ''">
-							Risk	Cases </a>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-							<a href="/admin/audit_action" class="custom-sub-item"
+								Risk Cases </a> <a href="/admin/audit_action"
+								class="custom-sub-item"
 								th:attr="data-access=${authCanAudit ? 'allowed' : 'denied'}"
 								th:title="${authCanAudit ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
 								th:classappend="${activeTab == 'ACTION'} ? 'is-active' : ''">
@@ -442,39 +447,19 @@
 									th:attr="data-access=${authCanCore ? 'allowed' : 'denied'}"
 									th:title="${authCanCore ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
 									th:classappend="${activeTab == 'USERS'} ? 'is-active' : ''">
-									User Manager </a> 
-									<a href="/admin/role" class="custom-sub-item"
+									User Manager </a> <a href="/admin/role" class="custom-sub-item"
 									th:attr="data-access=${authCanCore ? 'allowed' : 'denied'}"
 									th:title="${authCanCore ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
 									th:classappend="${activeTab == 'ROLE'} ? 'is-active' : ''">
-									Role </a>
-									
-									
-									
-								<a href="/admin/event" class="custom-sub-item"
+									Role </a> <a href="/admin/event" class="custom-sub-item"
 									th:attr="data-access=${authCanCore ? 'allowed' : 'denied'}"
 									th:title="${authCanCore ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
 									th:classappend="${activeTab == 'EVENT'} ? 'is-active' : ''">
-									SecurityEvents </a>
-									
-									
-									
-									<a href="/admin/OTP" class="custom-sub-item"
+									SecurityEvents </a> <a href="/admin/OTP" class="custom-sub-item"
 									th:attr="data-access=${authCanCore ? 'allowed' : 'denied'}"
 									th:title="${authCanCore ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
 									th:classappend="${activeTab == 'OTP'} ? 'is-active' : ''">
-									OTP Request </a>
-
-
-									
-									
-									
-									
-									
-									
-									
-									
-									 <a href="/admin/refresh" class="custom-sub-item"
+									OTP Request </a> <a href="/admin/refresh" class="custom-sub-item"
 									th:attr="data-access=${authCanCore ? 'allowed' : 'denied'}"
 									th:title="${authCanCore ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
 									th:classappend="${activeTab == 'REFRESH'} ? 'is-active' : ''">
@@ -517,8 +502,6 @@
 							aria-hidden="true">exit_to_app</i> Logout
 						</a>
 					</div>
-  
-  
 	</aside>
 
 </body>
