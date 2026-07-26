@@ -355,6 +355,47 @@
 						<div class="mdc-expansion-panel" id="audit-sub-menu"
 							th:style="${activeModule == 'AUDIT' or ((authCanCore or authCanAudit) and authRoleCode != 'SYS_ADMIN')} ? 'display: block;' : ''">
 
+
+
+	<a href="/admin/riskRule" class="custom-sub-item"
+								th:attr="data-access=${authCanAudit ? 'allowed' : 'denied'}"
+								th:title="${authCanAudit ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
+								th:classappend="${activeTab == 'RULE'} ? 'is-active' : ''">
+								 Risk Rule </a>
+								
+									<a href="/admin/riskEvent" class="custom-sub-item"
+								th:attr="data-access=${authCanAudit ? 'allowed' : 'denied'}"
+								th:title="${authCanAudit ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
+								th:classappend="${activeTab == 'EVENT'} ? 'is-active' : ''">
+								Risk Event </a>
+								
+									<a href="/admin/riskCases" class="custom-sub-item"
+								th:attr="data-access=${authCanAudit ? 'allowed' : 'denied'}"
+								th:title="${authCanAudit ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
+								th:classappend="${activeTab == 'CASES'} ? 'is-active' : ''">
+							Risk	Cases </a>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 							<a href="/admin/audit_action" class="custom-sub-item"
 								th:attr="data-access=${authCanAudit ? 'allowed' : 'denied'}"
 								th:title="${authCanAudit ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"

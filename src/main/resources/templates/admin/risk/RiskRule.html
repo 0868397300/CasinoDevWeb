@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
+<head>
+<meta charset="UTF-8">
+<title>Risk Rule</title>
+<style>
+
+/*pagination*/
+.pagination {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 10px;
+	margin: 25px 0;
+	width: 100%; /* Đảm bảo chiếm trọn chiều ngang chiếm chỗ */
+	clear: both; /* Ngắt toàn bộ float nếu layout tổng có dùng float */
+	position: relative;
+}
+
+.page-btn {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-width: 42px;
+	height: 42px;
+	padding: 0 14px;
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	background: white;
+	color: #444;
+	text-decoration: none;
+	font-weight: 600;
+	transition: .2s;
+}
+
+.page-btn:hover {
+	background: #f3f3f3;
+}
+
+.page-btn.active {
+	background: #1976d2;
+	color: #fff;
+	border-color: #1976d2;
+}
+
+.table tbody tr, .empty-row {
+	height: 63px;
+}
+
+.page-btn.disabled {
+	pointer-events: none;
+	opacity: .4;
+}
+
+/*search box*/
+
+/* Search Box */
+.search-card {
+	padding: 8px 12px;
+	margin: 8px 15px;
+	border: 1px solid #e0e0e0;
+	border-radius: 10px;
+	background: #fafafa;
+}
+
+.search-grid {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 15px;
+	margin-bottom: 18px;
+}
+
+.search-group {
+	display: flex;
+	flex-direction: column;
+}
+
+.search-group label {
+	font-size: 13px;
+	font-weight: 600;
+	margin-bottom: 6px;
+	color: #555;
+}
+
+.search-group input, .search-group select {
+	height: 40px;
+	padding: 0 12px;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	outline: none;
+	transition: .2s;
+}
+
+.search-group input:focus, .search-group select:focus {
+	border-color: #1976d2;
+}
+
+.search-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+}
+
+.add-btn {
+	background-color: #4CAF50 !important;
+	color: white !important;
+	border-color: #4CAF50 !important;
+}
+
+.add-btn:hover {
+	background-color: #43A047 !important;
+	border-color: #43A047 !important;
+}
+
+/*pop up*/
+.modal {
+	display: none;
+	position: fixed;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	background: rgba(0, 0, 0, .4);
+	z-index: 9999;
+}
+
+.modal-content {
+	width: 600px;
+	max-width: 90%;
+	background: white;
+	margin: 70px auto;
+	border-radius: 8px;
+	padding: 20px;
+}
+
+.modal-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 20px;
+}
+
+.close {
+	font-size: 26px;
+	cursor: pointer;
+}
+
+.form-group {
+	margin-bottom: 15px;
+}
+
+.form-group label {
+	display: block;
+	margin-bottom: 5px;
+	font-weight: 600;
+}
+
+.form-group input, .form-group textarea, .form-group select {
+	width: 100%;
+	border: 1px solid #ccc;
+	border-radius: 5px;
+	padding: 10px;
+}
+
+.modal-footer {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+	margin-top: 20px;
+}
+</style>
+</head>
+<body>
+	<div layout:fragment="content">
+
+		<div
+			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+			<div class="mdc-card p-0">
+				<h6 class="card-title card-padding pb-0">Risk Rule</h6>
+
+				<form method="get" th:action="@{/admin/riskRule}"
+					class="search-card">
+
+					<div class="search-grid">
+
+						<div class="search-group">
+							<label>Code</label> <input type="text" name="code"
+								th:value="${param.code}">
+						</div>
+
+						<div class="search-group">
+							<label>Name</label> <input type="text" name="name"
+								th:value="${param.name}">
+						</div>
+
+						<div class="search-group">
+							<label>Status</label> <select name="active">
+
+								<option value="">All</option>
+
+								<option value="true" th:selected="${param.active == 'true'}">
+									Active</option>
+
+								<option value="false" th:selected="${param.active == 'false'}">
+									Inactive</option>
+
+							</select>
+						</div>
+
+					</div>
+
+					<div class="search-actions">
+
+						<button type="submit" class="mdc-button mdc-button--raised">Search</button>
+
+						<a th:href="@{/admin/riskRule}"
+							class="mdc-button mdc-button--outlined"> Reset </a> <a
+							href="javascript:void(0)"
+							class="mdc-button mdc-button--raised add-btn"
+							onclick="openAddModal()"> Add Rule </a>
+
+					</div>
+
+				</form>
+
+				<div class="table-responsive">
+					<table class="table table-hoverable">
+						<thead>
+							<tr>
+								<!--     <th class="text-left">Dessert (100g serving)</th> -->
+								<th>ID</th>
+								<th>Code</th>
+								<th>Name</th>
+								<th>Status</th>
+								<th>Action</th>
+
+							</tr>
+						</thead>
+						<tbody>
+
+							<tr th:each="rule, stat : ${rules.content}">
+
+								<td th:text="${rules.number * rules.size + stat.index + 1}"></td>
+
+								<td th:text="${rule.code}"></td>
+
+								<td th:text="${rule.name}"></td>
+
+								<td><span
+									th:text="${rule.isActive ? 'Active' : 'Inactive'}"></span>
+								<td><a 
+								class="mdc-button mdc-button--outlined outlined-button--info mdc-button--dense"
+								href="javascript:void(0)"
+									th:attr="
+      data-id=${rule.id},
+      data-code=${rule.code},
+      data-name=${rule.name},
+      data-active=${rule.isActive}"
+									onclick="openEditModal(this)"> <i
+										class="material-icons mdc-button__icon">info</i> Edit
+								</a></td>
+
+							</tr>
+							<tr th:if="${rules.content.isEmpty()}">
+								<td colspan="5" class="text-center">No risk rules found.</td>
+							</tr>
+
+							<tr class="empty-row"
+								th:each="i : ${#numbers.sequence(rules.numberOfElements + 1, pageSize)}"
+								th:if="${rules.numberOfElements < pageSize}">
+								<td colspan="5">&nbsp;</td>
+							</tr>
+						</tbody>
+					</table>
+					<div class="d-flex justify-content-center mt-3">
+
+						<ul class="pagination" style="list-style: none; padding-left: 0;">
+
+							<!-- Previous -->
+							<li class="page-item"
+								th:classappend="${rules.first} ? 'disabled'"><a
+								class="page-btn"
+								th:href="@{/admin/riskRule(
+                    page=${rules.number-1},
+                    code=${param.code},
+                    name=${param.name},
+                    active=${param.active}
+               )}"
+								th:classappend="${rules.first} ? ' disabled'"> Previous </a></li>
+
+							<!-- Page Number -->
+							<li class="page-item"
+								th:each="i : ${#numbers.sequence(0, rules.totalPages-1)}">
+
+								<a class="page-btn" th:text="${i+1}"
+								th:href="@{/admin/riskRule(
+                    page=${i},
+                    code=${param.code},
+                    name=${param.name},
+                    active=${param.active}
+               )}"
+								th:classappend="${i == currentPage} ? ' active' : ''"> </a>
+
+							</li>
+
+							<!-- Next -->
+							<li class="page-item" th:classappend="${rules.last} ? 'disabled'">
+
+								<a class="page-btn"
+								th:href="@{/admin/riskRule(
+                    page=${rules.number+1},
+                    code=${param.code},
+                    name=${param.name},
+                    active=${param.active}
+               )}"
+								th:classappend="${rules.last} ? ' disabled'"> Next </a>
+
+							</li>
+
+						</ul>
+
+					</div>
+				</div>
+			</div>
+		</div>
+
+
+		<div id="addRuleModal" class="modal">
+
+			<div class="modal-content">
+
+				<div class="modal-header">
+
+					<h5>Add Risk Rule</h5>
+
+					<span class="close" onclick="closeAddModal()">&times;</span>
+
+				</div>
+
+				<form th:action="@{/admin/riskRule/create}" method="post">
+
+					<div class="form-group">
+						<label>Code</label> <input type="text" name="code"
+							class="form-control" required>
+					</div>
+
+					<div class="form-group">
+						<label>Name</label> <input type="text" name="name"
+							class="form-control" required>
+					</div>
+
+
+
+					<div class="form-group">
+
+						<label>Status</label> <select name="isActive" class="form-control">
+
+							<option value="true">Active</option>
+
+							<option value="false">Inactive</option>
+
+						</select>
+
+					</div>
+
+					<div class="modal-footer">
+
+						<button type="button" class="mdc-button mdc-button--outlined"
+							onclick="closeAddModal()">Cancel</button>
+
+						<button type="submit" class="mdc-button mdc-button--raised">
+
+							Save</button>
+
+					</div>
+
+				</form>
+
+			</div>
+
+		</div>
+		<div id="editRuleModal" class="modal">
+
+			<div class="modal-content">
+
+				<div class="modal-header">
+
+					<h5>Edit Risk Rule</h5>
+
+					<span class="close" onclick="closeEditModal()">&times;</span>
+
+				</div>
+
+				<form th:action="@{/admin/riskRule/edit}" method="post">
+
+					<input type="hidden" id="editId" name="id">
+
+					<div class="form-group">
+						<label>Code</label> <input type="text" id="editCode" name="code"
+							required>
+					</div>
+
+					<div class="form-group">
+						<label>Name</label> <input type="text" id="editName" name="name"
+							required>
+					</div>
+
+					<div class="form-group">
+
+						<label>Status</label> <select id="editActive" name="isActive">
+
+							<option value="true">Active</option>
+
+							<option value="false">Inactive</option>
+
+						</select>
+
+					</div>
+
+					<div class="modal-footer">
+
+						<button type="button" class="mdc-button mdc-button--outlined"
+							onclick="closeEditModal()">Cancel</button>
+
+						<button type="submit" class="mdc-button mdc-button--raised">
+
+							Update</button>
+
+					</div>
+
+				</form>
+
+			</div>
+
+		</div>
+		<script>
+			function openAddModal() {
+
+				document.getElementById("addRuleModal").style.display = "block";
+
+			}
+
+			function closeAddModal() {
+
+				document.getElementById("addRuleModal").style.display = "none";
+
+			}
+
+			window.onclick = function(e) {
+
+				let modal = document.getElementById("addRuleModal");
+
+				if (e.target === modal) {
+
+					closeAddModal();
+
+				}
+
+			}
+
+			function openEditModal(btn) {
+
+				document.getElementById("editId").value = btn.dataset.id;
+
+				document.getElementById("editCode").value = btn.dataset.code;
+
+				document.getElementById("editName").value = btn.dataset.name;
+
+				document.getElementById("editActive").value = btn.dataset.active;
+
+				document.getElementById("editRuleModal").style.display = "block";
+
+			}
+
+			function closeEditModal() {
+
+				document.getElementById("editRuleModal").style.display = "none";
+
+			}
+		</script>
+
+
+	</div>
+
+</body>
+</html>
