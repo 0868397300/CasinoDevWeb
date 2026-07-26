@@ -374,14 +374,7 @@
 								<td class="text-left" th:text="${role.name}"></td>
 								<td class="text-left" th:text="${role.code}"></td>
 								<td>
-									<button
-										class="mdc-button mdc-button--outlined outlined-button--light"
-										th:attr="
-            data-id=${role.id},
-            data-name=${role.name},
-            data-code=${role.code}"
-										onclick="openRoleModal(this)">
-										<i class="material-icons mdc-button__icon">info</i>Detail</button>
+									<button class="mdc-button mdc-button--outlined outlined-button--light" th:attr=" data-id=${role.id}, data-name=${role.name}, data-code=${role.code}" onclick="openRoleModal(this)"> <i class="material-icons mdc-button__icon">info</i>Detail</button>
 								</td>
 							</tr>
 							<tr class="empty-row"

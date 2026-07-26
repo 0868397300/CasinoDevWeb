@@ -401,7 +401,8 @@
 									th:attr="data-access=${authCanCore ? 'allowed' : 'denied'}"
 									th:title="${authCanCore ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
 									th:classappend="${activeTab == 'USERS'} ? 'is-active' : ''">
-									User Manager </a> <a href="/admin/role" class="custom-sub-item"
+									User Manager </a> 
+									<a href="/admin/role" class="custom-sub-item"
 									th:attr="data-access=${authCanCore ? 'allowed' : 'denied'}"
 									th:title="${authCanCore ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
 									th:classappend="${activeTab == 'ROLE'} ? 'is-active' : ''">
@@ -409,7 +410,11 @@
 									
 									
 									
-								
+								<a href="/admin/event" class="custom-sub-item"
+									th:attr="data-access=${authCanCore ? 'allowed' : 'denied'}"
+									th:title="${authCanCore ? 'Bạn có quyền truy cập chức năng này' : 'Chức năng này không thuộc quyền của vai trò hiện tại'}"
+									th:classappend="${activeTab == 'EVENT'} ? 'is-active' : ''">
+									SecurityEvents </a>
 									
 									
 									
