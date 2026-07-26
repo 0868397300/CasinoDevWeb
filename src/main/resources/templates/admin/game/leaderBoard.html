@@ -1,11 +1,10 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
 	layout:decorate="~{admin/layout/master}">
 
 <head>
-<title>List Leaderboard</title>
-<link rel="stylesheet" th:href="@{/admin/css/game/style.css}">
+	<title>List Leaderboard</title>
+	<link rel="stylesheet" th:href="@{/admin/css/game/style.css}">
 </head>
 
 <body>
@@ -16,17 +15,14 @@
 				<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
 					<div class="mdc-card">
 
-						<div
-							class="d-flex justify-content-between align-items-center mb-4">
+						<div class="d-flex justify-content-between align-items-center mb-4">
 							<h4 class="card-title mb-0">
-								Manage Leaderboard <span style="color: #3f51b5;"
-									th:text="${game.name}"></span>
+								Manage Leaderboard <span style="color: #3f51b5;" th:text="${game.name}"></span>
 							</h4>
 							<div>
 								<!-- Nút Back -->
-								<a href="/admin/gameAdmin"
-									class="mdc-button mdc-button--outlined mr-2"> <i
-									class="material-icons mdc-button__icon">arrow_back</i> Back to
+								<a href="/admin/gameAdmin" class="mdc-button mdc-button--outlined mr-2"> <i
+										class="material-icons mdc-button__icon">arrow_back</i> Back to
 									Game
 								</a> <a th:href="@{/admin/addLeaderboard(gameId=${gameId})}"
 									class="mdc-button mdc-button--raised filled-button--primary">
@@ -39,8 +35,7 @@
 
 							<span th:text="${message}"></span>
 
-							<button type="button" class="alert-close"
-								onclick="this.parentElement.style.display='none'">
+							<button type="button" class="alert-close" onclick="this.parentElement.style.display='none'">
 								&times;</button>
 						</div>
 						<div class="table-responsive">
@@ -57,32 +52,32 @@
 
 								<tbody>
 									<tr th:each="item, stat: ${list}">
-										<td class="text-center"
-											th:text="${stat.index + 1 + (currentPage * pageSize)}"></td>
+										<td class="text-center" th:text="${stat.index + 1 + (currentPage * pageSize)}">
+										</td>
 
-										<td><span class="font-weight-bold"
-											th:text="${item.scope}"></span></td>
+										<td><span class="font-weight-bold" th:text="${item.scope}"></span></td>
 
 										<td th:text="${item.periodStart}"></td>
 										<td th:text="${item.periodEnd}"></td>
-										<td class="text-center"><a
-											th:href="@{/admin/leaderBoard/{id}(id=${item.id}, gameId=${gameId})}"
-											class="mdc-button mdc-button--outlined outlined-button--primary mdc-button--dense">
-												<i class="material-icons mdc-button__icon">visibility</i>
-												Detail
-										</a> <!-- View Leaderboard Entry --> <a
-											th:href="@{/admin/leaderBoardEntry(leaderboardId=${item.id})}"
-											class="mdc-button mdc-button--outlined mdc-button--dense"
-											style="color: orange; border-color: orange;"> <i
-												class="material-icons mdc-button__icon">format_list_numbered</i>
+										<td class="text-center"> <a
+												th:if="${item.periodStart.isAfter(T(java.time.LocalDate).now())}"
+												th:href="@{/admin/leaderBoard/{id}(id=${item.id}, gameId=${gameId})}"
+												class="mdc-button mdc-button--outlined outlined-button--primary mdc-button--dense">
+												<i class="material-icons mdc-button__icon">edit</i>
+												Edit
+											</a> <!-- View Leaderboard Entry --> <a
+												th:href="@{/admin/leaderBoardEntry(leaderboardId=${item.id})}"
+												class="mdc-button mdc-button--outlined mdc-button--dense"
+												style="color: orange; border-color: orange;"> <i
+													class="material-icons mdc-button__icon">format_list_numbered</i>
 												Leaderboard Entry
-										</a> <a
-											th:href="@{/admin/deleteLeaderBoard(id=${item.id}, gameId=${gameId})}"
-											class="mdc-button mdc-button--outlined mdc-button--dense"
-											style="color: red; border-color: red;"
-											onclick="return confirm('Are you sure to delete this item ?');">
+											</a> <a
+												th:href="@{/admin/deleteLeaderBoard(id=${item.id}, gameId=${gameId})}"
+												class="mdc-button mdc-button--outlined mdc-button--dense"
+												style="color: red; border-color: red;"
+												onclick="return confirm('Are you sure to delete this item ?');">
 												<i class="material-icons mdc-button__icon">delete</i> Delete
-										</a></td>
+											</a></td>
 									</tr>
 									<tr th:if="${list == null or list.isEmpty()}">
 										<td colspan="5" class="text-center text-muted py-3">No
@@ -94,22 +89,17 @@
 						</div>
 
 						<!-- Pagination -->
-						<div
-							class="d-flex justify-content-between align-items-center mt-4"
-							th:if="${totalPage > 0}">
+						<div class="d-flex justify-content-between align-items-center mt-4" th:if="${totalPage > 0}">
 
 							<div class="text-muted small">
-								Page <span th:text="${currentPage + 1}"></span> / <span
-									th:text="${totalPage}"></span>
+								Page <span th:text="${currentPage + 1}"></span> / <span th:text="${totalPage}"></span>
 							</div>
 
 							<div class="d-flex">
 
 								<!-- TRƯỚC -->
-								<a
-									class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
-									th:classappend="${currentPage == 0} ? 'disabled'"
-									th:href="${currentPage == 0} ? '#'
+								<a class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
+									th:classappend="${currentPage == 0} ? 'disabled'" th:href="${currentPage == 0} ? '#'
                 : @{/admin/leaderBoard(gameId=${gameId}, page=${currentPage - 1})}">
 									<i class="material-icons mdc-button__icon">chevron_left</i>
 									Previous
@@ -117,8 +107,7 @@
 
 								<!-- SAU -->
 								<a class="mdc-button mdc-button--raised mdc-button--dense"
-									th:classappend="${currentPage == totalPage - 1} ? 'disabled'"
-									th:href="${currentPage == totalPage - 1} ? '#'
+									th:classappend="${currentPage == totalPage - 1} ? 'disabled'" th:href="${currentPage == totalPage - 1} ? '#'
                 : @{/admin/leaderBoard(gameId=${gameId}, page=${currentPage + 1})}">
 									Next <i class="material-icons mdc-button__icon">chevron_right</i>
 								</a>
@@ -133,4 +122,5 @@
 		</div>
 	</div>
 </body>
+
 </html>

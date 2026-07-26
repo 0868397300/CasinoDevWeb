@@ -1,13 +1,16 @@
 package sopvn.demo.game.service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import sopvn.demo.game.dto.GameActiveOptionDto;
 import sopvn.demo.game.entity.GameEntity;
 import sopvn.demo.game.entity.GameProviderEntity;
 import sopvn.demo.game.entity.GameTypeEntity;
@@ -150,6 +153,15 @@ public class GameService {
 		} catch (Exception e) {
 			e.printStackTrace();
 			return false;
+		}
+	}
+	//get active game 
+	public List<GameActiveOptionDto> getActiveGames(){
+		try {
+			return gameARepo.findActiveGameOpstions();
+		} catch (Exception e) {
+			e.printStackTrace();
+			return null;
 		}
 	}
 }
