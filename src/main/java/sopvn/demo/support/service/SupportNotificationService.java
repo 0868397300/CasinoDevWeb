@@ -2,6 +2,14 @@ package sopvn.demo.support.service;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import sopvn.demo.game.entity.GameEntity;
+import sopvn.demo.game.repository.GameAdminRepository;
+import sopvn.demo.support.entity.NotificationEntity;
+import sopvn.demo.support.repository.SupportNotificationRepository;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -93,4 +101,20 @@ public class SupportNotificationService {
         String normalized = value == null ? "" : value.trim();
         return normalized.length() <= max ? normalized : normalized.substring(0, max);
     }
+	@Autowired
+	private SupportNotificationRepository snR;
+
+    public Page<NotificationEntity> getPaging(int page, int size) {
+		try {
+			if (page < 0) {
+				page = 0;
+			} else if (size <= 0) {
+				size = 10;
+			}
+			return snR.findAllNotifications(PageRequest.of(page, size));
+		} catch (Exception e) {
+			e.printStackTrace();
+			return Page.empty();
+		}
+	}
 }

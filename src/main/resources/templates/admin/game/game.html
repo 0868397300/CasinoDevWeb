@@ -218,29 +218,29 @@
 
 			</div>
 		</div>
+		<script>
+			function toggleMenu(button) {
+
+				document.querySelectorAll(".action-menu").forEach(menu => {
+					if (menu !== button.nextElementSibling) {
+						menu.classList.remove("show");
+					}
+				});
+
+				button.nextElementSibling.classList.toggle("show");
+			}
+
+			document.addEventListener("click", function (e) {
+
+				if (!e.target.closest(".action-dropdown")) {
+					document.querySelectorAll(".action-menu").forEach(menu => {
+						menu.classList.remove("show");
+					});
+				}
+
+			});
+		</script>
 	</div>
 </body>
-<script>
-	function toggleMenu(button) {
-
-		document.querySelectorAll(".action-menu").forEach(menu => {
-			if (menu !== button.nextElementSibling) {
-				menu.classList.remove("show");
-			}
-		});
-
-		button.nextElementSibling.classList.toggle("show");
-	}
-
-	document.addEventListener("click", function (e) {
-
-		if (!e.target.closest(".action-dropdown")) {
-			document.querySelectorAll(".action-menu").forEach(menu => {
-				menu.classList.remove("show");
-			});
-		}
-
-	});
-</script>
 
 </html>
