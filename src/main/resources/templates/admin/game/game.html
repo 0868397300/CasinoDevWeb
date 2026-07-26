@@ -1,34 +1,51 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
 	layout:decorate="~{admin/layout/master}">
 
 <head>
-<title>List Game</title>
-<link href="https://fonts.googleapis.com/icon?family=Material+Icons"
-	rel="stylesheet">
-<link rel="stylesheet" th:href="@{/admin/css/game/style.css}">
-<style>
-	.game-tag-filter-form {
-		display: flex;
-		align-items: flex-end;
-		gap: 12px;
-		flex-wrap: wrap;
-		margin: 0 0 20px;
-		padding: 16px;
-		border: 1px solid #e5e7eb;
-		border-radius: 10px;
-		background: #f8fafc;
-	}
-	.game-tag-filter-form .filter-field { min-width: 260px; flex: 1; }
-	.game-tag-filter-form label { display: block; margin-bottom: 6px; font-weight: 600; }
-	.game-tag-filter-form select { width: 100%; min-height: 42px; }
-	@media (max-width: 640px) {
-		.game-tag-filter-form { align-items: stretch; }
-		.game-tag-filter-form .filter-field,
-		.game-tag-filter-form .mdc-button { width: 100%; }
-	}
-</style>
+	<title>List Game</title>
+	<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/admin/css/game/style.css}">
+	<style>
+		.game-tag-filter-form {
+			display: flex;
+			align-items: flex-end;
+			gap: 12px;
+			flex-wrap: wrap;
+			margin: 0 0 20px;
+			padding: 16px;
+			border: 1px solid #e5e7eb;
+			border-radius: 10px;
+			background: #f8fafc;
+		}
+
+		.game-tag-filter-form .filter-field {
+			min-width: 260px;
+			flex: 1;
+		}
+
+		.game-tag-filter-form label {
+			display: block;
+			margin-bottom: 6px;
+			font-weight: 600;
+		}
+
+		.game-tag-filter-form select {
+			width: 100%;
+			min-height: 42px;
+		}
+
+		@media (max-width: 640px) {
+			.game-tag-filter-form {
+				align-items: stretch;
+			}
+
+			.game-tag-filter-form .filter-field,
+			.game-tag-filter-form .mdc-button {
+				width: 100%;
+			}
+		}
+	</style>
 </head>
 
 <body>
@@ -39,8 +56,7 @@
 				<div class="mdc-layout-grid__cell mdc-layout-grid__cell--span-12">
 					<div class="mdc-card">
 
-						<div
-							class="d-flex justify-content-between align-items-center mb-4">
+						<div class="d-flex justify-content-between align-items-center mb-4">
 							<h4 class="card-title mb-0">Manage Game</h4>
 
 							<a th:href="@{/admin/addGameAdmin(source='admin')}"
@@ -53,12 +69,10 @@
 
 							<span th:text="${message}"></span>
 
-							<button type="button" class="alert-close"
-								onclick="this.parentElement.style.display='none'">
+							<button type="button" class="alert-close" onclick="this.parentElement.style.display='none'">
 								&times;</button>
 						</div>
-						<form th:action="@{/admin/gameAdmin}" method="get"
-							class="game-tag-filter-form">
+						<form th:action="@{/admin/gameAdmin}" method="get" class="game-tag-filter-form">
 							<div class="filter-field">
 								<label for="gameTagFilter">Filter by game tag</label>
 								<select id="gameTagFilter" name="tagId" class="form-control">
@@ -69,8 +83,7 @@
 								</select>
 							</div>
 							<input type="hidden" name="size" th:value="${pageSize}">
-							<button type="submit"
-								class="mdc-button mdc-button--raised filled-button--primary">
+							<button type="submit" class="mdc-button mdc-button--raised filled-button--primary">
 								<i class="material-icons mdc-button__icon">filter_alt</i> Filter
 							</button>
 							<a th:href="@{/admin/gameAdmin(size=${pageSize})}"
@@ -94,8 +107,8 @@
 
 								<tbody>
 									<tr th:each="item, stat: ${list}">
-										<td class="text-center"
-											th:text="${stat.index + 1 + (currentPage * pageSize)}"></td>
+										<td class="text-center" th:text="${stat.index + 1 + (currentPage * pageSize)}">
+										</td>
 										<td th:text="${item.code}"></td>
 										<td><span class="font-weight-bold" th:text="${item.name}"></span>
 										</td>
@@ -104,49 +117,66 @@
 										<td th:text="${item.provider.name}"></td>
 										<td th:text="${item.gameType.name}"></td>
 										<!-- ACTIVE STATUS -->
-										<td><span
-											th:text="${item.status == 'ACTIVE' ? 'Active' : 'Comming soon'}"
-											th:classappend="${item.status == 'ACTIVE'} ? 'text-success fw-bold' : 'text-danger fw-bold'">
-										</span></td>
-										<td class="text-center"><a
-											th:href="@{/admin/gameAdmin/{id}(id=${item.id},source='admin')}"
-											class="mdc-button mdc-button--outlined outlined-button--primary mdc-button--dense">
-												<i class="material-icons mdc-button__icon">visibility</i>
-												Detail
-										</a><a th:href="@{/admin/listGameAsset(gameId=${item.id})}"
-											class="mdc-button mdc-button--outlined mdc-button--dense"
-											style="color: blue; border-color: orange;"> <i
-												class="material-icons mdc-button__icon">perm_media</i> Game
-												Asset
-										</a> <a th:if="${item.category.name == 'Slots'}"
-											th:href="@{/admin/listJackpot(gameId=${item.id})}"
-											class="mdc-button mdc-button--outlined mdc-button--dense"
-											style="color: blue; border-color: orange;"> <i
-												class="material-icons mdc-button__icon">emoji_events</i>
-												Jackpot
-										</a> <!-- View Leaderboard --> <a
-											th:href="@{/admin/leaderBoard(gameId=${item.id})}"
-											class="mdc-button mdc-button--outlined mdc-button--dense"
-											style="color: blue; border-color: blue;"> <i
-												class="material-icons mdc-button__icon">leaderboard</i>
-												Leaderboard
-										</a><a th:href="@{/admin/gameTagMap(gameId=${item.id})}"
-											class="mdc-button mdc-button--outlined mdc-button--dense"
-											style="color: green; border-color: green;"> <i
-												class="material-icons mdc-button__icon">local_offer</i>
-												GameTagMap
-										</a><a
-											th:if="${item.gameType != null and (item.gameType.id == 1 or item.gameType.id == 2 or item.gameType.id == 6)}"
-											th:href="@{/admin/listGameRoom(gameId=${item.id}, source='admin')}"
-											class="mdc-button mdc-button--outlined mdc-button--dense">
-												<i class="material-icons">meeting_room</i>List Game Room
-										</a> <a
-											th:href="@{/admin/deleteGameAdmin(id=${item.id},source='admin')}"
-											class="mdc-button mdc-button--outlined mdc-button--dense"
-											style="color: red; border-color: red;"
-											onclick="return confirm('Are you sure to delete this item ?');">
-												<i class="material-icons mdc-button__icon">delete</i> Delete
-										</a></td>
+										<td><span th:text="${item.status == 'ACTIVE' ? 'Active' : 'Comming soon'}"
+												th:classappend="${item.status == 'ACTIVE'} ? 'text-success fw-bold' : 'text-danger fw-bold'">
+											</span></td>
+										<td class="text-center">
+
+											<div class="action-dropdown">
+
+												<button type="button" class="mdc-button mdc-button--outlined"
+													onclick="toggleMenu(this)">
+													More
+												</button>
+
+												<div class="action-menu">
+
+													<a th:href="@{/admin/gameAdmin/{id}(id=${item.id},source='admin')}">
+														<i class="material-icons">visibility</i>
+														Detail
+													</a>
+
+													<a th:href="@{/admin/listGameAsset(gameId=${item.id})}">
+														<i class="material-icons">perm_media</i>
+														Game Asset
+													</a>
+
+													<a th:if="${item.category.name == 'Slots'}"
+														th:href="@{/admin/listJackpot(gameId=${item.id})}">
+														<i class="material-icons">emoji_events</i>
+														Jackpot
+													</a>
+
+													<a th:href="@{/admin/leaderBoard(gameId=${item.id})}">
+														<i class="material-icons">leaderboard</i>
+														Leaderboard
+													</a>
+
+													<a th:href="@{/admin/gameTagMap(gameId=${item.id})}">
+														<i class="material-icons">local_offer</i>
+														GameTagMap
+													</a>
+
+													<a th:if="${item.gameType != null and (item.gameType.id == 1 or item.gameType.id == 2 or item.gameType.id == 6)}"
+														th:href="@{/admin/listGameRoom(gameId=${item.id}, source='admin')}">
+														<i class="material-icons">meeting_room</i>
+														List Game Room
+													</a>
+
+													<hr>
+
+													<a style="color:red"
+														th:href="@{/admin/deleteGameAdmin(id=${item.id},source='admin')}"
+														onclick="return confirm('Are you sure?')">
+														<i class="material-icons">delete</i>
+														Delete
+													</a>
+
+												</div>
+
+											</div>
+
+										</td>
 									</tr>
 									<tr th:if="${list == null or list.isEmpty()}">
 										<td colspan="8" class="text-center text-muted py-4">No
@@ -157,22 +187,17 @@
 						</div>
 
 						<!-- Pagination -->
-						<div
-							class="d-flex justify-content-between align-items-center mt-4"
-							th:if="${totalPage > 0}">
+						<div class="d-flex justify-content-between align-items-center mt-4" th:if="${totalPage > 0}">
 
 							<div class="text-muted small">
-								Page <span th:text="${currentPage + 1}"></span> / <span
-									th:text="${totalPage}"></span>
+								Page <span th:text="${currentPage + 1}"></span> / <span th:text="${totalPage}"></span>
 							</div>
 
 							<div class="d-flex">
 
 								<!-- TRƯỚC -->
-								<a
-									class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
-									th:classappend="${currentPage == 0} ? 'disabled'"
-									th:href="${currentPage == 0} ? '#'
+								<a class="mdc-button mdc-button--outlined mdc-button--dense mr-2"
+									th:classappend="${currentPage == 0} ? 'disabled'" th:href="${currentPage == 0} ? '#'
                 : @{/admin/gameAdmin(page=${currentPage - 1},size=${pageSize},tagId=${selectedTagId})}">
 									<i class="material-icons mdc-button__icon">chevron_left</i>
 									Previous
@@ -180,8 +205,7 @@
 
 								<!-- SAU -->
 								<a class="mdc-button mdc-button--raised mdc-button--dense"
-									th:classappend="${currentPage == totalPage - 1} ? 'disabled'"
-									th:href="${currentPage == totalPage - 1} ? '#'
+									th:classappend="${currentPage == totalPage - 1} ? 'disabled'" th:href="${currentPage == totalPage - 1} ? '#'
                 : @{/admin/gameAdmin(page=${currentPage + 1},size=${pageSize},tagId=${selectedTagId})}">
 									Next <i class="material-icons mdc-button__icon">chevron_right</i>
 								</a>
@@ -196,4 +220,27 @@
 		</div>
 	</div>
 </body>
+<script>
+	function toggleMenu(button) {
+
+		document.querySelectorAll(".action-menu").forEach(menu => {
+			if (menu !== button.nextElementSibling) {
+				menu.classList.remove("show");
+			}
+		});
+
+		button.nextElementSibling.classList.toggle("show");
+	}
+
+	document.addEventListener("click", function (e) {
+
+		if (!e.target.closest(".action-dropdown")) {
+			document.querySelectorAll(".action-menu").forEach(menu => {
+				menu.classList.remove("show");
+			});
+		}
+
+	});
+</script>
+
 </html>
