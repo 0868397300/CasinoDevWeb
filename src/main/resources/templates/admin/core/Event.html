@@ -265,7 +265,7 @@
 
 							<tr th:each="event, stat : ${events.content}">
 
-								<td th:text="${stat.index + 1}">1</td>
+								<td th:text="${events.number * events.size + stat.index + 1}">1</td>
 
 
 								<td

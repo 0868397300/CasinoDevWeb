@@ -121,18 +121,11 @@
 										<span th:if="${wallet.status == 'BANNED'}" class="badge badge-dark">Banned</span>
 									</div>
 									<p class="text-muted mb-2" style="font-size: 0.85rem;" th:text="${wallet.email}">email@domain.com</p>
-									<div th:if="${authRoleCode == 'CORE_ADMIN' or authRoleCode == 'SYS_ADMIN'}" class="mt-2">
-										<a th:href="@{/admin/users/{id}(id=${wallet.userId})}"
-											target="_blank" class="btn-premium btn-premium-outline py-1 px-3 d-inline-flex align-items-center"
-											style="height: 30px !important; border-radius: 8px !important; font-size: 0.76rem !important; gap: 4px; border: 1px solid var(--primary) !important; color: var(--primary) !important; text-decoration: none; font-weight: bold; width: fit-content;"
-											title="View User Profile">
-											<i class="material-icons" style="font-size: 14px;">person</i> View Profile
-										</a>
-									</div>
+									
 								</div>
 							</div>
 							
-							<!-- Elegant vertical divider line -->
+							<!-- Elegant vertical divider line -->x
 							<div class="d-none d-lg-block" style="width: 1px; height: 60px; background: #e2e8f0;"></div>
 							
 							<!-- Wallet Stats (Horizontal Flex Row) -->
