@@ -197,12 +197,18 @@ public class QuyetChienRngService {
 
         long roundId = repo.createRound(game.id(), dynamicCfg.source());
         long betId = repo.createBet(roundId, userId, betUsed);
+        String spinRef = UUID.randomUUID().toString().replace("-", "");
 
+        // Không dùng riêng betId/roundId làm idempotency key. History DB có thể
+        // được restore/reset trong khi Core ledger vẫn giữ ID cũ, khiến debit bị
+        // nhận nhầm là giao dịch đã chạy nhưng credit thắng vẫn được cộng.
         if (purchaseSpin) {
             long cost = safeMul(betUsed, buyCostX);
-            walletService.debit(walletId, "BUY_FS", cost, "BET", betId, "QC_BFS_" + betId);
+            walletService.debit(walletId, "BUY_FS", cost, "BET", betId,
+                    "QC_BFS_" + userId + "_" + spinRef);
         } else if (!inFs) {
-            walletService.debit(walletId, "BET", betUsed, "BET", betId, "QC_BET_" + betId);
+            walletService.debit(walletId, "BET", betUsed, "BET", betId,
+                    "QC_BET_" + userId + "_" + spinRef);
         }
 
         long stakeForContribution = (!inFs && !purchaseSpin) ? betUsed : 0L;
@@ -276,10 +282,12 @@ public class QuyetChienRngService {
         long totalWinThisSpin = attempt.totalWin() + jackpotWin;
 
         if (attempt.totalWin() > 0) {
-            walletService.credit(walletId, "WIN", attempt.totalWin(), "ROUND", roundId, "QC_WIN_" + roundId);
+            walletService.credit(walletId, "WIN", attempt.totalWin(), "ROUND", roundId,
+                    "QC_WIN_" + userId + "_" + spinRef);
         }
         if (jackpotWin > 0) {
-            walletService.credit(walletId, "JACKPOT", jackpotWin, "ROUND", roundId, "QC_JP_" + roundId);
+            walletService.credit(walletId, "JACKPOT", jackpotWin, "ROUND", roundId,
+                    "QC_JP_" + userId + "_" + spinRef);
         }
 
         repo.createBetItemDetailed(

@@ -17,14 +17,14 @@ import sopvn.demo.mobile.auth.MobileAuthService;
 import sopvn.demo.mobile.payment.dto.MobileWithdrawCreateRequest;
 import sopvn.demo.mobile.payment.dto.MobileWithdrawCreateResponse;
 import sopvn.demo.mobile.payment.dto.MobileWithdrawHistoryResponse;
-import sopvn.demo.mobile.payment.dto.MobileOtpSendResponse;
 import sopvn.demo.mobile.payment.dto.MobileWithdrawOverviewResponse;
 import sopvn.demo.mobile.payment.dto.MobileWithdrawRequestResponse;
+import sopvn.demo.mobile.payment.dto.MobileOtpSendResponse;
 import sopvn.demo.payment.entity.WithdrawRequestEntity;
-import sopvn.demo.core.service.OtpService;
 import sopvn.demo.payment.repository.WithdrawRequestRepository;
 import sopvn.demo.payment.service.WithdrawClientService;
 import sopvn.demo.payment.viewmodel.WithdrawCenterVm;
+import sopvn.demo.core.service.OtpService;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -33,6 +33,7 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/mobile/me/withdraw")
@@ -116,34 +117,28 @@ public class MobileWithdrawApiController {
             @RequestBody(required = false) Map<String, Object> body
     ) {
         MobileAuthService.AccessClaims claims = mobileAuthService.validateAccessToken(authorization);
-        if (body == null || body.get("amountChip") == null) {
-            throw new IllegalArgumentException("Bạn chưa nhập số CHIP cần rút.");
-        }
-
-        Long amountChip;
-        try {
-            amountChip = Long.valueOf(String.valueOf(body.get("amountChip")));
-        } catch (NumberFormatException ex) {
-            throw new IllegalArgumentException("Số CHIP rút không hợp lệ.");
-        }
-
-        if (!otpService.isLargeWithdraw(amountChip)) {
-            throw new IllegalArgumentException("Lệnh rút dưới 5.000 CHIP không cần OTP.");
-        }
+        Long amountChip = body == null ? null : asLong(body.get("amountChip"));
+        String channel = body == null ? null : safeObject(body.get("otpChannel"));
 
         withdrawClientService.validateWithdrawPreconditions(claims.userId(), amountChip);
-        String channel = body.get("otpChannel") == null
-                ? OtpService.CHANNEL_EMAIL
-                : String.valueOf(body.get("otpChannel"));
-        OtpService.OtpSendResult result = otpService.sendOtp(
-                claims.userId(), channel, OtpService.PURPOSE_WITHDRAW
-        );
+        if (!otpService.isLargeWithdraw(amountChip)) {
+            throw new IllegalArgumentException(
+                    "Số tiền rút dưới " + OtpService.LARGE_WITHDRAW_THRESHOLD_CHIP
+                            + " CHIP nên không cần gửi OTP."
+            );
+        }
 
+        OtpService.OtpSendResult result = otpService.sendOtp(
+                claims.userId(),
+                channel,
+                OtpService.PURPOSE_WITHDRAW
+        );
+        LocalDateTime resendAvailableAt = LocalDateTime.now().plusSeconds(60);
         return new MobileOtpSendResponse(
-                result.requestId(),
+                UUID.randomUUID(),
                 result.channel(),
                 result.expiresAt(),
-                result.resendAvailableAt(),
+                resendAvailableAt,
                 result.message(),
                 result.devCode()
         );
@@ -159,13 +154,23 @@ public class MobileWithdrawApiController {
             throw new IllegalArgumentException("Bạn chưa nhập thông tin lệnh rút.");
         }
 
-        Long requestId = withdrawClientService.createWithdrawRequestWithOtp(
+        withdrawClientService.validateWithdrawPreconditions(claims.userId(), body.amountChip());
+        if (otpService.isLargeWithdraw(body.amountChip())) {
+            if (body.otpCode() == null || body.otpCode().isBlank()) {
+                throw new IllegalArgumentException("Bạn phải nhập OTP trước khi tạo lệnh rút.");
+            }
+            otpService.verifyAndConsume(
+                    claims.userId(),
+                    body.otpChannel(),
+                    OtpService.PURPOSE_WITHDRAW,
+                    body.otpCode()
+            );
+        }
+
+        Long requestId = withdrawClientService.createWithdrawRequest(
                 claims.userId(),
                 body.amountChip(),
                 body.withdrawPassword(),
-                body.otpRequestId(),
-                body.otpCode(),
-                body.otpChannel(),
                 body.note()
         );
         WithdrawRequestEntity entity = withdrawRequestRepository.findById(requestId)
@@ -340,6 +345,20 @@ public class MobileWithdrawApiController {
             return "****" + value;
         }
         return "****" + value.substring(value.length() - 4);
+    }
+
+    private Long asLong(Object value) {
+        if (value == null) return null;
+        if (value instanceof Number number) return number.longValue();
+        try {
+            return Long.parseLong(value.toString().trim());
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("Số CHIP rút không hợp lệ.");
+        }
+    }
+
+    private String safeObject(Object value) {
+        return value == null ? "" : value.toString().trim();
     }
 
     private String safe(String value) {

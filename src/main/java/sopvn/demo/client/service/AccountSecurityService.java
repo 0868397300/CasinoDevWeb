@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sopvn.demo.auth.repository.AccountRepository;
 import sopvn.demo.core.entity.UserCredentialsEntity;
+import sopvn.demo.core.web.ClientIpResolver;
 import sopvn.demo.core.repository.UserCredentialsRepository;
 import sopvn.demo.core.service.OtpService;
 
@@ -68,7 +69,7 @@ public class AccountSecurityService {
         credentials.setPasswordChangedAt(LocalDateTime.now());
         userCredentialsRepository.save(credentials);
 
-        String ip = request != null ? request.getRemoteAddr() : null;
+        String ip = ClientIpResolver.resolve(request);
         String ua = request != null ? request.getHeader("User-Agent") : null;
         accountRepository.writeSecurityEvent(userId, "PASSWORD_CHANGE", ip, ua);
     }

@@ -1,0 +1,27 @@
+FISH ULTRA SMOOTH OCEAN VFX - WEBSITE
+====================================
+
+NOI DUNG DA SUA
+1. Toan bo sprite ca duoc tach nen RGBA; khong con o vuong xanh/mo quanh ca va Kraken.
+2. Engine bo tao 24-32 texture/frame cho moi loai ca. Thay bang segmented rig nhe hon:
+   - ca thuong: 6-7 phan uon than/duoi;
+   - ca mem, sua, ca duoi: 5 phan;
+   - Kraken: 10 dai xuc tu chuyen dong doc lap.
+3. Moi con ca co bo noi suy vi tri va van toc rieng. Snapshot server khong khoi dong lai tween ca dan.
+4. Nhãn x chip va bong ca khong con xoay/lac theo than ca.
+5. Nen bien bo sung tia sang the tich, caustic, bot bien, sinh vat xa va rong bien.
+6. Ca chet co flash, manh sang, xu vang bung ra va bay theo duong cong vao so du.
+   Tien thuong/cap ca cang cao thi so xu hien thi cang nhieu (gioi han de khong lag).
+7. Lam lai icon Ngư loi, Dong bang, Loi ngu set va Vuc Xoay bang CSS vector.
+8. Tang hieu ung no, song xung kich, bang, set va vong xoay; giu backend quyet dinh ket qua.
+9. Them cache version 20260724ultrasmoothvfx3 de trinh duyet khong giu sprite cu.
+
+CACH TEST
+1. Clean project va khoi dong lai Spring Boot.
+2. Mo game ban ca.
+3. Nhan Ctrl + F5 mot lan.
+4. Quan sat canh ca dong: than/duoi uon nhung toa do khong giat theo snapshot.
+5. Ban ca 2x, 5x, 25x, 145x va boss de so sanh so xu roi.
+6. Test tung ky nang va test che do man hinh thu nho.
+
+Khong can chay lai SQL.

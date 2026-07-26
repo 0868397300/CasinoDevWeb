@@ -27,6 +27,7 @@ import sopvn.demo.payment.service.ClientDepositService;
 import sopvn.demo.payment.service.WithdrawClientService;
 import sopvn.demo.promo.service.PromotionPageService;
 import sopvn.demo.promo.service.MissionRewardService;
+import sopvn.demo.promo.service.CashbackRewardService;
 import sopvn.demo.support.service.SupportCenterService;
 
 import java.util.List;
@@ -50,6 +51,7 @@ public class MyCenterController {
     private final SupportCenterService supportCenterService;
     private final LeaderboardRewardService leaderboardRewardService;
     private final MissionRewardService missionRewardService;
+    private final CashbackRewardService cashbackRewardService;
     private final DepositOrderLifecycleService depositOrderLifecycleService;
     private final ClientDepositService clientDepositService;
 
@@ -68,6 +70,7 @@ public class MyCenterController {
                               SupportCenterService supportCenterService,
                               LeaderboardRewardService leaderboardRewardService,
                               MissionRewardService missionRewardService,
+                              CashbackRewardService cashbackRewardService,
                               DepositOrderLifecycleService depositOrderLifecycleService,
                               ClientDepositService clientDepositService) {
         this.myCenterService = myCenterService;
@@ -85,6 +88,7 @@ public class MyCenterController {
         this.supportCenterService = supportCenterService;
         this.leaderboardRewardService = leaderboardRewardService;
         this.missionRewardService = missionRewardService;
+        this.cashbackRewardService = cashbackRewardService;
         this.depositOrderLifecycleService = depositOrderLifecycleService;
         this.clientDepositService = clientDepositService;
     }
@@ -496,8 +500,9 @@ public class MyCenterController {
     }
 
     @GetMapping("/me/profitloss")
-    public String profitloss(HttpSession session, Model model) {
-        return render(session, model, "profitloss");
+    public String profitloss(HttpSession session) {
+        // Mục này đã bỏ khỏi Me Center; giữ redirect để bookmark cũ không lỗi.
+        return "redirect:/me/center";
     }
 
     @GetMapping("/me/rewards")
@@ -554,9 +559,33 @@ public class MyCenterController {
         return "redirect:/me/rewards?tab=missions";
     }
 
+    @PostMapping("/me/rewards/cashback/claim")
+    public String claimCashbackReward(HttpSession session,
+                                      @RequestParam("gameId") Long gameId,
+                                      RedirectAttributes redirectAttributes) {
+        Long uid = AuthSession.getUserId(session);
+
+        if (uid == null) {
+            return "redirect:/auth/login";
+        }
+
+        try {
+            String message = cashbackRewardService.claim(uid, gameId == null ? 0L : gameId);
+            redirectAttributes.addFlashAttribute("rewardMessage", message);
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute(
+                    "rewardError",
+                    ex.getMessage() == null ? "Không nhận được tiền hoàn." : ex.getMessage()
+            );
+        }
+
+        return "redirect:/me/rewards?tab=cashback";
+    }
+
     @GetMapping("/me/referral")
-    public String referral(HttpSession session, Model model) {
-        return render(session, model, "referral");
+    public String referral(HttpSession session) {
+        // Mục này đã bỏ khỏi Me Center; giữ redirect để bookmark cũ không lỗi.
+        return "redirect:/me/center";
     }
 
     @GetMapping("/me/mailbox")
@@ -733,8 +762,9 @@ public class MyCenterController {
     
 
     @GetMapping("/me/cashback")
-    public String cashback(HttpSession session, Model model) {
-        return render(session, model, "cashback");
+    public String cashback(HttpSession session) {
+        // Giữ tương thích bookmark cũ và mở đúng tab Hoàn tiền trong Nhận thưởng.
+        return "redirect:/me/rewards?tab=cashback";
     }
 
     private String render(HttpSession session, Model model, String section) {
@@ -762,9 +792,7 @@ public class MyCenterController {
             model.addAttribute("vip", vipCenterService.build(uid));
         }
 
-        if ("rewards".equals(section)
-                || "cashback".equals(section)
-                || "referral".equals(section)) {
+        if ("rewards".equals(section)) {
             model.addAttribute("promoCards", promotionPageService.getActivePromotionCards());
         }
 
@@ -772,6 +800,7 @@ public class MyCenterController {
             model.addAttribute("promoClaimProgress", promotionPageService.getClaimProgress(uid));
             model.addAttribute("missionCenter", missionRewardService.getMissionCenter(uid));
             model.addAttribute("leaderboardRewards", leaderboardRewardService.findUserLeaderboardRewards(uid));
+            model.addAttribute("cashbackCenter", cashbackRewardService.build(uid));
         }
 
         if ("deposit".equals(section)) {

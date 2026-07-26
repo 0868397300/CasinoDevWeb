@@ -5,6 +5,7 @@ import sopvn.demo.auth.repository.AccountRepository;
 import sopvn.demo.client.repository.MyCenterRepository;
 import sopvn.demo.client.viewmodel.MyCenterVm;
 import sopvn.demo.core.service.WalletService;
+import sopvn.demo.core.web.ClientIpResolver;
 import sopvn.demo.promo.repository.VipRepository;
 
 @Service
@@ -40,7 +41,7 @@ public class MyCenterService {
 
         vm.createdAt = myCenterRepository.getCreatedAt(userId);
         vm.lastLoginAt = myCenterRepository.getLastLoginAt(userId);
-        vm.lastLoginIp = myCenterRepository.getLastLoginIp(userId);
+        vm.lastLoginIp = ClientIpResolver.normalize(myCenterRepository.getLastLoginIp(userId));
 
         vm.pendingDepositCount = myCenterRepository.countPendingDeposits(userId);
         vm.pendingWithdrawCount = myCenterRepository.countPendingWithdraws(userId);

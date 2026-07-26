@@ -3,14 +3,15 @@ package sopvn.demo.payment.service;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import sopvn.demo.payment.entity.*;
+import sopvn.demo.payment.event.DepositSucceededEvent;
 import sopvn.demo.payment.repository.*;
-import sopvn.demo.promo.service.PromotionRewardService;
 import sopvn.demo.wallet.entity.WalletEntity;
 import sopvn.demo.wallet.entity.WalletHoldEntity;
 import sopvn.demo.wallet.entity.WalletLedgerEntryEntity;
@@ -39,10 +40,10 @@ public class AdminPaymentService {
     @Autowired private WalletRepository walletRepository;
     @Autowired private WalletLedgerEntryRepository ledgerRepository;
     @Autowired private PaymentGatewayConfigRepository configRepository;
-    @Autowired private PromotionRewardService promotionRewardService;
     @Autowired private SupportNotificationService supportNotificationService;
     @Autowired private DepositOrderLifecycleService depositOrderLifecycleService;
     @Autowired private DepositEventRepository depositEventRepository;
+    @Autowired private ApplicationEventPublisher eventPublisher;
 
     @PersistenceContext private EntityManager entityManager;
 
@@ -77,7 +78,10 @@ public class AdminPaymentService {
      */
     @Transactional
     public void syncDepositManually(Long orderId, Long adminId) {
-        DepositOrderEntity order = depositRepository.findById(orderId)
+        DepositOrderEntity probe = depositRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("Deposit order #" + orderId + " not found"));
+        DepositOrderEntity order = depositRepository
+                .findDetailedByOrderCodeForUpdate(probe.getOrderCode())
                 .orElseThrow(() -> new RuntimeException("Deposit order #" + orderId + " not found"));
 
         if (!"PENDING".equals(order.getStatus()) && !"EXPIRED".equals(order.getStatus())) {
@@ -97,15 +101,11 @@ public class AdminPaymentService {
             order.setCompletedAt(LocalDateTime.now(ZoneOffset.UTC));
             depositRepository.save(order);
 
-            // Trường hợp trạng thái cần sửa nhưng bút toán gốc đã tồn tại: chỉ áp dụng
-            // đúng khuyến mãi người chơi đã chọn; service khuyến mãi có idempotency riêng.
-            WalletEntity repairedWallet = walletRepository.findByUserId(order.getUser().getId())
-                    .orElseThrow(() -> new RuntimeException("Wallet not found for this user"));
-            applySelectedPromotionIfAny(order, repairedWallet);
-            walletRepository.save(repairedWallet);
-
+            // Bút toán nạp gốc đã tồn tại. Chỉ sửa trạng thái đơn trong transaction này;
+            // khuyến mãi được retry sau commit bằng cơ chế idempotent riêng.
             logDepositStatusEvent(order, "STATUS_SUCCESS_MANUAL", adminId,
                     "ALREADY_CREDITED_STATUS_REPAIRED");
+            publishDepositSucceeded(order);
             return;
         }
 
@@ -140,20 +140,21 @@ public class AdminPaymentService {
         ledger.setCreatedAt(LocalDateTime.now());
         ledgerRepository.save(ledger);
 
-        // 5. Chỉ áp dụng đúng khuyến mãi đã lưu trong selected_promotion_id.
-        // Nếu người chơi chọn "Không dùng khuyến mãi" thì tuyệt đối không tự gán chương trình khác.
-        applySelectedPromotionIfAny(order, wallet);
-
-        // 6. Lưu Ví của User lần cuối cùng tại cuối Transaction để ghi nhận toàn bộ số dư đã tích lũy (bao gồm cả khuyến mãi)
+        // 5. Commit CHIP nạp gốc trước. Khuyến mãi được xử lý AFTER_COMMIT ở
+        // transaction độc lập để lỗi BONUS/claim không rollback thao tác đối soát.
         walletRepository.save(wallet);
         logDepositStatusEvent(order, "STATUS_SUCCESS_MANUAL", adminId, "ADMIN_RECONCILIATION");
+        publishDepositSucceeded(order);
     }
 
-    private void applySelectedPromotionIfAny(DepositOrderEntity order, WalletEntity wallet) {
-        if (order.getSelectedPromotion() != null && order.getSelectedPromotion().getId() != null) {
-            promotionRewardService.applySelectedDepositPromotion(
-                    order, wallet, order.getSelectedPromotion().getId());
+    private void publishDepositSucceeded(DepositOrderEntity order) {
+        if (order == null
+                || order.getOrderCode() == null
+                || order.getOrderCode().isBlank()
+                || !"SUCCESS".equalsIgnoreCase(order.getStatus())) {
+            return;
         }
+        eventPublisher.publishEvent(new DepositSucceededEvent(order.getOrderCode()));
     }
 
     private void logDepositStatusEvent(DepositOrderEntity order,

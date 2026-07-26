@@ -10,6 +10,7 @@
     roomCode: root.dataset.room || 'T01',
     selectedChip: 10,
     pending: {},
+    confirmedMainSelection: null,
     roomSource: null,
     tablesSource: null,
     stompClient: null,
@@ -27,6 +28,7 @@
     chipOptions: loadChipOptions(),
     chipOptionBuffer: [],
     personalRefreshTimer: null,
+    walletRefreshTimer: null,
     speechQueue: [],
     speechSeen: new Set(),
     speechActive: false,
@@ -656,12 +658,39 @@
     updateChipModalUi();
   }
 
+  function isMainSelection(code) {
+    return ['PLAYER', 'BANKER', 'TIE'].includes(String(code || '').toUpperCase());
+  }
+
+  function pendingMainSelection() {
+    return Object.entries(state.pending)
+      .find(([code, amount]) => isMainSelection(code) && Number(amount || 0) > 0)?.[0] || null;
+  }
+
+  function lockedMainSelection() {
+    return pendingMainSelection() || state.confirmedMainSelection || null;
+  }
+
+  function updateMainSelectionLocks() {
+    const locked = lockedMainSelection();
+    document.querySelectorAll('.bet-area').forEach(btn => {
+      const code = String(btn.dataset.selection || '').toUpperCase();
+      const sideLocked = isMainSelection(code) && !!locked && code !== locked;
+      btn.classList.toggle('is-locked', sideLocked);
+      btn.setAttribute('aria-disabled', sideLocked ? 'true' : 'false');
+      btn.title = sideLocked
+        ? `Bạn đã chọn cửa ${locked}. Mỗi ván chỉ được đặt một cửa chính: Con, Cái hoặc Hòa.`
+        : '';
+    });
+  }
+
   function updatePendingInfo() {
     const total = Object.values(state.pending).reduce((a, b) => a + Number(b || 0), 0);
     els.selectedChip.textContent = fmt(state.selectedChip);
     els.pendingStake.textContent = fmt(total);
     els.clearBtn.disabled = total <= 0;
     els.confirmBtn.disabled = total <= 0 || state.currentPhase !== 'BETTING';
+    updateMainSelectionLocks();
     renderStacks(window.__lastBetTotals || {});
   }
 
@@ -695,6 +724,14 @@
           return;
         }
         const code = btn.dataset.selection;
+        const locked = lockedMainSelection();
+        if (isMainSelection(code) && locked && code !== locked) {
+          const confirmed = !!state.confirmedMainSelection;
+          setStatus(confirmed
+            ? `Bạn đã đặt cửa ${locked} trong ván này nên không thể chuyển sang ${code}.`
+            : 'Mỗi ván chỉ được chọn một cửa chính: Con, Cái hoặc Hòa.', true);
+          return;
+        }
         state.pending[code] = Number(state.pending[code] || 0) + state.selectedChip;
         spawnChip(btn, state.selectedChip);
         playAudio(els.chipAudio, 0.9);
@@ -712,6 +749,16 @@
       showErrorPopup('Bạn chưa chọn cửa cược nào để xác nhận.', 'Chưa có phiếu cược');
       return;
     }
+    const mainSelections = chips.filter(chip => isMainSelection(chip.selectionCode));
+    if (mainSelections.length > 1) {
+      showErrorPopup('Mỗi ván chỉ được chọn một cửa chính: Con, Cái hoặc Hòa.', 'Cược không hợp lệ');
+      return;
+    }
+    if (mainSelections.length === 1 && state.confirmedMainSelection
+        && mainSelections[0].selectionCode !== state.confirmedMainSelection) {
+      showErrorPopup(`Bạn đã đặt cửa ${state.confirmedMainSelection} trong ván này nên không thể đổi cửa.`, 'Cược không hợp lệ');
+      return;
+    }
     try {
       const res = await fetch(`/api/games/BACCARAT_01/tables/${encodeURIComponent(state.roomCode)}/bets`, {
         method: 'POST',
@@ -724,10 +771,14 @@
         showErrorPopup(message, res.status === 400 ? 'Cược không hợp lệ' : 'Đặt cược thất bại');
         return;
       }
+      if (mainSelections.length === 1) {
+        state.confirmedMainSelection = mainSelections[0].selectionCode;
+      }
       state.pending = {};
       updatePendingInfo();
       state.lastRoundId = Number(data.roundId || state.lastRoundId || 0);
       els.roomBalance.textContent = fmt(data.balanceAfter || 0);
+      fetchWalletBalance();
       setStatus(`Đặt cược thành công • Trừ ${fmt(data.totalStake || 0)} chip • Bet #${data.betId}`);
     } catch (e) {
       showErrorPopup(normalizeErrorMessage(e.message, 'Không thể kết nối đến máy chủ.'), 'Mất kết nối');
@@ -778,6 +829,7 @@
     const phaseChanged = state.currentPhase && state.currentPhase !== data.phase;
     if (roundChanged) {
       state.pending = {};
+      state.confirmedMainSelection = null;
       state.lastPlayerVisible = 0;
       state.lastBankerVisible = 0;
       state.cardHashes.player = '';
@@ -790,6 +842,9 @@
     }
 
     state.lastRoundId = Number(data.roundId || 0);
+    if (data.userMainSelection) {
+      state.confirmedMainSelection = String(data.userMainSelection).toUpperCase();
+    }
     state.currentPhase = data.phase;
     state.currentWinner = data.winner;
     renderDynamicRules(data.ruleConfig || {});
@@ -830,6 +885,7 @@
     renderEvents(data.recentEvents);
     window.__lastBetTotals = data.betTotals || {};
     renderStacks(data.betTotals || {});
+    updateMainSelectionLocks();
 
     document.querySelectorAll('.bet-area').forEach(btn => {
       const code = btn.dataset.selection;
@@ -958,6 +1014,23 @@
     }
   }
 
+  async function fetchWalletBalance() {
+    try {
+      const res = await fetch('/api/me', {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const value = data?.balance ?? data?.availableBalance ?? data?.wallet?.availableBalance;
+      if (value !== undefined && value !== null && Number.isFinite(Number(value))) {
+        els.roomBalance.textContent = fmt(value);
+      }
+    } catch (_) {
+      // Trạng thái bàn vẫn tiếp tục chạy khi endpoint ví tạm mất kết nối.
+    }
+  }
+
   async function fetchRoomState(silent = false) {
     try {
       const res = await fetch(`/api/games/BACCARAT_01/tables/${encodeURIComponent(state.roomCode)}/state`, { headers: { Accept: 'application/json' } });
@@ -974,7 +1047,10 @@
   function schedulePersonalRefresh(delays = [220, 900]) {
     const queue = Array.isArray(delays) ? delays : [delays];
     queue.forEach(delay => {
-      setTimeout(() => { fetchRoomState(true); }, delay);
+      setTimeout(() => {
+        fetchRoomState(true);
+        fetchWalletBalance();
+      }, delay);
     });
   }
 
@@ -1065,6 +1141,8 @@
   renderChipRow();
   updatePendingInfo();
   fetchRoomState();
+  fetchWalletBalance();
+  state.walletRefreshTimer = window.setInterval(fetchWalletBalance, 4000);
   fetchTablesOnce();
   connectRoomStream();
   connectTablesStream();

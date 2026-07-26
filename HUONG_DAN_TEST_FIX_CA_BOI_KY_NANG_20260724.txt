@@ -1,0 +1,21 @@
+FIX GAME BẮN CÁ - WEBSITE + MOBILE (24/07/2026)
+
+1. WEBSITE
+- Khởi động lại Spring Boot, sau đó nhấn Ctrl + F5 trên trang game bắn cá để xóa cache JS/CSS cũ.
+- Quan sát nhiều loại cá: cá phải đi theo đúng hướng vận tốc, đổi hướng mềm, không còn lắc nguyên con sang trái/phải rồi trôi lên.
+- Thân/đuôi cá vẫn có độ uốn và nhấp nhô riêng, không làm lệch tọa độ trúng đạn.
+- Chờ thanh Lôi ngư sét đầy.
+- Bấm nút Lôi ngư sét: kỹ năng chỉ chuyển sang trạng thái CHỌN ĐIỂM, chưa được tự bắn.
+- Bấm một vị trí trên đại dương: pháo mới phóng 10 lôi ngư sét tới vùng đã chọn, sau đó phát tia sét và vụ nổ.
+- Bấm lại nút kỹ năng trước khi chọn điểm để hủy ngắm.
+- Ngư lôi thường và Vực Xoáy cũng gửi đúng clickX/clickY; cá bị tác động phải khớp vùng hiệu ứng.
+
+2. MOBILE
+- Chạy flutter clean, flutter pub get rồi chạy lại ứng dụng.
+- Lôi ngư sét vẫn theo workflow: chọn kỹ năng -> chạm vị trí.
+- Hình đầu đạn, mũi vàng, thân xanh, vệt sáng, tia sét và vòng nổ đã được đồng bộ theo website.
+- Tên kỹ năng hiển thị thống nhất là Lôi ngư sét.
+
+3. DỮ LIỆU
+- Không cần chạy lại SQL cho lần sửa này.
+- Logic ví, giá kỹ năng và cooldown giữ nguyên.

@@ -10,7 +10,6 @@ import sopvn.demo.core.entity.UserCredentialsEntity;
 import sopvn.demo.core.entity.UserEntity;
 import sopvn.demo.core.repository.UserCredentialsRepository;
 import sopvn.demo.core.repository.UserRepository;
-import sopvn.demo.core.service.OtpService;
 import sopvn.demo.payment.dto.WithdrawPasswordVerificationResult;
 import sopvn.demo.payment.entity.WithdrawChannelEntity;
 import sopvn.demo.payment.entity.WithdrawRequestEntity;
@@ -59,7 +58,6 @@ public class WithdrawClientService {
     private final SupportNotificationService supportNotificationService;
     private final DepositWagerRequirementService depositWagerRequirementService;
     private final WithdrawPasswordAttemptService withdrawPasswordAttemptService;
-    private final OtpService otpService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @PersistenceContext(unitName = "core")
@@ -78,8 +76,7 @@ public class WithdrawClientService {
                                  PromotionClaimRepository promotionClaimRepository,
                                  SupportNotificationService supportNotificationService,
                                  DepositWagerRequirementService depositWagerRequirementService,
-                                 WithdrawPasswordAttemptService withdrawPasswordAttemptService,
-                                 OtpService otpService) {
+                                 WithdrawPasswordAttemptService withdrawPasswordAttemptService) {
         this.userRepository = userRepository;
         this.userCredentialsRepository = userCredentialsRepository;
         this.walletRepository = walletRepository;
@@ -91,7 +88,6 @@ public class WithdrawClientService {
         this.supportNotificationService = supportNotificationService;
         this.depositWagerRequirementService = depositWagerRequirementService;
         this.withdrawPasswordAttemptService = withdrawPasswordAttemptService;
-        this.otpService = otpService;
     }
 
     @Transactional
@@ -233,29 +229,6 @@ public class WithdrawClientService {
                     "Số CHIP rút tối đa mỗi lần là " + formatChip(MAX_WITHDRAW_AMOUNT_CHIP) + " CHIP."
             );
         }
-    }
-
-    @Transactional
-    public Long createWithdrawRequestWithOtp(long userId,
-                                             Long amountChip,
-                                             String withdrawPassword,
-                                             java.util.UUID otpRequestId,
-                                             String otpCode,
-                                             String otpChannel,
-                                             String note) {
-        if (otpService.isLargeWithdraw(amountChip)) {
-            if (otpRequestId == null || otpCode == null || otpCode.isBlank()) {
-                throw new IllegalArgumentException("Lệnh rút từ 5.000 CHIP trở lên phải xác thực OTP.");
-            }
-            otpService.verifyAndConsume(
-                    userId,
-                    otpChannel,
-                    OtpService.PURPOSE_WITHDRAW,
-                    otpRequestId,
-                    otpCode
-            );
-        }
-        return createWithdrawRequest(userId, amountChip, withdrawPassword, note);
     }
 
     @Transactional

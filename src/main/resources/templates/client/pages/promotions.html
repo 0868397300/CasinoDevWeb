@@ -9,24 +9,24 @@
         <div class="promo-v2-hero__wrap">
           <div class="promo-v2-hero__main">
             <div class="promo-v2-kicker">PROMOTION CENTER</div>
-            <h1 class="promo-v2-title">Promotion Center</h1>
+            <h1 class="promo-v2-title">Trung tâm khuyến mãi</h1>
             <p class="promo-v2-sub">
-              Explore promotional banners, card images, and detailed descriptions from the promo.promotions table. Select an offer to view its requirements, validity period, and reward instructions.
+              Theo dõi đầy đủ banner, ảnh thẻ và mô tả chi tiết từ bảng promo.promotions. Bấm vào từng ưu đãi để xem điều kiện, thời hạn và cách nhận thưởng.
             </p>
 
             <div class="promo-v2-actions">
-              <a class="promo-v2-btn" th:href="@{/me/deposit}">Go to Deposit</a>
-              <a class="promo-v2-btn promo-v2-btn--ghost" href="#promo-list">View Promotions</a>
+              <a class="promo-v2-btn" th:href="@{/me/deposit}">Vào khu nạp tiền</a>
+              <a class="promo-v2-btn promo-v2-btn--ghost" href="#promo-list">Xem danh sách</a>
             </div>
           </div>
 
           <div class="promo-v2-hero__side">
             <div class="promo-v2-side-card">
-              <span>Active Promotions</span>
+              <span>Ưu đãi đang chạy</span>
               <b th:text="${promoCards != null ? #lists.size(promoCards) : 0}">0</b>
             </div>
             <div class="promo-v2-side-card">
-              <span>Data Sources</span>
+              <span>Dữ liệu sử dụng</span>
               <b>thumbnail / banner / description</b>
             </div>
           </div>
@@ -38,14 +38,14 @@
       <div class="container-xxl">
         <div class="promo-v2-section-title">
           <div>
-            <h2>Active Promotions</h2>
-            <p>Card images are loaded from thumbnail_url, while detail-page banners are loaded from banner_url.</p>
+            <h2>Khuyến mãi đang chạy</h2>
+            <p>Ảnh card lấy từ thumbnail_url, banner trang chi tiết lấy từ banner_url.</p>
           </div>
 
           <div class="promo-v2-filters">
-            <button type="button" class="promo-v2-filter is-active" data-filter="all">All</button>
-            <button type="button" class="promo-v2-filter" data-filter="nap-dau">First Deposit</button>
-            <button type="button" class="promo-v2-filter" data-filter="cuoi-tuan">Weekend</button>
+            <button type="button" class="promo-v2-filter is-active" data-filter="all">Tất cả</button>
+            <button type="button" class="promo-v2-filter" data-filter="nap-dau">Nạp đầu</button>
+            <button type="button" class="promo-v2-filter" data-filter="cuoi-tuan">Cuối tuần</button>
             <button type="button" class="promo-v2-filter" data-filter="vip">VIP</button>
           </div>
         </div>
@@ -58,21 +58,21 @@
              th:attr="data-group=${#strings.contains(#strings.toUpperCase(p.code),'WEEKEND') ? 'cuoi-tuan' : (#strings.contains(#strings.toUpperCase(p.code),'VIP') ? 'vip' : (#strings.contains(#strings.toUpperCase(p.code),'FIRST') or #strings.contains(#strings.toUpperCase(p.code),'DAILY') or #strings.contains(#strings.toUpperCase(p.code),'NAP') ? 'nap-dau' : 'all'))}">
             <div class="promo-v2-card__thumb" th:style="${p.thumbnailUrl != null ? 'background-image:url(' + p.thumbnailUrl + ')' : ''}">
               <span class="promo-v2-card__badge" th:text="${p.badge}">HOT</span>
-              <span class="promo-v2-card__status" th:text="${p.activeNow ? 'Active' : 'Paused'}">Active</span>
+              <span class="promo-v2-card__status" th:text="${p.activeNow ? 'Đang mở' : 'Tạm ngưng'}">Đang mở</span>
             </div>
 
             <div class="promo-v2-card__body">
-              <div class="promo-v2-card__title" th:text="${p.name}">Promotion</div>
-              <div class="promo-v2-card__reward" th:text="${p.rewardText}">Bonus Reward</div>
-              <div class="promo-v2-card__cond" th:text="${p.conditionText}">Requirements</div>
-              <div class="promo-v2-card__desc" th:text="${p.shortDescription}">Promotion description</div>
-              <div class="promo-v2-card__time" th:text="${p.timeText}">Validity Period</div>
-              <div class="promo-v2-card__cta">View Details</div>
+              <div class="promo-v2-card__title" th:text="${p.name}">Khuyến mãi</div>
+              <div class="promo-v2-card__reward" th:text="${p.rewardText}">Thưởng thêm</div>
+              <div class="promo-v2-card__cond" th:text="${p.conditionText}">Điều kiện</div>
+              <div class="promo-v2-card__desc" th:text="${p.shortDescription}">Mô tả khuyến mãi</div>
+              <div class="promo-v2-card__time" th:text="${p.timeText}">Thời gian</div>
+              <div class="promo-v2-card__cta">Xem chi tiết</div>
             </div>
           </a>
 
           <div class="promo-v2-empty" th:if="${promoCards == null || #lists.isEmpty(promoCards)}">
-            There are currently no active promotions. Check the promo.promotions table and make sure is_active = 1 and the start_at/end_at period is still valid.
+            Chưa có khuyến mãi nào đang chạy. Kiểm tra bảng promo.promotions: is_active = 1 và thời gian start_at/end_at còn hiệu lực.
           </div>
         </div>
       </div>
@@ -82,22 +82,22 @@
       <div class="container-xxl">
         <div class="promo-v2-section-title">
           <div>
-            <h2>Featured Deposit Packages</h2>
-            <p>Data is loaded from payment.deposit_packages so users can quickly select a deposit package.</p>
+            <h2>Gói nạp nổi bật</h2>
+            <p>Dữ liệu lấy từ payment.deposit_packages để user chọn gói nạp nhanh.</p>
           </div>
         </div>
 
         <div class="promo-pack-v2">
           <div class="promo-pack-v2__item" th:each="pkg : ${depositPackages}">
-            <div class="promo-pack-v2__name" th:text="${pkg.name}">Deposit Package</div>
+            <div class="promo-pack-v2__name" th:text="${pkg.name}">Gói nạp</div>
             <div class="promo-pack-v2__price" th:text="${#numbers.formatDecimal(pkg.priceAmount,0,'COMMA',0,'POINT') + 'đ'}">100.000đ</div>
 
             <div class="promo-pack-v2__chip">
-              Receive <b th:text="${#numbers.formatInteger(pkg.chipAmount,0,'COMMA')}">0</b> CHIP
+              Nhận <b th:text="${#numbers.formatInteger(pkg.chipAmount,0,'COMMA')}">0</b> CHIP
             </div>
 
             <div class="promo-pack-v2__bonus">
-              Package Bonus <span th:text="${#numbers.formatInteger(pkg.bonusChip,0,'COMMA')}">0</span> CHIP
+              Bonus gói <span th:text="${#numbers.formatInteger(pkg.bonusChip,0,'COMMA')}">0</span> CHIP
             </div>
           </div>
         </div>

@@ -18,64 +18,55 @@ public class ApiExceptionHandler {
     @ExceptionHandler(InsufficientChipsException.class)
     public ResponseEntity<ApiError> handleInsufficient(InsufficientChipsException ex) {
         String msg = "Không đủ chip để chơi. Cần " + ex.getRequired() + ", bạn đang có " + ex.getAvailable() + ".";
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new ApiError("INSUFFICIENT_CHIPS", msg));
+        return json(HttpStatus.BAD_REQUEST, new ApiError("INSUFFICIENT_CHIPS", msg));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiError> handleBadRequest(IllegalArgumentException ex) {
         String msg = ex.getMessage() == null ? "Dữ liệu không hợp lệ" : ex.getMessage();
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new ApiError("BAD_REQUEST", msg));
+        return json(HttpStatus.BAD_REQUEST, new ApiError("BAD_REQUEST", msg));
     }
 
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ApiError> handleIllegalState(IllegalStateException ex) {
         if ("UNAUTHENTICATED".equalsIgnoreCase(ex.getMessage())) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(new ApiError("UNAUTHENTICATED", "Bạn cần đăng nhập để chơi"));
+            return json(HttpStatus.UNAUTHORIZED,
+                    new ApiError("UNAUTHENTICATED", "Bạn cần đăng nhập để chơi"));
         }
         String msg = ex.getMessage() == null ? "Hệ thống đang bận" : ex.getMessage();
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ApiError("SERVER_ERROR", msg));
+        return json(HttpStatus.INTERNAL_SERVER_ERROR, new ApiError("SERVER_ERROR", msg));
     }
-
-
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ApiError> handleResponseStatus(ResponseStatusException ex) {
         HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
-        if (status == null) {
-            status = HttpStatus.BAD_REQUEST;
-        }
+        if (status == null) status = HttpStatus.BAD_REQUEST;
         String msg = ex.getReason();
-        if (msg == null || msg.isBlank()) {
-            msg = ex.getMessage();
-        }
-        if (msg == null || msg.isBlank()) {
-            msg = "Có lỗi xảy ra";
-        }
-        return ResponseEntity.status(status)
-                .body(new ApiError(status.name(), msg));
+        if (msg == null || msg.isBlank()) msg = ex.getMessage();
+        if (msg == null || msg.isBlank()) msg = "Có lỗi xảy ra";
+        return json(status, new ApiError(status.name(), msg));
     }
 
     @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
-    public ResponseEntity<?> handleNotAcceptable(HttpMediaTypeNotAcceptableException ex, HttpServletRequest request) {
+    public ResponseEntity<?> handleNotAcceptable(HttpMediaTypeNotAcceptableException ex,
+                                                  HttpServletRequest request) {
         if (isNonJsonStreamingOrMedia(request)) {
             return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).build();
         }
-        return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE)
-                .body(new ApiError("NOT_ACCEPTABLE", "Không có dữ liệu phù hợp để trả về"));
+        return json(HttpStatus.NOT_ACCEPTABLE,
+                new ApiError("NOT_ACCEPTABLE", "Không có dữ liệu phù hợp để trả về"));
     }
 
     @ExceptionHandler(HttpMessageNotWritableException.class)
-    public ResponseEntity<?> handleNotWritable(HttpMessageNotWritableException ex, HttpServletRequest request) {
+    public ResponseEntity<?> handleNotWritable(HttpMessageNotWritableException ex,
+                                                HttpServletRequest request) {
+        // Nếu response gốc là JavaScript/SSE/media thì đừng cố ghi ApiError JSON vào
+        // Content-Type đã commit; thao tác đó chính là nguyên nhân gây exception lặp.
         if (isNonJsonStreamingOrMedia(request)) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
         String msg = ex.getMessage() == null ? "Không thể ghi dữ liệu phản hồi" : ex.getMessage();
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ApiError("SERVER_ERROR", msg));
+        return json(HttpStatus.INTERNAL_SERVER_ERROR, new ApiError("SERVER_ERROR", msg));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
@@ -89,8 +80,13 @@ public class ApiExceptionHandler {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
         String msg = ex.getMessage() == null ? "Có lỗi xảy ra" : ex.getMessage();
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ApiError("SERVER_ERROR", msg));
+        return json(HttpStatus.INTERNAL_SERVER_ERROR, new ApiError("SERVER_ERROR", msg));
+    }
+
+    private ResponseEntity<ApiError> json(HttpStatus status, ApiError error) {
+        return ResponseEntity.status(status)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(error);
     }
 
     private boolean isNonJsonStreamingOrMedia(HttpServletRequest request) {
@@ -100,6 +96,10 @@ public class ApiExceptionHandler {
         String uri = request.getRequestURI();
         return contains(accept, MediaType.TEXT_EVENT_STREAM_VALUE)
                 || contains(contentType, MediaType.TEXT_EVENT_STREAM_VALUE)
+                || contains(accept, "application/javascript")
+                || contains(contentType, "application/javascript")
+                || contains(accept, "text/javascript")
+                || contains(contentType, "text/javascript")
                 || containsPrefix(accept, "audio/")
                 || containsPrefix(contentType, "audio/")
                 || containsPrefix(accept, "video/")
@@ -112,7 +112,9 @@ public class ApiExceptionHandler {
     private boolean hasMediaExtension(String uri) {
         if (uri == null) return false;
         String v = uri.toLowerCase();
-        return v.endsWith(".wav")
+        return v.endsWith(".js")
+                || v.endsWith(".mjs")
+                || v.endsWith(".wav")
                 || v.endsWith(".mp3")
                 || v.endsWith(".ogg")
                 || v.endsWith(".m4a")
@@ -128,7 +130,7 @@ public class ApiExceptionHandler {
     }
 
     private boolean contains(String value, String part) {
-        return value != null && value.contains(part);
+        return value != null && value.toLowerCase().contains(part.toLowerCase());
     }
 
     private boolean containsPrefix(String value, String prefix) {
