@@ -435,19 +435,75 @@
           </div>
 
           <!-- Risk & Audit -->
-          <div class="mdc-list-item mdc-drawer-item"
-               th:classappend="${activeModule == 'RISK'} ? 'mdc-drawer-item--activated' : ''"
-               th:if="${authCanRisk or authRoleCode == 'SYS_ADMIN'}">
-
-            <a class="mdc-drawer-link" href="/admin/risk">
-              <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon"
-                 aria-hidden="true">
-                security
-              </i>
-
-              Risk &amp; Audit
-            </a>
-          </div>
+			<div class="mdc-list-item mdc-drawer-item"
+			     th:classappend="${activeModule == 'RISK' or activeModule == 'AUDIT'}
+			                     ? 'mdc-drawer-item--activated'
+			                     : ''"
+			     th:if="${authCanRisk or authCanAudit or authRoleCode == 'SYS_ADMIN'}">
+			
+			  <a class="mdc-expansion-panel-link"
+			     href="#"
+			     data-toggle="expansionPanel"
+			     data-target="audit-sub-menu">
+			
+			    <i class="material-icons mdc-list-item__start-detail mdc-drawer-item-icon"
+			       aria-hidden="true">
+			      security
+			    </i>
+			
+			    <span class="admin-menu-group-label">
+			      Risk &amp; Audit
+			    </span>
+			
+			    <i class="mdc-drawer-arrow material-icons">
+			      chevron_right
+			    </i>
+			  </a>
+			
+			  <div class="mdc-expansion-panel"
+			       id="audit-sub-menu"
+			       th:style="${activeModule == 'RISK'
+			                  or activeModule == 'AUDIT'
+			                  or ((authCanRisk or authCanAudit)
+			                  and authRoleCode != 'SYS_ADMIN')}
+			                  ? 'display: block;'
+			                  : ''">
+			
+			    <div style="padding-bottom: 10px; padding-top: 5px;">
+			
+			      <a href="/admin/riskRule"
+			         class="custom-sub-item"
+			         th:classappend="${activeTab == 'RULE'} ? 'is-active' : ''">
+			        Risk Rule
+			      </a>
+			
+			      <a href="/admin/riskEvent"
+			         class="custom-sub-item"
+			         th:classappend="${activeTab == 'EVENT'} ? 'is-active' : ''">
+			        Risk Event
+			      </a>
+			
+			      <a href="/admin/riskCases"
+			         class="custom-sub-item"
+			         th:classappend="${activeTab == 'CASES'} ? 'is-active' : ''">
+			        Risk Cases
+			      </a>
+			
+			      <a href="/admin/audit_action"
+			         class="custom-sub-item"
+			         th:classappend="${activeTab == 'ACTION'} ? 'is-active' : ''">
+			        Audit Action
+			      </a>
+			
+			      <a href="/admin/audit_log"
+			         class="custom-sub-item"
+			         th:classappend="${activeTab == 'LOG'} ? 'is-active' : ''">
+			        Audit Log
+			      </a>
+			
+			    </div>
+			  </div>
+			</div>
 
           <!-- Role & User -->
           <div class="mdc-list-item mdc-drawer-item"
