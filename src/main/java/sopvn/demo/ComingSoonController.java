@@ -9,13 +9,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 
 public class ComingSoonController {
 
-	@GetMapping("role")
-	public String index(
-	
-			
-			return "/ComingSoon" ; 
-	)
-	
+	@GetMapping("/role")
+	public String index() {
+	    return "ComingSoon";
+	}
 	
 	
 }
