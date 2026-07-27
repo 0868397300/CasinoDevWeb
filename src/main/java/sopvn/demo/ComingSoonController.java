@@ -4,17 +4,20 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import ch.qos.logback.core.model.Model;
+
 @Controller
 @RequestMapping("/comingsoon")
 
 public class ComingSoonController {
 
-	@GetMapping("role")
-	public String index(
-	
-			
-			return "/ComingSoon" ; 
-	)
+	@GetMapping("/index")
+	public String index(Model model) {
+		
+		
+		
+	    return "admin/ComingSoon";
+	}
 	
 	
 	
