@@ -547,14 +547,16 @@ public class GameJdbcRepository {
         return v == null ? 0 : ((Number) v).intValue();
     }
 
-    @Transactional(transactionManager = "historyTransactionManager", readOnly = true)
+    @Transactional(transactionManager = "historyTransactionManager", readOnly = true, timeout = 4)
     public List<RoundOutcomeRow> findRecentSettledOutcomes(long roomId, int limit) {
-        int top = Math.max(1, limit);
+        int top = Math.max(1, Math.min(limit, 200));
         List<Object[]> rows = historyEm.createNativeQuery(
                         "SELECT TOP (" + top + ") round_no, outcome_json, settled_at " +
-                                "FROM game.game_rounds WHERE room_id=? AND status=N'SETTLED' " +
+                                "FROM game.game_rounds WITH (READPAST) " +
+                                "WHERE room_id=? AND status=N'SETTLED' " +
                                 "ORDER BY round_no DESC")
                 .setParameter(1, roomId)
+                .setHint("jakarta.persistence.query.timeout", 3000)
                 .getResultList();
         List<RoundOutcomeRow> out = new ArrayList<>();
         for (Object[] r : rows) {
@@ -579,15 +581,16 @@ public class GameJdbcRepository {
         }
     }
 
-    @Transactional(transactionManager = "historyTransactionManager", readOnly = true)
+    @Transactional(transactionManager = "historyTransactionManager", readOnly = true, timeout = 4)
     public List<RoundOutcomeRow> findRecentSettledOutcomesByGameId(long gameId, int limit) {
-        int top = Math.max(1, limit);
+        int top = Math.max(1, Math.min(limit, 200));
         List<Object[]> rows = historyEm.createNativeQuery(
                         "SELECT TOP (" + top + ") round_no, outcome_json, settled_at " +
-                                "FROM game.game_rounds " +
+                                "FROM game.game_rounds WITH (READPAST) " +
                                 "WHERE game_id=? AND status=N'SETTLED' " +
                                 "ORDER BY settled_at DESC, id DESC")
                 .setParameter(1, gameId)
+                .setHint("jakarta.persistence.query.timeout", 3000)
                 .getResultList();
         List<RoundOutcomeRow> out = new ArrayList<>();
         for (Object[] r : rows) {

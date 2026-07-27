@@ -1,5 +1,0 @@
-Kiểm tra trong môi trường xử lý:
-- Đã giải nén và kiểm tra trực tiếp source project.
-- javac -proc:none không phát hiện lỗi cú pháp Java trong các file sửa.
-- Không thể chạy Maven build đầy đủ tại sandbox vì Maven/dependency cache của project nằm trên máy Windows của người dùng và môi trường hiện tại không có dependency Maven cục bộ.
-- Cần chạy Maven Update Project + Project Clean trong STS sau khi nhận project.

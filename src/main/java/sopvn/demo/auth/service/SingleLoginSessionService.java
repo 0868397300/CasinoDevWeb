@@ -257,9 +257,11 @@ public class SingleLoginSessionService {
         }
         jdbcTemplate.update(
                 "UPDATE core.active_login_sessions " +
-                        "SET expires_at=CASE WHEN expires_at>DATEADD(SECOND, 6, SYSUTCDATETIME()) " +
-                        "THEN DATEADD(SECOND, 6, SYSUTCDATETIME()) ELSE expires_at END " +
+                        "SET expires_at=CASE WHEN expires_at>DATEADD(SECOND, ?, SYSUTCDATETIME()) " +
+                        "THEN DATEADD(SECOND, ?, SYSUTCDATETIME()) ELSE expires_at END " +
                         "WHERE user_id=? AND session_key=? AND channel=N'WEB'",
+                WEB_LEASE_SECONDS,
+                WEB_LEASE_SECONDS,
                 userId,
                 httpSessionId
         );

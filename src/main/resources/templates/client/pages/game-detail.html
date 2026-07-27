@@ -1,7 +1,7 @@
 <div xmlns:th="http://www.thymeleaf.org" th:fragment="content" class="game-detail-wrapper"
-     th:with="gb=${game.bannerUrl},gbp=${(gb != null and gb != '' and gb != 'noimage.png') ? ((#strings.startsWith(gb,'http') or #strings.startsWith(gb,'/')) ? gb : '/client/img/' + gb) : null},
-              pb=${game.providerBannerUrl},pbp=${(pb != null and pb != '' and pb != 'noimage.png') ? ((#strings.startsWith(pb,'http') or #strings.startsWith(pb,'/')) ? pb : '/client/img/providers/' + pb) : '/client/img/providers/internal-banner.jpg'},
-              cb=${game.categoryBannerUrl},cbp=${(cb != null and cb != '' and cb != 'noimage.png') ? ((#strings.startsWith(cb,'http') or #strings.startsWith(cb,'/')) ? cb : '/client/img/banner/' + cb) : '/client/img/banner/default.jpg'},
+     th:with="gb=${game.bannerUrl},gbp=${(gb != null and gb != '' and gb != 'noimage.png') ? ((#strings.startsWith(gb,'http') or #strings.startsWith(gb,'/')) ? gb : (#strings.contains(gb,'/') ? '/' + gb : '/uploads/banners/' + gb)) : null},
+              pb=${game.providerBannerUrl},pbp=${(pb != null and pb != '' and pb != 'noimage.png') ? ((#strings.startsWith(pb,'http') or #strings.startsWith(pb,'/')) ? pb : (#strings.contains(pb,'/') ? '/' + pb : '/uploads/banners/' + pb)) : '/client/img/providers/internal-banner.jpg'},
+              cb=${game.categoryBannerUrl},cbp=${(cb != null and cb != '' and cb != 'noimage.png') ? ((#strings.startsWith(cb,'http') or #strings.startsWith(cb,'/')) ? cb : (#strings.contains(cb,'/') ? '/' + cb : '/uploads/banners/' + cb)) : '/client/img/banner/default.jpg'},
               bannerImg=${gbp != null ? gbp : (pbp != null ? pbp : cbp)}">
 
   <style>
