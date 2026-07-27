@@ -18,7 +18,7 @@ public class ComingSoonController {
 		
 	    return "admin/ComingSoon";
 	}
-	
+
 	
 	
 }
