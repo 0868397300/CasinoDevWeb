@@ -9,6 +9,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import sopvn.demo.core.entity.SecurityEventEntity;
 import sopvn.demo.core.entity.UserEntity;
+import java.time.LocalDateTime;
+
+
 
 public interface SecurityEventRepository extends JpaRepository<SecurityEventEntity, Long> {
 
@@ -65,7 +68,44 @@ public interface SecurityEventRepository extends JpaRepository<SecurityEventEnti
 
     List<SecurityEventEntity> findByUserIdOrderByCreatedAtAsc(Long userId);
     
+    @Query("""
+    	    select e
+    	    from SecurityEventEntity e
+    	    join fetch e.user
+    	    where
+    	        (:keyword is null or :keyword = ''
+    	            or lower(e.user.username) like lower(concat('%', :keyword, '%'))
+    	            or lower(coalesce(e.ip,'')) like lower(concat('%', :keyword, '%'))
+    	            or lower(coalesce(e.userAgent,'')) like lower(concat('%', :keyword, '%')))
+    	      and
+    	        (:type is null or :type = '' or upper(e.type) = upper(:type))
+    	    order by e.createdAt desc
+    	""")
+    	Page<SecurityEventEntity> searchEvents(
+    	        @Param("keyword") String keyword,
+    	        @Param("type") String type,
+    	        Pageable pageable);
     
     
+    
+    
+    
+    @Query("""
+    	    select e
+    	    from SecurityEventEntity e
+    	    where e.user.id = :userId
+    	      and e.type = 'LOGIN_SUCCESS'
+    	      and e.createdAt < :createdAt
+    	    order by e.createdAt desc
+    	""")
+    	List<SecurityEventEntity> findPreviousLogin(
+    	        @Param("userId") Long userId,
+    	        @Param("createdAt") LocalDateTime createdAt,
+    	        Pageable pageable);
     
 }
+
+
+
+
+

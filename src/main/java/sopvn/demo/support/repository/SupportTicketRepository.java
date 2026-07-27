@@ -1,6 +1,7 @@
 package sopvn.demo.support.repository;
 
 import java.util.List;
+import org.springframework.data.jpa.repository.EntityGraph;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -50,4 +51,32 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicketEnti
         		Page<SupportTicketEntity> findAllWithUser(Pageable pageable);
     
     
+        @EntityGraph(attributePaths = {"user"})
+        @Query("""
+            SELECT t
+            FROM SupportTicketEntity t
+            JOIN t.user u
+            WHERE
+                (:username IS NULL OR :username = '' OR LOWER(u.username) LIKE LOWER(CONCAT('%', :username, '%')))
+            AND (:category IS NULL OR :category = '' OR t.category = :category)
+            AND (:status IS NULL OR :status = '' OR t.status = :status)
+            AND (:priority IS NULL OR :priority = '' OR t.priority = :priority)
+            AND (:subject IS NULL OR :subject = '' OR LOWER(t.subject) LIKE LOWER(CONCAT('%', :subject, '%')))
+            ORDER BY t.createdAt DESC
+        """)
+        Page<SupportTicketEntity> search(
+                @Param("username") String username,
+                @Param("category") String category,
+                @Param("status") String status,
+                @Param("priority") String priority,
+                @Param("subject") String subject,
+                Pageable pageable);
+        
+        
+        
+        
+        
+        
+        
+        
 }

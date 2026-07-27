@@ -184,8 +184,7 @@
 				<h6 class="card-title card-padding pb-0">Support Ticket</h6>
 				<div class="search-card">
 
-					<form th:action="@{/admin/support/tickets}" method="get">
-
+					<form th:action="@{/admin/ticket}" method="get">
 						<div class="search-grid">
 
 							<div class="search-group">
@@ -196,28 +195,51 @@
 							<div class="search-group">
 								<label>Category</label> <select name="category">
 									<option value="">All</option>
-									<option value="ACCOUNT">Account</option>
-									<option value="DEPOSIT">Deposit</option>
-									<option value="WITHDRAW">Withdraw</option>
-									<option value="GAME">Game</option>
+									<option value="ACCOUNT" th:selected="${category == 'ACCOUNT'}">
+										Account</option>
+									<option value="DEPOSIT" th:selected="${category == 'DEPOSIT'}">Deposit</option>
+									<option value="WITHDRAW"
+										th:selected="${category == 'WITHDRAW'}">Withdraw</option>
+									<option value="GAME" th:selected="${category == 'GAME'}">Game</option>
 									<option value="OTHER">Other</option>
 								</select>
 							</div>
 
 							<div class="search-group">
-								<label>Status</label> <select name="status">
-									<option value="">All</option>
-									<option value="OPEN">OPEN</option>
-									<option value="IN_PROGRESS">IN_PROGRESS</option>
-									<option value="RESOLVED">RESOLVED</option>
-								</select>
-							</div>
+    <label>Status</label>
+
+    <select name="status">
+
+        <option value="">All</option>
+
+        <option value="OPEN"
+                th:selected="${status == 'OPEN'}">
+            OPEN
+        </option>
+
+        <option value="PROCESSING"
+                th:selected="${status == 'PROCESSING'}">
+            PROCESSING
+        </option>
+
+        <option value="IN_PROGRESS"
+                th:selected="${status == 'IN_PROGRESS'}">
+            IN_PROGRESS
+        </option>
+
+        <option value="CLOSED"
+                th:selected="${status == 'CLOSED'}">
+            CLOSED
+        </option>
+
+    </select>
+</div>
 
 							<div class="search-group">
 								<label>Priority</label> <select name="priority">
 									<option value="">All</option>
 									<option value="LOW">LOW</option>
-									<option value="NORMAL">NORMAL</option>
+									<option value="NORMAL">MEDIUM</option>
 									<option value="HIGH">HIGH</option>
 								</select>
 							</div>
@@ -233,7 +255,7 @@
 
 							<button class="mdc-button mdc-button--raised">Search</button>
 
-							<a th:href="@{/admin/support/tickets}"
+							<a th:href="@{/admin/ticket}"
 								class="mdc-button mdc-button--outlined"> Reset </a>
 
 						</div>
@@ -248,8 +270,8 @@
 								<th>ID</th>
 								<th>User</th>
 								<th>Category</th>
-								<th>Subject</th>
 								<th>Status</th>
+								<th>Subject</th>
 								<th>Priority</th>
 								<th>Created At</th>
 								<th></th>
@@ -267,10 +289,13 @@
 
 								<td><span class="badge badge-success"
 									th:if="${ticket.status == 'OPEN'}"> OPEN </span> <span
-									class="badge badge-warning"
-									th:if="${ticket.status == 'IN_PROGRESS'}"> IN_PROGRESS </span> <span
-									class="badge badge-danger" th:if="${ticket.status == 'RESOLVED'}">
-										RESOLVED </span></td>
+									class="badge badge-info"
+									th:if="${ticket.status == 'IN_PROGRESS'}"> IN PROGRESS </span>
+
+									<span class="badge badge-warning"
+									th:if="${ticket.status == 'PROCESSING'}"> PROCESSING </span> <span
+									class="badge badge-danger" th:if="${ticket.status == 'CLOSED'}">
+										CLOSED </span></td>
 
 								<td th:text="${ticket.subject}"></td>
 
@@ -289,12 +314,12 @@
 									tickets found.</td>
 							</tr>
 							<tr class="empty-row"
-    th:if="${tickets.totalElements > 0 and tickets.numberOfElements < tickets.size}"
-    th:each="i : ${#numbers.sequence(1, tickets.size - tickets.numberOfElements)}">
+								th:if="${tickets.totalElements > 0 and tickets.numberOfElements < tickets.size}"
+								th:each="i : ${#numbers.sequence(1, tickets.size - tickets.numberOfElements)}">
 
-    <td colspan="8">&nbsp;</td>
+								<td colspan="8">&nbsp;</td>
 
-</tr>
+							</tr>
 						</tbody>
 					</table>
 					<div class="pagination">
