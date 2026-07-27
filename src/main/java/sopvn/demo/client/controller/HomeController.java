@@ -14,6 +14,8 @@ import sopvn.demo.core.dto.GameTagFilterDto;
 import sopvn.demo.core.service.GameTagFilterService;
 import sopvn.demo.core.service.HomeService;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.dao.EmptyResultDataAccessException;
@@ -178,47 +180,61 @@ public class HomeController {
     }
 
     private Map<String, Object> findProvider(Long providerId) {
-        if (providerId == null) return Map.of("id", 0L, "name", "Sảnh game", "code", "LOBBY", "logo_url", "/client/img/placeholder-provider.svg", "banner_url", "/client/img/providers/internal-banner.jpg");
+        Map<String, Object> fallback = Map.of(
+                "id", providerId == null ? 0L : providerId,
+                "name", "Sảnh game",
+                "code", "LOBBY",
+                "logo_url", "/client/img/placeholder-provider.svg",
+                "banner_url", "/client/img/providers/internal-banner.jpg"
+        );
+        if (providerId == null) return normalizeProviderAssets(fallback);
         try {
-            return jdbc.queryForMap("""
+            return normalizeProviderAssets(jdbc.queryForMap("""
                 SELECT id, category_id, code, name, logo_url, banner_url
                 FROM game.game_providers
                 WHERE id = ?
-            """, providerId);
+            """, providerId));
         } catch (EmptyResultDataAccessException ex) {
-            return Map.of("id", providerId, "name", "Sảnh game", "code", "LOBBY", "logo_url", "/client/img/placeholder-provider.svg", "banner_url", "/client/img/providers/internal-banner.jpg");
+            return normalizeProviderAssets(fallback);
         } catch (Exception ex) {
             try {
-                return jdbc.queryForMap("""
+                return normalizeProviderAssets(jdbc.queryForMap("""
                     SELECT id, category_id, code, name, logo_url
                     FROM game.game_providers
                     WHERE id = ?
-                """, providerId);
+                """, providerId));
             } catch (Exception ignored) {
-                return Map.of("id", providerId, "name", "Sảnh game", "code", "LOBBY", "logo_url", "/client/img/placeholder-provider.svg", "banner_url", "/client/img/providers/internal-banner.jpg");
+                return normalizeProviderAssets(fallback);
             }
         }
     }
 
     private Map<String, Object> findCategory(Long categoryId) {
-        if (categoryId == null) return Map.of("id", 0L, "name", "Tất cả danh mục", "code", "ALL", "icon_url", "/client/img/categories/default.png", "banner_url", "/client/img/banner/default.jpg");
+        Map<String, Object> fallback = Map.of(
+                "id", categoryId == null ? 0L : categoryId,
+                "name", categoryId == null ? "Tất cả danh mục" : "Danh mục",
+                "code", categoryId == null ? "ALL" : "CATEGORY",
+                "icon_url", "/client/img/categories/default.png",
+                "banner_url", "/client/img/banner/default.jpg"
+        );
+        if (categoryId == null) return normalizeCategoryAssets(fallback);
         try {
-            return jdbc.queryForMap("""
+            return normalizeCategoryAssets(jdbc.queryForMap("""
                 SELECT id, code, name, icon_url, banner_url, display_order
                 FROM game.game_categories
                 WHERE id = ?
-            """, categoryId);
+            """, categoryId));
         } catch (EmptyResultDataAccessException ex) {
-            return Map.of("id", categoryId, "name", "Danh mục", "code", "CATEGORY", "icon_url", "/client/img/categories/default.png", "banner_url", "/client/img/banner/default.jpg");
+            return normalizeCategoryAssets(fallback);
         } catch (Exception ex) {
             try {
-                return jdbc.queryForMap("""
+                return normalizeCategoryAssets(jdbc.queryForMap("""
                     SELECT id, code, name, display_order
                     FROM game.game_categories
                     WHERE id = ?
-                """, categoryId);
+                """, categoryId));
             } catch (Exception ignored) {
-                return Map.of("id", categoryId, "name", "Danh mục", "code", "CATEGORY", "icon_url", "/client/img/categories/default.png", "banner_url", "/client/img/banner/default.jpg");
+                return normalizeCategoryAssets(fallback);
             }
         }
     }
@@ -226,7 +242,7 @@ public class HomeController {
     private List<Map<String, Object>> findCategoryLobbies(Long categoryId) {
         if (categoryId == null || categoryId <= 0) return List.of();
         try {
-            return jdbc.queryForList("""
+            return normalizeLobbyAssets(jdbc.queryForList("""
                 SELECT TOP 80
                     p.id, p.code, p.name, p.logo_url, p.banner_url, COUNT(1) AS game_count
                 FROM game.games g
@@ -236,10 +252,10 @@ public class HomeController {
                   AND p.is_active = 1
                 GROUP BY p.id, p.code, p.name, p.logo_url, p.banner_url
                 ORDER BY COUNT(1) DESC, p.name ASC
-            """, categoryId);
+            """, categoryId));
         } catch (Exception ex) {
             try {
-                return jdbc.queryForList("""
+                return normalizeLobbyAssets(jdbc.queryForList("""
                     SELECT TOP 80
                         p.id, p.code, p.name, p.logo_url, COUNT(1) AS game_count
                     FROM game.games g
@@ -249,11 +265,63 @@ public class HomeController {
                       AND p.is_active = 1
                     GROUP BY p.id, p.code, p.name, p.logo_url
                     ORDER BY COUNT(1) DESC, p.name ASC
-                """, categoryId);
+                """, categoryId));
             } catch (Exception ignored) {
                 return List.of();
             }
         }
+    }
+
+    private Map<String, Object> normalizeProviderAssets(Map<String, Object> source) {
+        Map<String, Object> result = new LinkedHashMap<>(source == null ? Map.of() : source);
+        result.put("logo_url", normalizeAssetPath(
+                result.get("logo_url"),
+                "/uploads/logos/",
+                "/client/img/placeholder-provider.svg"
+        ));
+        result.put("banner_url", normalizeAssetPath(
+                result.get("banner_url"),
+                "/uploads/banners/",
+                "/client/img/providers/internal-banner.jpg"
+        ));
+        return result;
+    }
+
+    private Map<String, Object> normalizeCategoryAssets(Map<String, Object> source) {
+        Map<String, Object> result = new LinkedHashMap<>(source == null ? Map.of() : source);
+        result.put("icon_url", normalizeAssetPath(
+                result.get("icon_url"),
+                "/uploads/icons/",
+                "/client/img/categories/default.png"
+        ));
+        result.put("banner_url", normalizeAssetPath(
+                result.get("banner_url"),
+                "/uploads/banners/",
+                "/client/img/banner/default.jpg"
+        ));
+        return result;
+    }
+
+    private List<Map<String, Object>> normalizeLobbyAssets(List<Map<String, Object>> rows) {
+        if (rows == null || rows.isEmpty()) return List.of();
+        List<Map<String, Object>> result = new ArrayList<>(rows.size());
+        for (Map<String, Object> row : rows) {
+            result.add(normalizeProviderAssets(row));
+        }
+        return result;
+    }
+
+    private String normalizeAssetPath(Object rawValue, String uploadPrefix, String fallback) {
+        if (rawValue == null) return fallback;
+        String value = String.valueOf(rawValue).trim().replace('\\', '/');
+        if (value.isEmpty() || "noimage.png".equalsIgnoreCase(value)) return fallback;
+        if (value.startsWith("http://") || value.startsWith("https://") || value.startsWith("data:")) {
+            return value;
+        }
+        if (value.startsWith("/")) return value;
+        if (value.startsWith("uploads/") || value.startsWith("client/")) return "/" + value;
+        if (value.contains("/")) return "/" + value;
+        return uploadPrefix + value;
     }
 
     private List<Map<String, Object>> findProviderCategories(Long providerId) {

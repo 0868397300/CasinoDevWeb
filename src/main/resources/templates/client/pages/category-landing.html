@@ -1,12 +1,12 @@
 <div xmlns:th="http://www.thymeleaf.org" th:fragment="content" class="category-landing">
   <section class="category-landing-hero"
-           th:with="bn=${category != null ? category.get('banner_url') : null},bnp=${(bn != null and bn != 'noimage.png') ? ((#strings.startsWith(bn,'http') or #strings.startsWith(bn,'/')) ? bn : (#strings.contains(bn,'/') ? '/client/img/' + bn : '/client/img/banner/' + bn)) : '/client/img/banner/default.jpg'}"
+           th:with="bn=${category != null ? category.get('banner_url') : null},bnp=${(bn != null and bn != 'noimage.png') ? ((#strings.startsWith(bn,'http') or #strings.startsWith(bn,'/')) ? bn : (#strings.contains(bn,'/') ? '/' + bn : '/uploads/banners/' + bn)) : '/client/img/banner/default.jpg'}"
            th:style="${'background-image:linear-gradient(110deg, rgba(4,5,8,.92), rgba(10,20,12,.70), rgba(4,5,8,.96)), url(' + bnp + ')'}">
     <div class="container-xxl">
       <a class="lobby-page-back" th:href="@{/}">← Về trang chủ</a>
       <div class="category-landing-hero__inner">
         <div class="category-landing-hero__icon"
-             th:with="ic=${category != null ? category.get('icon_url') : null},icp=${(ic != null and ic != 'noimage.png') ? ((#strings.startsWith(ic,'http') or #strings.startsWith(ic,'/')) ? ic : (#strings.contains(ic,'/') ? '/client/img/' + ic : '/client/img/categories/' + ic)) : '/client/img/categories/default.png'}">
+             th:with="ic=${category != null ? category.get('icon_url') : null},icp=${(ic != null and ic != 'noimage.png') ? ((#strings.startsWith(ic,'http') or #strings.startsWith(ic,'/')) ? ic : (#strings.contains(ic,'/') ? '/' + ic : '/uploads/icons/' + ic)) : '/client/img/categories/default.png'}">
           <img th:src="${icp}" alt="" loading="lazy" />
         </div>
         <div class="category-landing-hero__body">
@@ -33,7 +33,7 @@
         <a class="category-provider-card"
            th:each="l : ${lobbies}"
            th:href="@{'/lobbies/' + ${l.get('id')} + '/games'(categoryId=${category.get('id')})}"
-           th:with="bn=${l.get('banner_url')},bnp=${(bn != null and bn != 'noimage.png') ? ((#strings.startsWith(bn,'http') or #strings.startsWith(bn,'/')) ? bn : (#strings.contains(bn,'/') ? '/client/img/' + bn : '/client/img/providers/' + bn)) : '/client/img/providers/internal-banner.jpg'},lg=${l.get('logo_url')},lgp=${(lg != null and lg != 'noimage.png') ? ((#strings.startsWith(lg,'http') or #strings.startsWith(lg,'/')) ? lg : (#strings.contains(lg,'/') ? '/client/img/' + lg : '/uploads/logos/' + lg)) : '/client/img/placeholder-provider.svg'}"
+           th:with="bn=${l.get('banner_url')},bnp=${(bn != null and bn != 'noimage.png') ? ((#strings.startsWith(bn,'http') or #strings.startsWith(bn,'/')) ? bn : (#strings.contains(bn,'/') ? '/' + bn : '/uploads/banners/' + bn)) : '/client/img/providers/internal-banner.jpg'},lg=${l.get('logo_url')},lgp=${(lg != null and lg != 'noimage.png') ? ((#strings.startsWith(lg,'http') or #strings.startsWith(lg,'/')) ? lg : (#strings.contains(lg,'/') ? '/client/img/' + lg : '/uploads/logos/' + lg)) : '/client/img/placeholder-provider.svg'}"
            th:style="${'background-image:linear-gradient(180deg, rgba(0,0,0,.16), rgba(0,0,0,.82)), url(' + bnp + ')'}">
           <span class="category-provider-card__logo"><img th:src="${lgp}" alt="" loading="lazy" /></span>
           <span class="category-provider-card__body">

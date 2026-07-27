@@ -3,7 +3,7 @@
     <div class="container-xxl">
       <a class="lobby-page-back" th:href="@{/}">← Về trang chủ</a>
       <div class="lobby-page-hero__card lobby-page-hero__card--banner"
-           th:with="bn=${provider != null ? provider.get('banner_url') : null},bnp=${(bn != null and bn != 'noimage.png') ? ((#strings.startsWith(bn,'http') or #strings.startsWith(bn,'/')) ? bn : (#strings.contains(bn,'/') ? '/client/img/' + bn : '/client/img/providers/' + bn)) : '/client/img/providers/internal-banner.jpg'}"
+           th:with="bn=${provider != null ? provider.get('banner_url') : null},bnp=${(bn != null and bn != 'noimage.png') ? ((#strings.startsWith(bn,'http') or #strings.startsWith(bn,'/')) ? bn : (#strings.contains(bn,'/') ? '/' + bn : '/uploads/banners/' + bn)) : '/client/img/providers/internal-banner.jpg'}"
            th:style="${'background-image:linear-gradient(110deg, rgba(7,8,8,.94), rgba(9,30,18,.74), rgba(7,8,8,.94)), url(' + bnp + ')'}">
         <div class="lobby-page-hero__logo" th:with="lg=${provider != null ? provider.get('logo_url') : null},lgp=${(lg != null and lg != 'noimage.png') ? ((#strings.startsWith(lg,'http') or #strings.startsWith(lg,'/')) ? lg : (#strings.contains(lg,'/') ? '/client/img/' + lg : '/uploads/logos/' + lg)) : '/client/img/placeholder-provider.svg'}">
           <img th:src="${lgp}" alt="" />

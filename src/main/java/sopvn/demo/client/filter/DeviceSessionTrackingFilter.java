@@ -45,19 +45,28 @@ public class DeviceSessionTrackingFilter extends OncePerRequestFilter {
             Long userId = AuthSession.getUserId(session);
             if (userId != null) {
                 long now = System.currentTimeMillis();
-                Long singleTouch = (Long) session.getAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR);
-                if (singleTouch == null || now - singleTouch >= TOUCH_INTERVAL_MS) {
-                    try {
-                        boolean active = singleLoginSessionService.touchWeb(userId, session.getId());
-                        if (!active) {
-                            expireWebSession(request, response, session);
-                            return;
+                boolean adminSession = AuthSession.isAdminRole(AuthSession.getRoleCode(session));
+
+                if (adminSession) {
+                    // Admin chỉ đăng xuất khi bấm Logout hoặc bị thu hồi chủ động.
+                    // Không dùng lease 30 giây và không để HttpSession hết hạn do idle.
+                    session.setMaxInactiveInterval(-1);
+                    session.removeAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR);
+                } else {
+                    Long singleTouch = (Long) session.getAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR);
+                    if (singleTouch == null || now - singleTouch >= TOUCH_INTERVAL_MS) {
+                        try {
+                            boolean active = singleLoginSessionService.touchWeb(userId, session.getId());
+                            if (!active) {
+                                expireWebSession(request, response, session);
+                                return;
+                            }
+                            session.setAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR, now);
+                        } catch (Exception ex) {
+                            // DB bận/mất kết nối tạm thời không được phép làm người dùng
+                            // bị logout hoặc tạo redirect loop. Thử lại sau.
+                            session.setAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR, now - TOUCH_INTERVAL_MS + 5_000L);
                         }
-                        session.setAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR, now);
-                    } catch (Exception ex) {
-                        // DB bận/mất kết nối tạm thời không được phép làm người dùng
-                        // bị logout hoặc tạo redirect loop ở Admin. Thử lại sau.
-                        session.setAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR, now - TOUCH_INTERVAL_MS + 5_000L);
                     }
                 }
 

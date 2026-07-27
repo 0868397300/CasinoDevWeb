@@ -49,6 +49,7 @@ public class HomeService {
         vm.setRecentGames(gameTagFilterService.enrichGames(userId == null ? Collections.emptyList() : recentGameRepository.findLatest(userId, 8)));
         vm.setKpi(repo.loadKpi());
         var categories = repo.findActiveCategories();
+        normalizeCategoryAssets(categories);
         vm.setCategories(categories);
 
         // Header mega-menu: category -> provider lobbies
@@ -59,6 +60,7 @@ public class HomeService {
                 n.setCategory(c);
                 try {
                     var lobbies = repo.findLobbiesByCategoryId(c.getId(), 8);
+                    normalizeLobbyAssets(lobbies);
                     attachLobbyGamesJson(lobbies, c.getId());
                     n.setLobbies(lobbies);
                 } catch (Exception ex) {
@@ -80,6 +82,7 @@ public class HomeService {
                 // lobbies (providers)
                 try {
                     var lobbies = repo.findLobbiesByCategoryId(c.getId(), 10);
+                    normalizeLobbyAssets(lobbies);
                     attachLobbyGamesJson(lobbies, c.getId());
                     s.setLobbies(lobbies);
                 } catch (Exception ex) {
@@ -182,6 +185,53 @@ public class HomeService {
         }
         sb.append(']');
         return sb.toString();
+    }
+
+    private void normalizeCategoryAssets(List<sopvn.demo.core.dto.CategoryDto> categories) {
+        if (categories == null || categories.isEmpty()) return;
+        for (var category : categories) {
+            if (category == null) continue;
+            category.setIconUrl(normalizeAssetPath(
+                    category.getIconUrl(),
+                    "/uploads/icons/",
+                    "/client/img/categories/default.png"
+            ));
+            category.setBannerUrl(normalizeAssetPath(
+                    category.getBannerUrl(),
+                    "/uploads/banners/",
+                    "/client/img/banner/default.jpg"
+            ));
+        }
+    }
+
+    private void normalizeLobbyAssets(List<ProviderLobbyDto> lobbies) {
+        if (lobbies == null || lobbies.isEmpty()) return;
+        for (ProviderLobbyDto lobby : lobbies) {
+            if (lobby == null) continue;
+            lobby.setLogoUrl(normalizeAssetPath(
+                    lobby.getLogoUrl(),
+                    "/uploads/logos/",
+                    "/client/img/placeholder-provider.svg"
+            ));
+            lobby.setBannerUrl(normalizeAssetPath(
+                    lobby.getBannerUrl(),
+                    "/uploads/banners/",
+                    "/client/img/providers/internal-banner.jpg"
+            ));
+        }
+    }
+
+    private String normalizeAssetPath(String rawValue, String uploadPrefix, String fallback) {
+        if (rawValue == null) return fallback;
+        String value = rawValue.trim().replace('\\', '/');
+        if (value.isEmpty() || "noimage.png".equalsIgnoreCase(value)) return fallback;
+        if (value.startsWith("http://") || value.startsWith("https://") || value.startsWith("data:")) {
+            return value;
+        }
+        if (value.startsWith("/")) return value;
+        if (value.startsWith("uploads/") || value.startsWith("client/")) return "/" + value;
+        if (value.contains("/")) return "/" + value;
+        return uploadPrefix + value;
     }
 
     private String jsonEscape(String v) {

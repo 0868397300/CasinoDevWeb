@@ -1,23 +1,23 @@
 (() => {
   'use strict';
 
-  // Không trình duyệt nào bảo đảm request logout sẽ luôn chạy khi tiến trình bị
-  // đóng đột ngột. Cơ chế này kết hợp:
-  // 1) heartbeat lease ngắn;
-  // 2) sendBeacon khi tab cuối cùng đóng;
-  // 3) phối hợp nhiều tab để đóng một tab không làm tab còn lại bị đăng xuất.
-  // Không dùng sự kiện freeze để nhả phiên vì trình duyệt có thể freeze tab chỉ
-  // do người chơi chuyển sang tab game; freeze không đồng nghĩa với đóng web.
-  const TAB_PREFIX = 'casino.session.open-tab.';
-  const TAB_TTL_MS = 7000;
-  const TAB_PULSE_MS = 2000;
+  // Trang chủ/client là tab chủ sở hữu phiên Web. Tab game chỉ được gia hạn
+  // phiên khi vẫn còn ít nhất một tab chủ đang mở. Vì vậy:
+  // - chuyển qua lại giữa tab chủ và tab game không logout;
+  // - đóng riêng tab game không ảnh hưởng tab chủ;
+  // - đóng tab chủ cuối cùng mới bắt đầu đếm lease để tự logout.
+  const MAIN_TAB_PREFIX = 'casino.session.main-tab.';
+  const GAME_TAB_PREFIX = 'casino.session.game-tab.';
+  const MAIN_TAB_TTL_MS = 180000;
+  const GAME_TAB_TTL_MS = 30000;
+  const TAB_PULSE_MS = 5000;
   const HEARTBEAT_MS = 10000;
-  // Game pages run in a separate tab. They keep the shared session alive, but
-  // closing/reloading that tab must never shorten the lease used by the lobby tab.
-  const isGameWindow = document.body?.dataset?.casinoSessionWindow === 'game';
 
+  const isGameWindow = document.body?.dataset?.casinoSessionWindow === 'game';
+  const tabPrefix = isGameWindow ? GAME_TAB_PREFIX : MAIN_TAB_PREFIX;
+  const tabTtl = isGameWindow ? GAME_TAB_TTL_MS : MAIN_TAB_TTL_MS;
   const tabId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  const tabKey = TAB_PREFIX + tabId;
+  const tabKey = tabPrefix + tabId;
 
   let heartbeatId = 0;
   let tabPulseId = 0;
@@ -26,27 +26,24 @@
   let lastEpoch = Date.now();
   let externalPaymentUntil = 0;
 
-  function nowText() {
-    return String(Date.now());
-  }
-
   function pulseTab() {
     try {
-      localStorage.setItem(tabKey, nowText());
-      pruneStaleTabs();
+      localStorage.setItem(tabKey, String(Date.now()));
+      pruneStaleTabs(MAIN_TAB_PREFIX, MAIN_TAB_TTL_MS);
+      pruneStaleTabs(GAME_TAB_PREFIX, GAME_TAB_TTL_MS);
     } catch (_) {
-      // localStorage có thể bị chặn ở chế độ riêng tư; lease server vẫn là fallback.
+      // localStorage có thể bị chặn; lease server vẫn là fallback.
     }
   }
 
-  function pruneStaleTabs() {
+  function pruneStaleTabs(prefix, ttlMs) {
     const now = Date.now();
     try {
       for (let i = localStorage.length - 1; i >= 0; i -= 1) {
         const key = localStorage.key(i);
-        if (!key || !key.startsWith(TAB_PREFIX)) continue;
+        if (!key || !key.startsWith(prefix)) continue;
         const lastSeen = Number(localStorage.getItem(key) || 0);
-        if (!Number.isFinite(lastSeen) || now - lastSeen > TAB_TTL_MS) {
+        if (!Number.isFinite(lastSeen) || now - lastSeen > ttlMs) {
           localStorage.removeItem(key);
         }
       }
@@ -59,27 +56,34 @@
     } catch (_) {}
   }
 
-  function hasAnotherLiveTab() {
+  function hasLiveMainTab({ excludeCurrent = false } = {}) {
     const now = Date.now();
     try {
-      pruneStaleTabs();
+      pruneStaleTabs(MAIN_TAB_PREFIX, MAIN_TAB_TTL_MS);
       for (let i = 0; i < localStorage.length; i += 1) {
         const key = localStorage.key(i);
-        if (!key || key === tabKey || !key.startsWith(TAB_PREFIX)) continue;
+        if (!key || !key.startsWith(MAIN_TAB_PREFIX)) continue;
+        if (excludeCurrent && key === tabKey) continue;
         const lastSeen = Number(localStorage.getItem(key) || 0);
-        if (Number.isFinite(lastSeen) && now - lastSeen <= TAB_TTL_MS) {
+        if (Number.isFinite(lastSeen) && now - lastSeen <= MAIN_TAB_TTL_MS) {
           return true;
         }
       }
       return false;
     } catch (_) {
-      // Không phối hợp được nhiều tab thì ưu tiên nhả lease nhanh.
-      return false;
+      // Tab chủ tự biết nó đang mở; tab game thì không được tự giữ phiên khi
+      // không xác định được tab chủ.
+      return !isGameWindow;
     }
   }
 
   async function heartbeat() {
     if (requestRunning || document.visibilityState === 'prerender') return;
+
+    // Tab game không sở hữu lease. Khi tab chủ đã đóng, tab game ngừng gia hạn
+    // để server bắt đầu đếm thời gian hết phiên.
+    if (isGameWindow && !hasLiveMainTab()) return;
+
     requestRunning = true;
     closingSent = false;
     lastEpoch = Date.now();
@@ -96,17 +100,22 @@
         window.location.replace('/auth/login?expired=1');
       }
     } catch (_) {
-      // Mất mạng hoặc chuyển trạng thái nền tạm thời không được tự ép logout.
+      // Mất mạng hoặc tab nền tạm thời không được ép logout ngay.
     } finally {
       requestRunning = false;
     }
   }
 
   function sendClosingBeacon() {
-    if (isGameWindow) return;
+    // Tab game không có quyền rút ngắn lease của tab chủ.
+    if (isGameWindow) {
+      unregisterCurrentTab();
+      return;
+    }
     if (closingSent || externalPaymentUntil > Date.now()) return;
+
     unregisterCurrentTab();
-    if (hasAnotherLiveTab()) return;
+    if (hasLiveMainTab({ excludeCurrent: true })) return;
 
     closingSent = true;
     const epoch = Date.now();
@@ -129,7 +138,6 @@
   }
 
   function handlePageHide(event) {
-    // Trang nằm trong back-forward cache chưa bị đóng; pageshow sẽ tiếp tục phiên.
     if (event && event.persisted) return;
     sendClosingBeacon();
   }
@@ -170,6 +178,7 @@
   window.addEventListener('pagehide', handlePageHide, { capture: true });
   window.addEventListener('beforeunload', sendClosingBeacon, { capture: true });
   document.addEventListener('visibilitychange', () => {
+    // Chuyển tab không phải đóng trang. Chỉ gia hạn lại khi tab hiện ra.
     if (document.visibilityState === 'visible') {
       closingSent = false;
       pulseTab();
