@@ -5,131 +5,374 @@
 <head>
 <meta charset="UTF-8">
 <title>Risk Event</title>
+
 <style>
+.role-cell {
+	position: relative;
+}
 
+.role-name {
+	cursor: pointer;
+	color: #2196F3;
+	font-weight: 600;
+}
 
+.role-popup {
+	display: none;
+	position: absolute;
+	left: 70%;
+	top: 0;
+	background: white;
+	border: 1px solid #ddd;
+	border-radius: 10px;
+	box-shadow: 0 5px 20px rgba(0, 0, 0, .2);
+	padding: 12px;
+	width: 260px;
+	z-index: 999;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
 
+.role-popup button {
+	height: 36px;
+	border: none;
+	background: #f5f5f5;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: .2s;
+}
+
+.role-popup button:hover {
+	background: #2196F3;
+	color: white;
+}
+
+/* change button*/
+.role-popup button:not(.change-btn):not(.exit-btn) {
+	height: 36px;
+	border: none;
+	background: #f5f5f5;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: .2s;
+}
+
+.role-popup button:not(.change-btn):not(.exit-btn):hover {
+	background: #2196F3;
+	color: white;
+}
+
+.table-responsive {
+	overflow: visible !important;
+}
+
+.mdc-card {
+	overflow: visible !important;
+}
+
+.role-cell {
+	position: relative;
+	overflow: visible;
+}
+
+/*pagination*/
+.pagination {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 10px;
+	margin: 25px 0;
+	width: 100%; /* Đảm bảo chiếm trọn chiều ngang chiếm chỗ */
+	clear: both; /* Ngắt toàn bộ float nếu layout tổng có dùng float */
+	position: relative;
+}
+
+.page-btn {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-width: 42px;
+	height: 42px;
+	padding: 0 14px;
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	background: white;
+	color: #444;
+	text-decoration: none;
+	font-weight: 600;
+	transition: .2s;
+}
+
+.page-btn:hover {
+	background: #f3f3f3;
+}
+
+.page-btn.active {
+	background: #1976d2;
+	color: #fff;
+	border-color: #1976d2;
+}
+
+.table tbody tr, .empty-row {
+	height: 63px;
+}
+
+.page-btn.disabled {
+	pointer-events: none;
+	opacity: .4;
+}
+
+/* Search Box */
+.search-card {
+	padding: 8px 12px;
+	margin: 8px 15px;
+	border: 1px solid #e0e0e0;
+	border-radius: 10px;
+	background: #fafafa;
+}
+
+.search-grid {
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	gap: 15px;
+	margin-bottom: 18px;
+}
+
+.search-group {
+	display: flex;
+	flex-direction: column;
+}
+
+.search-group label {
+	font-size: 13px;
+	font-weight: 600;
+	margin-bottom: 6px;
+	color: #555;
+}
+
+.search-group input, .search-group select {
+	height: 40px;
+	padding: 0 12px;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	outline: none;
+	transition: .2s;
+}
+
+.search-group input:focus, .search-group select:focus {
+	border-color: #1976d2;
+}
+
+.search-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+}
 </style>
+
 </head>
 <body>
 
 	<div layout:fragment="content">
-	 <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
-                <div class="mdc-card p-0">
-                  <h6 class="card-title card-padding pb-0">Hoverable Table</h6>
-                  <div class="search-group">
-    <label>User</label>
+		<div
+			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+			<div class="mdc-card p-0">
+				<h6 class="card-title card-padding pb-0">Hoverable Table</h6>
+				<form method="get" th:action="@{/admin/riskEvent}"
+					class="search-card">
+
+					<div class="search-grid">
+
+						<div class="search-group">
+    <label>Username</label>
+
     <input type="text"
            name="username"
-           th:value="${param.username}">
+           th:value="${param.username}"
+           placeholder="Enter username">
 </div>
+						<div class="search-group">
+							<label>Rule</label> <select name="rule">
 
-<div class="search-group">
-    <label>Rule</label>
+								<option value="">All</option>
 
-    <select name="ruleId">
+								<option th:each="r : ${allRules}" th:value="${r.id}"
+									th:text="${r.name}" th:selected="${param.rule == r.id}">
+								</option>
 
-        <option value="">All</option>
+							</select>
 
-        <option th:each="r : ${allRules}"
-                th:value="${r.id}"
-                th:text="${r.code}"
-                th:selected="${param.ruleId == r.id}">
-        </option>
+						</div>
 
-    </select>
+						<div class="search-group">
 
-</div>
+							<label>Severity</label> <select name="severity">
 
-<div class="search-group">
+								<option value="">All</option>
 
-    <label>Severity</label>
+								<option value="LOW">LOW</option>
 
-    <select name="severity">
+								<option value="MED">MED</option>
 
-        <option value="">All</option>
+								<option value="HIGH">HIGH</option>
 
-        <option value="LOW">LOW</option>
+							</select>
 
-        <option value="MED">MED</option>
+						</div>
 
-        <option value="HIGH">HIGH</option>
+						<div class="search-group">
 
-    </select>
+							<label>Status</label> <select name="status">
 
-</div>
+								<option value="">All</option>
 
-<div class="search-group">
+								<option value="OPEN" th:selected="${param.status == 'OPEN'}">
+									OPEN</option>
 
-    <label>Status</label>
+								<option value="RESOLVED"
+									th:selected="${param.status == 'RESOLVED'}">RESOLVED</option>
 
-    <select name="status">
+								<option value="ACK" th:selected="${param.status == 'ACK'}">ACK</option>
 
-        <option value="">All</option>
 
-        <option value="OPEN">OPEN</option>
+							</select>
 
-        <option value="RESOLVED">RESOLVED</option>
+						</div>
 
-    </select>
+					</div>
 
-</div>
+					<div class="search-actions">
 
-<div class="search-group">
+						<button class="mdc-button mdc-button--raised">Search</button>
 
-    <label>From</label>
+						<a class="mdc-button mdc-button--outlined"
+							th:href="@{/admin/riskEvent}"> Reset </a>
 
-    <input type="date"
-           name="from"
-           th:value="${param.from}">
+					</div>
 
-</div>
+				</form>
+				<div class="table-responsive">
+					<table class="table table-hoverable">
+						<thead>
 
-<div class="search-group">
+							<tr>
 
-    <label>To</label>
+								<th>ID</th>
 
-    <input type="date"
-           name="to"
-           th:value="${param.to}">
+								<th>User</th>
 
-</div>
-                  <div class="table-responsive">
-                    <table class="table table-hoverable">
-                      <thead>
-                        <tr>
-                          <th class="text-left">Dessert (100g serving)</th>
-                          <th>Calories</th>
-                          <th>Fat (g)</th>
-                          <th>Link</th>
-                          <th>Carbs</th>
-                          <th>Protein (g)</th>
-                          <th>Sodium (mg)</th>
-                          <th>Calcium (%)</th>
-                          <th>Iron (%)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <td class="text-left">Frozen yogurt</td>
-                          <td>1.59</td>
-                          <td>6.0</td>
-                          <td>50</td>
-                          <td>4.0</td>
-                          <td>87</td>
-                          <td>20%</td>
-                          <td>4%</td>
-                          <td>6%</td>
-                        </tr>
-                       
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-	
-	
-	
+								<th>Rule</th>
+
+								<th>Severity</th>
+
+								<th>Status</th>
+
+								<th>Created <a
+									th:href="@{/admin/riskEvent(
+
+page=0,
+
+user=${param.user},
+
+rule=${param.rule},
+
+severity=${param.severity},
+
+status=${param.status},
+
+sort=${sort=='desc'?'asc':'desc'}
+
+)}">
+
+										<i class="material-icons"
+										th:text="${sort=='asc'}?
+'arrow_drop_up':'arrow_drop_down'">
+
+									</i>
+
+								</a>
+
+								</th>
+
+							</tr>
+
+						</thead>
+						<tr th:each="event,stat : ${events.content}">
+
+							<td th:text="${events.number*events.size+stat.index+1}"></td>
+
+							<td th:text="${event.user.username}"></td>
+
+							<td th:text="${event.rule.name}"></td>
+
+							<td th:text="${event.severity}"></td>
+
+							<td th:text="${event.status}"></td>
+
+							<td
+								th:text="${#temporals.format(event.createdAt,'dd/MM/yyyy HH:mm')}">
+							</td>
+
+						</tr>
+					</table>
+					<div class="d-flex justify-content-center mt-3">
+
+						<ul class="pagination" style="list-style: none; padding-left: 0;">
+
+							<!-- Previous -->
+							<li class="page-item"
+								th:classappend="${events.first} ? 'disabled'"><a
+								class="page-btn"
+								th:href="@{/admin/riskEvent(
+                    page=${events.number-1},
+                    user=${param.user},
+                    rule=${param.rule},
+                    severity=${param.severity},
+                    status=${param.status},
+                    sort=${sort}
+               )}"
+								th:classappend="${events.first} ? ' disabled'"> Previous </a></li>
+
+							<!-- Page Number -->
+							<li class="page-item"
+								th:each="i : ${#numbers.sequence(0, events.totalPages-1)}">
+
+								<a class="page-btn" th:text="${i+1}"
+								th:href="@{/admin/riskEvent(
+                    page=${i},
+                    user=${param.user},
+                    rule=${param.rule},
+                    severity=${param.severity},
+                    status=${param.status},
+                    sort=${sort}
+               )}"
+								th:classappend="${i == currentPage} ? ' active' : ''"> </a>
+
+							</li>
+
+							<!-- Next -->
+							<li class="page-item"
+								th:classappend="${events.last} ? 'disabled'"><a
+								class="page-btn"
+								th:href="@{/admin/riskEvent(
+                    page=${events.number+1},
+                    user=${param.user},
+                    rule=${param.rule},
+                    severity=${param.severity},
+                    status=${param.status},
+                    sort=${sort}
+               )}"
+								th:classappend="${events.last} ? ' disabled'"> Next </a></li>
+
+						</ul>
+
+					</div>
+				</div>
+			</div>
+		</div>
+
+
+
 	</div>
 
 
