@@ -1,165 +1,199 @@
-
-
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
 	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
 	layout:decorate="~{admin/layout/master}">
+
 <head>
 <meta charset="UTF-8">
 <title>Device Token</title>
+
+
+<style>
+.pagination {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 10px;
+	margin: 25px 0;
+}
+
+.pagination a {
+	padding: 7px 14px;
+	border: 1px solid #ddd;
+	border-radius: 5px;
+	text-decoration: none;
+	color: #333;
+}
+
+.pagination .active {
+	background: #2196F3;
+	color: white;
+}
+
+.badge-active {
+	background: #4CAF50;
+	color: white;
+	padding: 5px 10px;
+	border-radius: 12px;
+}
+
+.badge-revoked {
+	background: #f44336;
+	color: white;
+	padding: 5px 10px;
+	border-radius: 12px;
+}
+</style>
+
+
 </head>
+
+
 <body>
-<div layout:fragment="content">
-	 <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
-                <div class="mdc-card p-0">
-                  <h6 class="card-title card-padding pb-0">Device Token</h6>
-                  <div class="table-responsive">
-                    <table class="table table-hoverable">
-                      <thead>
-                        <tr>
-                          <th class="text-left">Dessert (100g serving)</th>
-                          <th>Calories</th>
-                          <th>Fat (g)</th>
-                          <th>Link</th>
-                          <th>Carbs</th>
-                          <th>Protein (g)</th>
-                          <th>Sodium (mg)</th>
-                          <th>Calcium (%)</th>
-                          <th>Iron (%)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <td class="text-left">Frozen yogurt</td>
-                          <td>1.59</td>
-                          <td>6.0</td>
-                          <td>50</td>
-                          <td>4.0</td>
-                          <td>87</td>
-                          <td>20%</td>
-                          <td>4%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Frozen yogurt</td>
-                          <td>1.59</td>
-                          <td>2.5</td>
-                          <td>35</td>
-                          <td>2.0</td>
-                          <td>97</td>
-                          <td>17%</td>
-                          <td>2%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Ice crean sandwich</td>
-                          <td>1.4</td>
-                          <td>4.0</td>
-                          <td>40</td>
-                          <td>8.0</td>
-                          <td>83</td>
-                          <td>14%</td>
-                          <td>7%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Eclair</td>
-                          <td>1.7</td>
-                          <td>3.0</td>
-                          <td>34</td>
-                          <td>6.0</td>
-                          <td>67</td>
-                          <td>17%</td>
-                          <td>3%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Cupcake</td>
-                          <td>2.49</td>
-                          <td>4.0</td>
-                          <td>45</td>
-                          <td>3.05</td>
-                          <td>83</td>
-                          <td>20%</td>
-                          <td>9%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Jellybean</td>
-                          <td>0.78</td>
-                          <td>5.2</td>
-                          <td>35</td>
-                          <td>2.0</td>
-                          <td>27</td>
-                          <td>18%</td>
-                          <td>37%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Gingerbread</td>
-                          <td>1.59</td>
-                          <td>6.0</td>
-                          <td>50</td>
-                          <td>4.0</td>
-                          <td>87</td>
-                          <td>20%</td>
-                          <td>4%</td>
-                          <td>5.7%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Lollipop</td>
-                          <td>1.59</td>
-                          <td>6.0</td>
-                          <td>50</td>
-                          <td>4.0</td>
-                          <td>87</td>
-                          <td>20%</td>
-                          <td>4%</td>
-                          <td>6.5%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Honeycomb</td>
-                          <td>0.45</td>
-                          <td>5.0</td>
-                          <td>45</td>
-                          <td>3.5</td>
-                          <td>45</td>
-                          <td>19%</td>
-                          <td>26%</td>
-                          <td>9%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Donut</td>
-                          <td>0.67</td>
-                          <td>5.0</td>
-                          <td>56</td>
-                          <td>3.34</td>
-                          <td>67</td>
-                          <td>23%</td>
-                          <td>4%</td>
-                          <td>1.8%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Kitkat</td>
-                          <td>0.59</td>
-                          <td>8.34</td>
-                          <td>43</td>
-                          <td>1.97</td>
-                          <td>34</td>
-                          <td>18%</td>
-                          <td>13%</td>
-                          <td>1.5%</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-	
-	
-	
+
+
+	<div layout:fragment="content">
+
+
+		<div
+			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+
+			<div class="mdc-card p-0">
+
+
+				<h6 class="card-title card-padding pb-0">Push Notification
+					Management</h6>
+
+
+				<div class="table-responsive">
+
+
+					<table class="table table-hover">
+
+
+						<thead>
+
+							<tr>
+
+								<th>ID</th>
+
+								<th>User</th>
+
+								<th>Platform</th>
+
+								<th>Device Token</th>
+
+								<th>Created At</th>
+
+								<th>Status</th>
+
+								<th>Action</th>
+
+							</tr>
+
+
+						</thead>
+
+
+
+						<tbody>
+
+
+							<tr th:each="token : ${tokens}">
+
+
+								<td th:text="${token.id}"></td>
+
+
+								<td><span th:text="${token.user.username}"> </span></td>
+
+
+								<td><span th:text="${token.platform}"> </span></td>
+
+
+
+								<td><span th:text="${token.token}"> </span></td>
+
+
+
+								<td
+									th:text="${#temporals.format(token.createdAt,'yyyy-MM-dd HH:mm')}">
+								</td>
+
+
+
+
+								<td><span th:if="${token.revokedAt == null}"
+									class="badge-active"> ACTIVE </span> <span
+									th:unless="${token.revokedAt == null}" class="badge-revoked">
+										REVOKED </span></td>
+
+
+
+
+								<td>
+
+
+									<button class="btn btn-sm btn-danger"
+										th:if="${token.revokedAt == null}">Revoke</button>
+
+
+									<button class="btn btn-sm btn-secondary" disabled
+										th:unless="${token.revokedAt == null}">Revoked</button>
+
+
+								</td>
+
+
+							</tr>
+
+
+
+							<tr th:if="${tokens.empty}">
+
+								<td colspan="7" class="text-center">No device token found</td>
+
+							</tr>
+
+
+						</tbody>
+
+
+					</table>
+
+
+				</div>
+
+
+				<!-- pagination -->
+
+
+				<div class="pagination">
+
+
+					<a th:if="${tokens.hasPrevious()}"
+						th:href="@{/admin/deviceToken(page=${tokens.number-1})}">
+						Previous </a> <span> Page <span th:text="${tokens.number+1}">
+					</span> / <span th:text="${tokens.totalPages}"> </span>
+					</span> <a th:if="${tokens.hasNext()}"
+						th:href="@{/admin/deviceToken(page=${tokens.number+1})}"> Next
+					</a>
+
+
+
+				</div>
+
+
+
+			</div>
+
+
+		</div>
+
+
 	</div>
+
+
 
 </body>
 </html>
-
