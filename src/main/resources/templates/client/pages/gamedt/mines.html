@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
 <section th:fragment="content">
   <style>
@@ -68,8 +68,8 @@
         <div class="mines-menu">
           <button class="menu-main" id="menuBtn" type="button">☰</button>
           <div class="menu-panel" id="menuPanel">
-            <button class="menu-item" id="guideBtn" type="button"><span>?</span><small>Thể lệ</small></button>
-            <button class="menu-item" id="historyBtn" type="button"><span>▤</span><small>Lịch sử</small></button>
+            <button class="menu-item" id="guideBtn" type="button"><span>?</span><small>Rules</small></button>
+            <button class="menu-item" id="historyBtn" type="button"><span>▤</span><small>History</small></button>
           </div>
         </div>
 
@@ -87,7 +87,7 @@
         </div>
 
         <div class="balance"><span>CHIP BALANCE</span><b id="chipBalance">0</b></div>
-        <div class="msg" id="msg">Sẵn sàng.</div>
+        <div class="msg" id="msg">Ready.</div>
       </div>
     </div>
   </div>
@@ -96,16 +96,16 @@
 
   <div class="modal" id="guideModal">
     <div class="modal-card">
-      <div class="modal-head"><div class="modal-title">Thể lệ Mines</div><button class="modal-close" data-close="guideModal">×</button></div>
+      <div class="modal-head"><div class="modal-title">Mines Rules</div><button class="modal-close" data-close="guideModal">×</button></div>
       <div class="guide-list">
-        <p>1. Chọn tiền cược và số bom.</p>
-        <p>2. Bấm START để bắt đầu, hệ thống trừ cược trước.</p>
-        <p>3. Mở trúng ô tiền thì hệ số nhân tăng.</p>
-        <p>4. Có thể bấm CASH OUT để dừng và nhận tiền bất cứ lúc nào sau khi mở được ít nhất 1 ô tiền.</p>
-        <p>5. Mở trúng bom thì thua ván và mất tiền cược.</p>
+        <p>1. Choose your stake and number of bombs.</p>
+        <p>2. Press START to begin. The stake is deducted first.</p>
+        <p>3. Open a safe tile to increase the multiplier.</p>
+        <p>4. You can press CASH OUT to stop and collect your payout after opening at least 1 safe tile.</p>
+        <p>5. Opening a bomb ends the round and you lose the stake.</p>
 
         <div class="live-config" id="minesRulePanel">
-          <div class="live-config__head"><strong>Luật chơi & tỉ lệ đang áp dụng</strong><small>Đang tải từ DB...</small></div>
+          <div class="live-config__head"><strong>Active rules & odds</strong><small>Loading from DB...</small></div>
           <div class="live-config__grid"></div>
         </div>
       </div>
@@ -114,10 +114,10 @@
 
   <div class="modal" id="historyModal">
     <div class="modal-card">
-      <div class="modal-head"><div class="modal-title">Lịch sử Mines</div><button class="modal-close" data-close="historyModal">×</button></div>
+      <div class="modal-head"><div class="modal-title">Mines History</div><button class="modal-close" data-close="historyModal">×</button></div>
       <table class="history-table">
-        <thead><tr><th>Thời gian</th><th>Bom</th><th>Mở</th><th>x</th><th>Kết quả</th></tr></thead>
-        <tbody id="historyBody"><tr><td colspan="5">Chưa có lịch sử</td></tr></tbody>
+        <thead><tr><th>Time</th><th>Bombs</th><th>Opened</th><th>x</th><th>Result</th></tr></thead>
+        <tbody id="historyBody"><tr><td colspan="5">No history yet</td></tr></tbody>
       </table>
     </div>
   </div>
@@ -157,7 +157,7 @@
         const raw = await res.text();
         let data = null;
         try{ data = raw ? JSON.parse(raw) : null; }catch(e){}
-        if(!res.ok) throw new Error(data?.message || data?.error || raw || 'Có lỗi xảy ra');
+        if(!res.ok) throw new Error(data?.message || data?.error || raw || 'An error occurred');
         return data;
       }
 
@@ -227,12 +227,12 @@
     	  if(grid){
     	    grid.innerHTML = `
     	      <div class="live-config__item"><span>Engine</span><b>${rule.engine || 'MINES_DT'}</b></div>
-    	      <div class="live-config__item"><span>Lưới</span><b>${rule.gridSize || 25} ô</b></div>
-    	      <div class="live-config__item"><span>Số bom</span><b>${rule.minMines || 1} - ${rule.maxMines || 24}</b></div>
+    	      <div class="live-config__item"><span>Grid</span><b>${rule.gridSize || 25} tiles</b></div>
+    	      <div class="live-config__item"><span>Bombs</span><b>${rule.minMines || 1} - ${rule.maxMines || 24}</b></div>
     	      <div class="live-config__item"><span>House factor</span><b>${house}</b></div>
     	      <div class="live-config__item live-config__wide">
-    	        <span>Cách tính payout</span>
-    	        <b>Hệ số tăng theo số ô an toàn đã mở và số bom đã chọn. Backend đang tính theo config DB.</b>
+    	        <span>Payout calculation</span>
+    	        <b>The multiplier increases based on the number of safe tiles opened and the number of bombs selected. The backend calculates it using DB configuration.</b>
     	      </div>`;
     	  }
     	}
@@ -241,7 +241,7 @@
     	  const list = loadHistory();
 
     	  if(!list.length){
-    	    historyBody.innerHTML = '<tr><td colspan="5">Chưa có lịch sử</td></tr>';
+    	    historyBody.innerHTML = '<tr><td colspan="5">No history yet</td></tr>';
     	    return;
     	  }
 
@@ -251,7 +251,7 @@
     	      <td>${h.mines}</td>
     	      <td>${h.found}</td>
     	      <td>${h.multi}x</td>
-    	      <td class="${h.lost ? 'red' : 'green'}">${h.lost ? 'Thua' : '+' + fmt(h.win)}</td>
+    	      <td class="${h.lost ? 'red' : 'green'}">${h.lost ? 'Lose' : '+' + fmt(h.win)}</td>
     	    </tr>
     	  `).join('');
     	}
@@ -277,7 +277,7 @@
         board.innerHTML = '';
 
         const opened = new Set(state.opened || []);
-        const bombs = new Set(state.revealedBombs || []);
+        const bombs = new Set(state.revealedBombsbs || []);
 
         for(let i=0;i<25;i++){
           const btn = document.createElement('button');
@@ -304,7 +304,7 @@
               draw(data);
               if(data.ended){
                 saveHistory(data);
-                showToast(data.lost ? 'THUA -' + fmt(data.bet) : 'THẮNG +' + fmt(data.currentWin), data.lost ? 'lose' : 'win');
+                showToast(data.lost ? 'LOSE -' + fmt(data.bet) : 'WIN +' + fmt(data.currentWin), data.lost ? 'lose' : 'win');
               }
             }catch(e){
               msg.textContent = e.message;
@@ -333,7 +333,7 @@
           const data = await api('/api/gamedt/mines/cashout','POST');
           draw(data);
           saveHistory(data);
-          showToast('NHẬN +' + fmt(data.currentWin), 'win');
+          showToast('COLLECT +' + fmt(data.currentWin), 'win');
         }catch(e){
           msg.textContent = e.message;
         }

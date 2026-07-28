@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
 <section th:fragment="content">
 <style>
@@ -77,7 +77,7 @@
     <div class="plinko-board">
       <div class="plinko-layout">
         <div class="plinko-panel">
-          <div class="plinko-title">Plinko điện tử</div>
+          <div class="plinko-title">Electronic Plinko</div>
 
           <div class="field">
             <label>Chip balance</label>
@@ -90,7 +90,7 @@
           </div>
 
           <button id="btnStart" class="btn-start">START</button>
-          <div class="msg-box" id="msgBox">Sẵn sàng.</div>
+          <div class="msg-box" id="msgBox">Ready.</div>
         </div>
 
         <div class="right-wrap">
@@ -106,10 +106,10 @@
               <button class="plinko-menu-btn" id="plinkoMenuBtn" type="button">☰</button>
               <div class="plinko-menu-panel" id="plinkoMenuPanel">
                 <button class="plinko-menu-item" id="openPlinkoGuide" type="button">
-                  <span>?</span><small>Thể lệ</small>
+                  <span>?</span><small>Rules</small>
                 </button>
                 <button class="plinko-menu-item" id="openPlinkoHistory" type="button">
-                  <span>▤</span><small>Lịch sử</small>
+                  <span>▤</span><small>History</small>
                 </button>
               </div>
             </div>
@@ -122,20 +122,20 @@
           </div>
 
           <div class="history-box" id="historyBox" style="display:none;">
-            <div class="history-title">Lịch sử</div>
+            <div class="history-title">History</div>
             <table class="history-table">
               <thead>
               <tr>
-                <th>Thời gian</th>
+                <th>Time</th>
                 <th>Bucket</th>
                 <th>x</th>
                 <th>Stake</th>
                 <th>Payout</th>
-                <th>Lời/Lỗ</th>
+                <th>Profit/Loss</th>
               </tr>
               </thead>
               <tbody id="historyBody">
-              <tr><td colspan="6">Chưa có dữ liệu</td></tr>
+              <tr><td colspan="6">No data yet</td></tr>
               </tbody>
             </table>
           </div>
@@ -148,18 +148,18 @@
 <div class="modal" id="plinkoGuideModal">
   <div class="modal-card">
     <div class="modal-head">
-      <div class="modal-title">Thể lệ Plinko</div>
+      <div class="modal-title">Rules Plinko</div>
       <button class="modal-close" data-close="plinkoGuideModal" type="button">×</button>
     </div>
     <div class="guide-list">
-      <p>1. Nhập số chip muốn cược.</p>
-      <p>2. Bấm START để thả bóng.</p>
-      <p>3. Bóng rơi vào ô nào thì nhận thưởng theo hệ số ô đó.</p>
-      <p>4. Payout = tiền cược × hệ số.</p>
-      <p>5. Net là lời/lỗ sau khi kết thúc ván.</p>
+      <p>1. Enter the number of chips you want to bet.</p>
+      <p>2. Press START to drop the ball.</p>
+      <p>3. The ball lands in a slot and pays out based on that slot multiplier.</p>
+      <p>4. Payout = stake × multiplier.</p>
+      <p>5. Net is the profit/loss after the round ends.</p>
 
       <div class="live-config" id="plinkoRulePanel">
-        <div class="live-config__head"><strong>Luật chơi & tỉ lệ đang áp dụng</strong><small>Đang tải từ DB...</small></div>
+        <div class="live-config__head"><strong>Active rules & odds</strong><small>Loading from DB...</small></div>
         <div class="live-config__grid"></div>
       </div>
     </div>
@@ -169,7 +169,7 @@
 <div class="modal" id="plinkoHistoryModal">
   <div class="modal-card">
     <div class="modal-head">
-      <div class="modal-title">Lịch sử Plinko</div>
+      <div class="modal-title">History Plinko</div>
       <button class="modal-close" data-close="plinkoHistoryModal" type="button">×</button>
     </div>
 
@@ -177,16 +177,16 @@
       <table class="history-table">
         <thead>
         <tr>
-          <th>Thời gian</th>
+          <th>Time</th>
           <th>Bucket</th>
           <th>x</th>
           <th>Stake</th>
           <th>Payout</th>
-          <th>Lời/Lỗ</th>
+          <th>Profit/Loss</th>
         </tr>
         </thead>
         <tbody id="popupHistoryBody">
-        <tr><td colspan="6">Chưa có dữ liệu</td></tr>
+        <tr><td colspan="6">No data yet</td></tr>
         </tbody>
       </table>
     </div>
@@ -247,13 +247,13 @@
     resultToast.className = 'plinko-result-toast';
 
     if (net > 0) {
-      resultToast.textContent = 'THẮNG +' + fmt(net);
+      resultToast.textContent = 'WIN +' + fmt(net);
       resultToast.classList.add('win');
     } else if (net < 0) {
       resultToast.textContent = 'THUA ' + fmt(net);
       resultToast.classList.add('lose');
     } else {
-      resultToast.textContent = 'HÒA +0';
+      resultToast.textContent = 'DRAW +0';
       resultToast.classList.add('draw');
     }
 
@@ -398,7 +398,7 @@
   function renderHistory(rows) {
     const list = rows || [];
     if (!list.length) {
-      historyBody.innerHTML = '<tr><td colspan="6">Chưa có dữ liệu</td></tr>';
+      historyBody.innerHTML = '<tr><td colspan="6">No data yet</td></tr>';
       return;
     }
 
@@ -426,10 +426,10 @@
     rulePanel.querySelector('small').textContent = cfgName(cfg);
     rulePanel.querySelector('.live-config__grid').innerHTML = `
       <div class="live-config__item"><span>Engine</span><b>${rule.engine || 'PLINKO_DT'}</b></div>
-      <div class="live-config__item"><span>Risk / rows</span><b>${state?.selectedRisk || 'MEDIUM'} • ${state?.selectedRows || 14} hàng</b></div>
+      <div class="live-config__item"><span>Risk / rows</span><b>${state?.selectedRisk || 'MEDIUM'} • ${state?.selectedRows || 14} rows</b></div>
       <div class="live-config__item"><span>Min/Max rows</span><b>${rule.minRows || 8} - ${rule.maxRows || 16}</b></div>
       <div class="live-config__item"><span>Bucket count</span><b>${multipliers.length || 0}</b></div>
-      <div class="live-config__item live-config__wide"><span>Multiplier đang dùng</span><b>${(multipliers || []).map(x => Number(x).toFixed(2)+'x').join(' • ')}</b></div>`;
+      <div class="live-config__item live-config__wide"><span>Active multipliers</span><b>${(multipliers || []).map(x => Number(x).toFixed(2)+'x').join(' • ')}</b></div>`;
   }
 
 
@@ -470,10 +470,10 @@
     try {
       const data = await callApi('/api/gamedt/plinko/state');
       renderState(data);
-      setMessage('Sẵn sàng.');
+      setMessage('Ready.');
     } catch (e) {
       console.error(e);
-      setMessage(e.message || 'Không tải được trạng thái Plinko', true);
+      setMessage(e.message || 'Unable to load Plinko status', true);
     }
   }
 
@@ -481,12 +481,12 @@
     const stake = Number(stakeInput.value || 0);
 
     if (!stake || stake <= 0) {
-      setMessage('Tiền cược không hợp lệ', true);
+      setMessage('Invalid stake', true);
       return;
     }
 
     btnStart.disabled = true;
-    setMessage('Đang thả bóng...');
+    setMessage('Dropping the ball...');
 
     try {
       const data = await callApi('/api/gamedt/plinko/drop', 'POST', {
@@ -503,10 +503,10 @@
 
       renderState(data);
       showResultToast(Number(data.lastNet || 0));
-      setMessage('Đã hoàn tất ván Plinko.');
+      setMessage('Plinko round completed.');
     } catch (e) {
       console.error(e);
-      setMessage(e.message || 'Chơi thất bại', true);
+      setMessage(e.message || 'Play failed', true);
     } finally {
       btnStart.disabled = false;
     }

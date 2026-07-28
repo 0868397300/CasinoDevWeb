@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
 <section th:fragment="content">
 <style>
@@ -405,8 +405,8 @@
     <div class="jewel-game">
       <div class="jewel-layout">
         <div class="jewel-panel">
-          <div class="jewel-title">Đào đá</div>
-          <div class="jewel-sub">Click để tăng hệ số. Đá bể trước khi cash out là mất cược.</div>
+          <div class="jewel-title">Jewel Mining</div>
+          <div class="jewel-sub">Click to increase the multiplier. If the rock breaks before cashout, you lose your stake.</div>
 
           <div class="field">
             <label>Chip balance</label>
@@ -420,7 +420,7 @@
 
           <button id="btnStart" class="jewel-btn btn-start">START</button>
           <button id="btnCash" class="jewel-btn btn-cash" disabled>CASH OUT</button>
-          <div class="msg" id="msg">Sẵn sàng.</div>
+          <div class="msg" id="msg">Ready.</div>
 
         </div>
 
@@ -450,11 +450,11 @@
               <div class="menu-panel" id="menuPanel">
                 <button class="menu-item" id="guideBtn" type="button">
                   <span>?</span>
-                  <small>Thể lệ</small>
+                  <small>Rules</small>
                 </button>
                 <button class="menu-item" id="historyBtn" type="button">
                   <span>▤</span>
-                  <small>Lịch sử</small>
+                  <small>History</small>
                 </button>
               </div>
             </div>
@@ -488,7 +488,7 @@
               </button>
             </div>
 
-            <div class="risk-label">Rủi ro bể đá</div>
+            <div class="risk-label">Rock break risk</div>
             <div class="risk-bar">
               <div class="risk-fill" id="riskFill"></div>
             </div>
@@ -504,18 +504,18 @@
 <div class="modal" id="guideModal">
   <div class="modal-card">
     <div class="modal-head">
-      <div class="modal-title">Thể lệ Đào đá</div>
+      <div class="modal-title">Rules Jewel Mining</div>
       <button class="modal-close" data-close="guideModal" type="button">×</button>
     </div>
     <div class="guide">
-      <p>1. Bấm START để đặt cược.</p>
-      <p>2. Click vào cục đá để tăng hệ số nhân.</p>
-      <p>3. Càng đào lâu, hệ số càng cao nhưng rủi ro bể đá càng lớn.</p>
-      <p>4. Nếu đá bể trước khi CASH OUT: thua và mất cược.</p>
-      <p>5. CASH OUT trước khi bể để nhận tiền thắng hiện tại.</p>
+      <p>1. Press START to place your bet.</p>
+      <p>2. Click the rock to increase the multiplier.</p>
+      <p>3. The longer you mine, the higher the multiplier, but the higher the break risk.</p>
+      <p>4. If the rock breaks before CASH OUT, you lose your stake.</p>
+      <p>5. CASH OUT before it breaks to collect your current winnings.</p>
 
       <div class="live-config" id="jewelRulePanel">
-        <div class="live-config__head"><strong>Luật chơi & rủi ro đang áp dụng</strong><small>Đang tải từ DB...</small></div>
+        <div class="live-config__head"><strong>Active rules & risk</strong><small>Loading from DB...</small></div>
         <div class="live-config__grid"></div>
       </div>
     </div>
@@ -525,23 +525,23 @@
 <div class="modal" id="historyModal">
   <div class="modal-card">
     <div class="modal-head">
-      <div class="modal-title">Lịch sử Đào đá</div>
+      <div class="modal-title">History Jewel Mining</div>
       <button class="modal-close" data-close="historyModal" type="button">×</button>
     </div>
     <table class="history-table">
       <thead>
       <tr>
-        <th>Thời gian</th>
+        <th>Time</th>
         <th>Bet</th>
         <th>Clicks</th>
         <th>x</th>
         <th>Risk</th>
-        <th>Kết quả</th>
+        <th>Result</th>
       </tr>
       </thead>
       <tbody id="historyBody">
       <tr>
-        <td colspan="6">Chưa có lịch sử</td>
+        <td colspan="6">No history yet</td>
       </tr>
       </tbody>
     </table>
@@ -594,7 +594,7 @@
     }catch(e){}
 
     if(!res.ok){
-      throw new Error(data?.message || data?.error || raw || 'Có lỗi xảy ra');
+      throw new Error(data?.message || data?.error || raw || 'An error occurred');
     }
 
     return data;
@@ -674,14 +674,14 @@
       <div class="live-config__item"><span>Engine</span><b>${rule.engine || 'JEWEL_DT'}</b></div>
       <div class="live-config__item"><span>Max multiplier</span><b>${odds.maxMultiplier || rule.maxMultiplier || 'x1000'}</b></div>
       <div class="live-config__item"><span>Stage step</span><b>Stage1 +${odds.stage1Step ?? '0.01'} • Stage2 +${odds.stage2Step ?? '0.10'} • Stage3 +${odds.stage3Step ?? '1.00'}</b></div>
-      <div class="live-config__item"><span>Rủi ro hiện tại</span><b>${Math.round(Number(state?.breakChance || 0) * 100)}% bể đá</b></div>`;
+      <div class="live-config__item"><span>Current risk</span><b>${Math.round(Number(state?.breakChance || 0) * 100)}% break risk</b></div>`;
   }
 
   function renderHistory(rows){
     latestHistory = rows || [];
 
     if(!latestHistory.length){
-      historyBody.innerHTML = '<tr><td colspan="6">Chưa có lịch sử</td></tr>';
+      historyBody.innerHTML = '<tr><td colspan="6">No history yet</td></tr>';
       return;
     }
 
@@ -768,7 +768,7 @@
 
       if(data.ended && data.lost){
         particles(52);
-        showToast('ĐÁ BỂ - THUA', 'lose');
+        showToast('ROCK BROKE - LOSE', 'lose');
       }
     }catch(e){
       msg.textContent = e.message;
@@ -779,7 +779,7 @@
     try{
       const data = await api('/api/gamedt/jewel/cashout','POST');
       draw(data);
-      showToast('NHẬN +' + fmt(data.currentWin), 'win');
+      showToast('COLLECT +' + fmt(data.currentWin), 'win');
     }catch(e){
       msg.textContent = e.message;
     }
