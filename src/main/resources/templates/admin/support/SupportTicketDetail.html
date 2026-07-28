@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-      layout:decorate="~{admin/layout/master}">
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
 
 <head>
 <meta charset="UTF-8">
@@ -9,70 +9,61 @@
 
 
 <style>
-.reply-textarea{
-    width:100%;
-    min-height:150px;
-    border:1px solid #dcdcdc;
-    border-radius:8px;
-    padding:12px;
-    background:#fafafa;
-    resize:vertical;
-    transition:.2s;
+.reply-textarea {
+	width: 100%;
+	min-height: 150px;
+	border: 1px solid #dcdcdc;
+	border-radius: 8px;
+	padding: 12px;
+	background: #fafafa;
+	resize: vertical;
+	transition: .2s;
 }
 
-.reply-textarea:focus{
-    border-color:#1976d2;
-    background:#fff;
-    outline:none;
-    box-shadow:0 0 0 3px rgba(25,118,210,.15);
-}
-.conversation{
-
-    max-height:500px;
-
-    overflow-y:auto;
-
-    padding:20px;
-
-    background:#fafafa;
-
-    border-radius:10px;
-
-}
-.message{
-
-    background:white;
-
-    border-left:4px solid #1976d2;
-
-    padding:15px;
-
-    margin-bottom:15px;
-
-    border-radius:8px;
-
-}
-.message-header{
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    margin-bottom:10px;
+.reply-textarea:focus {
+	border-color: #1976d2;
+	background: #fff;
+	outline: none;
+	box-shadow: 0 0 0 3px rgba(25, 118, 210, .15);
 }
 
-.sender{
-    font-weight:600;
-    color:#1976d2;
+.conversation {
+	max-height: 500px;
+	overflow-y: auto;
+	padding: 20px;
+	background: #fafafa;
+	border-radius: 10px;
 }
 
-.time{
-    font-size:12px;
-    color:#888;
+.message {
+	background: white;
+	border-left: 4px solid #1976d2;
+	padding: 15px;
+	margin-bottom: 15px;
+	border-radius: 8px;
 }
 
-.message-body{
-    font-size:15px;
-    color:#333;
-    line-height:1.6;
+.message-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 10px;
+}
+
+.sender {
+	font-weight: 600;
+	color: #1976d2;
+}
+
+.time {
+	font-size: 12px;
+	color: #888;
+}
+
+.message-body {
+	font-size: 15px;
+	color: #333;
+	line-height: 1.6;
 }
 </style>
 
@@ -81,190 +72,244 @@
 
 <body>
 
-<div layout:fragment="content">
+	<div layout:fragment="content">
 
-    <div class="alert alert-success"
-         role="alert"
-         th:if="${supportSuccess != null}"
-         th:text="${supportSuccess}">
-    </div>
+		<div class="alert alert-success" role="alert"
+			th:if="${supportSuccess != null}" th:text="${supportSuccess}">
+		</div>
 
-    <div class="alert alert-danger"
-         role="alert"
-         th:if="${supportError != null}"
-         th:text="${supportError}">
-    </div>
+		<div class="alert alert-danger" role="alert"
+			th:if="${supportError != null}" th:text="${supportError}"></div>
 
-    <!-- Ticket Information -->
+		<!-- Ticket Information -->
 
-    <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+		<div
+			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
 
-        <div class="mdc-card p-4">
+			<div class="mdc-card p-4">
 
-            <h5 class="mb-4">Support Ticket Detail</h5>
+				<h5 class="mb-4">Support Ticket Detail</h5>
 
-            <div class="row">
+				<div class="row">
 
-                <div class="col-md-6">
+					<div class="col-md-6">
 
-                    <table class="table">
+						<table class="table">
 
-                        <tr>
-                            <th width="180">Ticket ID</th>
-                            <td th:text="${ticket.id}"></td>
-                        </tr>
+							<tr>
+								<th width="180">Ticket ID</th>
+								<td th:text="${ticket.id}"></td>
+							</tr>
 
-                        <tr>
-                            <th>User</th>
-                            <td th:text="${ticket.user.username}"></td>
-                        </tr>
+							<tr>
+								<th>User</th>
+								<td th:text="${ticket.user.username}"></td>
+							</tr>
 
-                        <tr>
-                            <th>Email</th>
-                            <td th:text="${ticket.user.email}"></td>
-                        </tr>
+							<tr>
+								<th>Email</th>
+								<td th:text="${ticket.user.email}"></td>
+							</tr>
 
-                        <tr>
-                            <th>Category</th>
-                            <td th:text="${ticket.category}"></td>
-                        </tr>
+							<tr>
+								<th>Category</th>
+								<td th:text="${ticket.category}"></td>
+							</tr>
 
-                        <tr>
-                            <th>Subject</th>
-                            <td th:text="${ticket.subject}"></td>
-                        </tr>
+							<tr>
+								<th>Subject</th>
+								<td th:text="${ticket.subject}"></td>
+							</tr>
 
-                    </table>
+						</table>
 
-                </div>
+					</div>
 
-                <div class="col-md-6">
+					<div class="col-md-6">
 
-                    <table class="table">
+						<table class="table">
 
-                        <tr>
-                            <th width="180">Status</th>
-                            <td th:text="${ticket.status}"></td>
-                        </tr>
+							<tr>
+								<th width="180">Status</th>
+								<td th:text="${ticket.status}"></td>
+							</tr>
 
-                        <tr>
-                            <th>Priority</th>
-                            <td th:text="${ticket.priority}"></td>
-                        </tr>
+							<tr>
+								<th>Priority</th>
+								<td th:text="${ticket.priority}"></td>
+							</tr>
 
-                        <tr>
-                            <th>Created At</th>
-                            <td th:text="${#temporals.format(ticket.createdAt,'yyyy-MM-dd HH:mm')}"></td>
-                        </tr>
+							<tr>
+								<th>Created At</th>
+								<td
+									th:text="${#temporals.format(ticket.createdAt,'yyyy-MM-dd HH:mm')}"></td>
+							</tr>
 
-                        <tr>
-                            <th>Closed At</th>
-                            <td>
-                                <span th:if="${ticket.closedAt!=null}"
-                                      th:text="${#temporals.format(ticket.closedAt,'yyyy-MM-dd HH:mm')}"></span>
+							<tr>
+								<th>Closed At</th>
+								<td><span th:if="${ticket.closedAt!=null}"
+									th:text="${#temporals.format(ticket.closedAt,'yyyy-MM-dd HH:mm')}"></span>
 
-                                <span th:if="${ticket.closedAt==null}">
-                                    -
-                                </span>
+									<span th:if="${ticket.closedAt==null}"> - </span></td>
+							</tr>
 
-                            </td>
-                        </tr>
+						</table>
 
-                    </table>
+					</div>
 
-                </div>
+				</div>
 
-            </div>
+			</div>
 
-        </div>
+		</div>
 
-    </div>
 
 
 
 
+		<!-- Conversation -->
+		<div
+			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
 
-    <!-- Conversation -->
-<div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+			<div class="mdc-card p-4">
 
-    <div class="mdc-card p-4">
+				<h5 class="mb-3">Conversation</h5>
 
-        <h5 class="mb-3">Conversation</h5>
+				<div class="conversation">
 
-        <div class="conversation">
+					<div class="message" th:each="msg : ${messages}">
 
-            <div class="message"
-                 th:each="msg : ${messages}">
+						<div class="message-header">
 
-                <div class="message-header">
+							<span class="sender" th:text="${msg.senderType}"> </span> <span
+								class="time"
+								th:text="${#temporals.format(msg.createdAt,'yyyy-MM-dd HH:mm')}">
+							</span>
 
-                    <span class="sender"
-                          th:text="${msg.senderType}">
-                    </span>
+						</div>
 
-                    <span class="time"
-                          th:text="${#temporals.format(msg.createdAt,'yyyy-MM-dd HH:mm')}">
-                    </span>
+						<div class="message-body" th:text="${msg.message}"></div>
 
-                </div>
+					</div>
 
-                <div class="message-body"
-                     th:text="${msg.message}">
-                </div>
+					<div th:if="${#lists.isEmpty(messages)}"
+						class="text-center text-muted">No conversation yet.</div>
 
-            </div>
+				</div>
 
-            <div th:if="${#lists.isEmpty(messages)}"
-                 class="text-center text-muted">
+			</div>
+			<br>
 
-                No conversation yet.
 
-            </div>
+			<div class="mdc-card p-3">
 
-        </div>
 
-    </div>
+				<h6>Attachments</h6>
 
-</div>
 
+				<table class="table table-hover">
 
 
+					<thead>
 
-<!-- Reply -->
-<div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+						<tr>
 
-    <div class="mdc-card p-4">
+							<th>File</th>
 
-        <h5 class="mb-3">Reply</h5>
 
-        <form th:action="@{/admin/ticket/{id}/reply(id=${ticket.id})}"
-              method="post">
+							<th>Created At</th>
 
-            <textarea
-                    class="reply-textarea"
-    name="message"
-    placeholder="Type your reply..."
-    style="height:150px;"
-    required></textarea>
 
-            <br>
+							<th>Action</th>
 
-            <div class="text-right">
 
-                <button type="submit"
-                        class="mdc-button mdc-button--raised">
+						</tr>
 
-                    Send Reply
+					</thead>
 
-                </button>
 
-            </div>
+					<tbody>
 
-        </form>
 
-    </div>
 
-</div>
+						<tr th:each="file:${ticket.attachments}">
 
+
+							<td><span th:text="${file.fileUrl}"> </span></td>
+
+
+
+							<td><span
+								th:text="${#temporals.format(
+file.createdAt,
+'yyyy-MM-dd HH:mm')}">
+
+							</span></td>
+
+
+
+							<td><a class="btn btn-sm btn-primary"
+								th:href="${file.fileUrl}" target="_blank"> View / Download </a>
+
+
+							</td>
+
+
+						</tr>
+
+
+
+						<tr th:if="${#lists.isEmpty(ticket.attachments)}">
+
+
+							<td colspan="3" class="text-center">No attachments</td>
+
+
+						</tr>
+
+
+
+					</tbody>
+
+
+				</table>
+
+
+			</div>
+
+		</div>
+
+
+
+
+		<!-- Reply -->
+		<div
+			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+
+			<div class="mdc-card p-4">
+
+				<h5 class="mb-3">Reply</h5>
+
+				<form th:action="@{/admin/ticket/{id}/reply(id=${ticket.id})}"
+					method="post">
+
+					<textarea class="reply-textarea" name="message"
+						placeholder="Type your reply..." style="height: 150px;" required></textarea>
+
+					<br>
+
+					<div class="text-right">
+
+						<button type="submit" class="mdc-button mdc-button--raised">
+
+							Send Reply</button>
+
+					</div>
+
+				</form>
+
+			</div>
+
+		</div>
 </body>
 </html>

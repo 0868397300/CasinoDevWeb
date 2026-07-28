@@ -1,12 +1,13 @@
 package sopvn.demo.support.entity;
 
 import jakarta.persistence.*;
+
 import lombok.Data;
 import org.hibernate.annotations.ColumnDefault;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import sopvn.demo.core.entity.UserEntity;
-
+import java.util.List;
 import java.time.LocalDateTime;
 
 @Entity
@@ -126,4 +127,13 @@ public class SupportTicketEntity {
 
     @Column(name = "closed_at")
     private LocalDateTime closedAt;
+    
+    
+    @OneToMany(
+            mappedBy = "ticket",
+            fetch = FetchType.LAZY,
+            cascade = CascadeType.ALL
+    )
+    private List<TicketAttachmentEntity> attachments;
+    
 }

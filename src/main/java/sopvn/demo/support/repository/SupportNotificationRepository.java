@@ -24,4 +24,27 @@ public interface SupportNotificationRepository extends JpaRepository<Notificatio
 			FROM support.notifications
 			""", nativeQuery = true)
 	Page<NotificationEntity> findAllNotifications(Pageable pageable);
+	
+	
+
+    @Query(value = """
+            SELECT *
+            FROM support.notifications
+            WHERE 
+            title LIKE CONCAT('%',:keyword,'%')
+            OR type LIKE CONCAT('%',:keyword,'%')
+            ORDER BY created_at DESC
+            """,
+            countQuery = """
+            SELECT COUNT(*)
+            FROM support.notifications
+            WHERE 
+            title LIKE CONCAT('%',:keyword,'%')
+            OR type LIKE CONCAT('%',:keyword,'%')
+            """,
+            nativeQuery = true)
+    Page<NotificationEntity> search(
+            String keyword,
+            Pageable pageable
+            );
 }

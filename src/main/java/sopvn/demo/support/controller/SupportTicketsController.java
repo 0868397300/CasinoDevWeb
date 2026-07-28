@@ -45,14 +45,14 @@ public class SupportTicketsController {
     		Model model) {
         int safePage = Math.max(page, 0);
 
-        Page<SupportTicketEntity> tickets =
-                supportTicketsRepository.search(
-                        username,
-                        category,
-                        status,
-                        priority,
-                        subject,
-                        PageRequest.of(page, 7));
+//        Page<SupportTicketEntity> tickets =
+//                supportTicketsRepository.search(
+//                        username,
+//                        category,
+//                        status,
+//                        priority,
+//                        subject,
+//                        PageRequest.of(page, 7));
         
         
         
@@ -65,29 +65,63 @@ public class SupportTicketsController {
         model.addAttribute("priority", priority);
         model.addAttribute("subject", subject);
         model.addAttribute("currentPage", safePage);
-        model.addAttribute("tickets", tickets);
+//        model.addAttribute("tickets", tickets);
         model.addAttribute("activeModule", "SUPPORT");
         model.addAttribute("activeTab", "TICKETS");
 
         return "admin/support/SupportTickets";
     }
 
+//    @GetMapping("/ticket/{id}")
+//    public String detail(@PathVariable Long id, Model model) {
+//        SupportTicketEntity ticket = supportTicketsRepository.findDetailById(id)
+//                .orElseThrow(() -> new IllegalArgumentException("Ticket not found: " + id));
+//
+//        List<TicketMessageEntity> messages = ticketMessageRepository
+//                .findByTicketIdOrderByCreatedAtAsc(id);
+//
+//        model.addAttribute("ticket", ticket);
+//        model.addAttribute("messages", messages);
+//        model.addAttribute("activeModule", "SUPPORT");
+//        model.addAttribute("activeTab", "TICKETS");
+//
+//        return "admin/support/SupportTicketDetail";
+//    }
     @GetMapping("/ticket/{id}")
-    public String detail(@PathVariable Long id, Model model) {
-        SupportTicketEntity ticket = supportTicketsRepository.findDetailById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Ticket not found: " + id));
+    public String detail(
+            @PathVariable Long id,
+            Model model){
 
-        List<TicketMessageEntity> messages = ticketMessageRepository
-                .findByTicketIdOrderByCreatedAtAsc(id);
 
-        model.addAttribute("ticket", ticket);
-        model.addAttribute("messages", messages);
-        model.addAttribute("activeModule", "SUPPORT");
-        model.addAttribute("activeTab", "TICKETS");
 
-        return "admin/support/SupportTicketDetail";
+//        SupportTicketEntity ticket =
+//                supportTicketsRepository
+////                .findDetailByIdd(id)
+//                .orElseThrow();
+
+
+//
+//        model.addAttribute(
+//                "ticket",
+//                ticket);
+
+
+
+        model.addAttribute(
+                "activeModule",
+                "SUPPORT");
+
+
+        model.addAttribute(
+                "activeTab",
+                "TICKETS");
+
+
+
+        return 
+        "admin/support/SupportTicketDetail";
+
     }
-
     @PostMapping("/ticket/{id}/reply")
     @Transactional
     public String reply(
