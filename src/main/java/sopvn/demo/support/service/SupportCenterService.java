@@ -129,7 +129,7 @@ public class SupportCenterService {
 
         List<?> ticketRows = tq.getResultList();
         if (ticketRows.isEmpty()) {
-            throw new IllegalArgumentException("Không tìm thấy yêu cầu hỗ trợ hoặc bạn không có quyền xem.");
+            throw new IllegalArgumentException("No support requests were found, or you do not have permission to view them.");
         }
 
         Object[] tr = (Object[]) ticketRows.get(0);
@@ -206,11 +206,11 @@ public class SupportCenterService {
         String cleanMessage = defaultText(message, "").trim();
 
         if (cleanSubject.length() < 5) {
-            throw new IllegalArgumentException("Tiêu đề hỗ trợ phải có ít nhất 5 ký tự.");
+            throw new IllegalArgumentException("Support titles must have at least 5 characters.");
         }
 
         if (cleanMessage.length() < 2) {
-            throw new IllegalArgumentException("Nội dung hỗ trợ phải có ít nhất 2 ký tự.");
+            throw new IllegalArgumentException("Support content must contain at least two characters.");
         }
 
         Query insertTicket = em.createNativeQuery("""
@@ -248,7 +248,7 @@ public class SupportCenterService {
         boolean hasFile = file != null && !file.isEmpty();
 
         if (cleanMessage.length() < 2 && !hasFile) {
-            throw new IllegalArgumentException("Bạn cần nhập nội dung hoặc đính kèm file.");
+            throw new IllegalArgumentException("You need to enter content or attach a file.");
         }
 
         if (!cleanMessage.isBlank()) {
@@ -389,7 +389,7 @@ public class SupportCenterService {
         int deleted = deleteTicket.executeUpdate();
 
         if (deleted <= 0) {
-            throw new IllegalArgumentException("Không tìm thấy cuộc trò chuyện để xóa.");
+            throw new IllegalArgumentException("No conversation found to delete.");
         }
     }
     
@@ -406,7 +406,7 @@ public class SupportCenterService {
         Number count = (Number) q.getSingleResult();
 
         if (count.longValue() <= 0) {
-            throw new IllegalArgumentException("Không tìm thấy yêu cầu hỗ trợ hoặc bạn không có quyền thao tác.");
+            throw new IllegalArgumentException("No support requests were found, or you do not have the necessary permissions.");
         }
     }
 
@@ -441,20 +441,20 @@ public class SupportCenterService {
             q.executeUpdate();
 
         } catch (IOException ex) {
-            throw new IllegalArgumentException("Không upload được file đính kèm: " + ex.getMessage());
+            throw new IllegalArgumentException("Unable to upload attachment: " + ex.getMessage());
         }
     }
 
     private String statusLabel(String status) {
         if (status == null) {
-            return "Không rõ";
+            return "Hollow";
         }
 
         return switch (status.toUpperCase(Locale.ROOT)) {
-            case "OPEN" -> "Mới mở";
-            case "IN_PROGRESS" -> "Đang xử lý";
-            case "RESOLVED" -> "Đã xử lý";
-            case "CLOSED" -> "Đã đóng";
+            case "OPEN" -> "Newly opened";
+            case "IN_PROGRESS" -> "processing";
+            case "RESOLVED" -> "processed";
+            case "CLOSED" -> "closed";
             default -> status;
         };
     }

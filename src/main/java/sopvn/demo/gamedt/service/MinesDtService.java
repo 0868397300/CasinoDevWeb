@@ -34,7 +34,7 @@ public class MinesDtService {
     }
 
     public MinesStateResponse state(long userId) {
-        return toResponse(userId, sessions.get(userId), "Sẵn sàng.");
+        return toResponse(userId, sessions.get(userId), "Ready.");
     }
 
     @Transactional
@@ -48,13 +48,13 @@ public class MinesDtService {
         long bet = req.getBet();
         int mines = req.getMines();
 
-        if (bet < minBet) throw new IllegalArgumentException("Tiền cược tối thiểu là " + minBet + ".");
-        if (mines < minMines || mines > maxMines) throw new IllegalArgumentException("Số bom phải từ " + minMines + " đến " + maxMines + ".");
+        if (bet < minBet) throw new IllegalArgumentException("The minimum bet is " + minBet + ".");
+        if (mines < minMines || mines > maxMines) throw new IllegalArgumentException("The number of bombs must be from " + minMines + " arrive " + maxMines + ".");
 
         long walletId = walletService.ensureWallet(userId);
         long balance = walletService.getAvailableBalance(walletId);
 
-        if (balance < bet) throw new IllegalArgumentException("Không đủ chip.");
+        if (balance < bet) throw new IllegalArgumentException("Not enough chips.");
 
         walletService.debit(walletId, "BET", bet, "MINES", System.nanoTime(), "MINES_BET_" + userId + "_" + System.nanoTime());
 
@@ -78,19 +78,19 @@ public class MinesDtService {
         }
 
         sessions.put(userId, s);
-        return toResponse(userId, s, "Đã bắt đầu ván mới.");
+        return toResponse(userId, s, "A new game has started..");
     }
 
     @Transactional
     public MinesStateResponse open(long userId, MinesOpenRequest req) {
         MinesSession s = sessions.get(userId);
 
-        if (s == null || !s.active) throw new IllegalArgumentException("Chưa có ván đang chơi.");
+        if (s == null || !s.active) throw new IllegalArgumentException("There is no game currently in play.");
 
         int index = req.getIndex();
 
-        if (index < 0 || index >= s.gridSize) throw new IllegalArgumentException("Ô không hợp lệ.");
-        if (s.opened.contains(index)) throw new IllegalArgumentException("Ô này đã mở rồi.");
+        if (index < 0 || index >= s.gridSize) throw new IllegalArgumentException("Invalid box.");
+        if (s.opened.contains(index)) throw new IllegalArgumentException("This window is already open.");
 
         if (s.bombs.contains(index)) {
             s.opened.add(index);
@@ -100,7 +100,7 @@ public class MinesDtService {
             s.currentWin = 0;
             s.revealedBombs.addAll(s.bombs);
             minesHistoryRepository.settleBet(s.betId, s.bet, 0L, "BOMB_" + index, s.multiplier, false);
-            return toResponse(userId, s, "Trúng bom! Bạn đã thua.");
+            return toResponse(userId, s, "Hit by a bomb! You've lost.");
         }
 
         s.opened.add(index);
@@ -117,18 +117,18 @@ public class MinesDtService {
             s.ended = true;
             s.lost = false;
             s.revealedBombs.addAll(s.bombs);
-            return toResponse(userId, s, "Mở hết ô tiền! Tự động nhận thưởng.");
+            return toResponse(userId, s, "Open all the money boxes! Receive your reward automatically.");
         }
 
-        return toResponse(userId, s, "Mở trúng tiền. Có thể dừng để nhận thưởng.");
+        return toResponse(userId, s, "Open the box and win money. You can pause to claim your prize.");
     }
 
     @Transactional
     public MinesStateResponse cashout(long userId) {
         MinesSession s = sessions.get(userId);
 
-        if (s == null || !s.active) throw new IllegalArgumentException("Không có ván để dừng.");
-        if (s.found <= 0) throw new IllegalArgumentException("Bạn cần mở ít nhất 1 ô tiền mới được dừng.");
+        if (s == null || !s.active) throw new IllegalArgumentException("There are no boards to stop on.");
+        if (s.found <= 0) throw new IllegalArgumentException("You need to open at least one money box before you can stop.");
 
         walletService.credit(s.walletId, "WIN", s.currentWin, "MINES", System.nanoTime(), "MINES_CASHOUT_" + userId + "_" + System.nanoTime());
         minesHistoryRepository.settleBet(s.betId, s.bet, s.currentWin, "CASHOUT_" + s.found + "_SAFE", s.multiplier, true);
@@ -138,7 +138,7 @@ public class MinesDtService {
         s.lost = false;
         s.revealedBombs.addAll(s.bombs);
 
-        return toResponse(userId, s, "Đã dừng và nhận thưởng.");
+        return toResponse(userId, s, "Stopped and received reward.");
     }
 
     private MinesStateResponse toResponse(long userId, MinesSession s, String msg) {
