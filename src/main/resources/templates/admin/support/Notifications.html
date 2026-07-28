@@ -1,166 +1,183 @@
-
-<!--  
 <!DOCTYPE html>
+
 <html xmlns:th="http://www.thymeleaf.org"
 	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
 	layout:decorate="~{admin/layout/master}">
+
+
 <head>
-<meta charset="UTF-8">
+
 <title>Notification</title>
+
 </head>
+
+
 <body>
-<div layout:fragment="content">
-	 <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
-                <div class="mdc-card p-0">
-                  <h6 class="card-title card-padding pb-0">Notification</h6>
-                  <div class="table-responsive">
-                    <table class="table table-hoverable">
-                      <thead>
-                        <tr>
-                          <th class="text-left">Dessert (100g serving)</th>
-                          <th>Calories</th>
-                          <th>Fat (g)</th>
-                          <th>Link</th>
-                          <th>Carbs</th>
-                          <th>Protein (g)</th>
-                          <th>Sodium (mg)</th>
-                          <th>Calcium (%)</th>
-                          <th>Iron (%)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <td class="text-left">Frozen yogurt</td>
-                          <td>1.59</td>
-                          <td>6.0</td>
-                          <td>50</td>
-                          <td>4.0</td>
-                          <td>87</td>
-                          <td>20%</td>
-                          <td>4%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Frozen yogurt</td>
-                          <td>1.59</td>
-                          <td>2.5</td>
-                          <td>35</td>
-                          <td>2.0</td>
-                          <td>97</td>
-                          <td>17%</td>
-                          <td>2%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Ice crean sandwich</td>
-                          <td>1.4</td>
-                          <td>4.0</td>
-                          <td>40</td>
-                          <td>8.0</td>
-                          <td>83</td>
-                          <td>14%</td>
-                          <td>7%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Eclair</td>
-                          <td>1.7</td>
-                          <td>3.0</td>
-                          <td>34</td>
-                          <td>6.0</td>
-                          <td>67</td>
-                          <td>17%</td>
-                          <td>3%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Cupcake</td>
-                          <td>2.49</td>
-                          <td>4.0</td>
-                          <td>45</td>
-                          <td>3.05</td>
-                          <td>83</td>
-                          <td>20%</td>
-                          <td>9%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Jellybean</td>
-                          <td>0.78</td>
-                          <td>5.2</td>
-                          <td>35</td>
-                          <td>2.0</td>
-                          <td>27</td>
-                          <td>18%</td>
-                          <td>37%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Gingerbread</td>
-                          <td>1.59</td>
-                          <td>6.0</td>
-                          <td>50</td>
-                          <td>4.0</td>
-                          <td>87</td>
-                          <td>20%</td>
-                          <td>4%</td>
-                          <td>5.7%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Lollipop</td>
-                          <td>1.59</td>
-                          <td>6.0</td>
-                          <td>50</td>
-                          <td>4.0</td>
-                          <td>87</td>
-                          <td>20%</td>
-                          <td>4%</td>
-                          <td>6.5%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Honeycomb</td>
-                          <td>0.45</td>
-                          <td>5.0</td>
-                          <td>45</td>
-                          <td>3.5</td>
-                          <td>45</td>
-                          <td>19%</td>
-                          <td>26%</td>
-                          <td>9%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Donut</td>
-                          <td>0.67</td>
-                          <td>5.0</td>
-                          <td>56</td>
-                          <td>3.34</td>
-                          <td>67</td>
-                          <td>23%</td>
-                          <td>4%</td>
-                          <td>1.8%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Kitkat</td>
-                          <td>0.59</td>
-                          <td>8.34</td>
-                          <td>43</td>
-                          <td>1.97</td>
-                          <td>34</td>
-                          <td>18%</td>
-                          <td>13%</td>
-                          <td>1.5%</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-	
-	
-	
+
+
+	<div layout:fragment="content">
+
+
+		<div class="mdc-card p-0">
+
+
+			<div class="card-title card-padding d-flex 
+justify-content-between">
+
+
+				<h6>Notification</h6>
+
+
+				<a class="btn btn-success" th:href="@{/admin/notification/send}">
+
+					+ Send Notification </a>
+
+
+			</div>
+
+
+
+
+			<div class="p-3">
+
+
+				<form method="get" th:action="@{/admin/notification}">
+
+
+					<div class="input-group">
+
+
+						<input class="form-control" name="keyword"
+							placeholder="Search title/type" th:value="${keyword}">
+
+
+						<button class="btn btn-primary">Search</button>
+
+
+					</div>
+
+
+				</form>
+
+
+			</div>
+
+
+
+
+			<div class="table-responsive">
+
+
+				<table class="table table-hover">
+
+
+					<thead>
+
+						<tr>
+
+							<th>ID</th>
+
+							<th>Type</th>
+
+							<th>Title</th>
+
+							<th>Body</th>
+
+							<th>Created At</th>
+
+							<th>Action</th>
+
+
+						</tr>
+
+					</thead>
+
+
+
+					<tbody>
+
+
+
+						<tr th:each="n:${notifications.content}">
+
+
+							<td th:text="${n.id}"></td>
+
+
+							<td th:text="${n.type}"></td>
+
+
+							<td th:text="${n.title}"></td>
+
+
+							<td><span th:text="${n.body}"> </span></td>
+
+
+							<td
+								th:text="${#temporals.format(n.createdAt,
+'yyyy-MM-dd HH:mm')}">
+
+							</td>
+
+
+
+							<td><a class="btn btn-sm btn-info"
+								th:href="@{/admin/notification/{id}(id=${n.id})}"> Detail </a></td>
+
+
+						</tr>
+
+
+
+
+						<tr th:if="${notifications.empty}">
+
+							<td colspan="6" class="text-center">No notifications found</td>
+
+						</tr>
+
+
+					</tbody>
+
+
+				</table>
+
+
+
+			</div>
+
+
+
+			<!-- Pagination -->
+
+
+			<div class="pagination" th:if="${notifications.totalPages>1}">
+
+
+				<a class="btn btn-light"
+					th:href="@{/admin/notification(page=${currentPage-1},
+keyword=${keyword})}"
+					th:if="${currentPage>1}"> Previous </a> <span> Page <span
+					th:text="${currentPage}"> </span> / <span
+					th:text="${notifications.totalPages}"> </span>
+
+				</span> <a class="btn btn-light"
+					th:href="@{/admin/notification(page=${currentPage+1},
+keyword=${keyword})}"
+					th:if="${currentPage < notifications.totalPages}"> Next </a>
+
+
+			</div>
+
+
+
+		</div>
+
+
 	</div>
 
-</body>
-</html>
 
--->
+</body>
+
+
+</html>

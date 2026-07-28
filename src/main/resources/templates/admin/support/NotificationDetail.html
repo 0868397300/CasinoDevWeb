@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
+
+
+<body>
+
+
+	<div layout:fragment="content">
+
+
+
+		<div class="mdc-card p-4">
+
+
+
+			<h5>Notification Detail</h5>
+
+
+
+			<hr>
+
+
+
+			<h6>Information</h6>
+
+
+			<table class="table">
+
+
+				<tr>
+
+					<th>ID</th>
+
+					<td th:text="${notification.id}"></td>
+
+				</tr>
+
+
+				<tr>
+
+					<th>Type</th>
+
+					<td th:text="${notification.type}"></td>
+
+				</tr>
+
+
+
+				<tr>
+
+					<th>Title</th>
+
+					<td th:text="${notification.title}"></td>
+
+				</tr>
+
+
+
+				<tr>
+
+					<th>Body</th>
+
+					<td th:text="${notification.body}"></td>
+
+				</tr>
+
+
+
+				<tr>
+
+					<th>Payload</th>
+
+
+					<td><pre th:text="${notification.payloadJson}">
+</pre></td>
+
+
+				</tr>
+
+
+
+				<tr>
+
+					<th>Created</th>
+
+
+					<td
+						th:text="${#temporals.format(
+notification.createdAt,
+'yyyy-MM-dd HH:mm')}">
+
+					</td>
+
+
+				</tr>
+
+
+			</table>
+
+
+
+		</div>
+
+
+
+
+
+		<br>
+
+
+
+		<div class="row">
+
+
+			<div class="col-md-4">
+
+
+				<div class="card p-3">
+
+
+					<h6>Total Users</h6>
+
+					<h3 th:text="${totalUsers}"></h3>
+
+
+				</div>
+
+
+			</div>
+
+
+
+			<div class="col-md-4">
+
+
+				<div class="card p-3">
+
+
+					<h6>Read</h6>
+
+					<h3 th:text="${readUsers}"></h3>
+
+
+				</div>
+
+
+			</div>
+
+
+
+
+			<div class="col-md-4">
+
+
+				<div class="card p-3">
+
+
+					<h6>Unread</h6>
+
+					<h3 th:text="${unreadUsers}"></h3>
+
+
+				</div>
+
+
+			</div>
+
+
+		</div>
+
+
+
+
+
+		<br>
+
+
+
+		<div class="mdc-card p-3">
+
+
+			<h6>Receivers</h6>
+
+
+
+			<table class="table">
+
+
+				<thead>
+
+					<tr>
+
+						<th>User</th>
+
+						<th>Status</th>
+
+						<th>Read At</th>
+
+
+					</tr>
+
+				</thead>
+
+
+
+				<tbody>
+
+
+					<tr th:each="r:${receipts.content}">
+
+
+						<td><span th:text="${r.user.username}"> </span></td>
+
+
+
+						<td><span th:if="${r.isRead}" class="badge badge-success">
+
+								READ </span> <span th:unless="${r.isRead}"
+							class="badge badge-secondary"> UNREAD </span></td>
+
+
+
+						<td><span th:if="${r.readAt}"
+							th:text="${#temporals.format(
+r.readAt,
+'yyyy-MM-dd HH:mm')}">
+
+						</span></td>
+
+
+					</tr>
+
+
+				</tbody>
+
+
+			</table>
+
+
+
+		</div>
+
+
+
+	</div>
+
+
+</body>
+
+
+</html>
