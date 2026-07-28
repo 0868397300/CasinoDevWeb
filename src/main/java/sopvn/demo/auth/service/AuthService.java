@@ -10,24 +10,18 @@ import sopvn.demo.auth.exception.DuplicateUserException;
 import sopvn.demo.auth.repository.AccountRepository;
 import sopvn.demo.auth.rbac.AdminAccessPolicy;
 import sopvn.demo.client.service.UserDeviceService;
-import sopvn.demo.core.service.WalletService;
 import sopvn.demo.core.web.ClientIpResolver;
 
 @Service
 public class AuthService {
 
-    public static final long NEW_USER_BONUS_CHIPS = 10_000L;
-
     private final AccountRepository accountRepository;
-    private final WalletService walletService;
     private final UserDeviceService userDeviceService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     public AuthService(AccountRepository accountRepository,
-                       WalletService walletService,
                        UserDeviceService userDeviceService) {
         this.accountRepository = accountRepository;
-        this.walletService = walletService;
         this.userDeviceService = userDeviceService;
     }
 
@@ -61,17 +55,9 @@ public class AuthService {
         long roleId = accountRepository.ensureRolePlayerAndGetId();
         accountRepository.assignRole(userId, roleId);
 
+        // Tài khoản mới chỉ được tạo ví CHIP với số dư ban đầu bằng 0.
+        // Không còn cộng thưởng đăng ký hoặc tạo ledger WELCOME_BONUS.
         accountRepository.createDefaultWallet(userId);
-        long walletId = walletService.ensureWallet(userId);
-
-        walletService.credit(
-                walletId,
-                "BONUS",
-                NEW_USER_BONUS_CHIPS,
-                "AUTH",
-                userId,
-                "WELCOME_BONUS_" + userId
-        );
 
         String ip = ClientIpResolver.resolve(request);
         String ua = request != null ? request.getHeader("User-Agent") : null;

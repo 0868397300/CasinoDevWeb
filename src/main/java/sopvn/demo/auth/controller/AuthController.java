@@ -72,7 +72,7 @@ public class AuthController {
 
         try {
             authService.register(form, request);
-            redirect.addFlashAttribute("registerSuccess", "Đăng ký thành công. Bạn được tặng 10,000 chip và có thể đăng nhập ngay.");
+            redirect.addFlashAttribute("registerSuccess", "Đăng ký thành công. Bạn có thể đăng nhập ngay.");
             return "redirect:/auth/login";
         } catch (DuplicateUserException ex) {
             binding.rejectValue(ex.getField(), "duplicate", ex.getMessage());
