@@ -314,6 +314,17 @@ sort=${sort=='desc'?'asc':'desc'}
 							</td>
 
 						</tr>
+						<tr class="empty-row"
+								th:each="i : ${#numbers.sequence(events.numberOfElements + 1, pageSize)}"
+								th:if="${events.numberOfElements < pageSize}">
+								<td colspan="6">&nbsp;</td>
+							</tr>
+
+
+							<tr th:if="${events.empty}">
+								<td colspan="7" class="text-center">No risk cases found</td>
+							</tr>
+						
 					</table>
 					<div class="d-flex justify-content-center mt-3">
 
