@@ -7,159 +7,657 @@
 <head>
 <meta charset="UTF-8">
 <title>Insert title here</title>
+
+<style>
+.modal {
+	display: none;
+	position: fixed;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	background: rgba(0, 0, 0, .4);
+	z-index: 9999;
+}
+
+.modal-content {
+	width: 650px;
+	margin: 80px auto;
+	background: #fff;
+	padding: 25px;
+	border-radius: 10px;
+}
+
+.modal-content input, .modal-content textarea {
+	width: 100%;
+	margin-bottom: 15px;
+}
+
+.role-cell {
+	position: relative;
+}
+
+.role-name {
+	cursor: pointer;
+	color: #2196F3;
+	font-weight: 600;
+}
+
+.role-popup {
+	display: none;
+	position: absolute;
+	left: 70%;
+	top: 0;
+	background: white;
+	border: 1px solid #ddd;
+	border-radius: 10px;
+	box-shadow: 0 5px 20px rgba(0, 0, 0, .2);
+	padding: 12px;
+	width: 260px;
+	z-index: 999;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+
+.role-popup button {
+	height: 36px;
+	border: none;
+	background: #f5f5f5;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: .2s;
+}
+
+.role-popup button:hover {
+	background: #2196F3;
+	color: white;
+}
+
+/* change button*/
+.role-popup button:not(.change-btn):not(.exit-btn) {
+	height: 36px;
+	border: none;
+	background: #f5f5f5;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: .2s;
+}
+
+.role-popup button:not(.change-btn):not(.exit-btn):hover {
+	background: #2196F3;
+	color: white;
+}
+
+.table-responsive {
+	overflow: visible !important;
+}
+
+.mdc-card {
+	overflow: visible !important;
+}
+
+.role-cell {
+	position: relative;
+	overflow: visible;
+}
+
+/*pagination*/
+.pagination {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 10px;
+	margin: 25px 0;
+	width: 100%; /* Đảm bảo chiếm trọn chiều ngang chiếm chỗ */
+	clear: both; /* Ngắt toàn bộ float nếu layout tổng có dùng float */
+	position: relative;
+}
+
+.page-btn {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-width: 42px;
+	height: 42px;
+	padding: 0 14px;
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	background: white;
+	color: #444;
+	text-decoration: none;
+	font-weight: 600;
+	transition: .2s;
+}
+
+.page-btn:hover {
+	background: #f3f3f3;
+}
+
+.page-btn.active {
+	background: #1976d2;
+	color: #fff;
+	border-color: #1976d2;
+}
+
+.table tbody tr, .empty-row {
+	height: 63px;
+}
+
+.page-btn.disabled {
+	pointer-events: none;
+	opacity: .4;
+}
+
+/* Search Box */
+.search-card {
+	padding: 8px 12px;
+	margin: 8px 15px;
+	border: 1px solid #e0e0e0;
+	border-radius: 10px;
+	background: #fafafa;
+}
+
+.search-grid {
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	gap: 15px;
+	margin-bottom: 18px;
+}
+
+.search-group {
+	display: flex;
+	flex-direction: column;
+}
+
+.search-group label {
+	font-size: 13px;
+	font-weight: 600;
+	margin-bottom: 6px;
+	color: #555;
+}
+
+.search-group input, .search-group select {
+	height: 40px;
+	padding: 0 12px;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	outline: none;
+	transition: .2s;
+}
+
+.search-group input:focus, .search-group select:focus {
+	border-color: #1976d2;
+}
+
+.search-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+}
+
+.add-btn {
+	background-color: #4CAF50 !important;
+	color: white !important;
+	border-color: #4CAF50 !important;
+}
+
+.add-btn:hover {
+	background-color: #43A047 !important;
+	border-color: #43A047 !important;
+}
+</style>
+
+
+
 </head>
 <body>
 
 
-<div layout:fragment="content">
-	 <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
-                <div class="mdc-card p-0">
-                  <h6 class="card-title card-padding pb-0">Hoverable Table</h6>
-                  <div class="table-responsive">
-                    <table class="table table-hoverable">
-                      <thead>
-                        <tr>
-                          <th class="text-left">Dessert (100g serving)</th>
-                          <th>Calories</th>
-                          <th>Fat (g)</th>
-                          <th>Link</th>
-                          <th>Carbs</th>
-                          <th>Protein (g)</th>
-                          <th>Sodium (mg)</th>
-                          <th>Calcium (%)</th>
-                          <th>Iron (%)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <td class="text-left">Frozen yogurt</td>
-                          <td>1.59</td>
-                          <td>6.0</td>
-                          <td>50</td>
-                          <td>4.0</td>
-                          <td>87</td>
-                          <td>20%</td>
-                          <td>4%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Frozen yogurt</td>
-                          <td>1.59</td>
-                          <td>2.5</td>
-                          <td>35</td>
-                          <td>2.0</td>
-                          <td>97</td>
-                          <td>17%</td>
-                          <td>2%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Ice crean sandwich</td>
-                          <td>1.4</td>
-                          <td>4.0</td>
-                          <td>40</td>
-                          <td>8.0</td>
-                          <td>83</td>
-                          <td>14%</td>
-                          <td>7%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Eclair</td>
-                          <td>1.7</td>
-                          <td>3.0</td>
-                          <td>34</td>
-                          <td>6.0</td>
-                          <td>67</td>
-                          <td>17%</td>
-                          <td>3%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Cupcake</td>
-                          <td>2.49</td>
-                          <td>4.0</td>
-                          <td>45</td>
-                          <td>3.05</td>
-                          <td>83</td>
-                          <td>20%</td>
-                          <td>9%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Jellybean</td>
-                          <td>0.78</td>
-                          <td>5.2</td>
-                          <td>35</td>
-                          <td>2.0</td>
-                          <td>27</td>
-                          <td>18%</td>
-                          <td>37%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Gingerbread</td>
-                          <td>1.59</td>
-                          <td>6.0</td>
-                          <td>50</td>
-                          <td>4.0</td>
-                          <td>87</td>
-                          <td>20%</td>
-                          <td>4%</td>
-                          <td>5.7%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Lollipop</td>
-                          <td>1.59</td>
-                          <td>6.0</td>
-                          <td>50</td>
-                          <td>4.0</td>
-                          <td>87</td>
-                          <td>20%</td>
-                          <td>4%</td>
-                          <td>6.5%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Honeycomb</td>
-                          <td>0.45</td>
-                          <td>5.0</td>
-                          <td>45</td>
-                          <td>3.5</td>
-                          <td>45</td>
-                          <td>19%</td>
-                          <td>26%</td>
-                          <td>9%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Donut</td>
-                          <td>0.67</td>
-                          <td>5.0</td>
-                          <td>56</td>
-                          <td>3.34</td>
-                          <td>67</td>
-                          <td>23%</td>
-                          <td>4%</td>
-                          <td>1.8%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Kitkat</td>
-                          <td>0.59</td>
-                          <td>8.34</td>
-                          <td>43</td>
-                          <td>1.97</td>
-                          <td>34</td>
-                          <td>18%</td>
-                          <td>13%</td>
-                          <td>1.5%</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-	
-	
-	
+	<div layout:fragment="content">
+		<div class="alert alert-success" th:if="${success}"
+			th:text="${success}"></div>
+
+		<div class="alert alert-danger" th:if="${error}" th:text="${error}">
+		</div>
+		<div
+			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+			<div class="mdc-card p-0">
+				<h6 class="card-title card-padding pb-0">Hoverable Table</h6>
+				<form method="get">
+
+					<div class="search-card">
+
+						<div class="search-grid">
+
+							<div class="search-group">
+
+								<label>Keyword</label> <input name="keyword"
+									th:value="${keyword}" placeholder="Question / Answer">
+
+							</div>
+
+							<div class="search-group">
+
+								<label>Category</label> <input name="category" 
+									th:value="${category}">
+
+							</div>
+
+							<div class="search-group">
+
+								<label>Status</label> <select name="active">
+
+									<option value="">All</option>
+
+									<option value="true" th:selected="${active==true}">
+										Active</option>
+
+									<option value="false" th:selected="${active==false}">
+										Inactive</option>
+
+								</select>
+
+							</div>
+
+						</div>
+
+						<div class="search-actions">
+
+							<a th:href="@{/admin/faq}"
+								class="mdc-button mdc-button--outlined"> Reset </a>
+
+							<button class="mdc-button mdc-button--raised">Search</button>
+
+							<button type="button" class="add-btn" onclick="openAdd()">
+
+								Add FAQ</button>
+
+						</div>
+
+					</div>
+
+				</form>
+				<div class="table-responsive">
+					<table class="table table-hover">
+						<thead>
+							<tr>
+								<th>ID</th>
+								<th>Category</th>
+								<th>Question</th>
+								<th>Answer</th>
+								<th>Order</th>
+								<th>Status</th>
+								<th width="170">Action</th>
+							</tr>
+						</thead>
+
+						<tbody>
+
+							<tr th:each="faq : ${faqs.content}">
+
+								<td th:text="${faq.id}"></td>
+
+								<td th:text="${faq.category}"></td>
+
+								<td th:text="${faq.question}"></td>
+
+								<td><span
+									th:text="${#strings.length(faq.answer)>80?
+            #strings.substring(faq.answer,0,80)+'...':
+            faq.answer}">
+								</span></td>
+
+								<td th:text="${faq.displayOrder}"></td>
+
+								<td><span class="badge bg-success" th:if="${faq.isActive}">
+										Active </span> <span class="badge bg-danger"
+									th:unless="${faq.isActive}"> Inactive </span></td>
+
+								<td>
+
+									<button class="btn btn-primary btn-sm"
+										th:attr="
+                    data-id=${faq.id},
+                    data-category=${faq.category},
+                    data-question=${faq.question},
+                    data-answer=${faq.answer},
+                    data-order=${faq.displayOrder},
+                    data-active=${faq.isActive}"
+										onclick="openEdit(this)">Edit</button>
+									<form th:action="@{'/admin/faq/toggle/'+${faq.id}}"
+										method="post" style="display: inline">
+
+										<button class="btn btn-warning btn-sm"
+											th:text="${faq.isActive}?'Disable':'Enable'"></button>
+
+									</form>
+
+									<button type="button" class="btn btn-danger btn-sm"
+										th:onclick="'openDelete('+${faq.id}+');'">Delete</button>
+
+								</td>
+
+							</tr>
+
+							<tr class="empty-row"
+								th:each="i : ${#numbers.sequence(faqs.numberOfElements + 1, pageSize)}"
+								th:if="${faqs.numberOfElements < pageSize}">
+								<td colspan="7">&nbsp;</td>
+							</tr>
+
+							<tr th:if="${faqs.empty}">
+								<td colspan="7" class="text-center">No FAQ found</td>
+							</tr>
+
+						</tbody>
+
+					</table>
+					<div class="pagination" th:if="${faqs.totalPages > 0}">
+
+						<!-- Previous -->
+
+						<a class="page-btn" th:classappend="${faqs.first} ? ' disabled'"
+							th:href="@{/admin/faq(
+                page=${faqs.number-1},
+                keyword=${keyword},
+                category=${category},
+                active=${active})}">
+							Previous </a>
+
+						<!-- Page -->
+
+						<a th:each="i : ${#numbers.sequence(0, faqs.totalPages-1)}"
+							class="page-btn" th:classappend="${i==faqs.number}? ' active'"
+							th:text="${i+1}"
+							th:href="@{/admin/faq(
+                page=${i},
+                keyword=${keyword},
+                category=${category},
+                active=${active})}">
+						</a>
+
+						<!-- Next -->
+
+						<a class="page-btn" th:classappend="${faqs.last} ? ' disabled'"
+							th:href="@{/admin/faq(
+                page=${faqs.number+1},
+                keyword=${keyword},
+                category=${category},
+                active=${active})}">
+							Next </a>
+
+					</div>
+				</div>
+			</div>
+		</div>
+
+
+
+
+
+
+
+		<div id="addModal" class="modal">
+
+			<div class="modal-content">
+
+				<h4>Add FAQ</h4>
+
+				<form id="addForm" method="post" th:action="@{/admin/faq/add}"
+					onsubmit="return validateAddForm();">
+					<label>Category</label> <input name="category" required> <label>Question</label>
+
+					<input name="question" required> <label>Answer</label>
+
+					<textarea name="answer" rows="6" required></textarea>
+
+					<label>Display Order</label> <input type="number"
+						name="displayOrder" value="0"> <label> <input
+						type="checkbox" name="isActive" checked> Active
+
+					</label> <br> <br>
+
+					<button class="btn btn-success">Save</button>
+
+					<button type="button" onclick="closeAdd()"
+						class="btn btn-secondary">Cancel</button>
+
+				</form>
+
+			</div>
+
+		</div>
+
+
+		<div id="editModal" class="modal">
+
+			<div class="modal-content">
+
+				<h4>Edit FAQ</h4>
+
+				<form id="editForm"
+      method="post"
+      th:action="@{/admin/faq/edit}"
+      onsubmit="return validateEditForm();">
+
+    <input type="hidden"
+           name="id"
+           id="editId">
+
+    <label>Category</label>
+    <input id="editCategory"
+           name="category"
+           required>
+
+    <label>Question</label>
+    <input id="editQuestion"
+           name="question"
+           required>
+
+    <label>Answer</label>
+    <textarea rows="6"
+              id="editAnswer"
+              name="answer"
+              required></textarea>
+
+    <label>Display Order</label>
+    <input id="editOrder"
+           type="number"
+           name="displayOrder">
+
+    <label>
+        <input id="editActive"
+               type="checkbox"
+               name="isActive">
+        Active
+    </label>
+
+    <br><br>
+
+    <button class="btn btn-success">
+        Update
+    </button>
+
+    <button type="button"
+            onclick="closeEdit()"
+            class="btn btn-secondary">
+        Cancel
+    </button>
+
+</form>
+			</div>
+
+
+		</div>
+
+		<div id="deleteModal" class="modal">
+
+			<div class="modal-content">
+
+				<h4>Delete FAQ</h4>
+
+				<p>Are you sure you want to delete this FAQ?</p>
+
+				<form id="deleteForm" method="post">
+
+					<button class="btn btn-danger">Delete</button>
+
+					<button type="button" onclick="closeDelete()"
+						class="btn btn-secondary">Cancel</button>
+
+				</form>
+
+			</div>
+
+		</div>
+		<script>
+			function openAdd() {
+				document.getElementById("addModal").style.display = "block";
+			}
+
+			function closeAdd() {
+				document.getElementById("addForm").reset();
+				document.getElementById("addModal").style.display = "none";
+			}
+			function openEdit(btn) {
+
+				document.getElementById("editId").value = btn.dataset.id;
+
+				document.getElementById("editCategory").value = btn.dataset.category;
+
+				document.getElementById("editQuestion").value = btn.dataset.question;
+
+				document.getElementById("editAnswer").value = btn.dataset.answer;
+
+				document.getElementById("editOrder").value = btn.dataset.order;
+
+				document.getElementById("editActive").checked = btn.dataset.active == "true";
+
+				document.getElementById("editModal").style.display = "block";
+			}
+
+			function closeEdit() {
+				document.getElementById("editModal").style.display = "none";
+			}
+			function openDelete(id) {
+
+				document.getElementById("deleteForm").action = "/admin/faq/delete/"
+						+ id;
+
+				document.getElementById("deleteModal").style.display = "block";
+
+			}
+
+			function closeDelete() {
+
+				document.getElementById("deleteModal").style.display = "none";
+
+			}
+			function validateAddForm() {
+
+				let question = document
+						.querySelector("#addForm input[name='question']").value
+						.trim();
+
+				let answer = document.querySelector("#addForm textarea").value
+						.trim();
+
+				if (question == "") {
+
+					alert("Question is required");
+
+					return false;
+
+				}
+
+				if (answer == "") {
+
+					alert("Answer is required");
+
+					return false;
+
+				}
+
+				return true;
+
+			}
+			function validateEditForm() {
+
+				let question = document.getElementById("editQuestion").value
+						.trim();
+
+				let answer = document.getElementById("editAnswer").value.trim();
+
+				if (question == "") {
+
+					alert("Question is required");
+
+					return false;
+
+				}
+
+				if (answer == "") {
+
+					alert("Answer is required");
+
+					return false;
+
+				}
+
+				return true;
+
+			}
+			window.onclick = function(e) {
+
+				if (e.target == document.getElementById("addModal")) {
+
+					closeAdd();
+
+				}
+
+				if (e.target == document.getElementById("editModal")) {
+
+					closeEdit();
+
+				}
+
+				if (e.target == document.getElementById("deleteModal")) {
+
+					closeDelete();
+
+				}
+
+			}
+			document.addEventListener("keydown", function(e) {
+
+				if (e.key === "Escape") {
+
+					closeAdd();
+
+					closeEdit();
+
+					closeDelete();
+
+				}
+
+			});
+			setTimeout(function() {
+
+				let success = document.querySelector(".alert-success");
+				let error = document.querySelector(".alert-danger");
+
+				if (success) {
+					success.style.display = "none";
+				}
+
+				if (error) {
+					error.style.display = "none";
+				}
+
+			}, 3000);
+		</script>
+
+
 	</div>
 
 </body>
