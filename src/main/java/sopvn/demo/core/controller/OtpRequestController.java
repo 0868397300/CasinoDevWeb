@@ -47,7 +47,7 @@ public class OtpRequestController {
 
 	        Model model) {
 
-	    PageRequest pageable = PageRequest.of(page, 10);
+	    PageRequest pageable = PageRequest.of(page, 7);
 
 	    Page<OtpRequestEntity> otps =
 	            otpRequestRepository.searchOtpRequests(
@@ -59,7 +59,7 @@ public class OtpRequestController {
 	    model.addAttribute("otps", otps);
 
 	    model.addAttribute("currentPage", page);
-	    model.addAttribute("pageSize", 10);
+	    model.addAttribute("pageSize", 7);
 
 	    model.addAttribute("activeModule", "USERS");
 	    model.addAttribute("activeTab", "OTP");

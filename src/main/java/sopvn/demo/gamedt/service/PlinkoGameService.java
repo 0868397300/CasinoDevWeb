@@ -87,20 +87,20 @@ public class PlinkoGameService {
 
         GameDetailDto game = gameRepository.findActiveGameByCode(PLINKO_GAME_CODE);
         if (game == null) {
-            throw new IllegalStateException("Không tìm thấy game Plinko đang hoạt động");
+            throw new IllegalStateException("No running Plinko game found.");
         }
 
         if (stake <= 0) {
-            throw new IllegalArgumentException("Tiền cược phải lớn hơn 0");
+            throw new IllegalArgumentException("The bet amount must be greater than 0.");
         }
         if (stake < game.getMinBet() || stake > game.getMaxBet()) {
-            throw new IllegalArgumentException("Tiền cược phải từ " + game.getMinBet() + " đến " + game.getMaxBet());
+            throw new IllegalArgumentException("The bet must be from " + game.getMinBet() + " arrive " + game.getMaxBet());
         }
 
         long walletId = walletService.ensureWallet(userId);
         long balance = walletService.getAvailableBalance(walletId);
         if (balance < stake) {
-            throw new IllegalStateException("Không đủ chip");
+            throw new IllegalStateException("Not enough chips");
         }
 
         List<Double> multipliers = multipliersFor(rows, risk, cfg);
@@ -335,7 +335,7 @@ public class PlinkoGameService {
 
     private String safeMessage(Exception ex) {
         String message = ex.getMessage();
-        return (message == null || message.isBlank()) ? "Lỗi hệ thống" : message;
+        return (message == null || message.isBlank()) ? "System error" : message;
     }
 
     private String escapeJson(String s) {

@@ -39,7 +39,7 @@ public class JewelGameService {
     }
 
     public JewelStateResponse state(long userId) {
-        return toResponse(userId, sessions.get(userId), "Sẵn sàng.");
+        return toResponse(userId, sessions.get(userId), "Ready.");
     }
 
     @Transactional
@@ -49,14 +49,14 @@ public class JewelGameService {
         long minBet = Math.max(1, cfg.longRule("minBet", 10));
 
         if (bet < minBet) {
-            throw new IllegalArgumentException("Tiền cược tối thiểu là " + minBet + ".");
+            throw new IllegalArgumentException("Minimum bet is " + minBet + ".");
         }
 
         long walletId = walletService.ensureWallet(userId);
         long balance = walletService.getAvailableBalance(walletId);
 
         if (balance < bet) {
-            throw new IllegalArgumentException("Không đủ chip.");
+            throw new IllegalArgumentException("Insufficient chips.");
         }
 
         long gameId = gameId();
@@ -75,9 +75,9 @@ public class JewelGameService {
         s.breakChance = 0;
         s.ruleConfig = cfg;
 
-        // Ghi History thành công trước rồi mới trừ CHIP. Hai datasource không thể
-        // tham gia cùng một local transaction, nên thứ tự này tránh trường hợp
-        // constraint History lỗi nhưng tiền người chơi đã bị trừ.
+        // Write History successfully before deducting CHIP. The two data sources cannot
+        // participate in the same local transaction, so this order avoids the case where
+        // a History constraint fails after the player's chips have already been deducted.
         try {
             s.sessionId = historyRepository.createGameSession(userId, gameId);
             s.roundId = historyRepository.createRound(gameId);
@@ -106,13 +106,13 @@ public class JewelGameService {
                 );
                 historyRepository.endGameSession(s.sessionId);
             } catch (Exception ignored) {
-                // Giữ nguyên lỗi gốc để API trả đúng nguyên nhân cho client.
+                // Keep the original error so the API returns the correct reason to the client.
             }
             throw ex;
         }
 
         sessions.put(userId, s);
-        return toResponse(userId, s, "Bắt đầu đào đá.");
+        return toResponse(userId, s, "Jewel mining started.");
     }
 
     @Transactional
@@ -120,7 +120,7 @@ public class JewelGameService {
         JewelSession s = sessions.get(userId);
 
         if (s == null || !s.active) {
-            throw new IllegalArgumentException("Chưa có ván đang chơi.");
+            throw new IllegalArgumentException("No active round.");
         }
 
         s.clicks++;
@@ -141,10 +141,10 @@ public class JewelGameService {
 
             saveFinalHistory(userId, s, "LOSE", "BROKEN", BigDecimal.ZERO, 0, "LOSE");
 
-            return toResponse(userId, s, "Đá đã bể! Bạn thua.");
+            return toResponse(userId, s, "The rock broke! You lost.");
         }
 
-        return toResponse(userId, s, "Đào thành công. Có thể cash out.");
+        return toResponse(userId, s, "Mining successful. You can cash out.");
     }
 
     @Transactional
@@ -152,11 +152,11 @@ public class JewelGameService {
         JewelSession s = sessions.get(userId);
 
         if (s == null || !s.active) {
-            throw new IllegalArgumentException("Không có ván để dừng.");
+            throw new IllegalArgumentException("No round to stop.");
         }
 
         if (s.clicks <= 0) {
-            throw new IllegalArgumentException("Bạn cần đào ít nhất 1 lần mới được cash out.");
+            throw new IllegalArgumentException("You must mine at least once before cashing out.");
         }
 
         walletService.credit(
@@ -174,7 +174,7 @@ public class JewelGameService {
 
         saveFinalHistory(userId, s, "CASHOUT", "CASHOUT", s.multiplier, s.currentWin, "WIN");
 
-        return toResponse(userId, s, "Cash out thành công.");
+        return toResponse(userId, s, "Cashout successful.");
     }
 
     private void saveFinalHistory(long userId,
@@ -240,8 +240,8 @@ public class JewelGameService {
         try {
             return mapRecent(historyRepository.findRecentRounds(userId, gameId, 20));
         } catch (RuntimeException ex) {
-            // Lịch sử chỉ để hiển thị phụ.
-            // Không được để lỗi lock/timeout của History làm hỏng START/CLICK/CASHOUT.
+            // History is only for secondary display.
+            // Do not let History lock/timeout errors break START/CLICK/CASHOUT.
             return new ArrayList<>();
         }
     }
@@ -332,7 +332,7 @@ public class JewelGameService {
         );
 
         if (id == null) {
-            throw new IllegalStateException("Không tìm thấy game " + GAME_CODE + " trong Core DB.");
+            throw new IllegalStateException("Game not found: " + GAME_CODE + " in Core DB.");
         }
 
         return id;

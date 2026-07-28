@@ -10,162 +10,360 @@
 <meta charset="UTF-8">
 <title>Risk Cases</title>
 <style>
+.role-cell {
+	position: relative;
+}
 
+.role-name {
+	cursor: pointer;
+	color: #2196F3;
+	font-weight: 600;
+}
 
+.role-popup {
+	display: none;
+	position: absolute;
+	left: 70%;
+	top: 0;
+	background: white;
+	border: 1px solid #ddd;
+	border-radius: 10px;
+	box-shadow: 0 5px 20px rgba(0, 0, 0, .2);
+	padding: 12px;
+	width: 260px;
+	z-index: 999;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
 
+.role-popup button {
+	height: 36px;
+	border: none;
+	background: #f5f5f5;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: .2s;
+}
 
+.role-popup button:hover {
+	background: #2196F3;
+	color: white;
+}
 
+/* change button*/
+.role-popup button:not(.change-btn):not(.exit-btn) {
+	height: 36px;
+	border: none;
+	background: #f5f5f5;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: .2s;
+}
+
+.role-popup button:not(.change-btn):not(.exit-btn):hover {
+	background: #2196F3;
+	color: white;
+}
+
+.table-responsive {
+	overflow: visible !important;
+}
+
+.mdc-card {
+	overflow: visible !important;
+}
+
+.role-cell {
+	position: relative;
+	overflow: visible;
+}
+
+/*pagination*/
+.pagination {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 10px;
+	margin: 25px 0;
+	width: 100%; /* Đảm bảo chiếm trọn chiều ngang chiếm chỗ */
+	clear: both; /* Ngắt toàn bộ float nếu layout tổng có dùng float */
+	position: relative;
+}
+
+.page-btn {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-width: 42px;
+	height: 42px;
+	padding: 0 14px;
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	background: white;
+	color: #444;
+	text-decoration: none;
+	font-weight: 600;
+	transition: .2s;
+}
+
+.page-btn:hover {
+	background: #f3f3f3;
+}
+
+.page-btn.active {
+	background: #1976d2;
+	color: #fff;
+	border-color: #1976d2;
+}
+
+.table tbody tr, .empty-row {
+	height: 63px;
+}
+
+.page-btn.disabled {
+	pointer-events: none;
+	opacity: .4;
+}
+
+/* Search Box */
+.search-card {
+	padding: 8px 12px;
+	margin: 8px 15px;
+	border: 1px solid #e0e0e0;
+	border-radius: 10px;
+	background: #fafafa;
+}
+
+.search-grid {
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	gap: 15px;
+	margin-bottom: 18px;
+}
+
+.search-group {
+	display: flex;
+	flex-direction: column;
+}
+
+.search-group label {
+	font-size: 13px;
+	font-weight: 600;
+	margin-bottom: 6px;
+	color: #555;
+}
+
+.search-group input, .search-group select {
+	height: 40px;
+	padding: 0 12px;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	outline: none;
+	transition: .2s;
+}
+
+.search-group input:focus, .search-group select:focus {
+	border-color: #1976d2;
+}
+
+.search-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+}
 </style>
+
 </head>
 <body>
 	<div layout:fragment="content">
-	 <div class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
-                <div class="mdc-card p-0">
-                  <h6 class="card-title card-padding pb-0">Hoverable Table</h6>
-                  <div class="table-responsive">
-                    <table class="table table-hoverable">
-                      <thead>
-                        <tr>
-                          <th class="text-left">Dessert (100g serving)</th>
-                          <th>Calories</th>
-                          <th>Fat (g)</th>
-                          <th>Link</th>
-                          <th>Carbs</th>
-                          <th>Protein (g)</th>
-                          <th>Sodium (mg)</th>
-                          <th>Calcium (%)</th>
-                          <th>Iron (%)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <td class="text-left">Frozen yogurt</td>
-                          <td>1.59</td>
-                          <td>6.0</td>
-                          <td>50</td>
-                          <td>4.0</td>
-                          <td>87</td>
-                          <td>20%</td>
-                          <td>4%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Frozen yogurt</td>
-                          <td>1.59</td>
-                          <td>2.5</td>
-                          <td>35</td>
-                          <td>2.0</td>
-                          <td>97</td>
-                          <td>17%</td>
-                          <td>2%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Ice crean sandwich</td>
-                          <td>1.4</td>
-                          <td>4.0</td>
-                          <td>40</td>
-                          <td>8.0</td>
-                          <td>83</td>
-                          <td>14%</td>
-                          <td>7%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Eclair</td>
-                          <td>1.7</td>
-                          <td>3.0</td>
-                          <td>34</td>
-                          <td>6.0</td>
-                          <td>67</td>
-                          <td>17%</td>
-                          <td>3%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Cupcake</td>
-                          <td>2.49</td>
-                          <td>4.0</td>
-                          <td>45</td>
-                          <td>3.05</td>
-                          <td>83</td>
-                          <td>20%</td>
-                          <td>9%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Jellybean</td>
-                          <td>0.78</td>
-                          <td>5.2</td>
-                          <td>35</td>
-                          <td>2.0</td>
-                          <td>27</td>
-                          <td>18%</td>
-                          <td>37%</td>
-                          <td>6%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Gingerbread</td>
-                          <td>1.59</td>
-                          <td>6.0</td>
-                          <td>50</td>
-                          <td>4.0</td>
-                          <td>87</td>
-                          <td>20%</td>
-                          <td>4%</td>
-                          <td>5.7%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Lollipop</td>
-                          <td>1.59</td>
-                          <td>6.0</td>
-                          <td>50</td>
-                          <td>4.0</td>
-                          <td>87</td>
-                          <td>20%</td>
-                          <td>4%</td>
-                          <td>6.5%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Honeycomb</td>
-                          <td>0.45</td>
-                          <td>5.0</td>
-                          <td>45</td>
-                          <td>3.5</td>
-                          <td>45</td>
-                          <td>19%</td>
-                          <td>26%</td>
-                          <td>9%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Donut</td>
-                          <td>0.67</td>
-                          <td>5.0</td>
-                          <td>56</td>
-                          <td>3.34</td>
-                          <td>67</td>
-                          <td>23%</td>
-                          <td>4%</td>
-                          <td>1.8%</td>
-                        </tr>
-                        <tr>
-                          <td class="text-left">Kitkat</td>
-                          <td>0.59</td>
-                          <td>8.34</td>
-                          <td>43</td>
-                          <td>1.97</td>
-                          <td>34</td>
-                          <td>18%</td>
-                          <td>13%</td>
-                          <td>1.5%</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-	
-	
+		<div
+			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+			<div class="mdc-card p-0">
+				<h6 class="card-title card-padding pb-0">Risk Cases</h6>
+				<div class="search-card">
+
+					<form method="get" th:action="@{/admin/riskCases}">
+
+
+						<div class="search-grid">
+
+
+							<div class="search-group">
+
+								<label>Status</label> <select name="status">
+
+									<option value="">All</option>
+
+
+									<option value="OPEN" th:selected="${status=='OPEN'}">
+										OPEN</option>
+
+
+									<option value="IN_PROGRESS"
+										th:selected="${status=='IN_PROGRESS'}">IN_PROGRESS</option>
+
+
+									<option value="CLOSED" th:selected="${status=='CLOSED'}">
+										CLOSED</option>
+
+
+								</select>
+
+
+							</div>
+
+
+						</div>
+
+
+
+						<div class="search-actions">
+
+							<button class="mdc-button mdc-button--raised">Search</button>
+
+
+							<a class="mdc-button mdc-button--outlined"
+								th:href="@{/admin/riskCases}"> Reset </a>
+
+
+						</div>
+
+
+					</form>
+
+
+				</div>
+				<div class="table-responsive">
+					<table class="table table-hoverable">
+
+						<thead>
+							<tr>
+
+								<th>ID</th>
+
+								<th>Risk Event</th>
+
+								<th>Assigned Admin</th>
+
+								<th>Status</th>
+
+								<th>Resolution</th>
+
+								<th>Closed At</th>
+
+								<th>Action</th>
+
+
+							</tr>
+						</thead>
+
+
+						<tbody>
+
+
+							<tr th:each="item,stat:${cases.content}">
+
+
+								<td th:text="${stat.index+1}"></td>
+
+
+								<td><span th:text="${item.riskEvent.id}"> </span></td>
+
+
+
+								<td><span th:if="${item.assignedAdmin != null}"
+									th:text="${item.assignedAdmin.username}"> </span> <span
+									th:if="${item.assignedAdmin == null}"> Unassigned </span></td>
+
+
+
+								<td><span class="badge bg-warning"
+									th:if="${item.status=='OPEN'}"> OPEN </span> <span
+									class="badge bg-primary" th:if="${item.status=='IN_PROGRESS'}">
+										IN_PROGRESS </span> <span class="badge bg-success"
+									th:if="${item.status=='CLOSED'}"> CLOSED </span></td>
+
+
+
+								<td><span th:if="${item.resolution != null}"
+									th:text="${item.resolution}"> </span> <span
+									th:if="${item.resolution == null}"> Pending
+										investigation </span></td>
+
+								<td><span th:if="${item.closedAt != null}"
+									th:text="${#temporals.format(item.closedAt,'yyyy-MM-dd HH:mm')}">
+								</span> <span th:if="${item.closedAt == null}"> - </span></td>
+
+
+
+								<td><a class="btn btn-sm btn-primary"
+									th:href="@{/admin/riskCases/{id}(id=${item.id})}"> View </a></td>
+
+
+							</tr>
+							<tr class="empty-row"
+								th:each="i : ${#numbers.sequence(cases.numberOfElements + 1, pageSize)}"
+								th:if="${cases.numberOfElements < pageSize}">
+								<td colspan="7">&nbsp;</td>
+							</tr>
+
+
+							<tr th:if="${cases.empty}">
+								<td colspan="7" class="text-center">No risk cases found</td>
+							</tr>
+
+
+						</tbody>
+
+
+					</table>
+					<div class="d-flex justify-content-center mt-3">
+
+						<ul class="pagination" style="list-style: none; padding-left: 0;">
+
+							<!-- Previous -->
+							<li class="page-item"
+								th:classappend="${cases.first} ? 'disabled'"><a
+								class="page-btn"
+								th:href="@{/admin/riskCases(
+                    page=${cases.number-1},
+                    status=${param.status}
+               )}"
+								th:classappend="${cases.first} ? ' disabled'"> Previous </a></li>
+
+							<!-- Page Number -->
+							<li class="page-item"
+								th:each="i : ${#numbers.sequence(0, cases.totalPages-1)}">
+
+								<a class="page-btn" th:text="${i+1}"
+								th:href="@{/admin/riskCases(
+                    page=${i},
+                    status=${param.status}
+               )}"
+								th:classappend="${i == currentPage} ? ' active' : ''"> </a>
+
+							</li>
+
+							<!-- Next -->
+							<li class="page-item" th:classappend="${cases.last} ? 'disabled'">
+
+								<a class="page-btn"
+								th:href="@{/admin/riskCases(
+                    page=${cases.number+1},
+                    status=${param.status}
+               )}"
+								th:classappend="${cases.last} ? ' disabled'"> Next </a>
+
+							</li>
+
+						</ul>
+
+					</div>
+				</div>
+			</div>
+		</div>
+
+
 	</div>
 </body>
 </html>

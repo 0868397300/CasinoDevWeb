@@ -57,11 +57,11 @@ public class HiLoGameService {
         SessionState s = getOrCreatePreviewState(sessionKey);
 
         if (stake <= 0) {
-            return HiloActionResponse.error("Mức cược phải lớn hơn 0", toResponse(s, userId));
+            return HiloActionResponse.error("The bet amount must be greater than 0", toResponse(s, userId));
         }
 
         if (s.started && "PLAYING".equals(s.status)) {
-            return HiloActionResponse.error("Bạn vẫn còn ván đang chơi", toResponse(s, userId));
+            return HiloActionResponse.error("You still have a game in progress", toResponse(s, userId));
         }
 
         MiniGameRuleConfigService.MiniRuleConfig roundConfig =
@@ -69,16 +69,16 @@ public class HiLoGameService {
 
         GameDetailDto game = gameRepository.findActiveGameByCode(HILO_GAME_CODE);
         if (game == null) {
-            return HiloActionResponse.error("Không tìm thấy game Hilo đang hoạt động", toResponse(s, userId));
+            return HiloActionResponse.error("No Hilo game found running", toResponse(s, userId));
         }
         if (stake < game.getMinBet() || stake > game.getMaxBet()) {
-            return HiloActionResponse.error("Tiền cược phải từ " + game.getMinBet() + " đến " + game.getMaxBet(), toResponse(s, userId));
+            return HiloActionResponse.error("The bet must be from " + game.getMinBet() + " arrive " + game.getMaxBet(), toResponse(s, userId));
         }
 
         long walletId = walletService.ensureWallet(userId);
         long balance = walletService.getAvailableBalance(walletId);
         if (balance < stake) {
-            return HiloActionResponse.error("Chip không đủ để vào ván này", toResponse(s, userId));
+            return HiloActionResponse.error("Chip not enough to enter this game.", toResponse(s, userId));
         }
 
         long uiRoundRef = UI_ROUND_SEQ.incrementAndGet();
@@ -107,7 +107,7 @@ public class HiLoGameService {
                 historyRepository.endGameSession(gameSessionId);
             } catch (Exception ignored) {
             }
-            return HiloActionResponse.error("Không khởi tạo được ván: " + safeMessage(ex), toResponse(s, userId));
+            return HiloActionResponse.error("The board could not be initialized: " + safeMessage(ex), toResponse(s, userId));
         }
 
         s.walletId = walletId;
@@ -131,22 +131,22 @@ public class HiLoGameService {
         s.history = new ArrayList<>();
         s.history.add(s.currentCard);
 
-        return HiloActionResponse.ok("Đã bắt đầu ván Hilo", toResponse(s, userId));
+        return HiloActionResponse.ok("The Hilo game has begun ", toResponse(s, userId));
     }
 
     public HiloActionResponse pick(String sessionKey, long userId, String optionRaw) {
         SessionState s = sessions.get(sessionKey);
         if (s == null || !s.started || !"PLAYING".equals(s.status)) {
-            return HiloActionResponse.error("Chưa có ván đang chơi", toResponse(getOrCreatePreviewState(sessionKey), userId));
+            return HiloActionResponse.error("There is no game currently in play ", toResponse(getOrCreatePreviewState(sessionKey), userId));
         }
 
         String option = normalizeOption(optionRaw);
         if (option == null) {
-            return HiloActionResponse.error("Lựa chọn không hợp lệ", toResponse(s, userId));
+            return HiloActionResponse.error("Invalid selection", toResponse(s, userId));
         }
 
         if (!isOptionAllowed(s.currentCard, option)) {
-            return HiloActionResponse.error("Lựa chọn không hợp lệ", toResponse(s, userId));
+            return HiloActionResponse.error("Invalid selection", toResponse(s, userId));
         }
 
         if (s.remainingDeck.isEmpty()) {
@@ -201,7 +201,7 @@ public class HiLoGameService {
             s.lastOutcome = "WIN";
             s.skipRemaining = skipLimit(s.ruleConfig);
 
-            return HiloActionResponse.ok("Đoán đúng", toResponse(s, userId));
+            return HiloActionResponse.ok("Guess correctly ", toResponse(s, userId));
         }
 
         try {
@@ -228,7 +228,7 @@ public class HiLoGameService {
         addRoundHistory(s, "LOSE", 0L, -s.stake, s.startCard, s.currentCard);
         s.history = new ArrayList<>();
 
-        return HiloActionResponse.ok("Thua rồi", toResponse(s, userId));
+        return HiloActionResponse.ok("We lost ", toResponse(s, userId));
     }
 
     public HiloActionResponse skip(String sessionKey, long userId) {
@@ -252,11 +252,11 @@ public class HiLoGameService {
             s.skipRemaining = 0;
             s.pickCount = 0;
             s.history = new ArrayList<>(List.of(next));
-            return HiloActionResponse.ok("Đã đổi lá preview", toResponse(s, userId));
+            return HiloActionResponse.ok("Previews are over.", toResponse(s, userId));
         }
 
         if (s.skipRemaining <= 0) {
-            return HiloActionResponse.error("Đã hết lượt skip", toResponse(s, userId));
+            return HiloActionResponse.error("Skip count has expired.", toResponse(s, userId));
         }
 
         Card next = s.remainingDeck.remove(0);
@@ -267,17 +267,17 @@ public class HiLoGameService {
         s.lastOption = null;
         s.skipRemaining--;
 
-        return HiloActionResponse.ok("Đã skip lá hiện tại", toResponse(s, userId));
+        return HiloActionResponse.ok("The current leaf has been skipped.", toResponse(s, userId));
     }
 
     public HiloActionResponse cashout(String sessionKey, long userId) {
         SessionState s = sessions.get(sessionKey);
         if (s == null || !s.started || !"PLAYING".equals(s.status)) {
-            return HiloActionResponse.error("Không có ván nào để cashout", toResponse(getOrCreatePreviewState(sessionKey), userId));
+            return HiloActionResponse.error("There are no games available for cashout.", toResponse(getOrCreatePreviewState(sessionKey), userId));
         }
 
         if (s.pickCount <= 0) {
-            return HiloActionResponse.error("Phải đoán ít nhất 1 lần mới được cashout", toResponse(s, userId));
+            return HiloActionResponse.error("You must guess at least once to get cashout.", toResponse(s, userId));
         }
 
         long payout = currentPayoutLong(s);
@@ -301,7 +301,7 @@ public class HiLoGameService {
                     "HILO_CASHOUT_" + s.historyRoundId
             );
         } catch (Exception ex) {
-            return HiloActionResponse.error("Không cộng được chip: " + safeMessage(ex), toResponse(s, userId));
+            return HiloActionResponse.error("Chips cannot be added: " + safeMessage(ex), toResponse(s, userId));
         }
 
         s.status = "CASHED_OUT";
@@ -317,7 +317,7 @@ public class HiLoGameService {
         addRoundHistory(s, "CASHOUT", payout, net, s.startCard, s.currentCard);
         s.history = new ArrayList<>();
 
-        return HiloActionResponse.ok("Cashout thành công", toResponse(s, userId));
+        return HiloActionResponse.ok("Cashout successful", toResponse(s, userId));
     }
 
     private SessionState getOrCreatePreviewState(String sessionKey) {
@@ -587,7 +587,7 @@ public class HiLoGameService {
 
     private String safeMessage(Exception ex) {
         String m = ex.getMessage();
-        return (m == null || m.isBlank()) ? "Lỗi hệ thống" : m;
+        return (m == null || m.isBlank()) ? "System error" : m;
     }
 
     private String buildOutcomeJson(String status,

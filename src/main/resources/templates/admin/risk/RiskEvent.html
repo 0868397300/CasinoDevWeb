@@ -1,225 +1,392 @@
-
-<!--  
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-      layout:decorate="~{admin/layout/master}">
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{admin/layout/master}">
 <head>
 <meta charset="UTF-8">
-<title>Coming Soon</title>
+<title>Risk Event</title>
 
 <style>
-.coming-container{
-    min-height:75vh;
-    display:flex;
-    justify-content:center;
-    align-items:center;
+.role-cell {
+	position: relative;
 }
 
-.coming-card{
-    width:650px;
-    background:#fff;
-    border-radius:15px;
-    padding:50px;
-    text-align:center;
-    box-shadow:0 8px 25px rgba(0,0,0,.08);
-    border:1px solid #e9ecef;
+.role-name {
+	cursor: pointer;
+	color: #2196F3;
+	font-weight: 600;
 }
 
-.coming-icon{
-    font-size:80px;
-    margin-bottom:20px;
+.role-popup {
+	display: none;
+	position: absolute;
+	left: 70%;
+	top: 0;
+	background: white;
+	border: 1px solid #ddd;
+	border-radius: 10px;
+	box-shadow: 0 5px 20px rgba(0, 0, 0, .2);
+	padding: 12px;
+	width: 260px;
+	z-index: 999;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
 }
 
-.coming-title{
-    font-size:34px;
-    font-weight:700;
-    color:#343a40;
+.role-popup button {
+	height: 36px;
+	border: none;
+	background: #f5f5f5;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: .2s;
 }
 
-.coming-subtitle{
-    font-size:18px;
-    color:#6c757d;
-    margin:20px 0;
+.role-popup button:hover {
+	background: #2196F3;
+	color: white;
 }
 
-.progress{
-    height:12px;
-    border-radius:10px;
-    overflow:hidden;
-    background:#e9ecef;
+/* change button*/
+.role-popup button:not(.change-btn):not(.exit-btn) {
+	height: 36px;
+	border: none;
+	background: #f5f5f5;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: .2s;
 }
 
-.progress-bar{
-    width:35%;
-    background:#0d6efd;
-    height:100%;
-    animation:loading 2s infinite;
+.role-popup button:not(.change-btn):not(.exit-btn):hover {
+	background: #2196F3;
+	color: white;
 }
 
-@keyframes loading{
-    0%{width:20%;}
-    50%{width:55%;}
-    100%{width:35%;}
+.table-responsive {
+	overflow: visible !important;
 }
 
-.back-btn{
-    margin-top:30px;
-}
-</style>
-</head>
-
-<body>
-
-<section layout:fragment="content">
-
-<div class="coming-container">
-
-    <div class="coming-card">
-
-        <div class="coming-icon">
-            🚧
-        </div>
-
-        <div class="coming-title">
-            Coming Soon
-        </div>
-
-        <div class="coming-subtitle">
-            This feature is currently under development.<br>
-            It will be available in a future update.
-        </div>
-
-        <div class="progress">
-            <div class="progress-bar"></div>
-        </div>
-
-        <p class="text-muted mt-4">
-            Thank you for your patience.
-        </p>
-
-        <a th:href="@{/admin}" class="btn btn-primary back-btn">
-            ← Back to Dashboard
-        </a>
-
-    </div>
-
-</div>
-
-</section>
-
-</body>
-</html>
-
--->
-
-<!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-      layout:decorate="~{admin/layout/master}">
-<head>
-<meta charset="UTF-8">
-<title>Coming Soon</title>
-
-<style>
-.coming-container{
-    min-height:75vh;
-    display:flex;
-    justify-content:center;
-    align-items:center;
+.mdc-card {
+	overflow: visible !important;
 }
 
-.coming-card{
-    width:650px;
-    background:#fff;
-    border-radius:15px;
-    padding:50px;
-    text-align:center;
-    box-shadow:0 8px 25px rgba(0,0,0,.08);
-    border:1px solid #e9ecef;
+.role-cell {
+	position: relative;
+	overflow: visible;
 }
 
-.coming-icon{
-    font-size:80px;
-    margin-bottom:20px;
+/*pagination*/
+.pagination {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 10px;
+	margin: 25px 0;
+	width: 100%; /* Đảm bảo chiếm trọn chiều ngang chiếm chỗ */
+	clear: both; /* Ngắt toàn bộ float nếu layout tổng có dùng float */
+	position: relative;
 }
 
-.coming-title{
-    font-size:34px;
-    font-weight:700;
-    color:#343a40;
+.page-btn {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-width: 42px;
+	height: 42px;
+	padding: 0 14px;
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	background: white;
+	color: #444;
+	text-decoration: none;
+	font-weight: 600;
+	transition: .2s;
 }
 
-.coming-subtitle{
-    font-size:18px;
-    color:#6c757d;
-    margin:20px 0;
+.page-btn:hover {
+	background: #f3f3f3;
 }
 
-.progress{
-    height:12px;
-    border-radius:10px;
-    overflow:hidden;
-    background:#e9ecef;
+.page-btn.active {
+	background: #1976d2;
+	color: #fff;
+	border-color: #1976d2;
 }
 
-.progress-bar{
-    width:35%;
-    background:#0d6efd;
-    height:100%;
-    animation:loading 2s infinite;
+.table tbody tr, .empty-row {
+	height: 63px;
 }
 
-@keyframes loading{
-    0%{width:20%;}
-    50%{width:55%;}
-    100%{width:35%;}
+.page-btn.disabled {
+	pointer-events: none;
+	opacity: .4;
 }
 
-.back-btn{
-    margin-top:30px;
+/* Search Box */
+.search-card {
+	padding: 8px 12px;
+	margin: 8px 15px;
+	border: 1px solid #e0e0e0;
+	border-radius: 10px;
+	background: #fafafa;
+}
+
+.search-grid {
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	gap: 15px;
+	margin-bottom: 18px;
+}
+
+.search-group {
+	display: flex;
+	flex-direction: column;
+}
+
+.search-group label {
+	font-size: 13px;
+	font-weight: 600;
+	margin-bottom: 6px;
+	color: #555;
+}
+
+.search-group input, .search-group select {
+	height: 40px;
+	padding: 0 12px;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	outline: none;
+	transition: .2s;
+}
+
+.search-group input:focus, .search-group select:focus {
+	border-color: #1976d2;
+}
+
+.search-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
 }
 </style>
-</head>
 
+</head>
 <body>
 
-<section layout:fragment="content">
+	<div layout:fragment="content">
+		<div
+			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
+			<div class="mdc-card p-0">
+				<h6 class="card-title card-padding pb-0">Hoverable Table</h6>
+				<form method="get" th:action="@{/admin/riskEvent}"
+					class="search-card">
 
-<div class="coming-container">
+					<div class="search-grid">
 
-    <div class="coming-card">
+						<div class="search-group">
+    <label>Username</label>
 
-        <div class="coming-icon">
-            🚧
-        </div>
-
-        <div class="coming-title">
-            Coming Soon
-        </div>
-
-        <div class="coming-subtitle">
-            This feature is currently under development.<br>
-            It will be available in a future update.
-        </div>
-
-        <div class="progress">
-            <div class="progress-bar"></div>
-        </div>
-
-        <p class="text-muted mt-4">
-            Thank you for your patience.
-        </p>
-
-        <a th:href="@{/admin}" class="btn btn-primary back-btn">
-            ← Back to Dashboard
-        </a>
-
-    </div>
-
+    <input type="text"
+           name="username"
+           th:value="${param.username}"
+           placeholder="Enter username">
 </div>
+						<div class="search-group">
+							<label>Rule</label> <select name="rule">
 
-</section>
+								<option value="">All</option>
+
+								<option th:each="r : ${allRules}" th:value="${r.id}"
+									th:text="${r.name}" th:selected="${param.rule == r.id}">
+								</option>
+
+							</select>
+
+						</div>
+
+						<div class="search-group">
+
+							<label>Severity</label> <select name="severity">
+
+								<option value="">All</option>
+
+								<option value="LOW">LOW</option>
+
+								<option value="MED">MED</option>
+
+								<option value="HIGH">HIGH</option>
+
+							</select>
+
+						</div>
+
+						<div class="search-group">
+
+							<label>Status</label> <select name="status">
+
+								<option value="">All</option>
+
+								<option value="OPEN" th:selected="${param.status == 'OPEN'}">
+									OPEN</option>
+
+								<option value="RESOLVED"
+									th:selected="${param.status == 'RESOLVED'}">RESOLVED</option>
+
+								<option value="ACK" th:selected="${param.status == 'ACK'}">ACK</option>
+
+
+							</select>
+
+						</div>
+
+					</div>
+
+					<div class="search-actions">
+
+						<button class="mdc-button mdc-button--raised">Search</button>
+
+						<a class="mdc-button mdc-button--outlined"
+							th:href="@{/admin/riskEvent}"> Reset </a>
+
+					</div>
+
+				</form>
+				<div class="table-responsive">
+					<table class="table table-hoverable">
+						<thead>
+
+							<tr>
+
+								<th>ID</th>
+
+								<th>User</th>
+
+								<th>Rule</th>
+
+								<th>Severity</th>
+
+								<th>Status</th>
+
+								<th>Created <a
+									th:href="@{/admin/riskEvent(
+
+page=0,
+
+user=${param.user},
+
+rule=${param.rule},
+
+severity=${param.severity},
+
+status=${param.status},
+
+sort=${sort=='desc'?'asc':'desc'}
+
+)}">
+
+										<i class="material-icons"
+										th:text="${sort=='asc'}?
+'arrow_drop_up':'arrow_drop_down'">
+
+									</i>
+
+								</a>
+
+								</th>
+
+							</tr>
+
+						</thead>
+						<tr th:each="event,stat : ${events.content}">
+
+							<td th:text="${events.number*events.size+stat.index+1}"></td>
+
+							<td th:text="${event.user.username}"></td>
+
+							<td th:text="${event.rule.name}"></td>
+
+							<td th:text="${event.severity}"></td>
+
+							<td th:text="${event.status}"></td>
+
+							<td
+								th:text="${#temporals.format(event.createdAt,'dd/MM/yyyy HH:mm')}">
+							</td>
+
+						</tr>
+						<tr class="empty-row"
+								th:each="i : ${#numbers.sequence(events.numberOfElements + 1, pageSize)}"
+								th:if="${events.numberOfElements < pageSize}">
+								<td colspan="6">&nbsp;</td>
+							</tr>
+
+
+							<tr th:if="${events.empty}">
+								<td colspan="7" class="text-center">No risk cases found</td>
+							</tr>
+						
+					</table>
+					<div class="d-flex justify-content-center mt-3">
+
+						<ul class="pagination" style="list-style: none; padding-left: 0;">
+
+							<!-- Previous -->
+							<li class="page-item"
+								th:classappend="${events.first} ? 'disabled'"><a
+								class="page-btn"
+								th:href="@{/admin/riskEvent(
+                    page=${events.number-1},
+                    user=${param.user},
+                    rule=${param.rule},
+                    severity=${param.severity},
+                    status=${param.status},
+                    sort=${sort}
+               )}"
+								th:classappend="${events.first} ? ' disabled'"> Previous </a></li>
+
+							<!-- Page Number -->
+							<li class="page-item"
+								th:each="i : ${#numbers.sequence(0, events.totalPages-1)}">
+
+								<a class="page-btn" th:text="${i+1}"
+								th:href="@{/admin/riskEvent(
+                    page=${i},
+                    user=${param.user},
+                    rule=${param.rule},
+                    severity=${param.severity},
+                    status=${param.status},
+                    sort=${sort}
+               )}"
+								th:classappend="${i == currentPage} ? ' active' : ''"> </a>
+
+							</li>
+
+							<!-- Next -->
+							<li class="page-item"
+								th:classappend="${events.last} ? 'disabled'"><a
+								class="page-btn"
+								th:href="@{/admin/riskEvent(
+                    page=${events.number+1},
+                    user=${param.user},
+                    rule=${param.rule},
+                    severity=${param.severity},
+                    status=${param.status},
+                    sort=${sort}
+               )}"
+								th:classappend="${events.last} ? ' disabled'"> Next </a></li>
+
+						</ul>
+
+					</div>
+				</div>
+			</div>
+		</div>
+
+
+
+	</div>
+
+
 
 </body>
 </html>
