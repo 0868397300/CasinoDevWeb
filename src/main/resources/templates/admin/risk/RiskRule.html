@@ -66,12 +66,11 @@
 }
 
 .search-grid {
-	display: grid;
-	grid-template-columns: repeat(3, 1fr);
-	gap: 15px;
-	margin-bottom: 18px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 15px;
+    margin-bottom: 18px;
 }
-
 .search-group {
 	display: flex;
 	flex-direction: column;
@@ -248,9 +247,25 @@
 
 								<td th:text="${rule.name}"></td>
 
-								<td><span
-									th:text="${rule.isActive ? 'Active' : 'Inactive'}"></span>
-								<td><a 
+								<td>
+								
+    <span th:if="${rule.isActive}"
+          class="badge badge-success">
+        Active
+    </span>
+
+    <span th:unless="${rule.isActive}"
+          class="badge badge-danger">
+        Inactive
+    </span>
+</td>
+								<td>
+								
+								
+								
+								
+								
+								<a 
 								class="mdc-button mdc-button--outlined outlined-button--info mdc-button--dense"
 								href="javascript:void(0)"
 									th:attr="
@@ -261,7 +276,6 @@
 									onclick="openEditModal(this)"> <i
 										class="material-icons mdc-button__icon">info</i> Edit
 								</a></td>
-
 							</tr>
 							<tr th:if="${rules.content.isEmpty()}">
 								<td colspan="5" class="text-center">No risk rules found.</td>
@@ -276,52 +290,110 @@
 					</table>
 					<div class="d-flex justify-content-center mt-3">
 
-						<ul class="pagination" style="list-style: none; padding-left: 0;">
+    <ul class="pagination" style="list-style: none; padding-left: 0;">
 
-							<!-- Previous -->
-							<li class="page-item"
-								th:classappend="${rules.first} ? 'disabled'"><a
-								class="page-btn"
-								th:href="@{/admin/riskRule(
+        <!-- Previous -->
+        <li class="page-item" th:classappend="${rules.first} ? 'disabled'">
+
+            <a class="page-btn"
+               th:href="@{/admin/riskRule(
                     page=${rules.number-1},
                     code=${param.code},
                     name=${param.name},
                     active=${param.active}
                )}"
-								th:classappend="${rules.first} ? ' disabled'"> Previous </a></li>
+               th:classappend="${rules.first} ? ' disabled'">
+                ◀ Previous
+            </a>
 
-							<!-- Page Number -->
-							<li class="page-item"
-								th:each="i : ${#numbers.sequence(0, rules.totalPages-1)}">
+        </li>
 
-								<a class="page-btn" th:text="${i+1}"
-								th:href="@{/admin/riskRule(
-                    page=${i},
-                    code=${param.code},
-                    name=${param.name},
-                    active=${param.active}
-               )}"
-								th:classappend="${i == currentPage} ? ' active' : ''"> </a>
+        <th:block th:each="i : ${#numbers.sequence(0, rules.totalPages-1)}">
 
-							</li>
+            <!-- Trang đầu -->
+            <li class="page-item" th:if="${i == 0}">
 
-							<!-- Next -->
-							<li class="page-item" th:classappend="${rules.last} ? 'disabled'">
+                <a class="page-btn"
+                   th:href="@{/admin/riskRule(
+                        page=${i},
+                        code=${param.code},
+                        name=${param.name},
+                        active=${param.active}
+                   )}"
+                   th:text="${i+1}"
+                   th:classappend="${rules.number==i} ? ' active'">
+                </a>
 
-								<a class="page-btn"
-								th:href="@{/admin/riskRule(
+            </li>
+
+            <!-- ... bên trái -->
+            <li class="page-item" th:if="${i == rules.number-3}">
+                <span style="padding:0 8px;">...</span>
+            </li>
+
+            <!-- Các trang quanh trang hiện tại -->
+            <li class="page-item"
+                th:if="${i > 0
+                    and i < rules.totalPages-1
+                    and i >= rules.number-2
+                    and i <= rules.number+2}">
+
+                <a class="page-btn"
+                   th:href="@{/admin/riskRule(
+                        page=${i},
+                        code=${param.code},
+                        name=${param.name},
+                        active=${param.active}
+                   )}"
+                   th:text="${i+1}"
+                   th:classappend="${rules.number==i} ? ' active'">
+                </a>
+
+            </li>
+
+            <!-- ... bên phải -->
+            <li class="page-item" th:if="${i == rules.number+3}">
+                <span style="padding:0 8px;">...</span>
+            </li>
+
+            <!-- Trang cuối -->
+            <li class="page-item"
+                th:if="${i == rules.totalPages-1 && rules.totalPages > 1}">
+
+                <a class="page-btn"
+                   th:href="@{/admin/riskRule(
+                        page=${i},
+                        code=${param.code},
+                        name=${param.name},
+                        active=${param.active}
+                   )}"
+                   th:text="${i+1}"
+                   th:classappend="${rules.number==i} ? ' active'">
+                </a>
+
+            </li>
+
+        </th:block>
+
+        <!-- Next -->
+        <li class="page-item" th:classappend="${rules.last} ? 'disabled'">
+
+            <a class="page-btn"
+               th:href="@{/admin/riskRule(
                     page=${rules.number+1},
                     code=${param.code},
                     name=${param.name},
                     active=${param.active}
                )}"
-								th:classappend="${rules.last} ? ' disabled'"> Next </a>
+               th:classappend="${rules.last} ? ' disabled'">
+                Next ▶
+            </a>
 
-							</li>
+        </li>
 
-						</ul>
+    </ul>
 
-					</div>
+</div>
 				</div>
 			</div>
 		</div>

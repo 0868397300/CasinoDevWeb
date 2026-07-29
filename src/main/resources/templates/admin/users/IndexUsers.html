@@ -236,6 +236,7 @@
 					<table class="table">
 						<thead>
 							<tr>
+								<th>ID</th>
 								<th class="text-left">Username</th>
 								<th class="text-left">Email</th>
 								<th class="text-left">Status</th>
@@ -244,7 +245,8 @@
 							</tr>
 						</thead>
 						<tbody>
-							<tr th:each="user : ${users.content}">
+							<tr th:each="user, stat : ${users.content}">
+								<td class = "text-left" th:text="${users.number * users.size + stat.index + 1}"></td>
 								<td class="text-left" th:text="${user.username}"></td>
 								<td class="text-left" th:text="${user.email}"></td>
 								<td class="text-left" th:text="${user.status}"></td>
@@ -282,6 +284,9 @@
 								th:if="${users.numberOfElements < pageSize}">
 								<td colspan="5">&nbsp;</td>
 							</tr>
+							<tr th:if="${users.empty}">
+								<td colspan="5" class="text-center">No users found</td>
+							</tr>
 						</tbody>
 					</table>
 
@@ -289,42 +294,83 @@
 				</div>
 				<div class="pagination">
 
+					<!-- Previous -->
 					<a class="page-btn"
 						th:href="@{/admin/users(
-       page=${users.number-1},
-       username=${param.username},
-       email=${param.email},
-       phone=${param.phone},
-       status=${param.status},
-       role=${param.role}
-   )}"
+            page=${users.number-1},
+            username=${param.username},
+            email=${param.email},
+            phone=${param.phone},
+            status=${param.status},
+            role=${param.role}
+       )}"
 						th:classappend="${users.first} ? ' disabled'"> ◀ Previous </a>
 
 					<th:block th:each="i : ${#numbers.sequence(0, users.totalPages-1)}">
 
-						<a class="page-btn"
+						<!-- Trang đầu -->
+						<a th:if="${i == 0}" class="page-btn"
 							th:href="@{/admin/users(
-           page=${i},
-           username=${param.username},
-           email=${param.email},
-           phone=${param.phone},
-           status=${param.status},
-           role=${param.role}
-       )}"
-							th:text="${i+1}"
-							th:classappend="${i==currentPage}? ' active' : ''"> </a>
+                page=${i},
+                username=${param.username},
+                email=${param.email},
+                phone=${param.phone},
+                status=${param.status},
+                role=${param.role}
+           )}"
+							th:text="${i+1}" th:classappend="${users.number==i} ? ' active'">
+						</a>
+
+						<!-- ... bên trái -->
+						<span th:if="${i == users.number-3}"> ... </span>
+
+						<!-- Các trang quanh trang hiện tại -->
+						<a
+							th:if="${i > 0
+                and i < users.totalPages-1
+                and i >= users.number-2
+                and i <= users.number+2}"
+							class="page-btn"
+							th:href="@{/admin/users(
+                page=${i},
+                username=${param.username},
+                email=${param.email},
+                phone=${param.phone},
+                status=${param.status},
+                role=${param.role}
+           )}"
+							th:text="${i+1}" th:classappend="${users.number==i} ? ' active'">
+						</a>
+
+						<!-- ... bên phải -->
+						<span th:if="${i == users.number+3}"> ... </span>
+
+						<!-- Trang cuối -->
+						<a th:if="${i == users.totalPages-1 && users.totalPages > 1}"
+							class="page-btn"
+							th:href="@{/admin/users(
+                page=${i},
+                username=${param.username},
+                email=${param.email},
+                phone=${param.phone},
+                status=${param.status},
+                role=${param.role}
+           )}"
+							th:text="${i+1}" th:classappend="${users.number==i} ? ' active'">
+						</a>
 
 					</th:block>
 
+					<!-- Next -->
 					<a class="page-btn"
 						th:href="@{/admin/users(
-       page=${users.number+1},
-       username=${param.username},
-       email=${param.email},
-       phone=${param.phone},
-       status=${param.status},
-       role=${param.role}
-   )}"
+            page=${users.number+1},
+            username=${param.username},
+            email=${param.email},
+            phone=${param.phone},
+            status=${param.status},
+            role=${param.role}
+       )}"
 						th:classappend="${users.last} ? ' disabled'"> Next ▶ </a>
 
 				</div>

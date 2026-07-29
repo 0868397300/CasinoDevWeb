@@ -206,34 +206,25 @@
 							</div>
 
 							<div class="search-group">
-    <label>Status</label>
-	
-    <select name="status">
+								<label>Status</label> <select name="status">
 
-        <option value="">All</option>
+									<option value="">All</option>
 
-        <option value="OPEN"
-                th:selected="${status == 'OPEN'}">
-            OPEN
-        </option>
+									<option value="OPEN" th:selected="${status == 'OPEN'}">
+										OPEN</option>
 
-        <option value="PROCESSING"
-                th:selected="${status == 'PROCESSING'}">
-            PROCESSING
-        </option>
+									<option value="PROCESSING"
+										th:selected="${status == 'PROCESSING'}">PROCESSING</option>
 
-        <option value="IN_PROGRESS"
-                th:selected="${status == 'IN_PROGRESS'}">
-            IN_PROGRESS
-        </option>
+									<option value="IN_PROGRESS"
+										th:selected="${status == 'IN_PROGRESS'}">IN_PROGRESS
+									</option>
 
-        <option value="CLOSED"
-                th:selected="${status == 'CLOSED'}">
-            CLOSED
-        </option>
+									<option value="CLOSED" th:selected="${status == 'CLOSED'}">
+										CLOSED</option>
 
-    </select>
-</div>
+								</select>
+							</div>
 
 							<div class="search-group">
 								<label>Priority</label> <select name="priority">
@@ -295,7 +286,8 @@
 									<span class="badge badge-warning"
 									th:if="${ticket.status == 'PROCESSING'}"> PROCESSING </span> <span
 									class="badge badge-danger" th:if="${ticket.status == 'CLOSED'}">
-										CLOSED </span></td>
+										CLOSED </span> <span class="badge badge-warning"
+									th:if="${ticket.status == 'RESOLVED'}"> RESOLVED </span></td>
 
 								<td th:text="${ticket.subject}"></td>
 
@@ -307,7 +299,6 @@
 								<td class="text-center"><a
 									class="mdc-button mdc-button--outlined"
 									th:href="@{/admin/ticket/{id}(id=${ticket.id})}"> View </a></td>
-
 							</tr>
 							<tr th:if="${tickets.totalElements == 0}">
 								<td colspan="8" class="text-center text-muted">No support
@@ -326,20 +317,45 @@
 
 						<!-- Previous -->
 						<a class="page-btn"
-							th:classappend="${tickets.first} ? ' disabled' : ''"
-							th:href="@{/admin/ticket(page=${tickets.number-1})}">
-							Previous </a>
+							th:href="@{/admin/ticket(page=${tickets.number-1})}"
+							th:classappend="${tickets.first} ? ' disabled'"> ◀ Previous </a>
 
-						<!-- Page Number -->
-						<a th:each="i : ${#numbers.sequence(0, tickets.totalPages-1)}"
-							class="page-btn"
-							th:classappend="${i == tickets.number} ? ' active' : ''"
-							th:text="${i+1}" th:href="@{/admin/ticket(page=${i})}"> </a>
+						<th:block
+							th:each="i : ${#numbers.sequence(0, tickets.totalPages-1)}">
+
+							<!-- Trang đầu -->
+							<a th:if="${i == 0}" class="page-btn"
+								th:href="@{/admin/ticket(page=${i})}" th:text="${i+1}"
+								th:classappend="${tickets.number==i} ? ' active'"> </a>
+
+							<!-- ... bên trái -->
+							<span th:if="${i == tickets.number-3}"> ... </span>
+
+							<!-- Các trang quanh trang hiện tại -->
+							<a
+								th:if="${i > 0
+                and i < tickets.totalPages-1
+                and i >= tickets.number-2
+                and i <= tickets.number+2}"
+								class="page-btn" th:href="@{/admin/ticket(page=${i})}"
+								th:text="${i+1}"
+								th:classappend="${tickets.number==i} ? ' active'"> </a>
+
+							<!-- ... bên phải -->
+							<span th:if="${i == tickets.number+3}"> ... </span>
+
+							<!-- Trang cuối -->
+							<a th:if="${i == tickets.totalPages-1 && tickets.totalPages > 1}"
+								class="page-btn" th:href="@{/admin/ticket(page=${i})}"
+								th:text="${i+1}"
+								th:classappend="${tickets.number==i} ? ' active'"> </a>
+
+						</th:block>
 
 						<!-- Next -->
 						<a class="page-btn"
-							th:classappend="${tickets.last} ? ' disabled' : ''"
-							th:href="@{/admin/ticket(page=${tickets.number+1})}"> Next </a>
+							th:href="@{/admin/ticket(page=${tickets.number+1})}"
+							th:classappend="${tickets.last} ? ' disabled'"> Next ▶ </a>
 
 					</div>
 				</div>

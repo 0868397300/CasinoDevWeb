@@ -101,6 +101,20 @@ public class UsersController {
 
 		List<RoleEntity> allRoles = roleRepository.findAll();
 		
+		int totalPages = users.getTotalPages();
+
+		int startPage = Math.max(0, page - 2);
+		int endPage = Math.min(totalPages - 1, page + 2);
+
+		model.addAttribute("startPage", startPage);
+		model.addAttribute("endPage", endPage);
+		
+		
+		
+		
+		
+		
+		
 		
         model.addAttribute("activeModule", "USERS");
         model.addAttribute("activeTab", "USERS");

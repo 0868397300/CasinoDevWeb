@@ -5,31 +5,275 @@
 	layout:decorate="~{admin/layout/master}">
 <head>
 <meta charset="UTF-8">
-<title>Insert title here</title>
+<title>FAQ</title>
 
 <style>
+/* =========================
+   FAQ MODAL STYLE
+========================= */
+
 .modal {
 	display: none;
 	position: fixed;
+	z-index: 9999;
 	left: 0;
 	top: 0;
 	width: 100%;
 	height: 100%;
-	background: rgba(0, 0, 0, .4);
-	z-index: 9999;
+	background: rgba(0,0,0,0.45);
+	align-items: center;
+	justify-content: center;
 }
+
+
+/* Modal Box */
 
 .modal-content {
-	width: 650px;
-	margin: 80px auto;
-	background: #fff;
-	padding: 25px;
-	border-radius: 10px;
+
+	background: #ffffff;
+	width: 520px;
+	max-width: 90%;
+
+	border-radius: 12px;
+
+	padding: 25px 30px;
+
+	box-shadow: 0 10px 35px rgba(0,0,0,0.15);
+
+	animation: modalShow .25s ease;
+
 }
 
-.modal-content input, .modal-content textarea {
-	width: 100%;
-	margin-bottom: 15px;
+
+/* Animation */
+
+@keyframes modalShow {
+
+	from {
+		transform: translateY(-30px);
+		opacity: 0;
+	}
+
+	to {
+		transform: translateY(0);
+		opacity: 1;
+	}
+
+}
+
+
+/* Title */
+
+.modal-content h4 {
+
+	margin-bottom: 25px;
+
+	font-size: 20px;
+
+	font-weight: 600;
+
+	color: #1976d2;
+
+	border-bottom: 1px solid #eee;
+
+	padding-bottom: 12px;
+
+}
+
+
+/* Label */
+
+.modal-content label {
+
+	display:block;
+
+	font-size:14px;
+
+	font-weight:600;
+
+	color:#444;
+
+	margin-top:15px;
+
+	margin-bottom:6px;
+
+}
+
+
+/* Input */
+
+.modal-content input[type="text"],
+.modal-content input[type="number"],
+.modal-content textarea {
+
+
+	width:100%;
+
+	border:1px solid #ddd;
+
+	border-radius:8px;
+
+	padding:10px 12px;
+
+	font-size:14px;
+
+	background:#fafafa;
+
+	transition:.2s;
+
+
+}
+
+
+
+.modal-content textarea {
+
+	resize:vertical;
+
+	min-height:120px;
+
+}
+
+
+
+.modal-content input:focus,
+.modal-content textarea:focus {
+
+
+	outline:none;
+
+	border-color:#1976d2;
+
+	background:#fff;
+
+	box-shadow:0 0 0 3px rgba(25,118,210,.12);
+
+}
+
+
+
+/* Checkbox */
+
+.modal-content input[type="checkbox"] {
+
+	width:auto;
+
+	margin-right:8px;
+
+	accent-color:#1976d2;
+
+}
+
+
+
+/* Buttons area */
+
+.modal-content button {
+
+
+	border:none;
+
+	border-radius:8px;
+
+	padding:10px 20px;
+
+	font-size:14px;
+
+	font-weight:600;
+
+	cursor:pointer;
+
+	margin-right:8px;
+
+	transition:.2s;
+
+}
+
+
+
+/* Save Update */
+
+.modal-content .btn-success {
+
+
+	background:#198754;
+
+	color:white;
+
+}
+
+
+
+.modal-content .btn-success:hover {
+
+
+	background:#157347;
+
+}
+
+
+
+/* Cancel */
+
+.modal-content .btn-secondary {
+
+
+	background:#6c757d;
+
+	color:white;
+
+}
+
+
+.modal-content .btn-secondary:hover {
+
+
+	background:#5c636a;
+
+}
+
+
+
+/* Delete Modal */
+
+#deleteModal .modal-content h4 {
+
+
+	color:#dc3545;
+
+}
+
+
+
+#deleteModal p {
+
+
+	color:#555;
+
+	font-size:15px;
+
+	margin-bottom:25px;
+
+}
+
+
+
+#deleteModal .btn-danger {
+
+
+	background:#dc3545;
+
+	color:white;
+
+}
+
+
+
+#deleteModal .btn-danger:hover {
+
+
+	background:#bb2d3b;
+
 }
 
 .role-cell {
@@ -193,16 +437,80 @@
 	justify-content: flex-end;
 	gap: 10px;
 }
-
 .add-btn {
-	background-color: #4CAF50 !important;
-	color: white !important;
-	border-color: #4CAF50 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    padding: 8px 16px;
+    min-height: 38px;
+
+    background: #2e7d32;
+    color: #fff;
+    border: 1px solid #2e7d32;
+    border-radius: 6px;
+
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s ease;
 }
 
 .add-btn:hover {
-	background-color: #43A047 !important;
-	border-color: #43A047 !important;
+    background: #1b5e20;
+    border-color: #1b5e20;
+}
+
+.add-btn:active {
+    transform: scale(.98);
+}
+.action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+
+    padding: 6px 12px;
+    margin: 2px;
+
+    border: none;
+    border-radius: 6px;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: .2s;
+}
+
+/* Edit */
+.edit-btn {
+    background: #1976d2;
+    color: #fff;
+}
+
+.edit-btn:hover {
+    background: #1565c0;
+}
+
+/* Enable / Disable */
+.toggle-btn {
+    background: #f9a825;
+    color: #fff;
+}
+
+.toggle-btn:hover {
+    background: #f57f17;
+}
+
+/* Delete */
+.delete-btn {
+    background: #d32f2f;
+    color: #fff;
+}
+
+.delete-btn:hover {
+    background: #b71c1c;
 }
 </style>
 
@@ -221,7 +529,7 @@
 		<div
 			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
 			<div class="mdc-card p-0">
-				<h6 class="card-title card-padding pb-0">Hoverable Table</h6>
+				<h6 class="card-title card-padding pb-0"> FAQ Management</h6>
 				<form method="get">
 
 					<div class="search-card">
@@ -308,30 +616,30 @@
 
 								<td th:text="${faq.displayOrder}"></td>
 
-								<td><span class="badge bg-success" th:if="${faq.isActive}">
-										Active </span> <span class="badge bg-danger"
+								<td><span class="badge badge-success" th:if="${faq.isActive}">
+										Active </span> <span class="badge badge-danger"
 									th:unless="${faq.isActive}"> Inactive </span></td>
 
 								<td>
 
-									<button class="btn btn-primary btn-sm"
+									<button class="action-btn edit-btn"
 										th:attr="
                     data-id=${faq.id},
-                    data-category=${faq.category},
+                    data-category=${faq.category},	
                     data-question=${faq.question},
                     data-answer=${faq.answer},
                     data-order=${faq.displayOrder},
                     data-active=${faq.isActive}"
-										onclick="openEdit(this)">Edit</button>
+										onclick="openEdit(this)">  <i class="mdi mdi-pencil"></i>Edit</button>
 									<form th:action="@{'/admin/faq/toggle/'+${faq.id}}"
 										method="post" style="display: inline">
 
-										<button class="btn btn-warning btn-sm"
+										<button class="action-btn toggle-btn"
 											th:text="${faq.isActive}?'Disable':'Enable'"></button>
 
 									</form>
 
-									<button type="button" class="btn btn-danger btn-sm"
+									<button type="button"  class="action-btn delete-btn"
 										th:onclick="'openDelete('+${faq.id}+');'">Delete</button>
 
 								</td>
@@ -353,39 +661,82 @@
 					</table>
 					<div class="pagination" th:if="${faqs.totalPages > 0}">
 
-						<!-- Previous -->
+    <!-- Previous -->
+    <a class="page-btn"
+       th:href="@{/admin/faq(
+            page=${faqs.number-1},
+            keyword=${keyword},
+            category=${category},
+            active=${active})}"
+       th:classappend="${faqs.first} ? ' disabled'">
+        ◀ Previous
+    </a>
 
-						<a class="page-btn" th:classappend="${faqs.first} ? ' disabled'"
-							th:href="@{/admin/faq(
-                page=${faqs.number-1},
-                keyword=${keyword},
-                category=${category},
-                active=${active})}">
-							Previous </a>
+    <th:block th:each="i : ${#numbers.sequence(0, faqs.totalPages-1)}">
 
-						<!-- Page -->
-
-						<a th:each="i : ${#numbers.sequence(0, faqs.totalPages-1)}"
-							class="page-btn" th:classappend="${i==faqs.number}? ' active'"
-							th:text="${i+1}"
-							th:href="@{/admin/faq(
+        <!-- Trang đầu -->
+        <a th:if="${i == 0}"
+           class="page-btn"
+           th:href="@{/admin/faq(
                 page=${i},
                 keyword=${keyword},
                 category=${category},
-                active=${active})}">
-						</a>
+                active=${active})}"
+           th:text="${i+1}"
+           th:classappend="${faqs.number==i} ? ' active'">
+        </a>
 
-						<!-- Next -->
+        <!-- ... bên trái -->
+        <span th:if="${i == faqs.number-3}">
+            ...
+        </span>
 
-						<a class="page-btn" th:classappend="${faqs.last} ? ' disabled'"
-							th:href="@{/admin/faq(
-                page=${faqs.number+1},
+        <!-- Các trang quanh trang hiện tại -->
+        <a th:if="${i > 0
+                and i < faqs.totalPages-1
+                and i >= faqs.number-2
+                and i <= faqs.number+2}"
+           class="page-btn"
+           th:href="@{/admin/faq(
+                page=${i},
                 keyword=${keyword},
                 category=${category},
-                active=${active})}">
-							Next </a>
+                active=${active})}"
+           th:text="${i+1}"
+           th:classappend="${faqs.number==i} ? ' active'">
+        </a>
 
-					</div>
+        <!-- ... bên phải -->
+        <span th:if="${i == faqs.number+3}">
+            ...
+        </span>
+
+        <!-- Trang cuối -->
+        <a th:if="${i == faqs.totalPages-1 && faqs.totalPages > 1}"
+           class="page-btn"
+           th:href="@{/admin/faq(
+                page=${i},
+                keyword=${keyword},
+                category=${category},
+                active=${active})}"
+           th:text="${i+1}"
+           th:classappend="${faqs.number==i} ? ' active'">
+        </a>
+
+    </th:block>
+
+    <!-- Next -->
+    <a class="page-btn"
+       th:href="@{/admin/faq(
+            page=${faqs.number+1},
+            keyword=${keyword},
+            category=${category},
+            active=${active})}"
+       th:classappend="${faqs.last} ? ' disabled'">
+        Next ▶
+    </a>
+
+</div>
 				</div>
 			</div>
 		</div>
@@ -511,7 +862,7 @@
 		</div>
 		<script>
 			function openAdd() {
-				document.getElementById("addModal").style.display = "block";
+				document.getElementById("addModal").style.display = "flex";
 			}
 
 			function closeAdd() {
@@ -532,7 +883,7 @@
 
 				document.getElementById("editActive").checked = btn.dataset.active == "true";
 
-				document.getElementById("editModal").style.display = "block";
+				document.getElementById("editModal").style.display = "flex";
 			}
 
 			function closeEdit() {
@@ -543,7 +894,7 @@
 				document.getElementById("deleteForm").action = "/admin/faq/delete/"
 						+ id;
 
-				document.getElementById("deleteModal").style.display = "block";
+				document.getElementById("deleteModal").style.display = "flex";
 
 			}
 
