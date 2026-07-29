@@ -8,7 +8,6 @@ import org.hibernate.annotations.ColumnDefault;
 @Entity
 @Table(name = "game_categories", schema = "game")
 @Data
-@EqualsAndHashCode(callSuper = true)
 public class GameCategoryEntity {
 	public GameCategoryEntity() {
 		super();

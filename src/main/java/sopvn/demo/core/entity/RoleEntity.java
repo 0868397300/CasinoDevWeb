@@ -7,8 +7,6 @@ import lombok.*;
 @Table(name = "roles", schema = "core",
        uniqueConstraints = @UniqueConstraint(name = "UX_roles_code", columnNames = "code"))
 @Data
-@NoArgsConstructor
-@AllArgsConstructor
 public class RoleEntity {
 
     public RoleEntity() {

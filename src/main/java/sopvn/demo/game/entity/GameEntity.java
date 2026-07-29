@@ -14,9 +14,6 @@ import org.springframework.data.annotation.LastModifiedDate;
 @Entity
 @Table(name = "games", schema = "game")
 @Data
-@EqualsAndHashCode(callSuper = true)
-@NoArgsConstructor
-@AllArgsConstructor
 public class GameEntity {
 	
 	public GameEntity() {
