@@ -167,6 +167,31 @@
 	justify-content: flex-end;
 	gap: 10px;
 }
+
+.risk-modal {
+	display: none;
+	position: fixed;
+	inset: 0;
+	background: rgba(0, 0, 0, .45);
+	justify-content: center;
+	align-items: center;
+	z-index: 9999;
+}
+
+.risk-modal-content {
+	background: white;
+	width: 600px;
+	max-width: 90%;
+	padding: 25px;
+	border-radius: 12px;
+	box-shadow: 0 10px 30px rgba(0, 0, 0, .2);
+}
+
+.risk-modal-content h4 {
+	color: #1976d2;
+	border-bottom: 1px solid #eee;
+	padding-bottom: 10px;
+}
 </style>
 
 </head>
@@ -273,11 +298,12 @@
 
 
 
-								<td><span class="badge bg-warning"
+								<td><span class="badge badge-warning"
 									th:if="${item.status=='OPEN'}"> OPEN </span> <span
-									class="badge bg-primary" th:if="${item.status=='IN_PROGRESS'}">
-										IN_PROGRESS </span> <span class="badge bg-success"
-									th:if="${item.status=='CLOSED'}"> CLOSED </span></td>
+									class="badge badge-success"
+									th:if="${item.status=='IN_PROGRESS'}"> IN_PROGRESS </span> <span
+									class="badge badge-danger" th:if="${item.status=='CLOSED'}">
+										CLOSED </span></td>
 
 
 
@@ -292,8 +318,20 @@
 
 
 
-								<td><a class="btn btn-sm btn-primary"
-									th:href="@{/admin/riskCases/{id}(id=${item.id})}"> View </a></td>
+								<td><button type="button"
+										class="mdc-button mdc-button--outlined"
+										th:attr="
+        data-id=${item.id},
+        data-event=${item.riskEvent.id},
+        data-admin=${item.assignedAdmin != null ? item.assignedAdmin.username : 'Unassigned'},
+        data-status=${item.status},
+        data-resolution=${item.resolution != null ? item.resolution : 'Pending investigation'},
+        data-closed=${item.closedAt != null ? #temporals.format(item.closedAt,'yyyy-MM-dd HH:mm') : '-'}"
+										onclick="openRiskDetail(this)">
+
+										<i class="material-icons mdc-button__icon">info</i> Detail
+
+									</button></td>
 
 
 							</tr>
@@ -325,20 +363,60 @@
                     page=${cases.number-1},
                     status=${param.status}
                )}"
-								th:classappend="${cases.first} ? ' disabled'"> Previous </a></li>
+								th:classappend="${cases.first} ? ' disabled'"> ◀ Previous </a></li>
 
-							<!-- Page Number -->
-							<li class="page-item"
+							<th:block
 								th:each="i : ${#numbers.sequence(0, cases.totalPages-1)}">
 
-								<a class="page-btn" th:text="${i+1}"
-								th:href="@{/admin/riskCases(
-                    page=${i},
-                    status=${param.status}
-               )}"
-								th:classappend="${i == currentPage} ? ' active' : ''"> </a>
+								<!-- Trang đầu -->
+								<li class="page-item" th:if="${i == 0}"><a class="page-btn"
+									th:href="@{/admin/riskCases(
+                        page=${i},
+                        status=${param.status}
+                   )}"
+									th:text="${i+1}"
+									th:classappend="${cases.number==i} ? ' active'"> </a></li>
 
-							</li>
+								<!-- ... bên trái -->
+								<li class="page-item" th:if="${i == cases.number-3}"><span
+									style="padding: 0 8px;">...</span></li>
+
+								<!-- Các trang quanh trang hiện tại -->
+								<li class="page-item"
+									th:if="${i > 0
+                    and i < cases.totalPages-1
+                    and i >= cases.number-2
+                    and i <= cases.number+2}">
+
+									<a class="page-btn"
+									th:href="@{/admin/riskCases(
+                        page=${i},
+                        status=${param.status}
+                   )}"
+									th:text="${i+1}"
+									th:classappend="${cases.number==i} ? ' active'"> </a>
+
+								</li>
+
+								<!-- ... bên phải -->
+								<li class="page-item" th:if="${i == cases.number+3}"><span
+									style="padding: 0 8px;">...</span></li>
+
+								<!-- Trang cuối -->
+								<li class="page-item"
+									th:if="${i == cases.totalPages-1 && cases.totalPages > 1}">
+
+									<a class="page-btn"
+									th:href="@{/admin/riskCases(
+                        page=${i},
+                        status=${param.status}
+                   )}"
+									th:text="${i+1}"
+									th:classappend="${cases.number==i} ? ' active'"> </a>
+
+								</li>
+
+							</th:block>
 
 							<!-- Next -->
 							<li class="page-item" th:classappend="${cases.last} ? 'disabled'">
@@ -348,7 +426,7 @@
                     page=${cases.number+1},
                     status=${param.status}
                )}"
-								th:classappend="${cases.last} ? ' disabled'"> Next </a>
+								th:classappend="${cases.last} ? ' disabled'"> Next ▶ </a>
 
 							</li>
 
@@ -359,7 +437,125 @@
 			</div>
 		</div>
 
+		<div id="riskModal" class="risk-modal">
 
+
+			<div class="risk-modal-content">
+
+
+				<div class="d-flex justify-content-between">
+
+					<h4>Risk Case Detail</h4>
+
+					<button class="btn btn-light" onclick="closeRiskDetail()">
+						✕</button>
+
+				</div>
+
+
+				<table class="table table-bordered">
+
+
+					<tr>
+						<th width="150">ID</th>
+						<td id="riskId"></td>
+					</tr>
+
+
+					<tr>
+						<th>Risk Event</th>
+						<td id="riskEvent"></td>
+					</tr>
+
+
+					<tr>
+						<th>Assigned Admin</th>
+						<td id="riskAdmin"></td>
+					</tr>
+
+
+					<tr>
+						<th>Status</th>
+						<td id="riskStatus"></td>
+					</tr>
+
+
+					<tr>
+						<th>Resolution</th>
+						<td id="riskResolution"></td>
+					</tr>
+
+
+					<tr>
+						<th>Closed At</th>
+						<td id="riskClosed"></td>
+					</tr>
+
+
+				</table>
+
+
+			</div>
+
+
+		</div>
+		<script >
+		
+		function openRiskDetail(btn){
+
+
+		    document.getElementById("riskId").innerText =
+		        btn.dataset.id;
+
+
+		    document.getElementById("riskEvent").innerText =
+		        btn.dataset.event;
+
+
+		    document.getElementById("riskAdmin").innerText =
+		        btn.dataset.admin;
+
+
+		    document.getElementById("riskStatus").innerText =
+		        btn.dataset.status;
+
+
+		    document.getElementById("riskResolution").innerText =
+		        btn.dataset.resolution;
+
+
+		    document.getElementById("riskClosed").innerText =
+		        btn.dataset.closed;
+
+
+		    document.getElementById("riskModal").style.display="flex";
+
+		}
+
+
+
+		function closeRiskDetail(){
+
+		    document.getElementById("riskModal").style.display="none";
+
+		}
+
+
+
+		window.onclick=function(e){
+
+		    let modal=document.getElementById("riskModal");
+
+		    if(e.target===modal){
+
+		        closeRiskDetail();
+
+		    }
+
+		}
+		
+		
+		</script>
 	</div>
 </body>
 </html>

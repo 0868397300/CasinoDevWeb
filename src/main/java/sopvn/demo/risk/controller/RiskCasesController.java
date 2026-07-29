@@ -13,7 +13,7 @@ import sopvn.demo.risk.repository.RiskCaseRepository;
 import sopvn.demo.risk.entity.RiskCaseEntity;
 
 @Controller
-@RequestMapping("admin")
+@RequestMapping("/admin")
 public class RiskCasesController {
 private RiskCaseRepository  riskCaseRepository ; 
 	

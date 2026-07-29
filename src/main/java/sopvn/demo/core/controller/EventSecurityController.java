@@ -119,8 +119,7 @@ import sopvn.demo.core.repository.UserRepository;
 		        }
 
 
-		        model.addAttribute("loginStatus", loginStatus);
-			
+		    model.addAttribute("loginStatus", loginStatus);			
 	        model.addAttribute("events", events);
 	        model.addAttribute("keyword", keyword);
 	        model.addAttribute("type", type);

@@ -35,23 +35,27 @@ public class NotificationsController {
 	@GetMapping("/notification")
 	public String index(
 
-			@RequestParam(defaultValue = "1") int page,
-
+			@RequestParam(defaultValue="0") int page , 
 			@RequestParam(defaultValue = "") String keyword,
 
 			Model model) {
 
-		int pageSize = 10;
+		int pageSize = 7;
 
 		Page<NotificationEntity> notifications;
 
 		if (keyword.isBlank()) {
 
-			notifications = notificationsRepository.findAllNotifications(PageRequest.of(page - 1, pageSize));
+		    notifications = notificationsRepository.findAllNotifications(
+		        PageRequest.of(page, pageSize)
+		    );
 
 		} else {
 
-			notifications = notificationsRepository.search(keyword, PageRequest.of(page - 1, pageSize));
+		    notifications = notificationsRepository.search(
+		        keyword,
+		        PageRequest.of(page, pageSize)
+		    );
 
 		}
 
@@ -59,7 +63,6 @@ public class NotificationsController {
 
 		model.addAttribute("keyword", keyword);
 
-		model.addAttribute("currentPage", page);
 
 		model.addAttribute("pageSize", pageSize);
 

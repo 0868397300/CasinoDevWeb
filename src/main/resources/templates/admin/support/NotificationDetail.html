@@ -112,66 +112,52 @@ notification.createdAt,
 
 
 
-		<div class="row">
+		<div class="row g-3 d-flex" >
 
 
-			<div class="col-md-4">
+	<div class="col-md-4">
 
+		<div class="card p-3 h-100">
 
-				<div class="card p-3">
+			<h6>Total Users</h6>
 
-
-					<h6>Total Users</h6>
-
-					<h3 th:text="${totalUsers}"></h3>
-
-
-				</div>
-
-
-			</div>
-
-
-
-			<div class="col-md-4">
-
-
-				<div class="card p-3">
-
-
-					<h6>Read</h6>
-
-					<h3 th:text="${readUsers}"></h3>
-
-
-				</div>
-
-
-			</div>
-
-
-
-
-			<div class="col-md-4">
-
-
-				<div class="card p-3">
-
-
-					<h6>Unread</h6>
-
-					<h3 th:text="${unreadUsers}"></h3>
-
-
-				</div>
-
-
-			</div>
-
+			<h3 th:text="${totalUsers}"></h3>
 
 		</div>
 
+	</div>
 
+
+
+	<div class="col-md-4">
+
+		<div class="card p-3 h-100">
+
+			<h6>Read</h6>
+
+			<h3 th:text="${readUsers}"></h3>
+
+		</div>
+
+	</div>
+
+
+
+
+	<div class="col-md-4">
+
+		<div class="card p-3 h-100">
+
+			<h6>Unread</h6>
+
+			<h3 th:text="${unreadUsers}"></h3>
+
+		</div>
+
+	</div>
+
+
+</div>
 
 
 

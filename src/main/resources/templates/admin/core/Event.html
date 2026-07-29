@@ -206,44 +206,44 @@
 
 
 
-					<form th:action="@{/admin/event}" method="get" class="search-card">
+				<form th:action="@{/admin/event}" method="get" class="search-card">
 
-						<div class="search-grid">
+					<div class="search-grid">
 
-							<div class="search-group">
-								<label>Keyword</label> <input type="text" name="keyword"
-									th:value="${param.keyword}" placeholder="Username, IP...">
-							</div>
-
-							<div class="search-group">
-								<label>Event Type</label> <select name="type">
-									<option value="">All</option>
-
-									<option value="LOGIN_SUCCESS"
-										th:selected="${param.type=='LOGIN_SUCCESS'}">Login
-										Success</option>
-
-									<option value="LOGIN_FAILED"
-										th:selected="${param.type=='LOGIN_FAILED'}">Login
-										Failed</option>
-
-									<option value="PASSWORD_CHANGE"
-										th:selected="${param.type=='PASSWORD_CHANGE'}">
-										Password Change</option>
-								</select>
-							</div>
-
+						<div class="search-group">
+							<label>Keyword</label> <input type="text" name="keyword"
+								th:value="${param.keyword}" placeholder="Username, IP...">
 						</div>
 
-						<div class="search-actions">
+						<div class="search-group">
+							<label>Event Type</label> <select name="type">
+								<option value="">All</option>
 
-							<button type="submit" class="search-btn">Search</button>
+								<option value="LOGIN_SUCCESS"
+									th:selected="${param.type=='LOGIN_SUCCESS'}">Login
+									Success</option>
 
-							<a th:href="@{/admin/event}" class="reset-btn"> Reset </a>
+								<option value="LOGIN_FAILED"
+									th:selected="${param.type=='LOGIN_FAILED'}">Login
+									Failed</option>
 
+								<option value="PASSWORD_CHANGE"
+									th:selected="${param.type=='PASSWORD_CHANGE'}">
+									Password Change</option>
+							</select>
 						</div>
 
-					</form>
+					</div>
+
+					<div class="search-actions">
+
+						<button type="submit"   class="mdc-button mdc-button--raised"  >Search</button>
+
+						<a th:href="@{/admin/event}"  class="mdc-button mdc-button--outlined" > Reset </a>
+
+					</div>
+
+				</form>
 
 
 
@@ -317,36 +317,87 @@
 
 							</tr>
 
+ <tr class="empty-row"
+        th:each="i : ${#numbers.sequence(events.numberOfElements + 1, 7)}"
+        th:if="${events.numberOfElements < 7}">
+        <td colspan="7">&nbsp;</td>
+    </tr>
 
+    <!-- Không có dữ liệu -->
+    <tr th:if="${events.empty}">
+        <td colspan="7" class="text-center">
+            No security events found
+        </td>
+    </tr>
 						</tbody>
 					</table>
 					<div class="pagination">
 
+						<!-- Previous -->
 						<a class="page-btn"
 							th:href="@{/admin/event(
-        page=${events.number-1},
-        keyword=${keyword},
-        type=${type}
-   )}"
-							th:classappend="${events.first} ? ' disabled'"> Previous </a> <span
-							th:each="i : ${#numbers.sequence(0, events.totalPages-1)}">
-
-							<a class="page-btn"
-							th:href="@{/admin/event(
-            page=${i},
+            page=${events.number-1},
             keyword=${keyword},
             type=${type}
        )}"
-							th:text="${i+1}"
-							th:classappend="${events.number == i} ? ' active'"> </a>
+							th:classappend="${events.first} ? ' disabled'"> ◀ Previous </a>
 
-						</span> <a class="page-btn"
+						<th:block
+							th:each="i : ${#numbers.sequence(0, events.totalPages-1)}">
+
+							<!-- Trang đầu -->
+							<a th:if="${i == 0}" class="page-btn"
+								th:href="@{/admin/event(
+                page=${i},
+                keyword=${keyword},
+                type=${type}
+           )}"
+								th:text="${i+1}"
+								th:classappend="${events.number==i} ? ' active'"> </a>
+
+							<!-- ... bên trái -->
+							<span th:if="${i == events.number-3}"> ... </span>
+
+							<!-- Các trang quanh trang hiện tại -->
+							<a
+								th:if="${i > 0
+                and i < events.totalPages-1
+                and i >= events.number-2
+                and i <= events.number+2}"
+								class="page-btn"
+								th:href="@{/admin/event(
+                page=${i},
+                keyword=${keyword},
+                type=${type}
+           )}"
+								th:text="${i+1}"
+								th:classappend="${events.number==i} ? ' active'"> </a>
+
+							<!-- ... bên phải -->
+							<span th:if="${i == events.number+3}"> ... </span>
+
+							<!-- Trang cuối -->
+							<a th:if="${i == events.totalPages-1 && events.totalPages > 1}"
+								class="page-btn"
+								th:href="@{/admin/event(
+                page=${i},
+                keyword=${keyword},
+                type=${type}
+           )}"
+								th:text="${i+1}"
+								th:classappend="${events.number==i} ? ' active'"> </a>
+
+						</th:block>
+
+						<!-- Next -->
+						<a class="page-btn"
 							th:href="@{/admin/event(
-        page=${events.number+1},
-        keyword=${keyword},
-        type=${type}
-   )}"
-							th:classappend="${events.last} ? ' disabled'"> Next </a>
+            page=${events.number+1},
+            keyword=${keyword},
+            type=${type}
+       )}"
+							th:classappend="${events.last} ? ' disabled'"> Next ▶ </a>
+
 					</div>
 				</div>
 			</div>

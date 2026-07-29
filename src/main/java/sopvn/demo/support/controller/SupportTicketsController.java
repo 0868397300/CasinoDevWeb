@@ -52,8 +52,13 @@ public class SupportTicketsController {
                         status,
                         priority,
                         subject,
-                        PageRequest.of(safePage, 7));
-
+                        PageRequest.of(page, 7));
+        
+        
+        
+        
+//        Page<SupportTicketEntity> tickets = supportTicketsRepository.findAllWithUser(
+//                PageRequest.of(safePage, 7));
         model.addAttribute("username", username);
         model.addAttribute("category", category);
         model.addAttribute("status", status);
@@ -82,41 +87,55 @@ public class SupportTicketsController {
 //
 //        return "admin/support/SupportTicketDetail";
 //    }
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     @GetMapping("/ticket/{id}")
     public String detail(
             @PathVariable Long id,
             Model model){
 
+        SupportTicketEntity ticket =
+                supportTicketsRepository.findDetailById(id)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Ticket not found")
+                );
 
 
-//        SupportTicketEntity ticket =
-//                supportTicketsRepository
-////                .findDetailByIdd(id)
-//                .orElseThrow();
+        List<TicketMessageEntity> messages =
+                ticketMessageRepository
+                .findByTicketIdOrderByCreatedAtAsc(id);
 
 
-//
-//        model.addAttribute(
-//                "ticket",
-//                ticket);
+        model.addAttribute("ticket", ticket);
+
+        model.addAttribute("messages", messages);
 
 
+        model.addAttribute("activeModule","SUPPORT");
 
-        model.addAttribute(
-                "activeModule",
-                "SUPPORT");
-
-
-        model.addAttribute(
-                "activeTab",
-                "TICKETS");
+        model.addAttribute("activeTab","TICKETS");
 
 
-
-        return 
-        "admin/support/SupportTicketDetail";
-
+        return "admin/support/SupportTicketDetail";
     }
+    
+    
+    
+    
+    
+    
+    
+    
     @PostMapping("/ticket/{id}/reply")
     @Transactional
     public String reply(

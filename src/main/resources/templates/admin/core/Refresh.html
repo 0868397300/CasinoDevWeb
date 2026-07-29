@@ -98,12 +98,11 @@
 
 /*search grid*/
 .search-grid {
-	display: grid;
-	grid-template-columns: repeat(3, 1fr);
-	gap: 15px;
-	margin-bottom: 18px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 15px;
+    margin-bottom: 18px;
 }
-
 .search-card {
 	padding: 8px 12px;
 	margin: 8px 15px;
@@ -356,6 +355,11 @@
 								th:if="${sessions.numberOfElements < pageSize}">
 								<td colspan="6">&nbsp;</td>
 							</tr>
+							<tr th:if="${sessions.empty}">
+    <td colspan="6" class="text-center">
+        No active sessions found
+    </td>
+</tr>
 						</tbody>
 					</table>
 					
@@ -366,41 +370,87 @@
 					
 					<div class="pagination">
 
-						<a class="page-btn"
-							th:href="@{/admin/refresh(
+    <!-- Previous -->
+    <a class="page-btn"
+       th:href="@{/admin/refresh(
             page=${sessions.number-1},
             username=${param.username},
             platform=${param.platform},
             status=${param.status}
        )}"
-							th:classappend="${sessions.first} ? ' disabled'"> ◀ Previous
-						</a>
+       th:classappend="${sessions.first} ? ' disabled'">
+        ◀ Previous
+    </a>
 
-						<th:block
-							th:each="i : ${#numbers.sequence(0, sessions.totalPages-1)}">
+    <th:block th:each="i : ${#numbers.sequence(0, sessions.totalPages-1)}">
 
-							<a class="page-btn"
-								th:href="@{/admin/refresh(
+        <!-- Trang đầu -->
+        <a th:if="${i == 0}"
+           class="page-btn"
+           th:href="@{/admin/refresh(
                 page=${i},
                 username=${param.username},
                 platform=${param.platform},
                 status=${param.status}
            )}"
-								th:text="${i+1}"
-								th:classappend="${i==currentPage} ? ' active' : ''"> </a>
+           th:text="${i+1}"
+           th:classappend="${sessions.number==i} ? ' active'">
+        </a>
 
-						</th:block>
+        <!-- ... bên trái -->
+        <span th:if="${i == sessions.number-3}">
+            ...
+        </span>
 
-						<a class="page-btn"
-							th:href="@{/admin/refresh(
+        <!-- Các trang quanh trang hiện tại -->
+        <a th:if="${i > 0
+                and i < sessions.totalPages-1
+                and i >= sessions.number-2
+                and i <= sessions.number+2}"
+           class="page-btn"
+           th:href="@{/admin/refresh(
+                page=${i},
+                username=${param.username},
+                platform=${param.platform},
+                status=${param.status}
+           )}"
+           th:text="${i+1}"
+           th:classappend="${sessions.number==i} ? ' active'">
+        </a>
+
+        <!-- ... bên phải -->
+        <span th:if="${i == sessions.number+3}">
+            ...
+        </span>
+
+        <!-- Trang cuối -->
+        <a th:if="${i == sessions.totalPages-1 && sessions.totalPages > 1}"
+           class="page-btn"
+           th:href="@{/admin/refresh(
+                page=${i},
+                username=${param.username},
+                platform=${param.platform},
+                status=${param.status}
+           )}"
+           th:text="${i+1}"
+           th:classappend="${sessions.number==i} ? ' active'">
+        </a>
+
+    </th:block>
+
+    <!-- Next -->
+    <a class="page-btn"
+       th:href="@{/admin/refresh(
             page=${sessions.number+1},
             username=${param.username},
             platform=${param.platform},
             status=${param.status}
        )}"
-							th:classappend="${sessions.last} ? ' disabled'"> Next ▶ </a>
+       th:classappend="${sessions.last} ? ' disabled'">
+        Next ▶
+    </a>
 
-					</div>
+</div>
 					
 				</div>
 			</div>

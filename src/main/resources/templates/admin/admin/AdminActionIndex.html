@@ -238,53 +238,118 @@
 					</table>
 					<div class="d-flex justify-content-center mt-3">
 
-						<ul class="pagination" style="list-style: none; padding-left: 0;">
+    <ul class="pagination" style="list-style: none; padding-left: 0;">
 
-							<li class="page-item"
-								th:classappend="${actions.first} ? 'disabled'"><a
-								class="page-btn"
-								th:href="@{/admin/audit_action(
-    page=${actions.number-1},
-    action=${param.action},
-    target=${param.target},
-    admin=${param.admin},
-    from=${param.from},
-    to=${param.to}
-)}"
-								th:classappend="${actions.first} ? ' disabled'"> Previous </a></li>
+        <!-- Previous -->
+        <li class="page-item" th:classappend="${actions.first} ? 'disabled'">
 
-							<li class="page-item"
-								th:each="i : ${#numbers.sequence(0, actions.totalPages-1)}">
+            <a class="page-btn"
+               th:href="@{/admin/audit_action(
+                    page=${actions.number-1},
+                    action=${param.action},
+                    target=${param.target},
+                    admin=${param.admin},
+                    from=${param.from},
+                    to=${param.to}
+               )}"
+               th:classappend="${actions.first} ? ' disabled'">
+                ◀ Previous
+            </a>
 
-								<a class="page-btn" th:text="${i+1}"
-								th:href="@{/admin/audit_action(
-    page=${i},
-    action=${param.action},
-    target=${param.target},
-    admin=${param.admin},
-    from=${param.from},
-    to=${param.to}
-)}"
-								th:classappend="${i==currentPage} ? ' active' : ''"> </a>
+        </li>
 
-							</li>
+        <th:block th:each="i : ${#numbers.sequence(0, actions.totalPages-1)}">
 
-							<li class="page-item"
-								th:classappend="${actions.last} ? 'disabled'"><a
-								class="page-btn"
-								th:href="@{/admin/audit_action(
-    page=${actions.number+1},
-    action=${param.action},
-    target=${param.target},
-    admin=${param.admin},
-    from=${param.from},
-    to=${param.to}
-)}"
-								th:classappend="${actions.last} ? ' disabled'"> Next </a></li>
+            <!-- Trang đầu -->
+            <li class="page-item" th:if="${i == 0}">
+                <a class="page-btn"
+                   th:href="@{/admin/audit_action(
+                        page=${i},
+                        action=${param.action},
+                        target=${param.target},
+                        admin=${param.admin},
+                        from=${param.from},
+                        to=${param.to}
+                   )}"
+                   th:text="${i+1}"
+                   th:classappend="${actions.number==i} ? ' active'">
+                </a>
+            </li>
 
-						</ul>
+            <!-- ... bên trái -->
+            <li class="page-item" th:if="${i == actions.number-3}">
+                <span style="padding:0 8px;">...</span>
+            </li>
 
-					</div>
+            <!-- Các trang quanh trang hiện tại -->
+            <li class="page-item"
+                th:if="${i > 0
+                    and i < actions.totalPages-1
+                    and i >= actions.number-2
+                    and i <= actions.number+2}">
+
+                <a class="page-btn"
+                   th:href="@{/admin/audit_action(
+                        page=${i},
+                        action=${param.action},
+                        target=${param.target},
+                        admin=${param.admin},
+                        from=${param.from},
+                        to=${param.to}
+                   )}"
+                   th:text="${i+1}"
+                   th:classappend="${actions.number==i} ? ' active'">
+                </a>
+
+            </li>
+
+            <!-- ... bên phải -->
+            <li class="page-item" th:if="${i == actions.number+3}">
+                <span style="padding:0 8px;">...</span>
+            </li>
+
+            <!-- Trang cuối -->
+            <li class="page-item"
+                th:if="${i == actions.totalPages-1 && actions.totalPages > 1}">
+
+                <a class="page-btn"
+                   th:href="@{/admin/audit_action(
+                        page=${i},
+                        action=${param.action},
+                        target=${param.target},
+                        admin=${param.admin},
+                        from=${param.from},
+                        to=${param.to}
+                   )}"
+                   th:text="${i+1}"
+                   th:classappend="${actions.number==i} ? ' active'">
+                </a>
+
+            </li>
+
+        </th:block>
+
+        <!-- Next -->
+        <li class="page-item" th:classappend="${actions.last} ? 'disabled'">
+
+            <a class="page-btn"
+               th:href="@{/admin/audit_action(
+                    page=${actions.number+1},
+                    action=${param.action},
+                    target=${param.target},
+                    admin=${param.admin},
+                    from=${param.from},
+                    to=${param.to}
+               )}"
+               th:classappend="${actions.last} ? ' disabled'">
+                Next ▶
+            </a>
+
+        </li>
+
+    </ul>
+
+</div>
 				</div>
 			</div>
 		</div>

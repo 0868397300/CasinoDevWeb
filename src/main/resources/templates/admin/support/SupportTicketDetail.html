@@ -230,47 +230,13 @@
 
 					<tbody>
 
+<tr>
+    <td colspan="3" class="text-center">
+        No attachments
+    </td>
+</tr>
 
-
-						<tr th:each="file:${ticket.attachments}">
-
-
-							<td><span th:text="${file.fileUrl}"> </span></td>
-
-
-
-							<td><span
-								th:text="${#temporals.format(
-file.createdAt,
-'yyyy-MM-dd HH:mm')}">
-
-							</span></td>
-
-
-
-							<td><a class="btn btn-sm btn-primary"
-								th:href="${file.fileUrl}" target="_blank"> View / Download </a>
-
-
-							</td>
-
-
-						</tr>
-
-
-
-						<tr th:if="${#lists.isEmpty(ticket.attachments)}">
-
-
-							<td colspan="3" class="text-center">No attachments</td>
-
-
-						</tr>
-
-
-
-					</tbody>
-
+</tbody>
 
 				</table>
 

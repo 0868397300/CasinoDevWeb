@@ -177,7 +177,7 @@
 		<div
 			class="mdc-layout-grid__cell stretch-card mdc-layout-grid__cell--span-12">
 			<div class="mdc-card p-0">
-				<h6 class="card-title card-padding pb-0">Hoverable Table</h6>
+				<h6 class="card-title card-padding pb-0">Risk Event</h6>
 				<form method="get" th:action="@{/admin/riskEvent}"
 					class="search-card">
 
@@ -328,13 +328,13 @@ sort=${sort=='desc'?'asc':'desc'}
 					</table>
 					<div class="d-flex justify-content-center mt-3">
 
-						<ul class="pagination" style="list-style: none; padding-left: 0;">
+    <ul class="pagination" style="list-style: none; padding-left: 0;">
 
-							<!-- Previous -->
-							<li class="page-item"
-								th:classappend="${events.first} ? 'disabled'"><a
-								class="page-btn"
-								th:href="@{/admin/riskEvent(
+        <!-- Previous -->
+        <li class="page-item" th:classappend="${events.first} ? 'disabled'">
+
+            <a class="page-btn"
+               th:href="@{/admin/riskEvent(
                     page=${events.number-1},
                     user=${param.user},
                     rule=${param.rule},
@@ -342,30 +342,88 @@ sort=${sort=='desc'?'asc':'desc'}
                     status=${param.status},
                     sort=${sort}
                )}"
-								th:classappend="${events.first} ? ' disabled'"> Previous </a></li>
+               th:classappend="${events.first} ? ' disabled'">
+                ◀ Previous
+            </a>
 
-							<!-- Page Number -->
-							<li class="page-item"
-								th:each="i : ${#numbers.sequence(0, events.totalPages-1)}">
+        </li>
 
-								<a class="page-btn" th:text="${i+1}"
-								th:href="@{/admin/riskEvent(
-                    page=${i},
-                    user=${param.user},
-                    rule=${param.rule},
-                    severity=${param.severity},
-                    status=${param.status},
-                    sort=${sort}
-               )}"
-								th:classappend="${i == currentPage} ? ' active' : ''"> </a>
+        <th:block th:each="i : ${#numbers.sequence(0, events.totalPages-1)}">
 
-							</li>
+            <!-- Trang đầu -->
+            <li class="page-item" th:if="${i == 0}">
+                <a class="page-btn"
+                   th:href="@{/admin/riskEvent(
+                        page=${i},
+                        user=${param.user},
+                        rule=${param.rule},
+                        severity=${param.severity},
+                        status=${param.status},
+                        sort=${sort}
+                   )}"
+                   th:text="${i+1}"
+                   th:classappend="${events.number==i} ? ' active'">
+                </a>
+            </li>
 
-							<!-- Next -->
-							<li class="page-item"
-								th:classappend="${events.last} ? 'disabled'"><a
-								class="page-btn"
-								th:href="@{/admin/riskEvent(
+            <!-- ... bên trái -->
+            <li class="page-item" th:if="${i == events.number-3}">
+                <span style="padding:0 8px;">...</span>
+            </li>
+
+            <!-- Các trang quanh trang hiện tại -->
+            <li class="page-item"
+                th:if="${i > 0
+                    and i < events.totalPages-1
+                    and i >= events.number-2
+                    and i <= events.number+2}">
+
+                <a class="page-btn"
+                   th:href="@{/admin/riskEvent(
+                        page=${i},
+                        user=${param.user},
+                        rule=${param.rule},
+                        severity=${param.severity},
+                        status=${param.status},
+                        sort=${sort}
+                   )}"
+                   th:text="${i+1}"
+                   th:classappend="${events.number==i} ? ' active'">
+                </a>
+
+            </li>
+
+            <!-- ... bên phải -->
+            <li class="page-item" th:if="${i == events.number+3}">
+                <span style="padding:0 8px;">...</span>
+            </li>
+
+            <!-- Trang cuối -->
+            <li class="page-item"
+                th:if="${i == events.totalPages-1 && events.totalPages > 1}">
+
+                <a class="page-btn"
+                   th:href="@{/admin/riskEvent(
+                        page=${i},
+                        user=${param.user},
+                        rule=${param.rule},
+                        severity=${param.severity},
+                        status=${param.status},
+                        sort=${sort}
+                   )}"
+                   th:text="${i+1}"
+                   th:classappend="${events.number==i} ? ' active'">
+                </a>
+
+            </li>
+
+        </th:block>
+
+        <!-- Next -->
+        <li class="page-item" th:classappend="${events.last} ? 'disabled'">
+
+            <a class="page-btn"
+               th:href="@{/admin/riskEvent(
                     page=${events.number+1},
                     user=${param.user},
                     rule=${param.rule},
@@ -373,11 +431,15 @@ sort=${sort=='desc'?'asc':'desc'}
                     status=${param.status},
                     sort=${sort}
                )}"
-								th:classappend="${events.last} ? ' disabled'"> Next </a></li>
+               th:classappend="${events.last} ? ' disabled'">
+                Next ▶
+            </a>
 
-						</ul>
+        </li>
 
-					</div>
+    </ul>
+
+</div>
 				</div>
 			</div>
 		</div>

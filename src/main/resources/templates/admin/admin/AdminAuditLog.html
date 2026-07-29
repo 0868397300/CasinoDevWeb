@@ -197,7 +197,7 @@
 
 					</div>
 
-					<div class="mt-3">
+					<div class="d-flex justify-content-end mt-3" style="gap: 10px;">
 
 						<button type="submit" class="mdc-button mdc-button--raised">
 							Search</button>
@@ -233,11 +233,11 @@
 									class="mdc-button mdc-button--outlined outlined-button--info mdc-button--dense"
 									href="javascript:void(0)"
 									th:attr="
-            data-action=${log.action},
-            data-actor=${log.actor.username},
-            data-target=${log.targetType + ' ' + log.targetId},
-            data-time=${#temporals.format(log.createdAt,'yyyy-MM-dd HH:mm:ss')},
-            data-json=${log.metaJson}"
+data-action=${log.action},
+data-actor=${log.actor.username},
+data-target=${log.targetType + ' ' + log.targetId},
+data-time=${#temporals.format(log.createdAt,'yyyy-MM-dd HH:mm:ss')}"
+th:data-json="${log.metaJson}"
 									onclick="showAuditDetail(this)"> <i
 										class="material-icons mdc-button__icon">info</i> Detail
 								</a></td>
@@ -250,64 +250,117 @@
 								<td colspan="6">&nbsp;</td>
 
 							</tr>
+							    <tr th:if="${logs.empty}">
+        <td colspan="6" class="text-center">
+            No audit logs found
+        </td>
+    </tr>
 						</tbody>
 					</table>
 				</div>
 				<div class="pagination">
 
+    <!-- Previous -->
+    <a class="page-btn"
+       th:href="@{/admin/audit_log(
+            page=${logs.number-1},
+            actor=${param.actor},
+            role=${param.role},
+            action=${param.action},
+            targetType=${param.targetType},
+            targetId=${param.targetId},
+            from=${param.from},
+            to=${param.to}
+       )}"
+       th:classappend="${logs.first} ? ' disabled'">
+        ◀ Previous
+    </a>
 
-					<a class="page-btn"
-						th:href="@{/admin/audit_log(
-page=${logs.number-1},
-actor=${param.actor},
-role=${param.role},
-action=${param.action},
-targetType=${param.targetType},
-targetId=${param.targetId},
-from=${param.from},
-to=${param.to}
-)}"
-						th:classappend="${logs.first} ? ' disabled'"> ◀ Previous </a>
+    <th:block th:each="i : ${#numbers.sequence(0, logs.totalPages-1)}">
 
+        <!-- Trang đầu -->
+        <a th:if="${i == 0}"
+           class="page-btn"
+           th:href="@{/admin/audit_log(
+                page=${i},
+                actor=${param.actor},
+                role=${param.role},
+                action=${param.action},
+                targetType=${param.targetType},
+                targetId=${param.targetId},
+                from=${param.from},
+                to=${param.to}
+           )}"
+           th:text="${i+1}"
+           th:classappend="${logs.number==i} ? ' active'">
+        </a>
 
+        <!-- ... bên trái -->
+        <span th:if="${i == logs.number-3}">
+            ...
+        </span>
 
-					<th:block th:each="i : ${#numbers.sequence(0, logs.totalPages-1)}">
+        <!-- Các trang quanh trang hiện tại -->
+        <a th:if="${i > 0
+                and i < logs.totalPages-1
+                and i >= logs.number-2
+                and i <= logs.number+2}"
+           class="page-btn"
+           th:href="@{/admin/audit_log(
+                page=${i},
+                actor=${param.actor},
+                role=${param.role},
+                action=${param.action},
+                targetType=${param.targetType},
+                targetId=${param.targetId},
+                from=${param.from},
+                to=${param.to}
+           )}"
+           th:text="${i+1}"
+           th:classappend="${logs.number==i} ? ' active'">
+        </a>
 
+        <!-- ... bên phải -->
+        <span th:if="${i == logs.number+3}">
+            ...
+        </span>
 
-						<a class="page-btn"
-							th:href="@{/admin/audit_log(
-page=${i},
-actor=${param.actor},
-role=${param.role},
-action=${param.action},
-targetType=${param.targetType},
-targetId=${param.targetId},
-from=${param.from},
-to=${param.to}
-)}"
-							th:text="${i+1}"
-							th:classappend="${i==currentPage}? ' active' : ''"> </a>
+        <!-- Trang cuối -->
+        <a th:if="${i == logs.totalPages-1 && logs.totalPages > 1}"
+           class="page-btn"
+           th:href="@{/admin/audit_log(
+                page=${i},
+                actor=${param.actor},
+                role=${param.role},
+                action=${param.action},
+                targetType=${param.targetType},
+                targetId=${param.targetId},
+                from=${param.from},
+                to=${param.to}
+           )}"
+           th:text="${i+1}"
+           th:classappend="${logs.number==i} ? ' active'">
+        </a>
 
+    </th:block>
 
-					</th:block>
+    <!-- Next -->
+    <a class="page-btn"
+       th:href="@{/admin/audit_log(
+            page=${logs.number+1},
+            actor=${param.actor},
+            role=${param.role},
+            action=${param.action},
+            targetType=${param.targetType},
+            targetId=${param.targetId},
+            from=${param.from},
+            to=${param.to}
+       )}"
+       th:classappend="${logs.last} ? ' disabled'">
+        Next ▶
+    </a>
 
-
-
-					<a class="page-btn"
-						th:href="@{/admin/audit_log(
-page=${logs.number+1},
-actor=${param.actor},
-role=${param.role},
-action=${param.action},
-targetType=${param.targetType},
-targetId=${param.targetId},
-from=${param.from},
-to=${param.to}
-)}"
-						th:classappend="${logs.last} ? ' disabled'"> Next ▶ </a>
-
-
-				</div>
+</div>
 			</div>
 		</div>
 		<div id="auditModal" class="modal-overlay" style="display: none;">

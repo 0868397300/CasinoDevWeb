@@ -4,12 +4,115 @@
 	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
 	layout:decorate="~{admin/layout/master}">
 
-
 <head>
 
-<title>Notification</title>
+<title>Notifications</title>
+
+<style>
+
+/* ===========================
+   SEARCH
+=========================== */
+.search-card {
+	padding: 15px;
+	margin: 15px;
+	border: 1px solid #ddd;
+	border-radius: 10px;
+	background: #fafafa;
+}
+
+.search-grid {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 15px;
+}
+
+.search-group {
+	display: flex;
+	flex-direction: column;
+}
+
+.search-group label {
+	font-size: 13px;
+	font-weight: 600;
+	margin-bottom: 5px;
+}
+
+.search-group input {
+	height: 40px;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	padding: 0 12px;
+}
+
+.search-actions {
+	margin-top: 15px;
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+}
+
+.search-btn {
+	background: #1976d2;
+	color: white;
+	border: none;
+	padding: 10px 20px;
+	border-radius: 6px;
+}
+
+.reset-btn {
+	padding: 10px 20px;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	text-decoration: none;
+	color: #444;
+}
+
+/* ===========================
+ PAGINATION
+=========================== */
+.custom-pagination {
+	display: flex !important;
+	justify-content: center;
+	align-items: center;
+	gap: 10px;
+	margin: 20px 0;
+}
+
+.page-btn {
+	display: inline-flex !important;
+	align-items: center;
+	justify-content: center;
+	min-width: 42px;
+	height: 42px;
+	padding: 0 14px;
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	background: white;
+	color: #444;
+	text-decoration: none;
+	font-weight: 600;
+}
+
+.page-btn:hover {
+	background: #1976d2;
+	color: white;
+}
+
+.page-btn.active {
+	background: #1976d2;
+	color: white;
+}
+
+.page-btn.disabled {
+	pointer-events: none;
+	opacity: .4;
+}
+</style>
+
 
 </head>
+
 
 
 <body>
@@ -21,11 +124,14 @@
 		<div class="mdc-card p-0">
 
 
-			<div class="card-title card-padding d-flex 
-justify-content-between">
+
+			<!-- HEADER -->
+
+			<div class="card-title card-padding d-flex justify-content-between">
 
 
 				<h6>Notification</h6>
+
 
 
 				<a class="btn btn-success" th:href="@{/admin/notification/send}">
@@ -33,36 +139,70 @@ justify-content-between">
 					+ Send Notification </a>
 
 
+
 			</div>
 
 
 
 
-			<div class="p-3">
+
+			<!-- SEARCH -->
 
 
-				<form method="get" th:action="@{/admin/notification}">
+			<form method="get" th:action="@{/admin/notification}"
+				class="search-card">
 
 
-					<div class="input-group">
+
+				<div class="search-grid">
 
 
-						<input class="form-control" name="keyword"
-							placeholder="Search title/type" th:value="${keyword}">
+
+					<div class="search-group">
 
 
-						<button class="btn btn-primary">Search</button>
+						<label> Keyword </label> <input type="text" name="keyword"
+							placeholder="Search title or type" th:value="${keyword}">
 
 
 					</div>
 
 
-				</form>
+
+				</div>
 
 
-			</div>
 
 
+
+				<div class="search-actions">
+
+
+
+					<button type="submit" class="search-btn">Search</button>
+
+
+
+
+					<a class="reset-btn" th:href="@{/admin/notification}"> Reset </a>
+
+
+
+
+				</div>
+
+
+			</form>
+
+
+
+
+
+
+
+
+
+			<!-- TABLE -->
 
 
 			<div class="table-responsive">
@@ -71,26 +211,39 @@ justify-content-between">
 				<table class="table table-hover">
 
 
+
 					<thead>
+
 
 						<tr>
 
+
 							<th>ID</th>
+
 
 							<th>Type</th>
 
+
 							<th>Title</th>
+
 
 							<th>Body</th>
 
+
 							<th>Created At</th>
+
 
 							<th>Action</th>
 
 
+
 						</tr>
 
+
 					</thead>
+
+
+
 
 
 
@@ -104,40 +257,87 @@ justify-content-between">
 							<td th:text="${n.id}"></td>
 
 
+
 							<td th:text="${n.type}"></td>
+
 
 
 							<td th:text="${n.title}"></td>
 
 
+
 							<td><span th:text="${n.body}"> </span></td>
 
 
-							<td
-								th:text="${#temporals.format(n.createdAt,
-'yyyy-MM-dd HH:mm')}">
-
-							</td>
 
 
+							<td><span
+								th:text="${#temporals.format(
+	n.createdAt,
+	'yyyy-MM-dd HH:mm'
+)}">
 
-							<td><a class="btn btn-sm btn-info"
-								th:href="@{/admin/notification/{id}(id=${n.id})}"> Detail </a></td>
+							</span></td>
+
+
+
+
+							<td><a class="mdc-button mdc-button--outlined"
+								th:href="@{/admin/notification/{id}(id=${n.id})}"> <i
+									class="material-icons mdc-button__icon"> info </i> Detail
+
+
+							</a></td>
+
 
 
 						</tr>
 
 
+
+
+
+
+
+						<!-- NO DATA -->
 
 
 						<tr th:if="${notifications.empty}">
 
+
 							<td colspan="6" class="text-center">No notifications found</td>
+
 
 						</tr>
 
 
+
+
+
+
+
+						<!-- EMPTY ROW -->
+
+						<tr th:if="${notifications.numberOfElements < pageSize}"
+							th:each="i:
+    ${#numbers.sequence(
+       notifications.numberOfElements+1,
+       pageSize
+    )}">
+
+
+							<td colspan="6">&nbsp;</td>
+
+
+						</tr>
+
+
+
+
+
+
 					</tbody>
+
 
 
 				</table>
@@ -148,33 +348,118 @@ justify-content-between">
 
 
 
-			<!-- Pagination -->
 
 
-			<div class="pagination" th:if="${notifications.totalPages>1}">
 
 
-				<a class="btn btn-light"
-					th:href="@{/admin/notification(page=${currentPage-1},
-keyword=${keyword})}"
-					th:if="${currentPage>1}"> Previous </a> <span> Page <span
-					th:text="${currentPage}"> </span> / <span
-					th:text="${notifications.totalPages}"> </span>
 
-				</span> <a class="btn btn-light"
-					th:href="@{/admin/notification(page=${currentPage+1},
-keyword=${keyword})}"
-					th:if="${currentPage < notifications.totalPages}"> Next </a>
+
+			<!-- PAGINATION -->
+
+
+			<div class="custom-pagination"
+				th:if="${notifications.totalPages > 1}">
+
+
+
+
+
+
+				<a class="page-btn"
+					th:href="@{/admin/notification(
+        page=${notifications.number-1},
+        keyword=${keyword}
+   )}"
+					th:classappend="${notifications.first}
+        ? 'disabled'">
+
+
+					◀ Previous </a> <a class="page-btn" th:if="${notifications.number > 2}"
+					th:href="@{/admin/notification(
+        page=0,
+        keyword=${keyword}
+   )}">
+
+
+					1 </a> <span th:if="${notifications.number > 3}"> ... </span>
+
+
+
+
+
+
+
+
+				<th:block
+					th:each="i:
+${#numbers.sequence(
+ notifications.number-2,
+ notifications.number+2
+)}">
+
+
+
+					<a class="page-btn" th:if="${i>=0 and i<notifications.totalPages}"
+						th:text="${i+1}"
+						th:href="@{/admin/notification(
+        page=${i},
+        keyword=${keyword}
+   )}"
+						th:classappend="${notifications.number==i}
+        ? 'active'">
+
+
+					</a>
+
+
+
+				</th:block>
+
+
+
+
+
+
+
+				<span th:if="${notifications.number <
+notifications.totalPages-4}">
+					... </span> <a class="page-btn"
+					th:if="${notifications.number <
+   notifications.totalPages-3}"
+					th:href="@{/admin/notification(
+        page=${notifications.totalPages-1},
+        keyword=${keyword}
+   )}"
+					th:text="${notifications.totalPages}"> </a> <a class="page-btn"
+					th:href="@{/admin/notification(
+        page=${notifications.number+1},
+        keyword=${keyword}
+   )}"
+					th:classappend="${notifications.last}
+        ? 'disabled'">
+
+
+					Next ▶ </a>
+
+
+
 
 
 			</div>
 
 
 
+
+
+
+
+
 		</div>
 
 
+
 	</div>
+
 
 
 </body>
