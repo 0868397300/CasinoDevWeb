@@ -16,8 +16,6 @@ import java.time.LocalDateTime;
        })
 @Data
 @EntityListeners(AuditingEntityListener.class)
-@NoArgsConstructor
-@AllArgsConstructor
 public class WalletEntity {
 
     public WalletEntity() {

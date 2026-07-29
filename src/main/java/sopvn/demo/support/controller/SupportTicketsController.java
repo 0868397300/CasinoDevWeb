@@ -45,27 +45,22 @@ public class SupportTicketsController {
     		Model model) {
         int safePage = Math.max(page, 0);
 
-//        Page<SupportTicketEntity> tickets =
-//                supportTicketsRepository.search(
-//                        username,
-//                        category,
-//                        status,
-//                        priority,
-//                        subject,
-//                        PageRequest.of(page, 7));
-        
-        
-        
-        
-//        Page<SupportTicketEntity> tickets = supportTicketsRepository.findAllWithUser(
-//                PageRequest.of(safePage, 7));
+        Page<SupportTicketEntity> tickets =
+                supportTicketsRepository.search(
+                        username,
+                        category,
+                        status,
+                        priority,
+                        subject,
+                        PageRequest.of(safePage, 7));
+
         model.addAttribute("username", username);
         model.addAttribute("category", category);
         model.addAttribute("status", status);
         model.addAttribute("priority", priority);
         model.addAttribute("subject", subject);
         model.addAttribute("currentPage", safePage);
-//        model.addAttribute("tickets", tickets);
+        model.addAttribute("tickets", tickets);
         model.addAttribute("activeModule", "SUPPORT");
         model.addAttribute("activeTab", "TICKETS");
 

@@ -10,7 +10,6 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 @Entity
 @Table(name = "game_providers", schema = "game")
 @Data
-@EqualsAndHashCode(callSuper = true)
 public class GameProviderEntity {
 	
 	public GameProviderEntity() {
