@@ -133,7 +133,7 @@
       if (Array.isArray(data)) return data;
       if (data && Array.isArray(data.games)) return data.games;
     } catch (e) {
-      console.warn('Không đọc được data-games-json của lobby:', e);
+      console.warn('Unable to read the lobby data-games-json:', e);
     }
     return [];
   }
@@ -175,8 +175,8 @@
 
   function formatChip(v) {
     const n = Number(v || 0);
-    if (!Number.isFinite(n) || n <= 0) return 'Linh hoạt';
-    return n.toLocaleString('vi-VN') + ' chip';
+    if (!Number.isFinite(n) || n <= 0) return 'Flexible';
+    return n.toLocaleString('en-US') + ' chip';
   }
 
   function splitCsv(value) {
@@ -223,7 +223,7 @@
     }
 
     const buttons = [
-      '<button type="button" class="game-tag-tab is-active" data-lobby-tag="ALL"><span>Tất cả</span><small>' + state.games.length + '</small></button>'
+      '<button type="button" class="game-tag-tab is-active" data-lobby-tag="ALL"><span>All</span><small>' + state.games.length + '</small></button>'
     ];
 
     tags.forEach(tag => {
@@ -246,16 +246,16 @@
     state.categoryId = meta.categoryId;
     state.providerLogo = meta.providerLogo;
     state.localGames = Array.isArray(meta.localGames) ? meta.localGames : parseLocalGames(meta.gamesJson);
-    state.providerName = safeText(meta.providerName, 'Sảnh game');
-    state.categoryName = safeText(meta.categoryName, 'Danh mục');
+    state.providerName = safeText(meta.providerName, 'Game lobby');
+    state.categoryName = safeText(meta.categoryName, 'Category');
     if (searchEl) searchEl.value = '';
     sortButtons.forEach(btn => btn.classList.toggle('is-active', btn.dataset.lobbySort === 'new'));
 
     titleEl.textContent = state.providerName;
     categoryEl.textContent = state.categoryName;
-    subEl.textContent = 'Chọn game trong sảnh để vào chơi ngay.';
+    subEl.textContent = 'Choose a game from the lobby to start playing.';
     logoEl.innerHTML = '<img src="' + resolveAsset(meta.providerLogo, 'logo') + '" alt="" />';
-    statusEl.textContent = 'Đang chuẩn bị danh sách game...';
+    statusEl.textContent = 'Preparing the game list...';
     statusEl.hidden = false;
     gridEl.innerHTML = '';
     pagerEl.innerHTML = '';
@@ -271,7 +271,7 @@
     // This avoids the old stuck loading state completely for normal use.
     if (state.localGames && state.localGames.length) {
       state.games = state.localGames;
-      subEl.textContent = state.games.length + ' game đang mở trong sảnh này.';
+      subEl.textContent = state.games.length + ' games are available in this lobby.';
       renderTagFilters();
       applyFilters();
       return;
@@ -295,7 +295,7 @@
     function showLoadingFallback(message) {
       if (!modal.classList.contains('is-open')) return;
       statusEl.hidden = false;
-      statusEl.textContent = message || 'Đang thử cách tải nhẹ hơn...';
+      statusEl.textContent = message || 'Trying an alternative loading method...';
     }
 
     function fetchJsonWithTimeout(requestUrl, timeoutMs) {
@@ -318,14 +318,14 @@
     // UI fail-safe: never leave users stuck on skeleton, even if the browser request hangs.
     lobbyFailSafeTimer = setTimeout(() => {
       if (!modal.classList.contains('is-open')) return;
-      showLoadingFallback('API phản hồi chậm, đang chuyển sang cách tải dự phòng...');
+      showLoadingFallback('The API is responding slowly; switching to fallback loading...');
     }, 1800);
 
     fetchJsonWithTimeout(url, 3200)
       .then(data => {
         const list = normalizeGameList(data);
         if (list.length) return list;
-        showLoadingFallback('Chưa thấy game theo danh mục, đang tải toàn bộ game của sảnh...');
+        showLoadingFallback('No games found in this category; loading all games from the lobby...');
         return fetchJsonWithTimeout(fallbackUrl, 3200);
       })
       .then(data => {
@@ -333,13 +333,13 @@
         if (lobbyFailSafeTimer) clearTimeout(lobbyFailSafeTimer);
         state.games = normalizeGameList(data);
         if (!state.games.length) {
-          gridEl.innerHTML = '<div class="lobby-error-card"><b>Chưa có game trong sảnh này</b><span>Không tìm thấy game ACTIVE. Bạn có thể kiểm tra provider/category/status trong admin.</span><button type="button" data-lobby-retry>Thử tải lại</button></div>';
+          gridEl.innerHTML = '<div class="lobby-error-card"><b>No games are available in this lobby</b><span>No ACTIVE games were found. Check the provider, category, and status in the admin panel.</span><button type="button" data-lobby-retry>Reload</button></div>';
           pagerEl.innerHTML = '';
           statusEl.hidden = false;
-          statusEl.textContent = 'Không có game phù hợp để hiển thị.';
+          statusEl.textContent = 'No matching games to display.';
           return;
         }
-        subEl.textContent = state.games.length + ' game đang mở trong sảnh này. Có thể tìm kiếm, lọc tag và phân trang nhanh.';
+        subEl.textContent = state.games.length + ' games are available in this lobby. You can search, filter by tag, and browse pages.';
         renderTagFilters();
         applyFilters();
       })
@@ -347,12 +347,12 @@
         if (currentLobbyAbort !== controller && err && err.name === 'AbortError') return;
         if (lobbyFailSafeTimer) clearTimeout(lobbyFailSafeTimer);
         const msg = err && err.message === 'TIMEOUT'
-          ? 'API sảnh phản hồi quá lâu. Hãy đóng cửa sổ hoặc bấm thử lại.'
-          : (err && err.message ? err.message : 'API sảnh chưa phản hồi.');
-        gridEl.innerHTML = '<div class="lobby-error-card"><b>Không tải được danh sách game</b><span>' + String(msg).replace(/</g, '&lt;') + '</span><button type="button" data-lobby-retry>Thử lại</button></div>';
+          ? 'The lobby API took too long to respond. Close this window or try again.'
+          : (err && err.message ? err.message : 'The lobby API is not responding.');
+        gridEl.innerHTML = '<div class="lobby-error-card"><b>Unable to load the game list</b><span>' + String(msg).replace(/</g, '&lt;') + '</span><button type="button" data-lobby-retry>Try again</button></div>';
         pagerEl.innerHTML = '';
         statusEl.hidden = false;
-        statusEl.textContent = 'Nút đóng X, phím ESC hoặc click nền đều đóng được.';
+        statusEl.textContent = 'Close using the X button, the ESC key, or by clicking the backdrop.';
       });
   }
 
@@ -379,7 +379,7 @@
       list = list.filter(g => gameTagCodes(g).includes(state.tag));
     }
     if (state.sort === 'az') {
-      list.sort((a, b) => safeText(a.name, '').localeCompare(safeText(b.name, ''), 'vi'));
+      list.sort((a, b) => safeText(a.name, '').localeCompare(safeText(b.name, ''), 'en'));
     } else if (state.sort === 'bet') {
       list.sort((a, b) => Number(a.minBet || 0) - Number(b.minBet || 0));
     } else {
@@ -397,13 +397,13 @@
     if (!total) {
       gridEl.innerHTML = '';
       statusEl.hidden = false;
-      statusEl.textContent = state.keyword ? 'Không tìm thấy game phù hợp với từ khóa này.' : 'Sảnh này chưa có game đang hoạt động.';
+      statusEl.textContent = state.keyword ? 'No games match this keyword.' : 'This lobby has no active games.';
       return;
     }
     statusEl.hidden = false;
     const from = (state.page - 1) * state.pageSize + 1;
     const to = Math.min(total, state.page * state.pageSize);
-    statusEl.textContent = 'Hiển thị ' + from + ' - ' + to + ' / ' + total + ' game';
+    statusEl.textContent = 'Showing ' + from + ' - ' + to + ' of ' + total + ' games';
 
     const pageItems = state.filtered.slice((state.page - 1) * state.pageSize, state.page * state.pageSize);
     gridEl.innerHTML = pageItems.map(g => {
@@ -412,11 +412,11 @@
       const code = safeText(g.code, 'GAME');
       const betText = (Number(g.minBet || 0) > 0 && Number(g.maxBet || 0) > 0)
         ? formatChip(g.minBet) + ' - ' + formatChip(g.maxBet) + ' chip'
-        : 'Cược linh hoạt';
+        : 'Flexible betting';
       const demoBadge = '';
       const tagBadges = gameTagPairs(g).slice(0, 2).map(tag => '<span class="game-card-tag">' + escapeHtml(tag.name) + '</span>').join('');
       return '<article class="lobby-game-card">'
-        + '<button type="button" class="favorite-heart favorite-heart--on-card" data-favorite-game-id="' + Number(g.id || 0) + '" aria-label="Yêu thích ' + name.replace(/"/g, '&quot;') + '" aria-pressed="false">♡</button>'
+        + '<button type="button" class="favorite-heart favorite-heart--on-card" data-favorite-game-id="' + Number(g.id || 0) + '" aria-label="Favorite ' + name.replace(/"/g, '&quot;') + '" aria-pressed="false">♡</button>'
         + '<a class="lobby-game-card__thumb" href="' + playUrl(g) + '" target="_blank" rel="noopener noreferrer" style="background-image:url(\'' + img.replace(/'/g, '%27') + '\')">'
         + (tagBadges ? '<span class="game-card-tag-row">' + tagBadges + '</span>' : '')
         + '<span class="lobby-game-card__shine"></span></a>'
@@ -425,8 +425,8 @@
         + '<div class="lobby-game-card__meta"><span>' + safeText(g.categoryName, state.categoryName) + '</span><span>•</span><span>' + safeText(g.providerName, state.providerName) + '</span></div>'
         + '<div class="lobby-game-card__info"><span>' + code + '</span><span>' + betText + '</span>' + demoBadge + '</div>'
         + '<div style="display:flex; gap:8px; margin-top:12px;">'
-        + '<a class="lobby-game-card__play" href="' + playUrl(g) + '" target="_blank" rel="noopener noreferrer" style="flex:1; margin:0; min-height:34px; border-radius:10px; font-size:12px;">Chơi ngay</a>'
-        + '<a class="lobby-game-card__detail" href="/games/' + encodeURIComponent(code) + '/detail" style="flex:1; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.06); border:1px solid rgba(255,220,120,0.15); color:#ffd76a; border-radius:10px; font-size:12px; font-weight:1000; text-decoration:none; min-height:34px;">Chi tiết</a>'
+        + '<a class="lobby-game-card__play" href="' + playUrl(g) + '" target="_blank" rel="noopener noreferrer" style="flex:1; margin:0; min-height:34px; border-radius:10px; font-size:12px;">Play now</a>'
+        + '<a class="lobby-game-card__detail" href="/games/' + encodeURIComponent(code) + '/detail" style="flex:1; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.06); border:1px solid rgba(255,220,120,0.15); color:#ffd76a; border-radius:10px; font-size:12px; font-weight:1000; text-decoration:none; min-height:34px;">Details</a>'
         + '</div>'
         + '</div></article>';
     }).join('');
@@ -576,15 +576,15 @@
 
   function formatChip(value) {
     const n = Number(value || 0);
-    if (!Number.isFinite(n) || n <= 0) return 'Cược linh hoạt';
-    return 'Từ ' + n.toLocaleString('vi-VN') + ' CHIP';
+    if (!Number.isFinite(n) || n <= 0) return 'Flexible betting';
+    return 'From ' + n.toLocaleString('en-US') + ' CHIP';
   }
 
   function setButtonState(btn, active) {
     btn.classList.toggle('is-favorited', active);
     btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     btn.textContent = active ? '♥' : '♡';
-    const label = active ? 'Bỏ yêu thích game' : 'Yêu thích game';
+    const label = active ? 'Remove game from favorites' : 'Add game to favorites';
     btn.setAttribute('aria-label', label);
   }
 
@@ -647,7 +647,7 @@
       const href = playUrl(g);
       const betText = (Number(g.minBet || 0) > 0 && Number(g.maxBet || 0) > 0)
         ? formatChip(g.minBet) + ' - ' + formatChip(g.maxBet) + ' chip'
-        : 'Cược linh hoạt';
+        : 'Flexible betting';
       const demoBadge = '';
 
       return '<article class="favorite-home-card">'
@@ -656,7 +656,7 @@
         + '<div class="favorite-home-card__body">'
         + '<a class="favorite-home-card__name" href="' + href + '" target="_blank" rel="noopener noreferrer">' + name + '</a>'
         + '<div class="favorite-home-card__meta">' + meta + '</div>'
-        + '<div class="favorite-home-card__foot"><span>' + betText + '</span>' + demoBadge + '<a href="' + href + '" target="_blank" rel="noopener noreferrer">Chơi</a></div>'
+        + '<div class="favorite-home-card__foot"><span>' + betText + '</span>' + demoBadge + '<a href="' + href + '" target="_blank" rel="noopener noreferrer">Play</a></div>'
         + '</div>'
         + '</article>';
     }).join('');
@@ -672,7 +672,7 @@
     })
       .then((res) => {
         if (res.status === 401) return null;
-        if (!res.ok) throw new Error('Không tải được danh sách yêu thích.');
+        if (!res.ok) throw new Error('Unable to load the favorites list.');
         return res.json();
       })
       .then((data) => {
@@ -708,7 +708,7 @@
     })
       .then((res) => {
         if (res.status === 401) return null;
-        if (!res.ok) throw new Error('Không tải được game yêu thích.');
+        if (!res.ok) throw new Error('Unable to load favorite games.');
         return res.json();
       })
       .then((data) => {
@@ -749,7 +749,7 @@
 
         return res.json().then((body) => {
           if (!res.ok || !body || body.ok === false) {
-            throw new Error(body && body.message ? body.message : 'Không thể cập nhật yêu thích.');
+            throw new Error(body && body.message ? body.message : 'Unable to update favorites.');
           }
 
           return body;
@@ -771,7 +771,7 @@
         loadFavoriteHome();
       })
       .catch((err) => {
-        alert(err.message || 'Không thể cập nhật yêu thích.');
+        alert(err.message || 'Unable to update favorites.');
       })
       .finally(() => {
         btn.disabled = false;
@@ -869,7 +869,7 @@
       });
 
       if (s === 'name') {
-        filtered.sort((a, b) => norm(a.getAttribute('data-fav-name')).localeCompare(norm(b.getAttribute('data-fav-name')), 'vi'));
+        filtered.sort((a, b) => norm(a.getAttribute('data-fav-name')).localeCompare(norm(b.getAttribute('data-fav-name')), 'en'));
       } else if (s === 'bet_asc') {
         filtered.sort((a, b) => minBet(a) - minBet(b));
       }
@@ -897,11 +897,11 @@
 
       if (resultText) {
         if (!total) {
-          resultText.textContent = 'Không có game phù hợp';
+          resultText.textContent = 'No matching games';
         } else {
           const from = fromIndex + 1;
           const to = Math.min(toIndex, total);
-          resultText.textContent = 'Hiển thị ' + from + ' - ' + to + ' / ' + total + ' game';
+          resultText.textContent = 'Showing ' + from + ' - ' + to + ' of ' + total + ' games';
         }
       }
 
@@ -915,7 +915,7 @@
       }
 
       let html = '';
-      html += '<button type="button" data-page="prev" ' + (page <= 1 ? 'disabled' : '') + '>Trước</button>';
+      html += '<button type="button" data-page="prev" ' + (page <= 1 ? 'disabled' : '') + '>Previous</button>';
 
       for (let i = 1; i <= maxPage; i++) {
         if (i === 1 || i === maxPage || Math.abs(i - page) <= 2) {
@@ -925,7 +925,7 @@
         }
       }
 
-      html += '<button type="button" data-page="next" ' + (page >= maxPage ? 'disabled' : '') + '>Sau</button>';
+      html += '<button type="button" data-page="next" ' + (page >= maxPage ? 'disabled' : '') + '>Next</button>';
       pager.innerHTML = html;
     }
 
