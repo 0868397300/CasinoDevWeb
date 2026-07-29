@@ -66,7 +66,7 @@ public class BankAccountService {
         String normalizedAccountNo = normalizeAccountNo(bankAccountNo);
 
         if (normalizedCode == null) {
-            throw new IllegalArgumentException("Bạn chưa chọn ngân hàng.");
+            throw new IllegalArgumentException("Please select a bank.");
         }
 
         Map<String, BankOptionVm> optionMap = getSupportedBanks()
@@ -76,7 +76,7 @@ public class BankAccountService {
         BankOptionVm selectedBank = optionMap.get(normalizedCode);
 
         if (selectedBank == null) {
-            throw new IllegalArgumentException("Ngân hàng không hợp lệ hoặc chưa được hỗ trợ.");
+            throw new IllegalArgumentException("The bank is invalid or not supported.");
         }
 
         if (normalizedBankName == null) {
@@ -84,11 +84,11 @@ public class BankAccountService {
         }
 
         if (normalizedAccountNo == null) {
-            throw new IllegalArgumentException("Bạn chưa nhập số tài khoản.");
+            throw new IllegalArgumentException("Please enter your bank account number.");
         }
 
         if (!normalizedAccountNo.matches("\\d{6,30}")) {
-            throw new IllegalArgumentException("Số tài khoản chỉ gồm 6 đến 30 chữ số.");
+            throw new IllegalArgumentException("The bank account number must contain 6 to 30 digits.");
         }
 
         LocalDateTime now = LocalDateTime.now();
@@ -99,7 +99,7 @@ public class BankAccountService {
 
         if (firstLink) {
             if (normalizedOwner == null) {
-                throw new IllegalArgumentException("Lần đầu liên kết phải nhập tên chủ tài khoản.");
+                throw new IllegalArgumentException("The account holder name is required when linking a bank account for the first time.");
             }
 
             validateOwnerName(normalizedOwner);
@@ -110,7 +110,7 @@ public class BankAccountService {
             String lockedOwner = user.getBankAccountName();
 
             if (normalizedOwner != null && !lockedOwner.equalsIgnoreCase(normalizedOwner)) {
-                throw new IllegalArgumentException("Tên chủ tài khoản đã khóa từ lần đầu. Bạn chỉ được đổi ngân hàng và số tài khoản.");
+                throw new IllegalArgumentException("The account holder name was locked after the first link. You can only change the bank and account number.");
             }
         }
 
@@ -124,27 +124,27 @@ public class BankAccountService {
 
     public List<BankOptionVm> getSupportedBanks() {
         return List.of(
-                new BankOptionVm("VCB", "Ngân hàng TMCP Ngoại thương Việt Nam", "Vietcombank"),
-                new BankOptionVm("TCB", "Ngân hàng TMCP Kỹ thương Việt Nam", "Techcombank"),
-                new BankOptionVm("MB", "Ngân hàng TMCP Quân đội", "MB Bank"),
-                new BankOptionVm("ACB", "Ngân hàng TMCP Á Châu", "ACB"),
-                new BankOptionVm("BIDV", "Ngân hàng TMCP Đầu tư và Phát triển Việt Nam", "BIDV"),
-                new BankOptionVm("CTG", "Ngân hàng TMCP Công thương Việt Nam", "VietinBank"),
-                new BankOptionVm("VPB", "Ngân hàng TMCP Việt Nam Thịnh Vượng", "VPBank"),
-                new BankOptionVm("TPB", "Ngân hàng TMCP Tiên Phong", "TPBank"),
-                new BankOptionVm("STB", "Ngân hàng TMCP Sài Gòn Thương Tín", "Sacombank"),
-                new BankOptionVm("HDB", "Ngân hàng TMCP Phát triển TP.HCM", "HDBank"),
-                new BankOptionVm("VIB", "Ngân hàng TMCP Quốc tế Việt Nam", "VIB"),
-                new BankOptionVm("MSB", "Ngân hàng TMCP Hàng Hải Việt Nam", "MSB"),
-                new BankOptionVm("OCB", "Ngân hàng TMCP Phương Đông", "OCB"),
-                new BankOptionVm("SHB", "Ngân hàng TMCP Sài Gòn - Hà Nội", "SHB"),
-                new BankOptionVm("OTHER", "Ngân hàng khác", "Khác")
+                new BankOptionVm("VCB", "Joint Stock Commercial Bank for Foreign Trade of Vietnam", "Vietcombank"),
+                new BankOptionVm("TCB", "Vietnam Technological and Commercial Joint Stock Bank", "Techcombank"),
+                new BankOptionVm("MB", "Military Commercial Joint Stock Bank", "MB Bank"),
+                new BankOptionVm("ACB", "Asia Commercial Joint Stock Bank", "ACB"),
+                new BankOptionVm("BIDV", "Joint Stock Commercial Bank for Investment and Development of Vietnam", "BIDV"),
+                new BankOptionVm("CTG", "Vietnam Joint Stock Commercial Bank for Industry and Trade", "VietinBank"),
+                new BankOptionVm("VPB", "Vietnam Prosperity Joint Stock Commercial Bank", "VPBank"),
+                new BankOptionVm("TPB", "Tien Phong Commercial Joint Stock Bank", "TPBank"),
+                new BankOptionVm("STB", "Saigon Thuong Tin Commercial Joint Stock Bank", "Sacombank"),
+                new BankOptionVm("HDB", "Ho Chi Minh City Development Joint Stock Commercial Bank", "HDBank"),
+                new BankOptionVm("VIB", "Vietnam International Commercial Joint Stock Bank", "VIB"),
+                new BankOptionVm("MSB", "Vietnam Maritime Commercial Joint Stock Bank", "MSB"),
+                new BankOptionVm("OCB", "Orient Commercial Joint Stock Bank", "OCB"),
+                new BankOptionVm("SHB", "Saigon - Hanoi Commercial Joint Stock Bank", "SHB"),
+                new BankOptionVm("OTHER", "Other bank", "Other")
         );
     }
 
     private UserEntity getUser(long userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalStateException("Không tìm thấy người dùng."));
+                .orElseThrow(() -> new IllegalStateException("User not found."));
     }
 
     private boolean hasLinkedBank(UserEntity user) {
@@ -156,11 +156,11 @@ public class BankAccountService {
 
     private void validateOwnerName(String ownerName) {
         if (ownerName.length() < 3 || ownerName.length() > 120) {
-            throw new IllegalArgumentException("Tên chủ tài khoản phải từ 3 đến 120 ký tự.");
+            throw new IllegalArgumentException("The account holder name must be between 3 and 120 characters.");
         }
 
         if (!ownerName.matches("^[\\p{L} .'-]+$")) {
-            throw new IllegalArgumentException("Tên chủ tài khoản chỉ nên chứa chữ cái và khoảng trắng.");
+            throw new IllegalArgumentException("The account holder name should only contain letters and spaces.");
         }
     }
 

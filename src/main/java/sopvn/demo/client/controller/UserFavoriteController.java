@@ -29,7 +29,7 @@ public class UserFavoriteController {
                     .body(Map.of(
                             "ok", false,
                             "loginRequired", true,
-                            "message", "Vui lòng đăng nhập để xem game yêu thích."
+                            "message", "Please log in to view your favorite games."
                     ));
         }
 
@@ -48,7 +48,7 @@ public class UserFavoriteController {
                     .body(Map.of(
                             "ok", false,
                             "loginRequired", true,
-                            "message", "Vui lòng đăng nhập để xem game yêu thích."
+                            "message", "Please log in to view your favorite games."
                     ));
         }
 
@@ -68,7 +68,7 @@ public class UserFavoriteController {
                     .body(Map.of(
                             "ok", false,
                             "loginRequired", true,
-                            "message", "Bạn cần đăng nhập để yêu thích game."
+                            "message", "You need to log in to add games to your favorites."
                     ));
         }
 
@@ -76,7 +76,7 @@ public class UserFavoriteController {
             return ResponseEntity.badRequest()
                     .body(Map.of(
                             "ok", false,
-                            "message", "Game không hợp lệ."
+                            "message", "Invalid game."
                     ));
         }
 
@@ -88,14 +88,14 @@ public class UserFavoriteController {
             body.put("gameId", gameId);
             body.put("favorited", result.favorited());
             body.put("total", result.total());
-            body.put("message", result.favorited() ? "Đã thêm vào game yêu thích." : "Đã bỏ khỏi game yêu thích.");
+            body.put("message", result.favorited() ? "Added to favorite games." : "Removed from favorite games.");
 
             return ResponseEntity.ok(body);
         } catch (Exception ex) {
             return ResponseEntity.badRequest()
                     .body(Map.of(
                             "ok", false,
-                            "message", "Không thể cập nhật yêu thích. Vui lòng thử lại."
+                            "message", "Unable to update favorites. Please try again."
                     ));
         }
     }
@@ -121,7 +121,7 @@ public class UserFavoriteController {
             }
         }
 
-        throw last == null ? new IllegalStateException("Không thể cập nhật yêu thích.") : last;
+        throw last == null ? new IllegalStateException("Unable to update favorites.") : last;
     }
 
     private boolean isSqlDeadlock(Throwable ex) {

@@ -76,6 +76,9 @@ public class MobileMissionRewardApiController {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleUnexpected(Exception ex) {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of("ok", false, "message", "Không thể xử lý nhiệm vụ. Vui lòng thử lại."));
+                .body(Map.of(
+                        "ok", false,
+                        "message", "Unable to process the mission. Please try again."
+                ));
     }
 }

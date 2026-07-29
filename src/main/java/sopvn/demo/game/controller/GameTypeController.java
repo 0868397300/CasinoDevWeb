@@ -34,7 +34,7 @@ public class GameTypeController {
 			return "admin/game/gameType";
 		} catch (Exception e) {
 			e.printStackTrace();
-			model.addAttribute("error", "Không thể tải danh sách Game Type");
+			model.addAttribute("error", "Unable to load the Game Type list");
 			return "admin/error";
 		}
 	}

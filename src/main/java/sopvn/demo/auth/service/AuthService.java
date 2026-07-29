@@ -32,19 +32,19 @@ public class AuthService {
         String phone = form.getPhone() == null ? null : form.getPhone().trim();
 
         if (username == null || username.isBlank()) {
-            throw new IllegalArgumentException("Username không hợp lệ");
+            throw new IllegalArgumentException("Invalid username");
         }
 
         if (accountRepository.existsUsername(username)) {
-            throw new DuplicateUserException("username", "Username đã tồn tại");
+            throw new DuplicateUserException("username", "Username already exists");
         }
 
         if (email != null && !email.isBlank() && accountRepository.existsEmail(email)) {
-            throw new DuplicateUserException("email", "Email đã tồn tại");
+            throw new DuplicateUserException("email", "Email already exists");
         }
 
         if (phone != null && !phone.isBlank() && accountRepository.existsPhone(phone)) {
-            throw new DuplicateUserException("phone", "Số điện thoại đã tồn tại");
+            throw new DuplicateUserException("phone", "Phone number already exists");
         }
 
         long userId = accountRepository.insertUser(username, email, phone);
@@ -55,8 +55,8 @@ public class AuthService {
         long roleId = accountRepository.ensureRolePlayerAndGetId();
         accountRepository.assignRole(userId, roleId);
 
-        // Tài khoản mới chỉ được tạo ví CHIP với số dư ban đầu bằng 0.
-        // Không còn cộng thưởng đăng ký hoặc tạo ledger WELCOME_BONUS.
+        // New accounts are only created with a CHIP wallet with an initial balance of 0.
+        // Registration bonuses and WELCOME_BONUS ledger entries are no longer added.
         accountRepository.createDefaultWallet(userId);
 
         String ip = ClientIpResolver.resolve(request);
@@ -73,13 +73,13 @@ public class AuthService {
         Long userId = accountRepository.findUserIdByLoginKey(loginKey);
 
         if (userId == null) {
-            throw new IllegalArgumentException("Sai tài khoản hoặc mật khẩu");
+            throw new IllegalArgumentException("Incorrect username or password");
         }
 
         String hash = accountRepository.getPasswordHash(userId);
 
         if (hash == null || !passwordEncoder.matches(rawPassword, hash)) {
-            throw new IllegalArgumentException("Sai tài khoản hoặc mật khẩu");
+            throw new IllegalArgumentException("Incorrect username or password");
         }
 
         String roleCode = AdminAccessPolicy.normalizeRole(accountRepository.findPrimaryRoleCode(userId));
@@ -88,7 +88,7 @@ public class AuthService {
             roleCode = AdminAccessPolicy.PLAYER;
         }
         if (!AdminAccessPolicy.isKnownRole(roleCode)) {
-            throw new IllegalArgumentException("Vai trò tài khoản chưa được hệ thống hỗ trợ.");
+            throw new IllegalArgumentException("This account role is not supported by the system.");
         }
 
         return new LoginResult(userId, roleCode);

@@ -243,7 +243,7 @@ public class MobileMahjongSlotsApiController {
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of(
                         "status", 500,
-                        "message", "Không thể xử lý Mahjong Slots mobile."
+                        "message", "Unable to process the mobile Mahjong Slots request."
                 ));
     }
 

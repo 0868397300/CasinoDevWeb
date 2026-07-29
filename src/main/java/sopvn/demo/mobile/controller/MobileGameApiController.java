@@ -72,7 +72,7 @@ public class MobileGameApiController {
             res.put("oddsProfileName", config.oddsProfileName());
             res.put("paramsJson", config.oddsParamsJson());
         } else {
-            res.put("message", "Không tìm thấy cấu hình luật chơi.");
+            res.put("message", "Game rule configuration not found.");
         }
         return res;
     }
@@ -85,7 +85,7 @@ public class MobileGameApiController {
         Long gameId = gameJdbcRepository.findGameIdByCode(gameCode);
         if (gameId == null) {
             res.put("ok", false);
-            res.put("message", "Không tìm thấy game tương ứng.");
+            res.put("message", "The corresponding game was not found.");
             return res;
         }
 

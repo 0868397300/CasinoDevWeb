@@ -15,12 +15,13 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Khóa đăng nhập dùng chung cho website và mobile.
+ * Shared login lock for the website and mobile app.
  *
- * Thiết kế của bản này cố ý không dựa vào unload/pagehide vì trình duyệt không
- * phân biệt đáng tin cậy giữa đóng tab, reload, đổi trang và chuyển sang VNPay.
- * Phiên được duy trì bằng lease + heartbeat. Khi mở lại trên đúng thiết bị,
- * phiên cũ được thay ngay; thiết bị khác vẫn bị chặn cho tới khi lease hết.
+ * This version intentionally does not rely on unload/pagehide because browsers
+ * cannot reliably distinguish between closing a tab, reloading, navigating to
+ * another page, and redirecting to VNPay. Sessions are maintained using a lease
+ * and heartbeat. When reopened on the same device, the old session is replaced
+ * immediately; other devices remain blocked until the lease expires.
  */
 @Service
 public class SingleLoginSessionService {
@@ -30,9 +31,9 @@ public class SingleLoginSessionService {
     public static final String CHANNEL_WEB = "WEB";
     public static final String CHANNEL_MOBILE = "MOBILE";
 
-    /** Heartbeat web chạy mỗi 10 giây; lease ngắn để nhả khóa khi đóng trình duyệt. */
+    /** The web heartbeat runs every 10 seconds; a short lease releases the lock when the browser is closed. */
     private static final int WEB_LEASE_SECONDS = 30;
-    /** Lease mobile ngắn; app đang mở gia hạn bằng heartbeat, app bị tắt sẽ nhả khóa nhanh. */
+    /** The mobile lease is short; the open app renews it through heartbeat, and a terminated app releases the lock quickly. */
     private static final int MOBILE_LEASE_SECONDS = 30;
 
     private final JdbcTemplate jdbcTemplate;
@@ -67,13 +68,13 @@ public class SingleLoginSessionService {
                     ALTER TABLE core.active_login_sessions ADD device_id UNIQUEIDENTIFIER NULL;
                 """);
 
-        // Embedded Tomcat không phục hồi HttpSession sau khi Spring Boot restart,
-        // nên mọi khóa WEB cũ lúc khởi động đều là khóa mồ côi.
+        // Embedded Tomcat does not restore HttpSession after a Spring Boot restart,
+        // so all old WEB locks at startup are orphaned locks.
         try {
             jdbcTemplate.update("DELETE FROM core.active_login_sessions WHERE channel=N'WEB'");
             cleanupExpiredSessions();
         } catch (DataAccessException ex) {
-            log.warn("Không thể dọn phiên đăng nhập lúc khởi động: {}", ex.getMessage());
+            log.warn("Unable to clean up login sessions at startup: {}", ex.getMessage());
         }
     }
 
@@ -82,7 +83,7 @@ public class SingleLoginSessionService {
         claim(userId, httpSessionId, CHANNEL_WEB, deviceId, WEB_LEASE_SECONDS);
     }
 
-    /** Tương thích code cũ; phiên vẫn hoạt động nhưng không có same-device takeover. */
+    /** Compatible with old code; the session still works but does not support same-device takeover. */
     @Transactional(timeout = 5)
     public void claimWeb(long userId, String httpSessionId) {
         claimWeb(userId, httpSessionId, null);
@@ -91,7 +92,7 @@ public class SingleLoginSessionService {
     @Transactional(timeout = 5)
     public void claimMobile(long userId, UUID mobileSessionId, UUID deviceId) {
         if (mobileSessionId == null) {
-            throw new IllegalArgumentException("Thiếu mã phiên mobile.");
+            throw new IllegalArgumentException("Mobile session ID is required.");
         }
         claim(userId, mobileSessionId.toString(), CHANNEL_MOBILE, deviceId, MOBILE_LEASE_SECONDS);
     }
@@ -102,7 +103,7 @@ public class SingleLoginSessionService {
                        UUID deviceId,
                        int leaseSeconds) {
         if (sessionKey == null || sessionKey.isBlank()) {
-            throw new IllegalArgumentException("Thiếu mã phiên đăng nhập.");
+            throw new IllegalArgumentException("Login session ID is required.");
         }
 
         lockUser(userId);
@@ -118,9 +119,9 @@ public class SingleLoginSessionService {
             String activeSessionKey = String.valueOf(rows.get(0).get("session_key"));
             UUID activeDeviceId = asUuid(rows.get(0).get("device_id"));
 
-            // Một request logout có thể đã thu hồi refresh token nhưng bị ngắt trước
-            // khi xóa active_login_sessions. Khóa mobile kiểu này là khóa mồ côi và
-            // không được phép chặn lần đăng nhập kế tiếp.
+            // A logout request may have revoked the refresh token but been interrupted
+            // before deleting active_login_sessions. This type of mobile lock is orphaned
+            // and must not block the next login attempt.
             boolean staleMobileLease = CHANNEL_MOBILE.equalsIgnoreCase(activeChannel)
                     && !isMobileRefreshSessionActive(activeSessionKey);
             if (staleMobileLease) {
@@ -142,7 +143,7 @@ public class SingleLoginSessionService {
                     throw new ActiveLoginExistsException(activeChannel);
                 }
 
-                // Mở lại đúng trình duyệt/điện thoại: phiên tiến trình cũ không còn giá trị.
+                // Reopening on the same browser or phone invalidates the old process session.
                 if (CHANNEL_MOBILE.equalsIgnoreCase(activeChannel)) {
                     revokeMobileRefreshSession(activeSessionKey);
                 }
@@ -268,8 +269,9 @@ public class SingleLoginSessionService {
     }
 
     /**
-     * Giữ phiên web trong lúc người dùng đang thanh toán ở cổng ngoài.
-     * Không dùng heartbeat vì trang Casino không còn chạy khi điều hướng cùng tab sang VNPAY.
+     * Keep the web session active while the user is paying through an external gateway.
+     * Heartbeat is not used because the Casino page is no longer running when the same
+     * browser tab is redirected to VNPAY.
      */
     @Transactional(timeout = 5)
     public void extendWebForExternalPayment(Long userId, String httpSessionId, int seconds) {
@@ -331,9 +333,9 @@ public class SingleLoginSessionService {
                     "DELETE FROM core.active_login_sessions WHERE expires_at<=SYSUTCDATETIME()"
             );
         } catch (DataAccessException ex) {
-            // Cleanup là best-effort; tuyệt đối không làm scheduler spam stack trace và
-            // cạnh tranh connection với game realtime khi DB đang bận.
-            log.debug("Bỏ qua lượt dọn active_login_sessions: {}", ex.getMessage());
+            // Cleanup is best-effort; it must never cause the scheduler to spam stack traces
+            // or compete for connections with realtime games while the database is busy.
+            log.debug("Skipping active_login_sessions cleanup cycle: {}", ex.getMessage());
         }
     }
 
@@ -354,7 +356,7 @@ public class SingleLoginSessionService {
                 userId
         );
         if (found == null) {
-            throw new IllegalArgumentException("Không tìm thấy tài khoản.");
+            throw new IllegalArgumentException("Account not found.");
         }
     }
 
@@ -402,7 +404,7 @@ public class SingleLoginSessionService {
                     UUID.fromString(sessionKey)
             );
         } catch (IllegalArgumentException ignored) {
-            // Dữ liệu cũ không phải UUID vẫn được xóa khỏi active_login_sessions.
+            // Old non-UUID data is still removed from active_login_sessions.
         }
     }
 }

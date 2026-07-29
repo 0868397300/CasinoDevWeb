@@ -81,9 +81,9 @@ public class MobileAuthService {
         } catch (DuplicateUserException ex) {
             throw new MobileAuthException(409, ex.getMessage());
         } catch (IllegalArgumentException ex) {
-            throw new MobileAuthException(422, safeMessage(ex, "Dữ liệu đăng ký chưa hợp lệ."));
+            throw new MobileAuthException(422, safeMessage(ex, "The registration data is invalid."));
         } catch (Exception ex) {
-            throw new MobileAuthException(500, "Không thể đăng ký lúc này. Vui lòng thử lại.");
+            throw new MobileAuthException(500, "Unable to register at this time. Please try again.");
         }
 
         writeSecurityEvent(userId, "MOBILE_REGISTER", clientIp(httpRequest), userAgent(httpRequest));
@@ -96,30 +96,30 @@ public class MobileAuthService {
         String password = request.password();
         if (loginKey == null || loginKey.isBlank() || password == null || password.isBlank()) {
             writeSecurityEvent(null, "MOBILE_LOGIN_FAILED", clientIp(httpRequest), userAgent(httpRequest));
-            throw new MobileAuthException(422, "Vui lòng nhập tài khoản và mật khẩu.");
+            throw new MobileAuthException(422, "Please enter your account and password.");
         }
 
         MobileUserRow user = findUserByLoginKey(loginKey);
         if (user == null) {
             writeSecurityEvent(null, "MOBILE_LOGIN_FAILED", clientIp(httpRequest), userAgent(httpRequest));
-            throw new MobileAuthException(401, "Sai tài khoản hoặc mật khẩu.");
+            throw new MobileAuthException(401, "Incorrect account or password.");
         }
 
         String passwordHash = getPasswordHash(user.id());
         if (passwordHash == null || !passwordEncoder.matches(password, passwordHash)) {
             writeSecurityEvent(user.id(), "MOBILE_LOGIN_FAILED", clientIp(httpRequest), userAgent(httpRequest));
-            throw new MobileAuthException(401, "Sai tài khoản hoặc mật khẩu.");
+            throw new MobileAuthException(401, "Incorrect account or password.");
         }
 
         if (!"ACTIVE".equalsIgnoreCase(nullToEmpty(user.status()))) {
             writeSecurityEvent(user.id(), "MOBILE_LOGIN_BLOCKED", clientIp(httpRequest), userAgent(httpRequest));
-            throw new MobileAuthException(403, "Tài khoản đang bị khóa hoặc không còn hoạt động.");
+            throw new MobileAuthException(403, "The account is locked or no longer active.");
         }
 
         String roleCode = AdminAccessPolicy.normalizeRole(findPrimaryRoleCode(user.id()));
         if (!AdminAccessPolicy.isClientRole(roleCode)) {
             writeSecurityEvent(user.id(), "MOBILE_LOGIN_ROLE_BLOCKED", clientIp(httpRequest), userAgent(httpRequest));
-            throw new MobileAuthException(403, "Tài khoản quản trị nội bộ chỉ đăng nhập trên website Admin.");
+            throw new MobileAuthException(403, "Internal administrator accounts can only log in through the Admin website.");
         }
 
         MobileAuthResponse response = issueSessionForUser(
@@ -135,30 +135,30 @@ public class MobileAuthService {
     public MobileAuthResponse refresh(MobileRefreshRequest request, HttpServletRequest httpRequest) {
         String refreshToken = request == null ? null : request.normalizedRefreshToken();
         if (refreshToken == null || refreshToken.isBlank()) {
-            throw new MobileAuthException(401, "Thiếu refresh token.");
+            throw new MobileAuthException(401, "The refresh token is missing.");
         }
 
         String tokenHash = sha256(refreshToken);
         RefreshRow row = findActiveRefreshToken(tokenHash);
         if (row == null) {
-            throw new MobileAuthException(401, "Refresh token không hợp lệ hoặc đã bị thu hồi.");
+            throw new MobileAuthException(401, "The refresh token is invalid or has been revoked.");
         }
 
         if (!"ACTIVE".equalsIgnoreCase(nullToEmpty(row.userStatus()))) {
             revokeRefreshToken(tokenHash);
             singleLoginSessionService.releaseMobile(row.userId(), row.sessionId());
             writeSecurityEvent(row.userId(), "MOBILE_REFRESH_BLOCKED", clientIp(httpRequest), userAgent(httpRequest));
-            throw new MobileAuthException(403, "Tài khoản đang bị khóa hoặc không còn hoạt động.");
+            throw new MobileAuthException(403, "The account is locked or no longer active.");
         }
         if (!AdminAccessPolicy.isClientRole(row.roleCode())) {
             revokeRefreshToken(tokenHash);
             singleLoginSessionService.releaseMobile(row.userId(), row.sessionId());
             writeSecurityEvent(row.userId(), "MOBILE_REFRESH_ROLE_BLOCKED", clientIp(httpRequest), userAgent(httpRequest));
-            throw new MobileAuthException(403, "Tài khoản quản trị nội bộ chỉ đăng nhập trên website Admin.");
+            throw new MobileAuthException(403, "Internal administrator accounts can only log in through the Admin website.");
         }
         if (!singleLoginSessionService.touchOrReclaimMobile(row.userId(), row.sessionId(), row.deviceId())) {
             revokeRefreshToken(tokenHash);
-            throw new MobileAuthException(401, "Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.");
+            throw new MobileAuthException(401, "The login session has expired or been revoked. Please log in again.");
         }
 
         validatedSessionsUntil.put(row.sessionId(), System.currentTimeMillis() + SESSION_DB_CHECK_INTERVAL_MS);
@@ -176,17 +176,17 @@ public class MobileAuthService {
         UUID sessionId = null;
         String tokenHash = null;
 
-        // Ưu tiên session id trong access token của chính request logout. Đây là
-        // mã phiên ổn định và ngăn một request logout cũ vô tình thu hồi phiên mới
-        // khi refresh token đã được xoay hoặc client vừa đăng nhập lại.
+        // Prioritize the session ID from the access token of the logout request itself. This is
+        // a stable session identifier and prevents an old logout request from accidentally revoking a newer session
+        // after the refresh token has been rotated or the client has just logged in again.
         if (authorizationHeader != null && !authorizationHeader.isBlank()) {
             try {
                 AccessClaims claims = readSignedAccessClaimsForLogout(authorizationHeader);
                 userId = claims.userId();
                 sessionId = claims.sessionId();
             } catch (MobileAuthException ignored) {
-                // Access token có thể đã hết hạn. Khi đó mới dùng refresh token
-                // làm phương án dự phòng để logout vẫn idempotent.
+                // The access token may have expired. Only then use the refresh token
+                // as a fallback so logout remains idempotent.
             }
         }
 
@@ -198,8 +198,8 @@ public class MobileAuthService {
                     userId = row.userId();
                     sessionId = row.sessionId();
                 }
-                // Nếu access token và refresh token không cùng phiên, tuyệt đối
-                // không dùng refresh token trong body để đổi mục tiêu logout.
+                // If the access token and refresh token do not belong to the same session, never
+                // use the refresh token in the request body to change the logout target.
             }
         }
 
@@ -208,7 +208,7 @@ public class MobileAuthService {
             singleLoginSessionService.releaseMobile(userId, sessionId);
             validatedSessionsUntil.remove(sessionId);
         } else if (tokenHash != null) {
-            // Trường hợp client cũ chỉ gửi refresh token.
+            // For legacy clients that only send a refresh token.
             revokeRefreshToken(tokenHash);
         }
 
@@ -221,14 +221,14 @@ public class MobileAuthService {
         AccessClaims claims = validateAccessToken(authorizationHeader);
         MobileUserRow row = findUserById(claims.userId());
         if (row == null) {
-            throw new MobileAuthException(401, "Phiên đăng nhập không hợp lệ.");
+            throw new MobileAuthException(401, "The login session is invalid.");
         }
         if (!"ACTIVE".equalsIgnoreCase(nullToEmpty(row.status()))) {
-            throw new MobileAuthException(403, "Tài khoản đang bị khóa hoặc không còn hoạt động.");
+            throw new MobileAuthException(403, "The account is locked or no longer active.");
         }
         String roleCode = AdminAccessPolicy.normalizeRole(findPrimaryRoleCode(row.id()));
         if (!AdminAccessPolicy.isClientRole(roleCode)) {
-            throw new MobileAuthException(403, "Tài khoản quản trị nội bộ không sử dụng ứng dụng người chơi.");
+            throw new MobileAuthException(403, "Internal administrator accounts cannot use the player application.");
         }
         return toProfile(row, roleCode);
     }
@@ -242,19 +242,19 @@ public class MobileAuthService {
     private AccessClaims readSignedAccessClaimsForLogout(String authorizationHeader) {
         String token = bearerToken(authorizationHeader);
         if (token == null) {
-            throw new MobileAuthException(401, "Thiếu access token.");
+            throw new MobileAuthException(401, "The access token is missing.");
         }
 
         String[] parts = token.split("\\.");
         if (parts.length != 3) {
-            throw new MobileAuthException(401, "Access token không hợp lệ.");
+            throw new MobileAuthException(401, "The access token is invalid.");
         }
 
         String signedContent = parts[0] + "." + parts[1];
         String expectedSig = hmacSha256(signedContent);
         if (!MessageDigest.isEqual(expectedSig.getBytes(StandardCharsets.UTF_8),
                 parts[2].getBytes(StandardCharsets.UTF_8))) {
-            throw new MobileAuthException(401, "Access token không hợp lệ.");
+            throw new MobileAuthException(401, "The access token is invalid.");
         }
 
         try {
@@ -269,13 +269,13 @@ public class MobileAuthService {
             UUID deviceId = deviceIdText.isBlank() ? null : UUID.fromString(deviceIdText);
             UUID sessionId = sessionIdText.isBlank() ? null : UUID.fromString(sessionIdText);
             if (sessionId == null) {
-                throw new MobileAuthException(401, "Access token không chứa mã phiên.");
+                throw new MobileAuthException(401, "The access token does not contain a session ID.");
             }
             return new AccessClaims(userId, role, deviceId, sessionId);
         } catch (MobileAuthException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new MobileAuthException(401, "Access token không hợp lệ.");
+            throw new MobileAuthException(401, "The access token is invalid.");
         }
     }
 
@@ -283,18 +283,18 @@ public class MobileAuthService {
     public AccessClaims validateAccessToken(String authorizationHeader) {
         String token = bearerToken(authorizationHeader);
         if (token == null) {
-            throw new MobileAuthException(401, "Thiếu access token.");
+            throw new MobileAuthException(401, "The access token is missing.");
         }
 
         String[] parts = token.split("\\.");
         if (parts.length != 3) {
-            throw new MobileAuthException(401, "Access token không hợp lệ.");
+            throw new MobileAuthException(401, "The access token is invalid.");
         }
 
         String signedContent = parts[0] + "." + parts[1];
         String expectedSig = hmacSha256(signedContent);
         if (!MessageDigest.isEqual(expectedSig.getBytes(StandardCharsets.UTF_8), parts[2].getBytes(StandardCharsets.UTF_8))) {
-            throw new MobileAuthException(401, "Access token không hợp lệ.");
+            throw new MobileAuthException(401, "The access token is invalid.");
         }
 
         try {
@@ -303,7 +303,7 @@ public class MobileAuthService {
             Map<String, Object> payload = objectMapper.readValue(payloadJson, Map.class);
             long exp = asLong(payload.get("exp"));
             if (Instant.now().getEpochSecond() >= exp) {
-                throw new MobileAuthException(401, "Access token đã hết hạn.");
+                throw new MobileAuthException(401, "The access token has expired.");
             }
             long userId = asLong(payload.get("sub"));
             String role = String.valueOf(payload.getOrDefault("role", "PLAYER"));
@@ -312,7 +312,7 @@ public class MobileAuthService {
             UUID deviceId = deviceIdText.isBlank() ? null : UUID.fromString(deviceIdText);
             UUID sessionId = sessionIdText.isBlank() ? null : UUID.fromString(sessionIdText);
             if (sessionId == null) {
-                throw new MobileAuthException(401, "Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.");
+                throw new MobileAuthException(401, "The login session has expired or been revoked. Please log in again.");
             }
 
             long nowMs = System.currentTimeMillis();
@@ -321,7 +321,7 @@ public class MobileAuthService {
                 if (!isRefreshSessionActive(sessionId, userId, deviceId)
                         || !singleLoginSessionService.touchOrReclaimMobile(userId, sessionId, deviceId)) {
                     validatedSessionsUntil.remove(sessionId);
-                    throw new MobileAuthException(401, "Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.");
+                    throw new MobileAuthException(401, "The login session has expired or been revoked. Please log in again.");
                 }
                 if (deviceId != null) {
                     em.createNativeQuery("UPDATE core.user_devices SET last_seen_at=SYSUTCDATETIME() WHERE id=? AND status=N'ACTIVE'")
@@ -334,14 +334,14 @@ public class MobileAuthService {
         } catch (MobileAuthException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new MobileAuthException(401, "Access token không hợp lệ.");
+            throw new MobileAuthException(401, "The access token is invalid.");
         }
     }
 
     private MobileAuthResponse issueSessionForUser(long userId, String requestedFingerprint, String requestedPlatform, HttpServletRequest request) {
         String roleCode = AdminAccessPolicy.normalizeRole(findPrimaryRoleCode(userId));
         if (!AdminAccessPolicy.isClientRole(roleCode)) {
-            throw new MobileAuthException(403, "Tài khoản quản trị nội bộ chỉ đăng nhập trên website Admin.");
+            throw new MobileAuthException(403, "Internal administrator accounts can only log in through the Admin website.");
         }
         UUID deviceId = ensureDevice(userId, requestedFingerprint, requestedPlatform, request);
         UUID sessionId = UUID.randomUUID();
@@ -393,7 +393,7 @@ public class MobileAuthService {
                 .setParameter(6, oldTokenHash)
                 .executeUpdate();
         if (updated != 1) {
-            throw new MobileAuthException(401, "Refresh token đã được sử dụng hoặc bị thu hồi.");
+            throw new MobileAuthException(401, "The refresh token has already been used or revoked.");
         }
         return bundle.response();
     }
@@ -401,14 +401,14 @@ public class MobileAuthService {
     private TokenBundle buildTokenBundle(long userId, UUID deviceId, String roleCode, UUID sessionId) {
         MobileUserRow row = findUserById(userId);
         if (row == null) {
-            throw new MobileAuthException(401, "Không tìm thấy tài khoản.");
+            throw new MobileAuthException(401, "Account not found.");
         }
         String safeRole = AdminAccessPolicy.normalizeRole(roleCode);
         if (safeRole == null) {
             safeRole = AdminAccessPolicy.PLAYER;
         }
         if (!AdminAccessPolicy.isClientRole(safeRole)) {
-            throw new MobileAuthException(403, "Tài khoản quản trị nội bộ chỉ đăng nhập trên website Admin.");
+            throw new MobileAuthException(403, "Internal administrator accounts can only log in through the Admin website.");
         }
         OffsetDateTime accessExpiresAt = OffsetDateTime.now(ZoneOffset.UTC).plusSeconds(ACCESS_TOKEN_SECONDS);
         String accessToken = createAccessToken(row, safeRole, deviceId, sessionId, accessExpiresAt.toInstant());
@@ -443,7 +443,7 @@ public class MobileAuthService {
             String signed = headerPart + "." + payloadPart;
             return signed + "." + hmacSha256(signed);
         } catch (Exception ex) {
-            throw new MobileAuthException(500, "Không thể tạo access token.");
+            throw new MobileAuthException(500, "Unable to create the access token.");
         }
     }
 
@@ -453,12 +453,12 @@ public class MobileAuthService {
 
         DeviceRow existing = findDevice(userId, fingerprint);
 
-        // Khi chạy Flutter Web bằng `flutter run -d chrome`, mỗi lần chạy thường
-        // dùng một localhost port khác. localStorage/secure-storage vì vậy sinh
-        // fingerprint mới dù vẫn là đúng Chrome trên cùng máy. Chỉ trong môi
-        // trường loopback development, tái sử dụng thiết bị WEB gần nhất để phiên
-        // mồ côi của lần chạy trước không chặn đăng nhập lại. Production không đi
-        // qua nhánh này.
+        // When running Flutter Web with `flutter run -d chrome`, each run usually
+        // uses a different localhost port. As a result, localStorage/secure-storage generates
+        // a new fingerprint even though it is still the same Chrome browser on the same machine. Only in
+        // the loopback development environment, reuse the most recent WEB device so the
+        // orphaned session from the previous run does not block logging in again. Production does not go
+        // through this branch.
         if (existing == null && "WEB".equals(platform) && isLocalDevelopmentRequest(request)) {
             existing = findMostRecentActiveWebDevice(userId);
             if (existing != null) {
@@ -477,7 +477,7 @@ public class MobileAuthService {
         if (existing != null) {
             if ("BLOCKED".equalsIgnoreCase(nullToEmpty(existing.status()))) {
                 writeSecurityEvent(userId, "MOBILE_DEVICE_BLOCKED", clientIp(request), userAgent(request));
-                throw new MobileAuthException(403, "Thiết bị này đã bị khóa. Vui lòng đăng nhập bằng thiết bị khác hoặc liên hệ hỗ trợ.");
+                throw new MobileAuthException(403, "This device has been blocked. Please log in using another device or contact support.");
             }
 
             em.createNativeQuery("""
@@ -799,19 +799,19 @@ public class MobileAuthService {
         String phone = trim(request.phone());
 
         if (username == null || !username.matches("^[a-zA-Z0-9_]{3,50}$")) {
-            throw new MobileAuthException(422, "Username phải từ 3 đến 50 ký tự và chỉ chứa chữ, số hoặc dấu gạch dưới.");
+            throw new MobileAuthException(422, "Username must be 3 to 50 characters long and contain only letters, numbers, or underscores.");
         }
         if (email != null && !email.isBlank() && !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
-            throw new MobileAuthException(422, "Email không hợp lệ.");
+            throw new MobileAuthException(422, "The email address is invalid.");
         }
         if (phone != null && !phone.isBlank() && !phone.matches("^[0-9+\\-() ]{6,20}$")) {
-            throw new MobileAuthException(422, "Số điện thoại không hợp lệ.");
+            throw new MobileAuthException(422, "The phone number is invalid.");
         }
         if (password == null || password.length() < 6 || password.length() > 72) {
-            throw new MobileAuthException(422, "Mật khẩu phải từ 6 đến 72 ký tự.");
+            throw new MobileAuthException(422, "The password must be 6 to 72 characters long.");
         }
         if (!password.equals(confirmPassword)) {
-            throw new MobileAuthException(422, "Mật khẩu nhập lại không khớp.");
+            throw new MobileAuthException(422, "The password confirmation does not match.");
         }
     }
 
@@ -824,8 +824,8 @@ public class MobileAuthService {
             raw = "mobile:" + nullToEmpty(userAgent(request)) + ":" + nullToEmpty(clientIp(request));
         }
 
-        // sha256() ở project này trả Base64 URL-safe không padding, thường dài 43 ký tự.
-        // Không được substring(0, 64) cố định vì sẽ lỗi với chuỗi ngắn hơn 64.
+        // In this project, sha256() returns URL-safe Base64 without padding, usually 43 characters long.
+        // Do not use a fixed substring(0, 64) because it will fail for strings shorter than 64 characters.
         String hashed = sha256(raw);
         return hashed.length() > 128 ? hashed.substring(0, 128) : hashed;
     }
@@ -871,7 +871,7 @@ public class MobileAuthService {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             return base64Url(digest.digest(text.getBytes(StandardCharsets.UTF_8)));
         } catch (Exception ex) {
-            throw new IllegalStateException("Không thể hash token", ex);
+            throw new IllegalStateException("Unable to hash the token", ex);
         }
     }
 
@@ -881,7 +881,7 @@ public class MobileAuthService {
             mac.init(new SecretKeySpec(jwtSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
             return base64Url(mac.doFinal(text.getBytes(StandardCharsets.UTF_8)));
         } catch (Exception ex) {
-            throw new IllegalStateException("Không thể ký token", ex);
+            throw new IllegalStateException("Unable to sign the token", ex);
         }
     }
 

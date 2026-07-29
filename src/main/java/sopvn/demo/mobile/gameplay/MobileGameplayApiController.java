@@ -77,7 +77,7 @@ public class MobileGameplayApiController {
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of(
                         "status", 500,
-                        "message", "Không thể xử lý gameplay mobile. Vui lòng thử lại."
+                        "message", "Unable to process mobile gameplay. Please try again."
                 ));
     }
 }

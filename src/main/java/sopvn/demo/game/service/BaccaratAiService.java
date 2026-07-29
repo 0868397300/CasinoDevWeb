@@ -271,9 +271,9 @@ public class BaccaratAiService {
         for (RoomRuntime runtime : runtimes.values()) {
             try {
                 synchronized (runtime.lock) {
-                    // Chỉ dựng một snapshot cho mỗi phòng trong một nhịp. Bản cũ
-                    // dựng và phát lại snapshot lần hai khi cập nhật lobby, gây
-                    // truy vấn History lặp và làm WebSocket bị dồn hàng đợi.
+                    // Build only one snapshot for each room per tick. The previous version
+                    // built and published a second snapshot when updating the lobby, causing
+                    // repeated History queries and a growing WebSocket queue.
                     RoomState snapshot = getRoomStateSnapshot(runtime.roomCode, null);
                     realtimePublisher.publishBaccaratRoom(runtime.roomCode, snapshot);
                     tableSnapshots.add(toSummary(runtime, snapshot));
@@ -298,7 +298,7 @@ public class BaccaratAiService {
             synchronized (runtime.lock) {
                 try {
                     RoomState snapshot = getRoomStateSnapshot(runtime.roomCode, null);
-                    // API lobby chỉ đọc snapshot; không phát lại room state.
+                    // The lobby API only reads the snapshot; it does not republish the room state.
                     out.add(toSummary(runtime, snapshot));
                 } catch (Exception ex) {
                     out.add(toBasicSummary(runtime));
@@ -373,14 +373,14 @@ public class BaccaratAiService {
                     userBetStatus = userSummary.status();
                     if ("SETTLED".equalsIgnoreCase(userBetStatus)) {
                         if (userNet > 0) {
-                            userResultText = "Thắng +" + userNet + " chip";
+                            userResultText = "Won +" + userNet + " CHIP";
                         } else if (userNet < 0) {
-                            userResultText = "Thua " + userNet + " chip";
+                            userResultText = "Lost " + userNet + " CHIP";
                         } else {
-                            userResultText = "Hoàn tiền ±0 chip";
+                            userResultText = "Refund ±0 CHIP";
                         }
                     } else if ("PLACED".equalsIgnoreCase(userBetStatus)) {
-                        userResultText = "Đã đặt -" + userStake + " chip";
+                        userResultText = "Bet placed -" + userStake + " CHIP";
                     }
                 }
             }
@@ -409,7 +409,7 @@ public class BaccaratAiService {
                     outcome != null && outcome.playerPair(),
                     outcome != null && outcome.bankerPair(),
                     outcome != null ? outcome.totalCards() : 0,
-                    outcome != null ? winnerLabel(outcome.winner()) : "Đang chờ",
+                    outcome != null ? winnerLabel(outcome.winner()) : "Waiting",
                     totals,
                     totalBetAmount,
                     totalPlayers,
@@ -441,7 +441,7 @@ public class BaccaratAiService {
 
     public PlaceBetResponse placeBet(String roomCode, long userId, PlaceBetRequest req) {
         if (req == null || req.chips() == null || req.chips().isEmpty()) {
-            throw new IllegalArgumentException("Thiếu dữ liệu cược.");
+            throw new IllegalArgumentException("Bet data is missing.");
         }
 
         RoomRuntime runtime = getRuntime(roomCode);
@@ -455,7 +455,7 @@ public class BaccaratAiService {
                         "userId", userId,
                         "roomCode", runtime.roomCode
                 )));
-                throw new IllegalStateException("Hết thời gian cược cho bàn này.");
+                throw new IllegalStateException("The betting time for this table has ended.");
             }
 
             List<BetChip> normalized = normalizeBets(runtime, req.chips());
@@ -465,31 +465,31 @@ public class BaccaratAiService {
                     && lockedMainSelection != null
                     && !lockedMainSelection.equals(requestedMainSelection)) {
                 throw new IllegalStateException(
-                        "Bạn đã đặt cửa " + winnerLabel(lockedMainSelection)
-                                + " trong ván này nên không thể chuyển sang "
+                        "You have already bet on " + winnerLabel(lockedMainSelection)
+                                + " in this round, so you cannot switch to "
                                 + winnerLabel(requestedMainSelection) + ".");
             }
             long totalStake = normalized.stream().mapToLong(BetChip::amount).sum();
             if (totalStake < runtime.effectiveMinBet) {
-                throw new IllegalArgumentException("Tổng cược nhỏ hơn mức tối thiểu của bàn.");
+                throw new IllegalArgumentException("The total bet is below the table minimum.");
             }
             if (totalStake > runtime.effectiveMaxBet * 6L) {
-                throw new IllegalArgumentException("Tổng cược vượt giới hạn cho phép.");
+                throw new IllegalArgumentException("The total bet exceeds the allowed limit.");
             }
 
             for (BetChip chip : normalized) {
                 if (chip.amount() <= 0) {
-                    throw new IllegalArgumentException("Chip cược không hợp lệ.");
+                    throw new IllegalArgumentException("The bet amount is invalid.");
                 }
                 if (chip.amount() > runtime.effectiveMaxBet) {
-                    throw new IllegalArgumentException("Một cửa cược đã vượt mức tối đa của bàn.");
+                    throw new IllegalArgumentException("A betting selection exceeds the table maximum.");
                 }
             }
 
             long walletId = walletService.ensureWallet(userId);
             long balance = walletService.getAvailableBalance(walletId);
             if (balance < totalStake) {
-                throw new IllegalStateException("Số dư không đủ để đặt cược.");
+                throw new IllegalStateException("Insufficient balance to place the bet.");
             }
 
             String clientRequestId = req.clientRequestId() == null || req.clientRequestId().isBlank()
@@ -577,8 +577,8 @@ public class BaccaratAiService {
             Map<String, Object> ruleMap = parseJsonMap(cfg == null ? null : cfg.ruleConfigJson());
             Map<String, Object> oddsMap = parseJsonMap(cfg == null ? null : cfg.oddsParamsJson());
 
-            // Đóng băng luật vận hành cho toàn bộ ván mới. Các giá trị này chỉ
-            // được nạp lại ở openRound, không thay đổi trong lúc nhận cược/chia bài.
+            // Freeze the operating rules for the entire new round. These values are
+            // reloaded only in openRound and do not change while accepting bets or dealing cards.
             runtime.effectiveMinBet = clampLong(ruleMap.get("minBet"), runtime.baseMinBet, 1L, 1_000_000_000L);
             runtime.effectiveMaxBet = clampLong(ruleMap.get("maxBet"), runtime.baseMaxBet,
                     runtime.effectiveMinBet, 1_000_000_000L);
@@ -593,7 +593,7 @@ public class BaccaratAiService {
             runtime.rulePayload = cfg == null ? Map.of() : cfg.toPayload(ruleMap, oddsMap);
             runtime.odds = toOddsMap(oddsMap);
         } catch (Exception ex) {
-            throw new IllegalStateException("Không thể chốt cấu hình Baccarat cho ván mới. Ván mới chưa được mở để tránh dùng sai luật/tỷ lệ.", ex);
+            throw new IllegalStateException("Unable to finalize the Baccarat configuration for the new round. The new round was not opened to prevent using incorrect rules or odds.", ex);
         }
     }
 
@@ -689,14 +689,14 @@ public class BaccaratAiService {
     private void openRound(RoomRuntime runtime) {
         GameInfo game = getBaccaratGame();
         if (game == null) {
-            throw new IllegalStateException("Không tìm thấy game BACCARAT_01");
+            throw new IllegalStateException("Game BACCARAT_01 not found");
         }
         if (runtime.shufflePending || runtime.shoe.isEmpty() || runtime.shoe.size() <= runtime.cutCardAt) {
             shuffleShoe(runtime, false);
         }
 
-        // Chỉ kích hoạt cấu hình chờ tại biên tạo ván mới. Ván cũ không bao giờ
-        // tải lại binding sau thời điểm này.
+        // Activate pending configuration only when creating a new round. The existing round
+        // never reloads its binding after this point.
         gameConfigActivationService.activateDueForNextRound(GAME_CODE, runtime.roomCode);
         refreshRuleConfig(runtime);
 
@@ -724,7 +724,7 @@ public class BaccaratAiService {
         )));
         repo.insertRoomEvent(runtime.roomId, roundId, "DEALER_CUE", json(Map.of(
                 "voiceKey", "invite_bets",
-                "voiceText", "Xin mời đặt cược",
+                "voiceText", "Please place your bets",
                 "animState", "INVITE_BETS"
         )));
     }
@@ -771,7 +771,7 @@ public class BaccaratAiService {
                     )));
                     repo.insertRoomEvent(runtime.roomId, runtime.currentRoundId, "DEALER_CUE", json(Map.of(
                             "voiceKey", "dealing_start",
-                            "voiceText", "Chia bài",
+                            "voiceText", "Dealing cards",
                             "animState", "DEALING"
                     )));
                 }
@@ -929,7 +929,7 @@ public class BaccaratAiService {
                 .count();
         if (mainSelectionCount > 1L) {
             throw new IllegalArgumentException(
-                    "Mỗi ván chỉ được chọn một cửa chính: Con, Cái hoặc Hòa.");
+                    "Only one main selection may be chosen per round: Player, Banker, or Tie.");
         }
         return normalized;
     }
@@ -955,16 +955,16 @@ public class BaccaratAiService {
     private void validateSelection(RoomRuntime runtime, String code) {
         if (!(MAIN_SELECTIONS.contains(code) || PAIR_SELECTIONS.contains(code)
                 || SIZE_SELECTIONS.contains(code) || DRAGON_SELECTIONS.contains(code))) {
-            throw new IllegalArgumentException("Cửa cược không hỗ trợ: " + code);
+            throw new IllegalArgumentException("Unsupported betting selection: " + code);
         }
         if (PAIR_SELECTIONS.contains(code) && !runtime.enablePairBets) {
-            throw new IllegalArgumentException("Cửa cược Đôi đang bị tắt trong luật của ván này.");
+            throw new IllegalArgumentException("Pair bets are disabled by the rules for this round.");
         }
         if (SIZE_SELECTIONS.contains(code) && !runtime.enableSizeBets) {
-            throw new IllegalArgumentException("Cửa cược Lớn/Nhỏ đang bị tắt trong luật của ván này.");
+            throw new IllegalArgumentException("Big/Small bets are disabled by the rules for this round.");
         }
         if (DRAGON_SELECTIONS.contains(code) && !runtime.enableDragonBets) {
-            throw new IllegalArgumentException("Cửa cược Dragon đang bị tắt trong luật của ván này.");
+            throw new IllegalArgumentException("Dragon bets are disabled by the rules for this round.");
         }
     }
 
@@ -976,7 +976,7 @@ public class BaccaratAiService {
             try {
                 leaderBoardService.rebuildDailyLeaderboardByPayout(GAME_CODE);
             } catch (RuntimeException ignored) {
-                // Trả kết quả Baccarat không chờ tổng hợp bảng xếp hạng.
+                // Return the Baccarat result without waiting for leaderboard aggregation.
             } finally {
                 leaderboardRefreshQueued.set(false);
             }
@@ -1206,7 +1206,7 @@ public class BaccaratAiService {
         if (step >= 3) p = Math.min(2, outcome.playerCards().size());
         if (step >= 4) b = Math.min(2, outcome.bankerCards().size());
 
-        // Step 5 dành riêng cho câu kiểm tra luật rút lá thứ ba.
+        // Step 5 is reserved for checking the third-card drawing rule.
         if (step >= 6) {
             if (outcome.playerCards().size() > 2) {
                 p = 3;
@@ -1300,7 +1300,7 @@ public class BaccaratAiService {
     }
 
     private String dealerVoiceText(RoomRuntime runtime, BaccaratOutcome outcome) {
-        // Chỉ đọc kết quả cuối ván. Không đọc lúc mở cược, khóa cược hoặc lật từng lá.
+        // Only announce the final round result. Do not speak while opening bets, locking bets, or revealing individual cards.
         return runtime.phase == Phase.SETTLED ? resultVoiceAnnouncement(outcome) : "";
     }
 
@@ -1311,43 +1311,43 @@ public class BaccaratAiService {
     private String buildAnnouncement(RoomRuntime runtime, BaccaratOutcome outcome, int totalPlayers, long totalBetAmount) {
         return switch (runtime.phase) {
             case BETTING -> isShoeShuffling(runtime)
-                    ? "Dealer đang xào shoe mới"
+                    ? "The dealer is shuffling a new shoe"
                     : secondsLeft(runtime) <= 5
-                    ? "Mời đặt cược • còn " + secondsLeft(runtime) + " giây"
-                    : "Xin mời đặt cược • " + totalPlayers + " người chơi • tổng bàn " + totalBetAmount;
-            case LOCKED -> "No more bets • khóa cược";
+                    ? "Place your bets • " + secondsLeft(runtime) + " seconds remaining"
+                    : "Please place your bets • " + totalPlayers + " players • table total " + totalBetAmount;
+            case LOCKED -> "No more bets • betting locked";
             case DEALING -> dealingAnnouncement(runtime, outcome);
             case SETTLED -> outcome == null
-                    ? "Ván đã chốt"
+                    ? "Round settled"
                     : settleAnnouncement(outcome, totalPlayers, totalBetAmount);
         };
     }
 
     private String dealingAnnouncement(RoomRuntime runtime, BaccaratOutcome outcome) {
-        // Không hiển thị/đọc tên từng lá; animation tự thể hiện quá trình chia bài.
-        return "Đang chia bài";
+        // Do not display or announce individual card names; the animation shows the dealing process.
+        return "Dealing cards";
     }
 
     private String resultVoiceAnnouncement(BaccaratOutcome outcome) {
         if (outcome == null) return "";
         if ("TIE".equals(outcome.winner())) {
-            return "Hòa, " + outcome.playerScore() + " điểm";
+            return "Tie, " + outcome.playerScore() + " points";
         }
         int winScore = "PLAYER".equals(outcome.winner()) ? outcome.playerScore() : outcome.bankerScore();
-        return winnerLabel(outcome.winner()) + " thắng, " + winScore + " điểm";
+        return winnerLabel(outcome.winner()) + " wins, " + winScore + " points";
     }
 
     private String settleAnnouncement(BaccaratOutcome outcome, int totalPlayers, long totalBetAmount) {
-        if (outcome == null) return "Ván đã chốt";
+        if (outcome == null) return "Round settled";
         if ("TIE".equals(outcome.winner())) {
-            return "Hòa " + outcome.playerScore() + " - " + outcome.bankerScore()
-                    + " • " + totalPlayers + " người • tổng cược " + totalBetAmount;
+            return "Tie " + outcome.playerScore() + " - " + outcome.bankerScore()
+                    + " • " + totalPlayers + " players • total bet " + totalBetAmount;
         }
         int winScore = "PLAYER".equals(outcome.winner()) ? outcome.playerScore() : outcome.bankerScore();
         int loseScore = "PLAYER".equals(outcome.winner()) ? outcome.bankerScore() : outcome.playerScore();
-        return winnerLabel(outcome.winner()) + " thắng " + winScore + " - " + loseScore
+        return winnerLabel(outcome.winner()) + " wins " + winScore + " - " + loseScore
                 + (outcome.natural() ? " • Natural" : "")
-                + " • tổng bàn " + totalBetAmount;
+                + " • table total " + totalBetAmount;
     }
 
     private List<Map<String, Object>> buildBeadRoad(List<GameJdbcRepository.RoundOutcomeRow> rows) {
@@ -1597,7 +1597,7 @@ public class BaccaratAiService {
             )));
             repo.insertRoomEvent(runtime.roomId, null, "DEALER_CUE", json(Map.of(
                     "voiceKey", "shuffle_shoe",
-                    "voiceText", "Dealer đang xào shoe mới",
+                    "voiceText", "The dealer is shuffling a new shoe",
                     "animState", "SHUFFLING"
             )));
         }
@@ -1657,9 +1657,9 @@ public class BaccaratAiService {
 
     private String winnerLabel(String winner) {
         return switch (Objects.toString(winner, "")) {
-            case "PLAYER" -> "Tay con";
-            case "BANKER" -> "Nhà cái";
-            case "TIE" -> "Hòa";
+            case "PLAYER" -> "Player";
+            case "BANKER" -> "Banker";
+            case "TIE" -> "Tie";
             default -> "--";
         };
     }
@@ -1668,7 +1668,7 @@ public class BaccaratAiService {
         loadRooms();
         RoomRuntime runtime = runtimes.get(roomCode);
         if (runtime == null) {
-            throw new IllegalArgumentException("Không tìm thấy bàn: " + roomCode);
+            throw new IllegalArgumentException("Table not found: " + roomCode);
         }
         return runtime;
     }

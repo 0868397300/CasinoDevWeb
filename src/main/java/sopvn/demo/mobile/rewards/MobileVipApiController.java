@@ -55,6 +55,11 @@ public class MobileVipApiController {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleUnexpected(Exception ex) {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of("ok", false, "message", "Không thể lấy thông tin VIP. Vui lòng thử lại."));
+                .body(Map.of(
+                        "ok",
+                        false,
+                        "message",
+                        "Unable to retrieve VIP information. Please try again."
+                ));
     }
 }

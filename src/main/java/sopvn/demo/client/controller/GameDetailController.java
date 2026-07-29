@@ -32,7 +32,7 @@ public class GameDetailController {
             return "redirect:/";
         }
 
-        model.addAttribute("pageTitle", game.getName() + " - Chi tiết Game - GamingHub");
+        model.addAttribute("pageTitle", game.getName() + " - Game Details - GamingHub");
         model.addAttribute("game", game);
         model.addAttribute("vm", homeService.buildHomeVm(userId));
 

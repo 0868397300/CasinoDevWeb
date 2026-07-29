@@ -48,8 +48,8 @@ public class DeviceSessionTrackingFilter extends OncePerRequestFilter {
                 boolean adminSession = AuthSession.isAdminRole(AuthSession.getRoleCode(session));
 
                 if (adminSession) {
-                    // Admin chỉ đăng xuất khi bấm Logout hoặc bị thu hồi chủ động.
-                    // Không dùng lease 30 giây và không để HttpSession hết hạn do idle.
+                    // Admin sessions only end when Logout is clicked or the session is actively revoked.
+                    // Do not use the 30-second lease and do not let HttpSession expire due to inactivity.
                     session.setMaxInactiveInterval(-1);
                     session.removeAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR);
                 } else {
@@ -63,8 +63,8 @@ public class DeviceSessionTrackingFilter extends OncePerRequestFilter {
                             }
                             session.setAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR, now);
                         } catch (Exception ex) {
-                            // DB bận/mất kết nối tạm thời không được phép làm người dùng
-                            // bị logout hoặc tạo redirect loop. Thử lại sau.
+                            // A temporarily busy or unavailable database must not cause the user
+                            // to be logged out or create a redirect loop. Try again later.
                             session.setAttribute(SINGLE_LOGIN_TOUCH_LAST_ATTR, now - TOUCH_INTERVAL_MS + 5_000L);
                         }
                     }
@@ -80,7 +80,7 @@ public class DeviceSessionTrackingFilter extends OncePerRequestFilter {
                     }
                     activeSessionRegistry.register(deviceId, session);
                 } catch (Exception ignored) {
-                    // Theo dõi thiết bị là dữ liệu phụ; không làm hỏng request đang hợp lệ.
+                    // Device tracking is secondary data and must not break a valid request.
                 }
             }
         }
@@ -103,7 +103,7 @@ public class DeviceSessionTrackingFilter extends OncePerRequestFilter {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
             response.setContentType("application/json;charset=UTF-8");
-            response.getWriter().write("{\"status\":401,\"message\":\"Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.\"}");
+            response.getWriter().write("{\"status\":401,\"message\":\"Your login session has expired or been revoked. Please log in again.\"}");
             return;
         }
         response.sendRedirect(request.getContextPath() + "/auth/login?expired=1");
