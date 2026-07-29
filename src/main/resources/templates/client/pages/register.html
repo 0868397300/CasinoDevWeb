@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
 <div th:fragment="content">
 
@@ -10,18 +10,18 @@
           <div class="card-body p-4 p-md-5">
 
             <div class="d-flex align-items-center justify-content-between mb-3">
-              <h1 class="h4 mb-0">Đăng ký</h1>
-              <a class="btn btn-sm btn-outline-secondary" th:href="@{/auth/login}">Đăng nhập</a>
+              <h1 class="h4 mb-0">Register</h1>
+              <a class="btn btn-sm btn-outline-secondary" th:href="@{/auth/login}">Sign in</a>
             </div>
 
             <div class="alert alert-success" th:if="${registerSuccess != null}" th:text="${registerSuccess}">
-              Đăng ký thành công.
+              Registration successful.
             </div>
 
-            <!-- Quan trọng: th:object="${form}" phải nằm trong form -->
+            <!-- Important: th:object="${form}" must be placed on the form element. -->
             <form th:object="${form}" th:action="@{/auth/register}" method="post" novalidate>
 
-              <!-- Global errors (KHÔNG dùng th:errors="global") -->
+              <!-- Global errors (do not use th:errors="global"). -->
               <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
                 <ul class="mb-0">
                   <li th:each="e : ${#fields.globalErrors()}" th:text="${e}"></li>
@@ -35,7 +35,7 @@
                        class="form-control"
                        th:field="*{username}"
                        autocomplete="username"
-                       placeholder="vd: player01" />
+                       placeholder="e.g. player01" />
                 <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('username')}" th:errors="*{username}">
                   Username error
                 </div>
@@ -48,14 +48,14 @@
                        class="form-control"
                        th:field="*{email}"
                        autocomplete="email"
-                       placeholder="vd: player@gmail.com" />
+                       placeholder="e.g. player@gmail.com" />
                 <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">
                   Email error
                 </div>
               </div>
 
               <div class="mb-3">
-                <label class="form-label" for="password">Mật khẩu</label>
+                <label class="form-label" for="password">Password</label>
                 <input id="password"
                        type="password"
                        class="form-control"
@@ -68,7 +68,7 @@
               </div>
 
               <div class="mb-3">
-                <label class="form-label" for="confirmPassword">Nhập lại mật khẩu</label>
+                <label class="form-label" for="confirmPassword">Confirm password</label>
                 <input id="confirmPassword"
                        type="password"
                        class="form-control"
@@ -80,11 +80,11 @@
                 </div>
               </div>
 
-              <button class="btn btn-success w-100" type="submit">Tạo tài khoản</button>
+              <button class="btn btn-success w-100" type="submit">Create account</button>
             </form>
 
             <div class="text-center mt-3">
-              <a th:href="@{/}">Quay về trang chủ</a>
+              <a th:href="@{/}">Return to home page</a>
             </div>
 
           </div>

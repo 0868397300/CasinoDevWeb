@@ -95,7 +95,7 @@
   const SCATTER_PAY = {3:4, 4:10, 5:20};
   const PAY_DIV = 10;
 
-  // --- External audio assets (loop BGM + lively SFX, no synthetic "è è") ---
+  // --- External audio assets (loop BGM + lively SFX, no synthetic buzzing) ---
 // Files live here:
 //   src/main/resources/static/client/audio/slots-mj/
 // Filenames used:
@@ -241,21 +241,21 @@ document.addEventListener('visibilitychange', () => {
     cfg = cfg || {};
     const rule = cfgRule(cfg), odds = cfgOdds(cfg);
     const paytable = odds.paytable || odds.payTable || {};
-    const symbols = Object.keys(paytable).slice(0,6).join(', ') || 'Theo bảng trả thưởng DB';
+    const symbols = Object.keys(paytable).slice(0,6).join(', ') || 'Using database paytable';
     slotLiveConfig.querySelector('small').textContent = cfgName(cfg);
     slotLiveConfig.querySelector('.slot-live-config__grid').innerHTML = `
       <div class="slot-live-config__item"><span>Engine</span><b>${rule.engine || 'SLOTS_MJ'}</b></div>
       <div class="slot-live-config__item"><span>Rows/Reels</span><b>${rule.rows || 5}x${rule.reels || 5}</b></div>
       <div class="slot-live-config__item"><span>Buy feature</span><b>x${rule.buyFeatureCostX || 75}</b></div>
       <div class="slot-live-config__item"><span>Max win</span><b>x${rule.maxWinX || odds.maxWinX || '?'}</b></div>
-      <div class="slot-live-config__item slot-live-config__wide"><span>Paytable đang dùng</span><b>${symbols}</b></div>`;
+      <div class="slot-live-config__item slot-live-config__wide"><span>Active paytable</span><b>${symbols}</b></div>`;
   }
   async function loadRuleConfig(){
     try{
       const r = await fetch(apiState, {credentials:'same-origin'});
       const j = await r.json();
       if(r.ok) renderRuleConfig(j.ruleConfig || j?.state?.ruleConfig || {});
-    }catch(e){ if(slotLiveConfig) slotLiveConfig.querySelector('small').textContent = 'Không tải được config'; }
+    }catch(e){ if(slotLiveConfig) slotLiveConfig.querySelector('small').textContent = 'Unable to load configuration'; }
   }
 
 function fmt(n){
@@ -325,7 +325,7 @@ function fmt(n){
     el.setAttribute('aria-hidden','true');
   }
 
-  function showBuyConfirm({ badge='MUA TÍNH NĂNG', title='Xác nhận mua', message='', priceText='0 CHIP', okText='MUA NGAY' } = {}){
+  function showBuyConfirm({ badge='BUY FEATURE', title='Confirm purchase', message='', priceText='0 CHIP', okText='BUY NOW' } = {}){
     if(!sjConfirm) return Promise.resolve(window.confirm(`${title}
 ${message}
 ${priceText}`));
@@ -379,7 +379,7 @@ ${priceText}`));
   function bumpBet(delta){
     if(!betInput) return;
     if(betLocked){
-      toast('Đang ở vòng Scatter: không thể đổi tiền cược');
+      toast('You cannot change the bet during a Scatter round');
       if(betLockedValue != null) betInput.value = betLockedValue;
       return;
     }
@@ -390,7 +390,7 @@ ${priceText}`));
   if(betPlus) betPlus.addEventListener('click', ()=>{ clickSfx(); bumpBet(1); });
   if(betInput) betInput.addEventListener('change', ()=>{
     if(betLocked){
-      toast('Đang ở vòng Scatter: không thể đổi tiền cược');
+      toast('You cannot change the bet during a Scatter round');
       if(betLockedValue != null) betInput.value = betLockedValue;
       return;
     }
@@ -589,7 +589,7 @@ ${priceText}`));
         const s3 = Math.max(1, Math.floor(bet * SCATTER_PAY[3] / PAY_DIV));
         const s4 = Math.max(1, Math.floor(bet * SCATTER_PAY[4] / PAY_DIV));
         const s5 = Math.max(1, Math.floor(bet * SCATTER_PAY[5] / PAY_DIV));
-        payEl.textContent = `3: ${fmt(s3)} • 4: ${fmt(s4)} • 5: ${fmt(s5)} (+1.0x bet mỗi Scatter vượt 5, kèm Free Spins)`;
+        payEl.textContent = `3: ${fmt(s3)} • 4: ${fmt(s4)} • 5: ${fmt(s5)} (+1.0x bet for each Scatter beyond 5, including Free Spins)`;
         return;
       }
 
@@ -598,7 +598,7 @@ ${priceText}`));
       const v3 = Math.max(1, Math.floor(bet * base[3] / PAY_DIV));
       const v4 = Math.max(1, Math.floor(bet * base[4] / PAY_DIV));
       const v5 = Math.max(1, Math.floor(bet * base[5] / PAY_DIV));
-      payEl.textContent = `3: ${fmt(v3)} • 4: ${fmt(v4)} • 5: ${fmt(v5)} (+1.0x bet mỗi ô vượt 5)`;
+      payEl.textContent = `3: ${fmt(v3)} • 4: ${fmt(v4)} • 5: ${fmt(v5)} (+1.0x bet for each symbol beyond 5)`;
     });
   }
 
@@ -608,7 +608,7 @@ function resetResult(){
     if(cascadeListEl) cascadeListEl.innerHTML = '';
     if(jpRow) jpRow.style.display = 'none';
     if(jpWinEl) jpWinEl.textContent = '0';
-    setMsg('Đang chờ');
+    setMsg('Waiting');
   }
 
   function startRolling(){
@@ -684,7 +684,7 @@ function resetResult(){
         const item = document.createElement('div');
         item.className = 'sjcascades__item';
         const cNo = Number(st.cascade || (i+1));
-        item.innerHTML = `<div>Nổ ${cNo} <span>(x${mult})</span></div><div>+${fmt(stepWin)}</div>`;
+        item.innerHTML = `<div>Cascade ${cNo} <span>(x${mult})</span></div><div>+${fmt(stepWin)}</div>`;
         cascadeListEl.prepend(item);
         // keep last 8 items
         const kids = cascadeListEl.querySelectorAll('.sjcascades__item');
@@ -736,15 +736,15 @@ function resetResult(){
     const fsRemain = parseNum(fsEl ? fsEl.textContent : 0);
     const balance = parseNum(balEl ? balEl.textContent : 0);
     if(buyScatter && fsRemain > 0){
-      toast('Bạn đang trong vòng Scatter (Free Spins), không thể mua thêm lúc này.');
-      setMsg('Đang trong Scatter');
+      toast('You are in a Scatter round (Free Spins) and cannot purchase more right now.');
+      setMsg('Scatter round active');
       return { ok:false, reason:'in_fs' };
     }
     if(fsRemain <= 0){
       const need = buyScatter ? (bet * 75) : bet;
       if(balance < need){
-        toast(buyScatter ? 'Không đủ chip để mua Scatter.' : 'Không đủ chip để quay. Vui lòng nạp thêm chip hoặc giảm cược.');
-        setMsg('Không đủ chip');
+        toast(buyScatter ? 'Insufficient chips to buy Scatter.' : 'Insufficient chips to spin. Add more chips or lower your bet.');
+        setMsg('Insufficient chips');
         return { ok:false, reason:'insufficient' };
       }
     }
@@ -760,7 +760,7 @@ function resetResult(){
     setMultMode(fsRemain > 0);
     resetMult();
     resetResult();
-    setMsg('Đang quay...');
+    setMsg('Spinning...');
 
     rollingCtl = startRolling();
     const minRollMs = 900;
@@ -786,8 +786,8 @@ function resetResult(){
         rollingCtl = null;
 
         if(res.status === 401){
-          toast('Bạn cần đăng nhập để chơi.');
-          setMsg('Chưa đăng nhập');
+          toast('You must sign in to play.');
+          setMsg('Not signed in');
           const next = encodeURIComponent(window.location.pathname);
           window.location.href = `/auth/login?next=${next}`;
           return { ok:false, reason:'unauth' };
@@ -796,10 +796,10 @@ function resetResult(){
         try{ dataErr = await res.json(); }catch(e){}
 
         const code = dataErr && dataErr.code ? dataErr.code : 'ERROR';
-        const msg = dataErr && dataErr.message ? dataErr.message : 'Lỗi khi quay';
+        const msg = dataErr && dataErr.message ? dataErr.message : 'Spin error';
         if(code === 'INSUFFICIENT_CHIPS'){
-          toast('Không đủ chip để quay.');
-          setMsg('Không đủ chip');
+          toast('Insufficient chips to spin.');
+          setMsg('Insufficient chips');
         } else {
           toast(msg);
           setMsg(msg);
@@ -892,7 +892,7 @@ function resetResult(){
           const item = document.createElement('div');
           item.className = 'sjcascades__item';
           const cNo = Number(st.cascade || (i+1));
-          item.innerHTML = `<div>Nổ ${cNo} <span>(x${mult})</span></div><div>+${fmt(stepWin)}</div>`;
+          item.innerHTML = `<div>Cascade ${cNo} <span>(x${mult})</span></div><div>+${fmt(stepWin)}</div>`;
           cascadeListEl.prepend(item);
           const kids = cascadeListEl.querySelectorAll('.sjcascades__item');
           if(kids.length > 8) kids[kids.length-1].remove();
@@ -922,9 +922,9 @@ function resetResult(){
 
       // Final message
       if((data && data.win) > 0 || (data && data.jackpotWin) > 0){
-        setMsg('Thắng rồi!');
+        setMsg('You win!');
       }else{
-        setMsg('Chúc may mắn lần sau');
+        setMsg('Better luck next time');
       }
 
 
@@ -938,10 +938,10 @@ function resetResult(){
       if(freeSpinsTriggered && newFs > 0){
         scatterSessionActive = true;
         scatterSessionTotal = 0;
-        // Same as Quyết Chiến: stop base Auto only on the first trigger.
+        // As in Quyet Chien, stop base Auto only on the first trigger.
         // Retriggers inside the current Free Spins session keep running normally.
         if(autoRunning) autoStopRequested = true;
-        toast(`Vào vòng Scatter! Nhận ${Number(data.freeSpinsAwarded || newFs)} lượt miễn phí.`);
+        toast(`Scatter round started! You received ${Number(data.freeSpinsAwarded || newFs)} Free Spins.`);
         blip();
         setMultMode(true);
         resetMult();
@@ -949,8 +949,8 @@ function resetResult(){
         // Retrigger stays inside the current session: only append turns.
         scatterSessionActive = true;
         const extra = Number(data.freeSpinsAwarded || 0);
-        toast(`Scatter xuất hiện! +${extra} lượt, còn ${newFs} lượt.`);
-        setMsg(`Cộng thêm ${extra} lượt Scatter`);
+        toast(`Scatter appeared! +${extra} spins, ${newFs} remaining.`);
+        setMsg(`Added ${extra} Scatter spins`);
       }
 
       // End only after a spin that actually started in the existing session.
@@ -971,12 +971,12 @@ function resetResult(){
       rollingCtl = null;
 
       if(aborted){
-        setMsg('Đã dừng');
+        setMsg('Stopped');
         return { ok:false, reason:'aborted' };
       }
 
-      toast('Lỗi khi quay: ' + (err && err.message ? err.message : err));
-      setMsg('Lỗi khi quay');
+      toast('Spin error: ' + (err && err.message ? err.message : err));
+      setMsg('Spin error');
       return { ok:false, reason:'error' };
     }finally{
       currentAbort = null;
@@ -1004,7 +1004,7 @@ function resetResult(){
     if(autoCountEl) autoCountEl.value = String(autoRemain);
     updateBuyScatterState();
 
-    setMsg(`Auto: còn ${autoRemain} lượt`);
+    setMsg(`Auto: ${autoRemain} spins remaining`);
 
     while(autoRunning && !autoStopRequested && autoRemain > 0){
       const r = await spinOnce();
@@ -1019,7 +1019,7 @@ function resetResult(){
       }
 
       if(autoRemain > 0 && !autoStopRequested){
-        setMsg(`Auto: còn ${autoRemain} lượt`);
+        setMsg(`Auto: ${autoRemain} spins remaining`);
         await new Promise(r=>setTimeout(r, 240));
       }
     }
@@ -1040,7 +1040,7 @@ function resetResult(){
     try{ if(rollingCtl) rollingCtl.stopImmediate(); }catch(e){}
     rollingCtl = null;
 
-    if(!fromLoop) setMsg('Đã dừng auto');
+    if(!fromLoop) setMsg('Auto stopped');
   }
 
   // Restore Scatter/FreeSpins UI state after refresh.
@@ -1078,7 +1078,7 @@ function resetResult(){
         // While in Scatter, multiplier ladder should be Free-Spin ladder for next spin.
         setMultMode(true);
         resetMult();
-        setMsg('Đang ở vòng Scatter (Free Spins)');
+        setMsg('Scatter round active (Free Spins)');
       } else {
         scatterSessionActive = false;
         fsBox.style.display = 'none';
@@ -1129,11 +1129,11 @@ function resetResult(){
     const bet = clampBet(betInput ? betInput.value : 2);
     const price = bet * 75;
     const ok = await showBuyConfirm({
-      badge:'MUA SCATTER',
-      title:'Mua nhanh vòng Scatter',
-      message:'Bạn sắp dùng chip để mua nhanh vòng quay miễn phí của Đường Mạt Chược. Chip sẽ bị trừ ngay sau khi xác nhận.',
+      badge:'BUY SCATTER',
+      title:'Buy Scatter Round',
+      message:'You are about to use chips to purchase the Mahjong Ways Free Spins feature. Chips will be deducted immediately after confirmation.',
       priceText:`${fmt(price)} CHIP`,
-      okText:'MUA NGAY'
+      okText:'BUY NOW'
     });
     if(!ok) return;
     spinOnce({buyScatter:true});

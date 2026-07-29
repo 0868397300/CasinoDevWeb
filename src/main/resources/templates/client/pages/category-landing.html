@@ -3,7 +3,7 @@
            th:with="bn=${category != null ? category.get('banner_url') : null},bnp=${(bn != null and bn != 'noimage.png') ? ((#strings.startsWith(bn,'http') or #strings.startsWith(bn,'/')) ? bn : (#strings.contains(bn,'/') ? '/' + bn : '/uploads/banners/' + bn)) : '/client/img/banner/default.jpg'}"
            th:style="${'background-image:linear-gradient(110deg, rgba(4,5,8,.92), rgba(10,20,12,.70), rgba(4,5,8,.96)), url(' + bnp + ')'}">
     <div class="container-xxl">
-      <a class="lobby-page-back" th:href="@{/}">← Về trang chủ</a>
+      <a class="lobby-page-back" th:href="@{/}">← Back to home</a>
       <div class="category-landing-hero__inner">
         <div class="category-landing-hero__icon"
              th:with="ic=${category != null ? category.get('icon_url') : null},icp=${(ic != null and ic != 'noimage.png') ? ((#strings.startsWith(ic,'http') or #strings.startsWith(ic,'/')) ? ic : (#strings.contains(ic,'/') ? '/' + ic : '/uploads/icons/' + ic)) : '/client/img/categories/default.png'}">
@@ -11,9 +11,9 @@
         </div>
         <div class="category-landing-hero__body">
           <div class="category-landing-hero__eyebrow" th:text="${category != null ? category.get('code') : 'CATEGORY'}">CATEGORY</div>
-          <h1 th:text="${categoryName}">Danh mục game</h1>
+          <h1 th:text="${categoryName}">Game category</h1>
           <p>
-            Có <b th:text="${lobbyCount}">0</b> sảnh và <b th:text="${gameCount}">0</b> game đang hoạt động trong danh mục này.
+            This category has <b th:text="${lobbyCount}">0</b> lobbies and <b th:text="${gameCount}">0</b> active games.
           </p>
         </div>
       </div>
@@ -25,7 +25,7 @@
       <div class="home-section-head">
         <div>
           <div class="home-section-head__eyebrow">Provider lobby</div>
-          <h2 class="home-section-head__title">Chọn sảnh theo nhà cung cấp</h2>
+          <h2 class="home-section-head__title">Choose a lobby by provider</h2>
         </div>
       </div>
 
@@ -38,14 +38,14 @@
           <span class="category-provider-card__logo"><img th:src="${lgp}" alt="" loading="lazy" /></span>
           <span class="category-provider-card__body">
             <span class="category-provider-card__name" th:text="${l.get('name')}">Provider</span>
-            <span class="category-provider-card__meta" th:text="${l.get('game_count') + ' game đang mở'}">0 game đang mở</span>
+            <span class="category-provider-card__meta" th:text="${l.get('game_count') + ' games available'}">0 games available</span>
           </span>
-          <span class="category-provider-card__cta">Vào sảnh</span>
+          <span class="category-provider-card__cta">Enter lobby</span>
         </a>
 
         <div class="lobby-page-empty" th:if="${lobbies == null || #lists.isEmpty(lobbies)}">
-          <b>Chưa có provider trong danh mục này.</b>
-          <span>Kiểm tra game đang ACTIVE và provider đang bật trong admin.</span>
+          <b>No providers are available in this category.</b>
+          <span>Check that games are ACTIVE and providers are enabled in the admin panel.</span>
         </div>
       </div>
     </div>
@@ -55,27 +55,27 @@
     <div class="container-xxl">
       <div class="home-section-head">
         <div>
-          <div class="home-section-head__eyebrow">Danh sách game</div>
-          <h2 class="home-section-head__title" th:text="${'Tất cả game ' + categoryName}">Tất cả game</h2>
+          <div class="home-section-head__eyebrow">Game list</div>
+          <h2 class="home-section-head__title" th:text="${'All ' + categoryName + ' games'}">All games</h2>
         </div>
       </div>
 
       <div class="lobby-page-toolbar">
         <label class="lobby-page-search">
-          <span>Tìm game</span>
-          <input id="lobbyPageSearch" type="search" placeholder="Nhập tên game, mã game, provider..." autocomplete="off" />
+          <span>Search games</span>
+          <input id="lobbyPageSearch" type="search" placeholder="Enter a game name, code, or provider..." autocomplete="off" />
         </label>
-        <div class="lobby-page-filter-group" aria-label="Sắp xếp">
-          <button type="button" class="lobby-page-filter is-active" data-sort="new">Mới nhất</button>
+        <div class="lobby-page-filter-group" aria-label="Sort">
+          <button type="button" class="lobby-page-filter is-active" data-sort="new">Newest</button>
           <button type="button" class="lobby-page-filter" data-sort="az">A-Z</button>
-          <button type="button" class="lobby-page-filter" data-sort="bet">Cược thấp</button>
+          <button type="button" class="lobby-page-filter" data-sort="bet">Lowest bet</button>
         </div>
       </div>
 
       <div class="game-tag-tabs game-tag-tabs--page" id="lobbyPageTagFilters"
-           th:if="${gameTags != null && !#lists.isEmpty(gameTags)}" aria-label="Lọc game theo tag">
+           th:if="${gameTags != null && !#lists.isEmpty(gameTags)}" aria-label="Filter games by tag">
         <button type="button" class="game-tag-tab is-active" data-game-tag="ALL">
-          <span>Tất cả</span><small th:text="${gameCount}">0</small>
+          <span>All</span><small th:text="${gameCount}">0</small>
         </button>
         <button type="button" class="game-tag-tab"
                 th:each="tag : ${gameTags}"
@@ -85,7 +85,7 @@
       </div>
 
       <div class="lobby-page-resultbar">
-        <span id="lobbyPageStatus" th:text="${'Đang hiển thị ' + gameCount + ' game'}">Đang hiển thị game</span>
+        <span id="lobbyPageStatus" th:text="${'Showing ' + gameCount + ' games'}">Showing games</span>
       </div>
 
       <div class="lobby-page-grid" id="lobbyPageGrid">
@@ -98,7 +98,7 @@
              rel="noopener"
              th:with="t=${g.thumbnailUrl},tp=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : '/client/img/games/default.jpg'}"
              th:style="${'background-image:url(' + tp + ')'}">
-            <span class="lobby-page-card__play">Chơi ngay</span>
+            <span class="lobby-page-card__play">Play now</span>
           </a>
           <div class="lobby-page-card__body">
             <a class="lobby-page-card__name" th:href="${g.launchUrl}" target="_blank" rel="noopener" th:text="${g.name}">Game</a>
@@ -109,19 +109,19 @@
             </div>
             <div class="lobby-page-card__info">
               <span th:text="${g.code}">CODE</span>
-              <span th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}" style="margin-right: auto; margin-left: 10px; color: #94a3b8; font-weight: 600;">Cược</span>
-              <a class="lobby-page-card__detail-link" th:href="@{'/games/' + ${g.code} + '/detail'}" style="color: #ffd76a; text-decoration: none; font-weight: 700; font-size: 12px;">Chi tiết →</a>
+              <span th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chips' : 'Flexible betting'}" style="margin-right: auto; margin-left: 10px; color: #94a3b8; font-weight: 600;">Bet</span>
+              <a class="lobby-page-card__detail-link" th:href="@{'/games/' + ${g.code} + '/detail'}" style="color: #ffd76a; text-decoration: none; font-weight: 700; font-size: 12px;">Details →</a>
             </div>
           </div>
         </article>
       </div>
 
       <div class="lobby-pagination lobby-page-pagination" id="lobbyPagePagination" hidden
-           aria-label="Phân trang danh sách game"></div>
+           aria-label="Game list pagination"></div>
 
       <div class="lobby-page-empty" id="lobbyPageEmpty" th:hidden="${gameCount > 0}">
-        <b>Chưa có game trong danh mục này.</b>
-        <span>Kiểm tra lại category/status của game trong admin.</span>
+        <b>No games are available in this category.</b>
+        <span>Check the game category and status in the admin panel.</span>
       </div>
     </div>
   </section>

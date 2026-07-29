@@ -3,9 +3,9 @@
   <section class="section section--alt">
     <div class="container-xxl">
       <div class="section-title">
-        <h2 th:text="${game.name}">Nổ hũ - Đường mạt chược</h2>
+        <h2 th:text="${game.name}">Jackpot - Mahjong Ways</h2>
         <div class="section-sub">
-          Demo gameplay: cược chip → quay → trả thưởng. Jackpot pool cập nhật theo <code>contribution_rate</code>.
+          Demo gameplay: bet chips → spin → payout. The jackpot pool is updated according to <code>contribution_rate</code>.
         </div>
       </div>
 
@@ -13,7 +13,7 @@
         <div class="slots-panel">
           <div class="slots-meta">
             <div class="slots-balance">
-              <div class="label">Số dư</div>
+              <div class="label">Balance</div>
               <div class="value">
                 <span id="balanceValue" th:text="${#numbers.formatInteger(balance,0,'COMMA')}">0</span>
                 <span class="unit">chip</span>
@@ -31,7 +31,7 @@
 
           <div class="slots-controls">
             <div class="control">
-              <label class="form-label">Cược (chip)</label>
+              <label class="form-label">Bet (chips)</label>
               <input id="betInput" type="number" class="form-control"
                      th:attr="min=${game.minBet},max=${game.maxBet}"
                      th:value="${game.minBet}" />
@@ -45,25 +45,25 @@
               <select id="linesSelect" class="form-select" th:with="d=${defaultLines}">
                 <option th:value="${d}" th:text="${d}" selected>9</option>
               </select>
-              <div class="hint">Paylines cố định của demo</div>
+              <div class="hint">Fixed paylines for this demo</div>
             </div>
 
             <div class="control control--actions">
-              <button id="spinBtn" class="btn btn-success btn-lg w-100">QUAY</button>
+              <button id="spinBtn" class="btn btn-success btn-lg w-100">SPIN</button>
 
               <div class="auto-box mt-2">
                 <div class="d-flex gap-2">
-                  <input id="autoCountInput" type="number" min="1" max="999" class="form-control" placeholder="Số lượt auto" value="10">
+                  <input id="autoCountInput" type="number" min="1" max="999" class="form-control" placeholder="Number of auto spins" value="10">
                   <button id="autoStartBtn" class="btn btn-outline-light">Auto</button>
                 </div>
-                <button id="autoStopBtn" class="btn btn-outline-warning w-100 mt-2" disabled>Dừng Auto</button>
+                <button id="autoStopBtn" class="btn btn-outline-warning w-100 mt-2" disabled>Stop Auto</button>
               </div>
             </div>
           </div>
         </div>
 
         <div class="slots-machine">
-          <div class="multiplier-bar" id="multBar" aria-label="Bậc nhân thưởng">
+          <div class="multiplier-bar" id="multBar" aria-label="Multiplier ladder">
             <span class="mult-item active" data-m="1">x1</span>
             <span class="mult-item" data-m="2">x2</span>
             <span class="mult-item" data-m="3">x3</span>
@@ -80,15 +80,15 @@
 
           <div class="slots-result" id="resultBox" aria-live="polite">
             <div class="result-line">
-              <span class="k">Kết quả:</span>
-              <span class="v" id="resultText">Sẵn sàng</span>
+              <span class="k">Result:</span>
+              <span class="v" id="resultText">Ready</span>
             </div>
             <div class="result-line">
-              <span class="k">Thắng:</span>
+              <span class="k">Win:</span>
               <span class="v"><span id="winValue">0</span> chip</span>
             </div>
             <div class="result-line">
-              <span class="k">Thắng theo nổ:</span>
+              <span class="k">Cascade win:</span>
               <span class="v"><span id="cascadeWinValue">0</span> chip</span>
             </div>
             <div class="result-line" id="jackpotLine" style="display:none;">
@@ -98,12 +98,12 @@
           </div>
 
           <div class="slots-help">
-            <div class="help-title">Thể lệ (demo)</div>
+            <div class="help-title">Rules (demo)</div>
             <ul>
-              <li>Mỗi lượt quay trừ <b>cược</b> khỏi số dư.</li>
-              <li>Trả thưởng theo paylines và paytable demo. Có <b>WILD</b> thay thế symbol.</li>
-              <li>Jackpot trigger khi <b>hàng giữa</b> ra 5 symbol <b>JACKPOT</b>.</li>
-              <li>Pool tăng theo: <code>pool_balance += bet * contribution_rate</code> mỗi lượt.</li>
+              <li>Each spin deducts the <b>bet</b> from your balance.</li>
+              <li>Payouts follow the demo paylines and paytable. <b>WILD</b> substitutes for other symbols.</li>
+              <li>The jackpot triggers when the <b>middle row</b> lands 5 <b>JACKPOT</b> symbols.</li>
+              <li>The pool increases by <code>pool_balance += bet * contribution_rate</code> on every spin.</li>
             </ul>
           </div>
         </div>

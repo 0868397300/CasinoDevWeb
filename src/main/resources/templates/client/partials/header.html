@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
 <header th:fragment="header" class="app-header">
   <div class="topbar">
@@ -9,28 +9,28 @@
           <span class="brand-mark">G</span>
           <span class="brand-text">
             <span class="brand-name">GamingHub</span>
-            <span class="brand-tag">Trải nghiệm giải trí trực tuyến</span>
+            <span class="brand-tag">Online entertainment experience</span>
           </span>
         </a>
 
         <div class="topbar-actions">
-          <!-- ĐÃ ĐĂNG NHẬP -->
+          <!-- SIGNED IN -->
           <div th:if="${authUserId != null}" class="auth-right">
             <a class="btn-act btn-act--deposit" th:href="@{/me/deposit}">
-              <span class="btn-act__txt">NẠP TIỀN</span>
+              <span class="btn-act__txt">DEPOSIT</span>
             </a>
 
             <a class="btn-act btn-act--withdraw" th:href="@{/me/withdraw}">
-              <span class="btn-act__txt">RÚT TIỀN</span>
+              <span class="btn-act__txt">WITHDRAW</span>
             </a>
 
-            <div class="chip-pill chip-pill--available" title="Tiền khả dụng: dùng để cược và rút tiền">
-              <span class="chip-pill__label">KHẢ DỤNG</span>
+            <div class="chip-pill chip-pill--available" title="Available balance: funds that can be wagered or withdrawn">
+              <span class="chip-pill__label">AVAILABLE</span>
               <span class="chip-pill__val" th:text="${#numbers.formatInteger(authAvailableBalance != null ? authAvailableBalance : authChipBalance, 0, 'COMMA')}">0</span>
             </div>
 
 
-            <!-- Hover vào vùng này => menu xổ & giữ được để click -->
+            <!-- Hover over this area to open the menu and keep it available for interaction. -->
             <div class="user-dd">
               <a class="user-dd__trigger" th:href="@{/me/center}">
                 <span class="user-dd__avatar-wrap">
@@ -75,22 +75,22 @@
 
                 <a class="user-dd__item" th:href="@{/me/bets}">
                   <span class="user-dd__ico">⟳</span>
-                  <span>Lịch Sử Đặt Cược</span>
+                  <span>Bet History</span>
                 </a>
 
                 <a class="user-dd__item" th:href="@{/me/transactions}">
                   <span class="user-dd__ico">👤</span>
-                  <span>Lịch sử giao dịch</span>
+                  <span>Transaction History</span>
                 </a>
 
                 <a class="user-dd__item" th:href="@{/me/profitloss}">
                   <span class="user-dd__ico">◷</span>
-                  <span>Lịch sử lãi lỗ</span>
+                  <span>Profit/Loss History</span>
                 </a>
 
                 <a class="user-dd__item" th:href="@{/promotions}">
                   <span class="user-dd__ico">⚙</span>
-                  <span>Khuyến mãi</span>
+                  <span>Promotions</span>
                 </a>
 
                 <div class="user-dd__divider"></div>
@@ -98,17 +98,17 @@
                 <form th:action="@{/auth/logout}" method="post" class="m-0">
                   <button class="user-dd__item user-dd__item--danger" type="submit">
                     <span class="user-dd__ico">⎋</span>
-                    <span>Đăng Xuất</span>
+                    <span>Sign Out</span>
                   </button>
                 </form>
               </div>
             </div>
           </div>
 
-          <!-- CHƯA ĐĂNG NHẬP -->
+          <!-- NOT SIGNED IN -->
           <div th:unless="${authUserId != null}" class="d-flex align-items-center gap-2">
-            <a class="btn btn-sm btn-outline-light" th:href="@{/auth/login}">Đăng nhập</a>
-            <a class="btn btn-sm btn-success" th:href="@{/auth/register}">Đăng ký</a>
+            <a class="btn btn-sm btn-outline-light" th:href="@{/auth/login}">Sign in</a>
+            <a class="btn btn-sm btn-success" th:href="@{/auth/register}">Register</a>
           </div>
         </div>
       </div>
@@ -118,15 +118,15 @@
   <div class="menubar">
     <div class="container-xxl">
       <nav class="main-menu" aria-label="Main navigation">
-        <a class="menu-home" th:href="@{/}">Trang chủ</a>
+        <a class="menu-home" th:href="@{/}">Home</a>
 
         <div class="menu-item has-mega" th:each="nc : ${vm != null ? vm.navCategories : null}">
-          <a class="menu-link" href="#" data-menu-toggle th:text="${nc.category.name}">Danh mục</a>
+          <a class="menu-link" href="#" data-menu-toggle th:text="${nc.category.name}">Category</a>
 
           <div class="mega" role="dialog" aria-label="Mega menu">
             <div class="mega-head">
-              <div class="mega-title" th:text="${nc.category.name}">Danh mục</div>
-              <div class="mega-sub">Các sảnh nổi bật trong danh mục</div>
+              <div class="mega-title" th:text="${nc.category.name}">Category</div>
+              <div class="mega-sub">Featured lobbies in this category</div>
             </div>
 
             <div class="mega-grid">
@@ -141,16 +141,16 @@
               </a>
 
               <div class="mega-empty" th:if="${nc.lobbies == null || #lists.isEmpty(nc.lobbies)}">
-                Đang cập nhật sảnh cho danh mục này.
+                Lobbies for this category are being updated.
               </div>
             </div>
           </div>
         </div>
 
-        <a class="menu-link" href="#featured">Nổi bật</a>
+        <a class="menu-link" href="#featured">Featured</a>
         <a class="menu-link" href="#jackpot">Jackpot</a>
-        <a class="menu-link" th:href="@{/leaderboard}">BXH</a>
-        <a class="menu-link" th:href="@{/promotions}">Khuyến mãi</a>
+        <a class="menu-link" th:href="@{/leaderboard}">Leaderboard</a>
+        <a class="menu-link" th:href="@{/promotions}">Promotions</a>
       </nav>
     </div>
   </div>

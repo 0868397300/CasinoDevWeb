@@ -6,17 +6,17 @@
            th:attr="data-balance=${chipBalance != null ? chipBalance : 0},data-game=${game != null ? game.code() : 'CRASH_01'}">
     <header class="crash-topbar">
       <div class="crash-brand-block">
-        <a class="crash-back" th:href="@{/games}">← Thoát</a>
+        <a class="crash-back" th:href="@{/games}">← Exit</a>
         <div>
           <div class="crash-brand">SKYFALL</div>
-          <div class="crash-room-label">Máy bay • Phòng CRASH_R01</div>
+          <div class="crash-room-label">Aircraft • Room CRASH_R01</div>
         </div>
       </div>
 
-      <div class="crash-history" id="crashHistory" aria-label="Lịch sử hệ số"></div>
+      <div class="crash-history" id="crashHistory" aria-label="Multiplier history"></div>
 
       <div class="crash-wallet">
-        <span>Số dư</span>
+        <span>Balance</span>
         <strong id="crashBalance">0</strong>
         <small>CHIP</small>
       </div>
@@ -31,13 +31,13 @@
         <div class="crash-city"></div>
         <div class="crash-grid"></div>
 
-        <div class="crash-status-pill" id="crashPhase">ĐANG KẾT NỐI</div>
-        <button class="crash-fullscreen" id="crashFullscreen" type="button" aria-label="Toàn màn hình">⛶</button>
+        <div class="crash-status-pill" id="crashPhase">CONNECTING</div>
+        <button class="crash-fullscreen" id="crashFullscreen" type="button" aria-label="Fullscreen">⛶</button>
 
         <div class="crash-center-copy">
           <div class="crash-countdown" id="crashCountdown">5</div>
           <div class="crash-multiplier" id="crashMultiplier">1.00<span>x</span></div>
-          <div class="crash-message" id="crashMessage">Đang tải trạng thái phòng...</div>
+          <div class="crash-message" id="crashMessage">Loading room status...</div>
         </div>
 
         <div class="crash-flight-path" id="crashFlightPath"></div>
@@ -45,7 +45,7 @@
 
         <div class="crash-aircraft" id="crashAircraft" aria-hidden="true">
           <div class="crash-engine-trail"></div>
-          <svg viewBox="0 0 220 110" role="img" aria-label="Máy bay">
+          <svg viewBox="0 0 220 110" role="img" aria-label="Aircraft">
             <defs>
               <linearGradient id="crashPlaneBody" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0" stop-color="#f8fbff"/>
@@ -75,7 +75,7 @@
         </div>
 
         <div class="crash-round-result" id="crashRoundResult" aria-live="polite">
-          <strong id="crashResultTitle">ĐÃ RƠI</strong>
+          <strong id="crashResultTitle">CRASHED</strong>
           <span id="crashResultText">1.00x</span>
         </div>
       </main>
@@ -83,17 +83,17 @@
       <aside class="crash-controls">
         <div class="crash-control-head">
           <div>
-            <span>VÒNG</span>
+            <span>ROUND</span>
             <strong id="crashRoundId">--</strong>
           </div>
           <div>
-            <span>TRẠNG THÁI CƯỢC</span>
-            <strong id="crashBetState">Chưa cược</strong>
+            <span>BET STATUS</span>
+            <strong id="crashBetState">No bet placed</strong>
           </div>
         </div>
 
         <div class="crash-bet-box">
-          <label for="crashBetAmount">Số chip cược</label>
+          <label for="crashBetAmount">Bet amount</label>
           <div class="crash-amount-row">
             <button type="button" id="crashHalfBet">½</button>
             <input id="crashBetAmount" type="number" min="1" step="100" value="1000" inputmode="numeric" />
@@ -111,9 +111,9 @@
           <div class="crash-auto-head">
             <div>
               <strong>AUTO CASHOUT</strong>
-              <span>Server tự rút đúng hệ số đã đặt</span>
+              <span>The server cashes out automatically at the selected multiplier</span>
             </div>
-            <label class="crash-switch" aria-label="Bật hoặc tắt auto cashout">
+            <label class="crash-switch" aria-label="Enable or disable auto cashout">
               <input id="crashAutoEnabled" type="checkbox" />
               <span></span>
             </label>
@@ -126,17 +126,17 @@
             </div>
             <button type="button" data-auto="3.00">3.00x</button>
           </div>
-          <small id="crashAutoHint">Đang tắt • bạn cashout thủ công</small>
+          <small id="crashAutoHint">Off • cash out manually</small>
         </div>
 
         <div class="crash-live-card">
-          <div><span>Cược hiện tại</span><strong id="crashStake">0 CHIP</strong></div>
-          <div><span>Nhận dự kiến</span><strong id="crashPotential">0 CHIP</strong></div>
+          <div><span>Current bet</span><strong id="crashStake">0 CHIP</strong></div>
+          <div><span>Estimated payout</span><strong id="crashPotential">0 CHIP</strong></div>
         </div>
 
         <button class="crash-action crash-action--bet" id="crashAction" type="button">
-          <span id="crashActionLabel">ĐẶT CƯỢC</span>
-          <small id="crashActionHint">Chờ vòng nhận cược</small>
+          <span id="crashActionLabel">PLACE BET</span>
+          <small id="crashActionHint">Waiting for betting to open</small>
         </button>
 
         <div class="crash-toast" id="crashToast" role="status"></div>
