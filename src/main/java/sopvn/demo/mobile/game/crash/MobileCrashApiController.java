@@ -69,7 +69,8 @@ public class MobileCrashApiController {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of(
                         "status", 409,
-                        "message", "Không đủ chip. Cần " + ex.getRequired() + " chip, hiện có " + ex.getAvailable() + " chip."
+                        "message", "Insufficient chips. Required: " + ex.getRequired()
+                                + " chips, available: " + ex.getAvailable() + " chips."
                 ));
     }
 
@@ -89,6 +90,6 @@ public class MobileCrashApiController {
     public ResponseEntity<Map<String, Object>> handleUnexpected(Exception ex) {
         ex.printStackTrace();
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of("status", 500, "message", "Không thể xử lý game Máy bay mobile."));
+                .body(Map.of("status", 500, "message", "Unable to process the mobile Crash game request."));
     }
 }

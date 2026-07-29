@@ -235,7 +235,7 @@ export function buildFishAssetHelpers(assetBase) {
       entity.swimRig = { body, slices, mode: rig.profile.mode, amplitude: rig.profile.amplitude, width, height };
       entity.spritePath = path;
     } catch (error) {
-      console.warn('[FISH] Không dựng được rig cá:', path, error);
+      console.warn('[FISH] Unable to build the fish rig:', path, error);
     }
   }
 

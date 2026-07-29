@@ -44,7 +44,7 @@ public class GameTagMapController {
 			return "admin/game/gameTagMap";
 		} catch (Exception e) {
 			e.printStackTrace();
-			model.addAttribute("error", "Không thể tải danh sách Game Tag");
+			model.addAttribute("error", "Unable to load the Game Tag list");
 			return "admin/error";
 		}
 	}
@@ -93,7 +93,7 @@ public class GameTagMapController {
 	        RedirectAttributes rdra) {
 
 	    try {
-	        // ❗ Case 1: không chọn gì
+	        // ❗ Case 1: nothing selected
 	        if (tagIds == null || tagIds.isEmpty()) {
 	            rdra.addFlashAttribute("message", "Please choose at least one tag!");
 	            rdra.addFlashAttribute("type", "error");
@@ -110,18 +110,18 @@ public class GameTagMapController {
 	            if (result == 2) duplicateCount++;
 	        }
 
-	        // 🎯 Case 2: tất cả đều trùng
+	        // 🎯 Case 2: all selected tags are duplicates
 	        if (successCount == 0 && duplicateCount > 0) {
 	            rdra.addFlashAttribute("message", "All selected tags already exist!");
 	            rdra.addFlashAttribute("type", "error");
 	        }
-	        // 🎯 Case 3: vừa add vừa trùng
+	        // 🎯 Case 3: some tags added and some duplicates
 	        else if (successCount > 0 && duplicateCount > 0) {
 	            rdra.addFlashAttribute("message",
 	                    "Added " + successCount + " tags, but " + duplicateCount + " already existed!");
 	            rdra.addFlashAttribute("type", "warning");
 	        }
-	        // 🎯 Case 4: add thành công hết
+	        // 🎯 Case 4: all tags added successfully
 	        else {
 	            rdra.addFlashAttribute("message", "Add game tag map success!");
 	            rdra.addFlashAttribute("type", "success");

@@ -35,11 +35,11 @@ public class MobileWalletApiController {
     }
 
     /**
-     * Trả về số dư ví CHIP của chính tài khoản đang đăng nhập.
+     * Returns the CHIP wallet balance of the currently logged-in account.
      *
-     * API này đọc trực tiếp wallet.wallets — cùng nguồn dữ liệu mà Website và
-     * các game service đang dùng — nên available_balance/held_balance không bị
-     * tách thành số dư riêng của mobile.
+     * This API reads directly from wallet.wallets, the same data source used by
+     * the website and game services, so available_balance and held_balance are
+     * not separated into a mobile-specific balance.
      */
     @GetMapping
     public MobileWalletResponse getMyWallet(
@@ -95,59 +95,59 @@ public class MobileWalletApiController {
     }
 
     private String directionLabel(String value) {
-        return "CREDIT".equalsIgnoreCase(value) ? "Tăng" :
-                "DEBIT".equalsIgnoreCase(value) ? "Giảm" : "Biến động";
+        return "CREDIT".equalsIgnoreCase(value) ? "Increase" :
+                "DEBIT".equalsIgnoreCase(value) ? "Decrease" : "Balance change";
     }
 
     private String typeLabel(String value) {
-        if (value == null) return "Giao dịch ví";
+        if (value == null) return "Wallet transaction";
         return switch (value.trim().toUpperCase()) {
-            case "DEPOSIT", "DEPOSIT_SUCCESS" -> "Nạp chip";
-            case "WITHDRAW", "WITHDRAWAL", "WITHDRAW_HOLD" -> "Giữ chip chờ rút";
-            case "WITHDRAW_REFUND", "HOLD_RELEASE_MANUAL", "RELEASE_HOLD" -> "Hoàn chip lệnh rút";
-            case "BET", "WAGER" -> "Đặt cược";
-            case "WIN", "PAYOUT" -> "Thắng cược";
-            case "REFUND" -> "Hoàn chip";
-            case "BONUS", "PROMOTION" -> "Thưởng khuyến mãi";
-            case "ADMIN_ADJUST", "ADJUSTMENT" -> "Điều chỉnh số dư";
-            case "HOLD" -> "Xử lý chip tạm giữ";
-            default -> "Giao dịch ví";
+            case "DEPOSIT", "DEPOSIT_SUCCESS" -> "Chip deposit";
+            case "WITHDRAW", "WITHDRAWAL", "WITHDRAW_HOLD" -> "Chips held for withdrawal";
+            case "WITHDRAW_REFUND", "HOLD_RELEASE_MANUAL", "RELEASE_HOLD" -> "Withdrawal chip refund";
+            case "BET", "WAGER" -> "Bet";
+            case "WIN", "PAYOUT" -> "Bet win";
+            case "REFUND" -> "Chip refund";
+            case "BONUS", "PROMOTION" -> "Promotion reward";
+            case "ADMIN_ADJUST", "ADJUSTMENT" -> "Balance adjustment";
+            case "HOLD" -> "Held chip processing";
+            default -> "Wallet transaction";
         };
     }
 
     private String refTypeLabel(String value) {
-        if (value == null) return "Tham chiếu";
+        if (value == null) return "Reference";
         return switch (value.trim().toUpperCase()) {
-            case "WITHDRAW_REQUEST", "WITHDRAW_ORDER" -> "Lệnh rút tiền";
-            case "DEPOSIT_ORDER" -> "Đơn nạp";
-            case "BET", "BET_ORDER" -> "Lệnh cược";
-            case "GAME_ROUND", "ROUND" -> "Ván game";
-            case "PROMOTION", "PROMO_REWARD", "USER_PROMOTION" -> "Khuyến mãi";
-            case "WALLET_HOLD" -> "Khoản giữ chip";
-            default -> "Tham chiếu";
+            case "WITHDRAW_REQUEST", "WITHDRAW_ORDER" -> "Withdrawal request";
+            case "DEPOSIT_ORDER" -> "Deposit order";
+            case "BET", "BET_ORDER" -> "Bet order";
+            case "GAME_ROUND", "ROUND" -> "Game round";
+            case "PROMOTION", "PROMO_REWARD", "USER_PROMOTION" -> "Promotion";
+            case "WALLET_HOLD" -> "Held chip amount";
+            default -> "Reference";
         };
     }
 
     private String reasonLabel(String value) {
-        if (value == null) return "Khoản chip tạm giữ";
+        if (value == null) return "Temporarily held chips";
         return switch (value.trim().toUpperCase()) {
-            case "BET" -> "Giữ cho lệnh cược";
-            case "WITHDRAW", "WITHDRAWAL", "WITHDRAW_REQUEST", "WITHDRAW_ORDER" -> "Giữ cho lệnh rút tiền";
-            case "PROMOTION", "BONUS" -> "Giữ theo điều kiện khuyến mãi";
-            case "ORDER", "PAYMENT" -> "Giữ cho giao dịch thanh toán";
-            default -> "Khoản chip tạm giữ";
+            case "BET" -> "Held for a bet";
+            case "WITHDRAW", "WITHDRAWAL", "WITHDRAW_REQUEST", "WITHDRAW_ORDER" -> "Held for a withdrawal request";
+            case "PROMOTION", "BONUS" -> "Held under promotion conditions";
+            case "ORDER", "PAYMENT" -> "Held for a payment transaction";
+            default -> "Temporarily held chips";
         };
     }
 
     private String statusLabel(String value) {
-        if (value == null) return "Không xác định";
+        if (value == null) return "Unknown";
         return switch (value.trim().toUpperCase()) {
-            case "ACTIVE", "HELD" -> "Đang giữ";
-            case "PENDING" -> "Đang xử lý";
-            case "RELEASED" -> "Đã hoàn lại";
-            case "CONSUMED" -> "Đã dùng để chi trả";
-            case "CANCELLED" -> "Đã hủy";
-            default -> "Không xác định";
+            case "ACTIVE", "HELD" -> "Held";
+            case "PENDING" -> "Processing";
+            case "RELEASED" -> "Refunded";
+            case "CONSUMED" -> "Used for payment";
+            case "CANCELLED" -> "Cancelled";
+            default -> "Unknown";
         };
     }
 
@@ -163,15 +163,15 @@ public class MobileWalletApiController {
 
     private String referenceSummary(String refType, long refId) {
         String type = refType == null ? "" : refType.trim().toUpperCase();
-        String suffix = refId > 0 ? " (mã tham chiếu " + refId + ")" : "";
+        String suffix = refId > 0 ? " (reference ID " + refId + ")" : "";
         return switch (type) {
-            case "DEPOSIT_ORDER" -> "Giao dịch phát sinh từ đơn nạp chip" + suffix + ".";
-            case "WITHDRAW_REQUEST", "WITHDRAW_ORDER" -> "Giao dịch phát sinh từ lệnh rút tiền" + suffix + ".";
-            case "BET", "BET_ORDER" -> "Chip được sử dụng cho một lệnh đặt cược" + suffix + ".";
-            case "GAME_ROUND", "ROUND" -> "Giao dịch phát sinh từ kết quả ván game" + suffix + ".";
-            case "PROMOTION", "PROMO_REWARD", "USER_PROMOTION" -> "Giao dịch phát sinh từ chương trình khuyến mãi" + suffix + ".";
-            case "WALLET_HOLD" -> "Giao dịch liên quan đến khoản chip đang được tạm giữ" + suffix + ".";
-            default -> "Giao dịch được ghi nhận bởi hệ thống ví" + suffix + ".";
+            case "DEPOSIT_ORDER" -> "The transaction originated from a chip deposit order" + suffix + ".";
+            case "WITHDRAW_REQUEST", "WITHDRAW_ORDER" -> "The transaction originated from a withdrawal request" + suffix + ".";
+            case "BET", "BET_ORDER" -> "The chips were used for a bet" + suffix + ".";
+            case "GAME_ROUND", "ROUND" -> "The transaction originated from a game round result" + suffix + ".";
+            case "PROMOTION", "PROMO_REWARD", "USER_PROMOTION" -> "The transaction originated from a promotion" + suffix + ".";
+            case "WALLET_HOLD" -> "The transaction is related to temporarily held chips" + suffix + ".";
+            default -> "The transaction was recorded by the wallet system" + suffix + ".";
         };
     }
 
@@ -181,7 +181,7 @@ public class MobileWalletApiController {
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of(
                         "status", 500,
-                        "message", "Không thể tải dữ liệu ví hoặc lịch sử giao dịch. Vui lòng thử lại."
+                        "message", "Unable to load wallet data or transaction history. Please try again."
                 ));
     }
 }

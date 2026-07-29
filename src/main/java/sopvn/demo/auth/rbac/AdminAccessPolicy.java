@@ -49,105 +49,105 @@ public final class AdminAccessPolicy {
             CORE_ADMIN, new ModuleDescriptor(
                     "CORE",
                     "Core & Access",
-                    "Quản lý tài khoản, thiết bị, trạng thái người dùng và gán vai trò nội bộ.",
+                    "Manage accounts, devices, user statuses, and internal role assignments.",
                     "/admin/users",
                     "people",
                     List.of(
-                            "Quản lý tài khoản và trạng thái người dùng",
-                            "Gán đúng một vai trò cho mỗi tài khoản",
-                            "Khóa hoặc mở thiết bị đăng nhập",
-                            "Quản lý bảng vai trò hệ thống"
+                            "Manage user accounts and statuses",
+                            "Assign exactly one role to each account",
+                            "Block or unblock login devices",
+                            "Manage the system role table"
                     )
             ),
             ADMIN_AUDITOR, new ModuleDescriptor(
                     "ADMIN",
                     "Admin Audit",
-                    "Theo dõi hành động quản trị và nhật ký kiểm toán; không được sửa dữ liệu nghiệp vụ.",
+                    "Monitor administrative actions and audit logs without permission to modify business data.",
                     "/admin/audit_log",
                     "fact_check",
                     List.of(
-                            "Xem audit log",
-                            "Xem admin action",
-                            "Lọc người thực hiện, vai trò, hành động và thời gian",
-                            "Không có quyền sửa package khác"
+                            "View audit logs",
+                            "View administrative actions",
+                            "Filter by operator, role, action, and time",
+                            "No permission to modify other packages"
                     )
             ),
             GAME_MANAGER, new ModuleDescriptor(
                     "GAME",
                     "Game Management",
-                    "Quản lý danh mục, provider, game, tài sản, cấu hình, phòng và jackpot.",
+                    "Manage categories, providers, games, assets, configurations, rooms, and jackpots.",
                     "/admin/gameAdmin",
                     "sports_esports",
                     List.of(
-                            "Quản lý game, category, provider, tag và asset",
-                            "Quản lý phòng và giới hạn cược",
-                            "Quản lý rule set, odds profile và binding",
-                            "Theo dõi cấu hình jackpot và bảng xếp hạng game"
+                            "Manage games, categories, providers, tags, and assets",
+                            "Manage rooms and betting limits",
+                            "Manage rule sets, odds profiles, and bindings",
+                            "Monitor jackpot configurations and game leaderboards"
                     )
             ),
             PAYMENT_ADMIN, new ModuleDescriptor(
                     "PAYMENT",
                     "Payment Operations",
-                    "Quản lý nạp, rút, gateway, đối soát, payout và sự kiện thanh toán.",
+                    "Manage deposits, withdrawals, gateways, reconciliation, payouts, and payment events.",
                     "/admin/payments/deposits",
                     "payments",
                     List.of(
-                            "Theo dõi và đối soát đơn nạp",
-                            "Duyệt hoặc từ chối lệnh rút",
-                            "Quản lý gói nạp và kênh rút",
-                            "Theo dõi gateway, payout job và payment event"
+                            "Monitor and reconcile deposit orders",
+                            "Approve or reject withdrawal requests",
+                            "Manage deposit packages and withdrawal channels",
+                            "Monitor gateways, payout jobs, and payment events"
                     )
             ),
             PROMO_MANAGER, new ModuleDescriptor(
                     "PROMO",
                     "Promotions & VIP",
-                    "Quản lý khuyến mãi, nhiệm vụ, claim, VIP tier và tiến độ người chơi.",
+                    "Manage promotions, missions, claims, VIP tiers, and player progress.",
                     "/admin/promotions",
                     "card_giftcard",
                     List.of(
-                            "Tạo và cấu hình khuyến mãi",
-                            "Quản lý nhiệm vụ và tiến độ",
-                            "Quản lý VIP tier",
-                            "Theo dõi claim và thưởng"
+                            "Create and configure promotions",
+                            "Manage missions and progress",
+                            "Manage VIP tiers",
+                            "Monitor claims and rewards"
                     )
             ),
             RISK_ANALYST, new ModuleDescriptor(
                     "RISK",
                     "Risk Management",
-                    "Phân tích sự kiện bất thường, gian lận, bonus abuse và multi-account.",
+                    "Analyze unusual events, fraud, bonus abuse, and multi-account activity.",
                     "/admin/risk",
                     "security",
                     List.of(
-                            "Xem risk event",
-                            "Mở, xử lý và đóng risk case",
-                            "Flag tài khoản bất thường",
-                            "Không có quyền sửa payment, wallet hoặc game"
+                            "View risk events",
+                            "Open, process, and close risk cases",
+                            "Flag suspicious accounts",
+                            "No permission to modify payment, wallet, or game data"
                     )
             ),
             SUPPORT_AGENT, new ModuleDescriptor(
                     "SUPPORT",
                     "Support Center",
-                    "Xử lý ticket, FAQ, tin nhắn và thông báo hỗ trợ người chơi.",
+                    "Handle tickets, FAQs, messages, and player support notifications.",
                     "/admin/support",
                     "headset_mic",
                     List.of(
-                            "Xem và trả lời ticket",
-                            "Đóng ticket hỗ trợ",
-                            "Quản lý FAQ",
-                            "Gửi notification hỗ trợ"
+                            "View and reply to tickets",
+                            "Close support tickets",
+                            "Manage FAQs",
+                            "Send support notifications"
                     )
             ),
             WALLET_ADMIN, new ModuleDescriptor(
                     "WALLET",
                     "Wallet & Balance",
-                    "Quản lý ví, ledger, hold, release, điều chỉnh và snapshot số dư.",
+                    "Manage wallets, ledgers, holds, releases, adjustments, and balance snapshots.",
                     "/admin/wallets",
                     "account_balance_wallet",
                     List.of(
-                            "Xem ví và ledger",
-                            "Hold hoặc release số dư",
-                            "Manual adjustment theo nghiệp vụ",
-                            "Theo dõi snapshot và reconciliation"
+                            "View wallets and ledgers",
+                            "Hold or release balances",
+                            "Perform manual business adjustments",
+                            "Monitor snapshots and reconciliation"
                     )
             )
     );
@@ -287,7 +287,7 @@ public final class AdminAccessPolicy {
 
     public static String displayName(String roleCode) {
         String role = normalizeRole(roleCode);
-        if (role == null) return "Chưa xác định";
+        if (role == null) return "Unknown";
         return switch (role) {
             case PLAYER -> "Player";
             case MARKETING_ADMIN -> "Marketing Admin";

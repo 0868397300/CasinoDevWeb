@@ -106,12 +106,12 @@ public class SecurityHistoryService {
 
     private String labelOf(String type) {
         return switch (type) {
-            case "LOGIN" -> "Đăng nhập";
-            case "REGISTER" -> "Đăng ký";
-            case "PASSWORD_CHANGE", "PASSWORD_RESET", "CHANGE_PASSWORD" -> "Đổi mật khẩu";
-            case "WITHDRAW_PASSWORD", "WITHDRAW_PIN_CHANGE" -> "Đổi mật khẩu rút";
-            case "LOGOUT" -> "Đăng xuất";
-            default -> "Bảo mật";
+            case "LOGIN" -> "Login";
+            case "REGISTER" -> "Registration";
+            case "PASSWORD_CHANGE", "PASSWORD_RESET", "CHANGE_PASSWORD" -> "Password Change";
+            case "WITHDRAW_PASSWORD", "WITHDRAW_PIN_CHANGE" -> "Withdrawal Password Change";
+            case "LOGOUT" -> "Logout";
+            default -> "Security";
         };
     }
 
@@ -124,7 +124,7 @@ public class SecurityHistoryService {
 
     private String parseDevice(String userAgent) {
         if (userAgent == null || userAgent.isBlank()) {
-            return "Không rõ thiết bị";
+            return "Unknown device";
         }
 
         String ua = userAgent.toLowerCase(Locale.ROOT);
@@ -135,7 +135,7 @@ public class SecurityHistoryService {
         else if (ua.contains("iphone") || ua.contains("ipad") || ua.contains("ios")) os = "iOS";
         else if (ua.contains("mac os") || ua.contains("macintosh")) os = "macOS";
         else if (ua.contains("linux")) os = "Linux";
-        else os = "Thiết bị khác";
+        else os = "Other device";
 
         String browser;
         if (ua.contains("edg/")) browser = "Edge";
@@ -143,7 +143,7 @@ public class SecurityHistoryService {
         else if (ua.contains("firefox/")) browser = "Firefox";
         else if (ua.contains("chrome/") || ua.contains("chromium/")) browser = "Chrome";
         else if (ua.contains("safari/")) browser = "Safari";
-        else browser = "Trình duyệt khác";
+        else browser = "Other browser";
 
         return os + " • " + browser;
     }

@@ -37,7 +37,7 @@ public class MobileGameplayBetService {
             MobileBetPlaceRequest request
     ) {
         if (request == null) {
-            throw new MobileGameplayException(422, "Thiếu dữ liệu đặt cược.");
+            throw new MobileGameplayException(422, "Betting data is missing.");
         }
 
         MobileAuthService.AccessClaims claims = validateAccessToken(authorization);
@@ -48,11 +48,11 @@ public class MobileGameplayBetService {
         String clientRequestId = request.normalizedClientRequestId();
 
         if (sessionId == null || sessionId <= 0) {
-            throw new MobileGameplayException(422, "Thiếu sessionId.");
+            throw new MobileGameplayException(422, "The sessionId is missing.");
         }
 
         if (amount == null || amount <= 0) {
-            throw new MobileGameplayException(422, "Số chip cược phải lớn hơn 0.");
+            throw new MobileGameplayException(422, "The bet amount must be greater than 0.");
         }
 
         if (clientRequestId == null || clientRequestId.isBlank()) {
@@ -65,30 +65,30 @@ public class MobileGameplayBetService {
 
         SessionRow session = findStartedSession(sessionId, userId);
         if (session == null) {
-            throw new MobileGameplayException(404, "Không tìm thấy phiên chơi đang mở.");
+            throw new MobileGameplayException(404, "No active game session was found.");
         }
 
         if (!"STARTED".equalsIgnoreCase(nullToEmpty(session.status()))) {
-            throw new MobileGameplayException(409, "Phiên chơi không còn ở trạng thái STARTED.");
+            throw new MobileGameplayException(409, "The game session is no longer in the STARTED state.");
         }
 
         GameRow game = findGame(session.gameId());
         if (game == null) {
-            throw new MobileGameplayException(404, "Không tìm thấy game của phiên chơi.");
+            throw new MobileGameplayException(404, "The game associated with this session was not found.");
         }
 
         if (!"ACTIVE".equalsIgnoreCase(nullToEmpty(game.status()))) {
-            throw new MobileGameplayException(403, "Game hiện không hoạt động.");
+            throw new MobileGameplayException(403, "The game is currently inactive.");
         }
 
         RoomRow room = null;
         if (request.roomId() != null && request.roomId() > 0) {
             room = findRoom(game.id(), request.roomId());
             if (room == null) {
-                throw new MobileGameplayException(404, "Không tìm thấy phòng chơi.");
+                throw new MobileGameplayException(404, "The game room was not found.");
             }
             if (!"ACTIVE".equalsIgnoreCase(nullToEmpty(room.status()))) {
-                throw new MobileGameplayException(403, "Phòng đang bảo trì hoặc không hoạt động.");
+                throw new MobileGameplayException(403, "The room is under maintenance or inactive.");
             }
         }
 
@@ -98,14 +98,14 @@ public class MobileGameplayBetService {
         if (amount < minBet) {
             throw new MobileGameplayException(
                     422,
-                    "Số chip cược thấp hơn mức tối thiểu " + minBet + "."
+                    "The bet amount is below the minimum limit of " + minBet + "."
             );
         }
 
         if (amount > maxBet) {
             throw new MobileGameplayException(
                     422,
-                    "Số chip cược vượt quá mức tối đa " + maxBet + "."
+                    "The bet amount exceeds the maximum limit of " + maxBet + "."
             );
         }
 
@@ -113,10 +113,10 @@ public class MobileGameplayBetService {
         if ("CHIP".equalsIgnoreCase(session.mode())) {
             wallet = findWallet(userId);
             if (wallet == null) {
-                throw new MobileGameplayException(409, "Tài khoản chưa có ví CHIP.");
+                throw new MobileGameplayException(409, "The account does not have a CHIP wallet.");
             }
             if (wallet.availableBalance() < amount) {
-                throw new MobileGameplayException(409, "Số dư khả dụng không đủ để đặt cược.");
+                throw new MobileGameplayException(409, "The available balance is insufficient to place this bet.");
             }
         }
 
@@ -394,7 +394,7 @@ public class MobileGameplayBetService {
                     toLocalDateTime(row[4])
             );
         } catch (NoResultException ex) {
-            throw new MobileGameplayException(500, "Không đọc được lệnh cược vừa tạo.");
+            throw new MobileGameplayException(500, "Unable to read the newly created bet.");
         }
     }
 

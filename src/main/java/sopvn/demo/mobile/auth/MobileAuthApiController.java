@@ -53,7 +53,7 @@ public class MobileAuthApiController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             HttpServletRequest httpRequest) {
         mobileAuthService.logout(request, authorization, httpRequest);
-        return new MobileApiMessage(true, "Đã đăng xuất khỏi thiết bị hiện tại.");
+        return new MobileApiMessage(true, "Logged out from the current device.");
     }
 
     @GetMapping("/me")
@@ -77,7 +77,7 @@ public class MobileAuthApiController {
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of(
                         "status", 500,
-                        "message", "Không thể xử lý yêu cầu xác thực mobile. Vui lòng thử lại."
+                        "message", "Unable to process the mobile authentication request. Please try again."
                 ));
     }
 }

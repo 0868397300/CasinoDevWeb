@@ -5,9 +5,9 @@ public class ActiveLoginExistsException extends RuntimeException {
     private final String channel;
 
     public ActiveLoginExistsException(String channel) {
-        super("Tài khoản này đang đăng nhập trên "
-                + ("MOBILE".equalsIgnoreCase(channel) ? "điện thoại" : "website")
-                + " hoặc thiết bị khác. Vui lòng đăng xuất phiên đang dùng trước khi đăng nhập lại.");
+        super("This account is currently logged in on "
+                + ("MOBILE".equalsIgnoreCase(channel) ? "a mobile device" : "the website")
+                + " or another device. Please log out of the active session before logging in again.");
         this.channel = channel;
     }
 

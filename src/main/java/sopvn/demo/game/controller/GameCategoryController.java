@@ -41,7 +41,7 @@ public class GameCategoryController {
 			return "admin/game/gameCategory";
 		} catch (Exception e) {
 			e.printStackTrace();
-			model.addAttribute("error", "Không thể tải danh sách Game Tag");
+			model.addAttribute("error", "Unable to load the Game Tag list");
 			return "admin/error";
 		}
 	}

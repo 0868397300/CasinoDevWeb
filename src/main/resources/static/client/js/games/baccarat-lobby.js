@@ -15,7 +15,7 @@
   let hasLivePayload = false;
 
   const fmt = n => new Intl.NumberFormat('vi-VN').format(Number(n || 0));
-  const phaseText = p => ({ BETTING: 'Đang cược', LOCKED: 'Khóa cược', DEALING: 'Mở bài', SETTLED: 'Chờ ván mới' }[p]) || p || '--';
+  const phaseText = p => ({ BETTING: 'Betting', LOCKED: 'Bets locked', DEALING: 'Revealing cards', SETTLED: 'Waiting for next round' }[p]) || p || '--';
   const shortWinner = w => ({ PLAYER: 'P', BANKER: 'B', TIE: 'T' }[w]) || '--';
   const safeText = value => String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -131,11 +131,11 @@
     if (!tables.length) {
       const hasFallbackCards = grid.querySelector('.bac-table-lobby-card') !== null;
       if (preserveFallbackOnEmpty && hasFallbackCards) {
-        setStatus('Đang dùng danh sách phòng từ database; dữ liệu realtime sẽ tự kết nối lại.', 'warning');
+        setStatus('Using the room list from the database. Realtime data will reconnect automatically.', 'warning');
         return false;
       }
-      grid.innerHTML = '<div class="bac-lobby-empty">Chưa có bàn Baccarat ACTIVE.</div>';
-      setStatus('Không tìm thấy bàn đang mở.', 'warning');
+      grid.innerHTML = '<div class="bac-lobby-empty">No ACTIVE Baccarat tables are available.</div>';
+      setStatus('No open tables were found.', 'warning');
       return false;
     }
 
@@ -148,7 +148,7 @@
       const phase = String(t.phase || 'SETTLED').toUpperCase();
       const canEnter = t.canEnter !== false;
       const disabled = canEnter ? '' : ' disabled aria-disabled="true"';
-      const enterText = canEnter ? 'Vào bàn' : 'Bàn đầy';
+      const enterText = canEnter ? 'Enter table' : 'Table full';
       return `
         <article class="bac-table-lobby-card">
           <div class="bac-table-lobby-card__photo" style="background-image:url('${cardPhoto(idx)}')"></div>
@@ -170,8 +170,8 @@
               </div>
               <div class="bac-table-lobby-road-wrap">
                 <div class="bac-table-lobby-road-head">
-                  <span class="bac-table-lobby-road-title">Cầu chính • Big Road</span>
-                  <span class="bac-table-lobby-road-note">Mới nhất bên phải</span>
+                  <span class="bac-table-lobby-road-title">Main Road • Big Road</span>
+                  <span class="bac-table-lobby-road-note">Newest on the right</span>
                 </div>
                 <div class="bac-table-lobby-bigroad">${renderMainRoad(t.previewRoad, 15)}</div>
               </div>
@@ -179,12 +179,12 @@
                 <span>B <b>${Number(t.bankerWins || 0)}</b></span>
                 <span>P <b>${Number(t.playerWins || 0)}</b></span>
                 <span>T <b>${Number(t.tieWins || 0)}</b></span>
-                <span>KQ gần nhất <b>${shortWinner(t.lastWinner)}</b></span>
+                <span>Latest result <b>${shortWinner(t.lastWinner)}</b></span>
               </div>
               <div class="bac-table-lobby-card__foot">
                 <div class="bac-table-lobby-card__amounts">
-                  <span>${fmt(t.minBet)} - ${fmt(t.maxBet)} chip</span>
-                  <span>${Number(t.totalPlayers || 0)} người • ${fmt(t.totalBetAmount || 0)} chip</span>
+                  <span>${fmt(t.minBet)} - ${fmt(t.maxBet)} chips</span>
+                  <span>${Number(t.totalPlayers || 0)} players • ${fmt(t.totalBetAmount || 0)} chips</span>
                 </div>
                 <button class="bac-enter-btn" data-room="${roomCode}" type="button"${disabled}>${enterText}</button>
               </div>
@@ -194,7 +194,7 @@
     }).join('');
 
     hasLivePayload = true;
-    setStatus(`Đã đồng bộ ${tables.length} bàn realtime.`, 'success');
+    setStatus(`Synchronized ${tables.length} realtime tables.`, 'success');
     return true;
   }
 
@@ -206,7 +206,7 @@
     });
     if (!res.ok) {
       const msg = await res.text().catch(() => '');
-      throw new Error(msg || `Không tải được danh sách bàn (${res.status})`);
+      throw new Error(msg || `Unable to load the table list (${res.status})`);
     }
     const data = await res.json();
     renderTables(data, { preserveFallbackOnEmpty: true });
@@ -230,7 +230,7 @@
         retryMs = 3000;
       } catch (err) {
         console.error('[Baccarat lobby]', err);
-        if (!hasLivePayload) setStatus('Realtime chưa sẵn sàng; vẫn có thể vào bàn từ danh sách database.', 'warning');
+        if (!hasLivePayload) setStatus('Realtime is not ready. You can still enter a table from the database list.', 'warning');
         retryMs = Math.min(retryMs * 2, 15000);
       } finally {
         if (polling && !(stomp && stomp.connected)) schedulePolling(retryMs);
@@ -291,12 +291,12 @@
 
   refreshBtn?.addEventListener('click', async () => {
     refreshBtn.disabled = true;
-    setStatus('Đang làm mới danh sách bàn...', 'loading');
+    setStatus('Refreshing the table list...', 'loading');
     try {
       await fetchTables();
     } catch (err) {
       console.error('[Baccarat lobby refresh]', err);
-      setStatus('Không lấy được realtime; danh sách phòng database vẫn sử dụng được.', 'warning');
+      setStatus('Unable to retrieve realtime data. The database room list is still available.', 'warning');
     } finally {
       refreshBtn.disabled = false;
     }
@@ -306,12 +306,12 @@
 
   const serverCardCount = grid.querySelectorAll('.bac-table-lobby-card').length;
   if (serverCardCount > 0) {
-    setStatus(`Đã tải ${serverCardCount} bàn từ database, đang đồng bộ realtime...`, 'loading');
+    setStatus(`Loaded ${serverCardCount} tables from the database. Synchronizing realtime data...`, 'loading');
   }
 
   fetchTables().catch(err => {
     console.error('[Baccarat lobby first load]', err);
-    setStatus('Realtime chưa sẵn sàng; vẫn có thể chọn bàn bên dưới.', 'warning');
+    setStatus('Realtime is not ready. You can still select a table below.', 'warning');
   });
   connectSocket();
 })();

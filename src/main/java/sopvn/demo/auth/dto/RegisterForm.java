@@ -8,27 +8,27 @@ import jakarta.validation.constraints.Size;
 
 public class RegisterForm {
 
-    @NotBlank(message = "Username không được để trống")
-    @Size(min = 3, max = 50, message = "Username phải từ 3 đến 50 ký tự")
-    @Pattern(regexp = "^[a-zA-Z0-9_]+$", message = "Username chỉ được chứa chữ, số và dấu gạch dưới")
+    @NotBlank(message = "Username cannot be blank")
+    @Size(min = 3, max = 50, message = "Username must be between 3 and 50 characters")
+    @Pattern(regexp = "^[a-zA-Z0-9_]+$", message = "Username can only contain letters, numbers, and underscores")
     private String username;
 
-    @Email(message = "Email không hợp lệ")
-    @Size(max = 254, message = "Email tối đa 254 ký tự")
+    @Email(message = "Invalid email address")
+    @Size(max = 254, message = "Email must not exceed 254 characters")
     private String email;
 
-    @Size(max = 20, message = "Số điện thoại tối đa 20 ký tự")
-    @Pattern(regexp = "^$|^[0-9+\\-() ]{6,20}$", message = "Số điện thoại không hợp lệ")
+    @Size(max = 20, message = "Phone number must not exceed 20 characters")
+    @Pattern(regexp = "^$|^[0-9+\\-() ]{6,20}$", message = "Invalid phone number")
     private String phone;
 
-    @NotBlank(message = "Mật khẩu không được để trống")
-    @Size(min = 6, max = 72, message = "Mật khẩu phải từ 6 đến 72 ký tự")
+    @NotBlank(message = "Password cannot be blank")
+    @Size(min = 6, max = 72, message = "Password must be between 6 and 72 characters")
     private String password;
 
-    @NotBlank(message = "Vui lòng nhập lại mật khẩu")
+    @NotBlank(message = "Please confirm your password")
     private String confirmPassword;
 
-    @AssertTrue(message = "Mật khẩu nhập lại không khớp")
+    @AssertTrue(message = "Password confirmation does not match")
     public boolean isPasswordConfirmed() {
         if (password == null || confirmPassword == null) return false;
         return password.equals(confirmPassword);

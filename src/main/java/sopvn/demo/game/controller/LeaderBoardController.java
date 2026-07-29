@@ -41,7 +41,7 @@ public class LeaderBoardController {
 			return "admin/game/leaderBoard";
 		} catch (Exception e) {
 			e.printStackTrace();
-			model.addAttribute("error", "Không thể tải danh sách LeaderBoard");
+			model.addAttribute("error", "Unable to load the Leaderboard list");
 			return "admin/error";
 		}
 	}

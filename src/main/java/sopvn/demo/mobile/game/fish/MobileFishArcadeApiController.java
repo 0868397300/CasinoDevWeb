@@ -18,11 +18,12 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * API native cho game Bắn Cá trên Flutter.
+ * Native API for the Fish Shooting game on Flutter.
  *
- * Client chỉ gửi thao tác (bắn, đổi pháo, bật tự động, dùng kỹ năng).
- * Việc cá chết, payout, jackpot, trừ/cộng chip đều do FishArcadeService xử lý
- * ở phía server giống hệt website.
+ * The client only sends actions such as firing, changing the cannon, enabling
+ * auto-fire, and using skills. Fish deaths, payouts, jackpots, and chip
+ * deductions or credits are all handled by FishArcadeService on the server,
+ * exactly like on the website.
  */
 @RestController
 @RequestMapping("/api/mobile/games/fish")
@@ -77,7 +78,7 @@ public class MobileFishArcadeApiController {
         return ResponseEntity.ok(actionPayload(
                 roomCode,
                 claims.userId(),
-                result.killed() ? "Hạ cá" : "Khai hỏa",
+                result.killed() ? "Fish defeated" : "Fire",
                 result.announcement(),
                 result.payout() + result.jackpotWin() - result.bulletCost(),
                 result
@@ -196,6 +197,11 @@ public class MobileFishArcadeApiController {
         ex.printStackTrace();
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of("status", 500, "message", "Không thể xử lý game Bắn Cá mobile."));
+                .body(Map.of(
+                        "status",
+                        500,
+                        "message",
+                        "Unable to process the mobile Fish Shooting game request."
+                ));
     }
 }

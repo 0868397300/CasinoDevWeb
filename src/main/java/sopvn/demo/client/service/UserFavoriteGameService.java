@@ -229,7 +229,7 @@ public class UserFavoriteGameService {
         }
 
         if (toLong(value) <= 0) {
-            throw new IllegalArgumentException("Game không tồn tại hoặc đang tạm khóa.");
+            throw new IllegalArgumentException("The game does not exist or is currently unavailable.");
         }
     }
 

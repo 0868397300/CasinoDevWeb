@@ -16,7 +16,7 @@ public class JackpotPageController {
 
     @GetMapping("/jackpot/winners")
     public String winners(Model model) {
-        model.addAttribute("pageTitle", "Lịch sử nổ hũ - GamingHub");
+        model.addAttribute("pageTitle", "Jackpot History - GamingHub");
         model.addAttribute("vm", homeService.buildHomeVm());
         model.addAttribute("contentTemplate", "client/pages/jackpot-winners");
         model.addAttribute("contentFragment", "content");

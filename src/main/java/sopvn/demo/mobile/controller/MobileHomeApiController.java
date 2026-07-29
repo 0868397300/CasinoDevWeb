@@ -34,7 +34,7 @@ public class MobileHomeApiController {
                 new MobileBrand(
                         "GamingHub",
                         "G",
-                        "Trải nghiệm giải trí trực tuyến"
+                        "Online entertainment experience"
                 ),
                 OffsetDateTime.now(ZoneOffset.UTC),
                 homeService.buildHomeVm()

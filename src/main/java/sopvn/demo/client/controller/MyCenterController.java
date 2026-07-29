@@ -159,7 +159,7 @@ public class MyCenterController {
                     request
             );
 
-            ra.addFlashAttribute("passwordSuccess", "Đổi mật khẩu thành công.");
+            ra.addFlashAttribute("passwordSuccess", "Password changed successfully.");
         } catch (Exception ex) {
             ra.addFlashAttribute("passwordError", ex.getMessage());
         }
@@ -199,7 +199,7 @@ public class MyCenterController {
 
                 ra.addFlashAttribute(
                         "logoutMessage",
-                        "Đã xác minh bảo mật và đăng xuất thiết bị hiện tại. Vui lòng đăng nhập lại."
+                        "Security verification completed and the current device has been logged out. Please log in again."
                 );
 
                 return "redirect:/auth/login";
@@ -207,9 +207,9 @@ public class MyCenterController {
 
             ra.addFlashAttribute(
                     "deviceSuccess",
-                    "Đã xác minh bảo mật và đăng xuất thiết bị đã chọn. Token vô hiệu hóa: "
+                    "Security verification completed and the selected devices have been logged out. Revoked tokens: "
                             + result.revokedTokenCount()
-                            + ", session bị đá: "
+                            + ", terminated sessions: "
                             + invalidatedSessions
             );
         } catch (Exception ex) {
@@ -245,9 +245,9 @@ public class MyCenterController {
 
             ra.addFlashAttribute(
                     "logoutMessage",
-                    "Đã xác minh bảo mật và đăng xuất khỏi tất cả thiết bị. Token vô hiệu hóa: "
+                    "Security verification completed and all devices have been logged out. Revoked tokens: "
                             + result.revokedTokenCount()
-                            + ", session bị đá: "
+                            + ", terminated sessions: "
                             + invalidatedSessions
             );
 
@@ -280,7 +280,7 @@ public class MyCenterController {
             return "redirect:/auth/login";
         }
         if (!withdrawClientService.isBankLinked(uid)) {
-            ra.addFlashAttribute("bankNotice", "Bạn cần liên kết tài khoản ngân hàng trước khi nạp tiền.");
+            ra.addFlashAttribute("bankNotice", "You need to link a bank account before making a deposit.");
             return "redirect:/me/bank";
         }
         return render(session, model, "deposit");
@@ -293,7 +293,7 @@ public class MyCenterController {
             return "redirect:/auth/login";
         }
         if (!withdrawClientService.isBankLinked(uid)) {
-            ra.addFlashAttribute("bankNotice", "Bạn cần liên kết tài khoản ngân hàng trước khi rút tiền.");
+            ra.addFlashAttribute("bankNotice", "You need to link a bank account before making a withdrawal.");
             return "redirect:/me/bank";
         }
         return render(session, model, "withdraw");
@@ -316,7 +316,7 @@ public class MyCenterController {
         }
 
         if (!withdrawClientService.isBankLinked(uid)) {
-            ra.addFlashAttribute("bankNotice", "Bạn cần liên kết tài khoản ngân hàng trước khi rút tiền.");
+            ra.addFlashAttribute("bankNotice", "You need to link a bank account before making a withdrawal.");
             return "redirect:/me/bank";
         }
 
@@ -326,7 +326,7 @@ public class MyCenterController {
             if (!otpService.isLargeWithdraw(amountChip)) {
                 ra.addFlashAttribute(
                         "withdrawSuccess",
-                        "Số tiền rút dưới " + OtpService.LARGE_WITHDRAW_THRESHOLD_CHIP + " CHIP nên không bắt buộc OTP."
+                        "The withdrawal amount is below " + OtpService.LARGE_WITHDRAW_THRESHOLD_CHIP + " CHIP, so OTP verification is not required."
                 );
                 return "redirect:/me/withdraw";
             }
@@ -360,7 +360,7 @@ public class MyCenterController {
 
         try {
             withdrawClientService.upsertBankInfo(uid, bankAccountName, bankCode, bankName, bankAccountNo);
-            ra.addFlashAttribute("withdrawSuccess", "Đã lưu thông tin ngân hàng thành công.");
+            ra.addFlashAttribute("withdrawSuccess", "Bank information saved successfully.");
         } catch (Exception ex) {
             ra.addFlashAttribute("withdrawError", ex.getMessage());
         }
@@ -383,7 +383,7 @@ public class MyCenterController {
 
         try {
             withdrawClientService.upsertBankInfo(uid, bankAccountName, bankCode, bankName, bankAccountNo);
-            ra.addFlashAttribute("bankSuccess", "Đã lưu thông tin ngân hàng thành công.");
+            ra.addFlashAttribute("bankSuccess", "Bank information saved successfully.");
         } catch (Exception ex) {
             ra.addFlashAttribute("bankError", ex.getMessage());
         }
@@ -405,7 +405,7 @@ public class MyCenterController {
 
         try {
             withdrawClientService.upsertWithdrawPassword(uid, currentPassword, newPassword, confirmPassword);
-            ra.addFlashAttribute("withdrawSuccess", "Đã cài mật khẩu rút thành công.");
+            ra.addFlashAttribute("withdrawSuccess", "Withdrawal password set successfully.");
         } catch (Exception ex) {
             ra.addFlashAttribute("withdrawError", ex.getMessage());
         }
@@ -428,7 +428,7 @@ public class MyCenterController {
         }
 
         if (!withdrawClientService.isBankLinked(uid)) {
-            ra.addFlashAttribute("bankNotice", "Bạn cần liên kết tài khoản ngân hàng trước khi rút tiền.");
+            ra.addFlashAttribute("bankNotice", "You need to link a bank account before making a withdrawal.");
             return "redirect:/me/bank";
         }
 
@@ -440,7 +440,7 @@ public class MyCenterController {
             }
 
             Long requestId = withdrawClientService.createWithdrawRequest(uid, amountChip, withdrawPassword, note);
-            ra.addFlashAttribute("withdrawSuccess", "Đã tạo lệnh rút #" + requestId + " thành công.");
+            ra.addFlashAttribute("withdrawSuccess", "Withdrawal request #" + requestId + " created successfully.");
         } catch (Exception ex) {
             ra.addFlashAttribute("withdrawError", ex.getMessage());
         }
@@ -501,7 +501,7 @@ public class MyCenterController {
 
     @GetMapping("/me/profitloss")
     public String profitloss(HttpSession session) {
-        // Mục này đã bỏ khỏi Me Center; giữ redirect để bookmark cũ không lỗi.
+        // This section has been removed from My Center; keep the redirect so old bookmarks do not break.
         return "redirect:/me/center";
     }
 
@@ -526,7 +526,7 @@ public class MyCenterController {
         } catch (Exception ex) {
             redirectAttributes.addFlashAttribute(
                     "rewardError",
-                    ex.getMessage() == null ? "Không nhận được thưởng BXH." : ex.getMessage()
+                    ex.getMessage() == null ? "Unable to claim the leaderboard reward." : ex.getMessage()
             );
         }
 
@@ -552,7 +552,7 @@ public class MyCenterController {
         } catch (Exception ex) {
             redirectAttributes.addFlashAttribute(
                     "rewardError",
-                    ex.getMessage() == null ? "Không nhận được thưởng nhiệm vụ." : ex.getMessage()
+                    ex.getMessage() == null ? "Unable to claim the mission reward." : ex.getMessage()
             );
         }
 
@@ -575,7 +575,7 @@ public class MyCenterController {
         } catch (Exception ex) {
             redirectAttributes.addFlashAttribute(
                     "rewardError",
-                    ex.getMessage() == null ? "Không nhận được tiền hoàn." : ex.getMessage()
+                    ex.getMessage() == null ? "Unable to claim cashback." : ex.getMessage()
             );
         }
 
@@ -584,7 +584,7 @@ public class MyCenterController {
 
     @GetMapping("/me/referral")
     public String referral(HttpSession session) {
-        // Mục này đã bỏ khỏi Me Center; giữ redirect để bookmark cũ không lỗi.
+        // This section has been removed from My Center; keep the redirect so old bookmarks do not break.
         return "redirect:/me/center";
     }
 
@@ -666,7 +666,7 @@ public class MyCenterController {
 
         try {
             Long ticketId = supportCenterService.createTicket(uid, category, subject, message, file);
-            ra.addFlashAttribute("supportSuccess", "Đã gửi yêu cầu hỗ trợ #" + ticketId + ".");
+            ra.addFlashAttribute("supportSuccess", "Support request #" + ticketId + ".");
             return "redirect:/me/support/tickets/" + ticketId;
         } catch (Exception ex) {
             ra.addFlashAttribute("supportError", ex.getMessage());
@@ -708,7 +708,7 @@ public class MyCenterController {
 
         try {
             supportCenterService.addUserMessage(uid, ticketId, message, file);
-            ra.addFlashAttribute("supportSuccess", "Đã gửi phản hồi.");
+            ra.addFlashAttribute("supportSuccess", "Reply sent successfully.");
         } catch (Exception ex) {
             ra.addFlashAttribute("supportError", ex.getMessage());
         }
@@ -731,7 +731,7 @@ public class MyCenterController {
 
         try {
             supportCenterService.addUserMessage(uid, ticketId, message, file);
-            ra.addFlashAttribute("supportSuccess", "Đã gửi phản hồi.");
+            ra.addFlashAttribute("supportSuccess", "Reply sent successfully.");
         } catch (Exception ex) {
             ra.addFlashAttribute("supportError", ex.getMessage());
         }
@@ -752,7 +752,7 @@ public class MyCenterController {
 
         try {
             supportCenterService.deleteTicketConversation(uid, ticketId);
-            ra.addFlashAttribute("supportSuccess", "Đã dừng và xóa cuộc trò chuyện.");
+            ra.addFlashAttribute("supportSuccess", "The conversation has been stopped and deleted.");
         } catch (Exception ex) {
             ra.addFlashAttribute("supportError", ex.getMessage());
         }
@@ -763,7 +763,7 @@ public class MyCenterController {
 
     @GetMapping("/me/cashback")
     public String cashback(HttpSession session) {
-        // Giữ tương thích bookmark cũ và mở đúng tab Hoàn tiền trong Nhận thưởng.
+        // Keep compatibility with old bookmarks and open the Cashback tab in Rewards.
         return "redirect:/me/rewards?tab=cashback";
     }
 
@@ -774,10 +774,10 @@ public class MyCenterController {
             return "redirect:/auth/login";
         }
 
-        // Đóng các đơn nạp VNPAY đã chờ quá 15 phút trước khi tính badge/tổng quan My Center.
+        // Expire VNPAY deposit orders that have been pending for more than 15 minutes before calculating My Center badges and overview.
         depositOrderLifecycleService.expireStalePendingOrdersForUser(uid);
 
-        model.addAttribute("pageTitle", "Trung Tâm Của Tôi");
+        model.addAttribute("pageTitle", "My Center");
         model.addAttribute("contentTemplate", "client/pages/me-center");
         model.addAttribute("contentFragment", "content");
         model.addAttribute("mcSection", section);

@@ -117,7 +117,7 @@ public class TransactionHistoryService {
                         Comparator.nullsLast(Comparator.reverseOrder())))
                 .collect(Collectors.toList());
 
-        // Tổng hợp được tính trên toàn bộ kết quả sau khi lọc, không chỉ riêng trang hiện tại.
+        // The summary is calculated from all filtered results, not only the current page.
         vm.setSummary(buildSummary(rows));
 
         int size = normalizeSize(requestedSize);
@@ -164,7 +164,7 @@ public class TransactionHistoryService {
             if (!"DEPOSIT_ORDER".equalsIgnoreCase(claim.getRefType()) || claim.getRefId() == null) {
                 continue;
             }
-            // Danh sách đã sắp mới nhất trước, giữ claim đầu tiên của mỗi đơn.
+            // The list is sorted from newest to oldest, so keep the first claim for each order.
             result.putIfAbsent(claim.getRefId(), claim);
         }
         return result;
@@ -216,26 +216,26 @@ public class TransactionHistoryService {
 
     private List<TransactionHistoryVm.FilterOption> buildStatusOptions(String tab) {
         List<TransactionHistoryVm.FilterOption> options = new ArrayList<>();
-        options.add(new TransactionHistoryVm.FilterOption("ALL", "Tất cả"));
+        options.add(new TransactionHistoryVm.FilterOption("ALL", "All"));
 
         if ("deposit".equals(tab) || "all".equals(tab)) {
-            options.add(new TransactionHistoryVm.FilterOption("PENDING", "Chờ thanh toán"));
-            options.add(new TransactionHistoryVm.FilterOption("PROCESSING", "Đang xử lý"));
-            options.add(new TransactionHistoryVm.FilterOption("SUCCESS", "Nạp thành công"));
-            options.add(new TransactionHistoryVm.FilterOption("FAILED", "Nạp thất bại"));
-            options.add(new TransactionHistoryVm.FilterOption("CANCELLED", "Đã hủy"));
-            options.add(new TransactionHistoryVm.FilterOption("EXPIRED", "Đã hết hạn"));
+            options.add(new TransactionHistoryVm.FilterOption("PENDING", "Pending payment"));
+            options.add(new TransactionHistoryVm.FilterOption("PROCESSING", "Processing"));
+            options.add(new TransactionHistoryVm.FilterOption("SUCCESS", "Deposit successful"));
+            options.add(new TransactionHistoryVm.FilterOption("FAILED", "Deposit failed"));
+            options.add(new TransactionHistoryVm.FilterOption("CANCELLED", "Cancelled"));
+            options.add(new TransactionHistoryVm.FilterOption("EXPIRED", "Expired"));
         }
         if ("withdraw".equals(tab) || "all".equals(tab)) {
-            options.add(new TransactionHistoryVm.FilterOption("PENDING_REVIEW", "Đang xử lý"));
-            options.add(new TransactionHistoryVm.FilterOption("APPROVED", "Đã duyệt"));
-            options.add(new TransactionHistoryVm.FilterOption("PAID", "Rút thành công"));
-            options.add(new TransactionHistoryVm.FilterOption("REJECTED", "Từ chối rút"));
+            options.add(new TransactionHistoryVm.FilterOption("PENDING_REVIEW", "Processing"));
+            options.add(new TransactionHistoryVm.FilterOption("APPROVED", "Approved"));
+            options.add(new TransactionHistoryVm.FilterOption("PAID", "Withdrawal successful"));
+            options.add(new TransactionHistoryVm.FilterOption("REJECTED", "Withdrawal rejected"));
         }
         if ("refund".equals(tab)) {
-            options.add(new TransactionHistoryVm.FilterOption("REJECTED", "Hoàn do từ chối"));
-            options.add(new TransactionHistoryVm.FilterOption("FAILED", "Hoàn do lỗi"));
-            options.add(new TransactionHistoryVm.FilterOption("CANCELLED", "Hoàn do hủy"));
+            options.add(new TransactionHistoryVm.FilterOption("REJECTED", "Refunded after rejection"));
+            options.add(new TransactionHistoryVm.FilterOption("FAILED", "Refunded due to failure"));
+            options.add(new TransactionHistoryVm.FilterOption("CANCELLED", "Refunded after cancellation"));
         }
         return options;
     }
@@ -363,8 +363,8 @@ public class TransactionHistoryService {
                 : 0L;
 
         row.setType("deposit");
-        row.setTypeLabel("Nạp tiền");
-        row.setIconText("N");
+        row.setTypeLabel("Deposit");
+        row.setIconText("D");
         row.setStatus(status);
         row.setStatusLabel(depositStatusLabel(status));
         row.setStatusClass(depositStatusClass(status));
@@ -372,20 +372,20 @@ public class TransactionHistoryService {
         row.setRefNo(deposit.getOrderCode() == null ? ("DEP-" + deposit.getId()) : deposit.getOrderCode());
         row.setSubtitle(buildDepositSubtitle(deposit));
         row.setAmountVnd(deposit.getAmount());
-        row.setAmountDisplay(formatMoney(deposit.getAmount()) + "đ");
-        row.setMetaRight("Nạp");
+        row.setAmountDisplay(formatMoney(deposit.getAmount()) + " VND");
+        row.setMetaRight("Deposit");
         row.setCreatedAt(deposit.getCreatedAt());
 
         row.setOrderId(deposit.getId());
         row.setCompletedAt(deposit.getCompletedAt());
         row.setPayDate(deposit.getPayDate());
         row.setGateway(defaultText(deposit.getGateway(), "VNPAY_SANDBOX"));
-        row.setBankCode(defaultText(deposit.getBankCode(), "Chưa có"));
-        row.setGatewayTransactionNo(defaultText(deposit.getVnpTransactionNo(), "Chưa có"));
-        row.setPackageName(depositPackage == null ? "Số tiền tự nhập" : depositPackage.getName());
+        row.setBankCode(defaultText(deposit.getBankCode(), "Not available"));
+        row.setGatewayTransactionNo(defaultText(deposit.getVnpTransactionNo(), "Not available"));
+        row.setPackageName(depositPackage == null ? "Custom amount" : depositPackage.getName());
         row.setPackageCode(depositPackage == null ? "CUSTOM" : depositPackage.getCode());
         row.setPromotionName(deposit.getSelectedPromotion() == null
-                ? "Không chọn khuyến mãi"
+                ? "No promotion selected"
                 : deposit.getSelectedPromotion().getName());
         row.setPromotionCode(deposit.getSelectedPromotion() == null
                 ? "NONE"
@@ -401,7 +401,7 @@ public class TransactionHistoryService {
 
     private String buildDepositSubtitle(DepositOrderEntity deposit) {
         List<String> parts = new ArrayList<>();
-        parts.add(defaultText(deposit.getGateway(), "Cổng nạp"));
+        parts.add(defaultText(deposit.getGateway(), "Payment gateway"));
         if (deposit.getBankCode() != null && !deposit.getBankCode().isBlank()) {
             parts.add(deposit.getBankCode());
         }
@@ -414,8 +414,8 @@ public class TransactionHistoryService {
     private TransactionHistoryVm.Row toWithdrawRow(WithdrawRequestEntity withdraw) {
         TransactionHistoryVm.Row row = new TransactionHistoryVm.Row();
         row.setType("withdraw");
-        row.setTypeLabel("Rút tiền");
-        row.setIconText("R");
+        row.setTypeLabel("Withdrawal");
+        row.setIconText("W");
         row.setStatus(nullSafe(withdraw.getStatus()));
         row.setStatusLabel(withdrawStatusLabel(withdraw.getStatus()));
         row.setStatusClass(withdrawStatusClass(withdraw.getStatus()));
@@ -423,7 +423,7 @@ public class TransactionHistoryService {
         row.setSubtitle(buildWithdrawSubtitle(withdraw));
         row.setAmountChip(withdraw.getAmountChip());
         row.setAmountDisplay(formatLong(withdraw.getAmountChip()) + " CHIP");
-        row.setMetaRight("Rút");
+        row.setMetaRight("Withdraw");
         row.setCreatedAt(withdraw.getCreatedAt());
         return row;
     }
@@ -431,17 +431,17 @@ public class TransactionHistoryService {
     private TransactionHistoryVm.Row toRefundRow(WithdrawRequestEntity withdraw) {
         TransactionHistoryVm.Row row = new TransactionHistoryVm.Row();
         row.setType("refund");
-        row.setTypeLabel("Hoàn trả");
-        row.setIconText("H");
+        row.setTypeLabel("Refund");
+        row.setIconText("R");
         row.setStatus(nullSafe(withdraw.getStatus()));
         row.setStatusLabel(refundStatusLabel(withdraw.getStatus()));
         row.setStatusClass("is-refund");
         row.setRefNo("RF-" + withdraw.getId());
-        row.setSubtitle("Hoàn về ví do lệnh rút không thành công"
+        row.setSubtitle("Refunded to the wallet because the withdrawal request was unsuccessful"
                 + (withdraw.getBankName() != null ? " • " + withdraw.getBankName() : ""));
         row.setAmountChip(withdraw.getAmountChip());
         row.setAmountDisplay(formatLong(withdraw.getAmountChip()) + " CHIP");
-        row.setMetaRight("Hoàn");
+        row.setMetaRight("Refund");
         row.setCreatedAt(withdraw.getCreatedAt());
         return row;
     }
@@ -464,17 +464,17 @@ public class TransactionHistoryService {
             }
             subtitle.append(withdraw.getNote());
         }
-        return subtitle.isEmpty() ? "Yêu cầu rút tiền" : subtitle.toString();
+        return subtitle.isEmpty() ? "Withdrawal request" : subtitle.toString();
     }
 
     private String depositStatusLabel(String status) {
         return switch (nullSafe(status)) {
-            case "SUCCESS", "COMPLETED" -> "Nạp thành công";
-            case "PROCESSING" -> "Đang xử lý";
-            case "FAILED" -> "Nạp thất bại";
-            case "CANCELLED" -> "Đã hủy";
-            case "EXPIRED" -> "Đã hết hạn";
-            default -> "Chờ thanh toán";
+            case "SUCCESS", "COMPLETED" -> "Deposit successful";
+            case "PROCESSING" -> "Processing";
+            case "FAILED" -> "Deposit failed";
+            case "CANCELLED" -> "Cancelled";
+            case "EXPIRED" -> "Expired";
+            default -> "Pending payment";
         };
     }
 
@@ -491,12 +491,12 @@ public class TransactionHistoryService {
 
     private String depositStatusDescription(String status) {
         return switch (nullSafe(status)) {
-            case "SUCCESS", "COMPLETED" -> "VNPAY đã xác nhận giao dịch. CHIP gốc, thưởng gói và thưởng khuyến mãi hợp lệ đã được cộng vào ví.";
-            case "PROCESSING" -> "VNPAY đã tiếp nhận giao dịch và hệ thống đang đối soát. Chưa cộng CHIP cho đến khi xác nhận thành công.";
-            case "FAILED" -> "Thanh toán không thành công hoặc bị VNPAY từ chối. Hệ thống không cộng CHIP.";
-            case "CANCELLED" -> "Người dùng đã chủ động hủy lệnh nạp. Hệ thống không cộng CHIP.";
-            case "EXPIRED" -> "Đơn đã quá 15 phút mà chưa được VNPAY xác nhận. Hệ thống đóng đơn và không cộng CHIP.";
-            default -> "Đơn đã được tạo và đang chờ thanh toán trên VNPAY. Đơn tự hết hạn sau 15 phút nếu chưa có xác nhận.";
+            case "SUCCESS", "COMPLETED" -> "VNPAY has confirmed the transaction. The base CHIP amount, package bonus, and eligible promotion bonus have been credited to the wallet.";
+            case "PROCESSING" -> "VNPAY has received the transaction and the system is reconciling it. CHIP will not be credited until the transaction is successfully confirmed.";
+            case "FAILED" -> "The payment was unsuccessful or rejected by VNPAY. No CHIP was credited.";
+            case "CANCELLED" -> "The user cancelled the deposit order. No CHIP was credited.";
+            case "EXPIRED" -> "The order was not confirmed by VNPAY within 15 minutes. The system closed the order and no CHIP was credited.";
+            default -> "The order has been created and is awaiting payment through VNPAY. It will automatically expire after 15 minutes if no confirmation is received.";
         };
     }
 
@@ -517,11 +517,11 @@ public class TransactionHistoryService {
 
     private String withdrawStatusLabel(String status) {
         return switch (nullSafe(status)) {
-            case "APPROVED" -> "Đã duyệt";
-            case "PAID" -> "Rút thành công";
-            case "REJECTED" -> "Từ chối rút";
-            case "CANCELLED" -> "Hủy rút";
-            default -> "Đang xử lý";
+            case "APPROVED" -> "Approved";
+            case "PAID" -> "Withdrawal successful";
+            case "REJECTED" -> "Withdrawal rejected";
+            case "CANCELLED" -> "Withdrawal cancelled";
+            default -> "Processing";
         };
     }
 
@@ -537,9 +537,9 @@ public class TransactionHistoryService {
 
     private String refundStatusLabel(String status) {
         return switch (nullSafe(status)) {
-            case "REJECTED" -> "Hoàn do từ chối";
-            case "FAILED" -> "Hoàn do lỗi";
-            default -> "Hoàn do hủy";
+            case "REJECTED" -> "Refunded after rejection";
+            case "FAILED" -> "Refunded due to failure";
+            default -> "Refunded after cancellation";
         };
     }
 

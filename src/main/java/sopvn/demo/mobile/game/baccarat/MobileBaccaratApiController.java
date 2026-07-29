@@ -101,7 +101,7 @@ public class MobileBaccaratApiController {
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of(
                         "status", 500,
-                        "message", "Không thể xử lý Baccarat mobile."
+                        "message", "Unable to process the mobile Baccarat request."
                 ));
     }
 }

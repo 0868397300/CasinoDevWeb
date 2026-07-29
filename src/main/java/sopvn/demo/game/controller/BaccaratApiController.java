@@ -94,7 +94,7 @@ public class BaccaratApiController {
                                       HttpSession session) {
         Long userId = AuthSession.getUserId(session);
         if (userId == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập để cược.");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please log in to place a bet.");
         }
         try {
             return ResponseEntity.ok(baccaratAiService.placeBet(roomCode, userId, request));

@@ -50,7 +50,10 @@ public class MobileRecentApiController {
 
             Object gameIdObj = body.get("gameId");
             if (gameIdObj == null) {
-                return ResponseEntity.badRequest().body(Map.of("ok", false, "message", "Thiếu gameId trong yêu cầu."));
+                return ResponseEntity.badRequest().body(Map.of(
+                        "ok", false,
+                        "message", "The gameId is missing from the request."
+                ));
             }
 
             long gameId = ((Number) gameIdObj).longValue();
@@ -62,12 +65,18 @@ public class MobileRecentApiController {
                         gameId
                 );
             } catch (Exception ex) {
-                // Game không tồn tại hoặc bị ẩn
-                return ResponseEntity.badRequest().body(Map.of("ok", false, "message", "Game không tồn tại hoặc đã tạm khóa."));
+                // The game does not exist or is hidden.
+                return ResponseEntity.badRequest().body(Map.of(
+                        "ok", false,
+                        "message", "The game does not exist or is currently unavailable."
+                ));
             }
 
             userRecentGameRepository.touchByCode(userId, gameCode);
-            return ResponseEntity.ok(Map.of("ok", true, "message", "Đã ghi nhận lịch sử chơi game."));
+            return ResponseEntity.ok(Map.of(
+                    "ok", true,
+                    "message", "The game history has been recorded."
+            ));
         } catch (MobileAuthException ex) {
             return ResponseEntity.status(ex.getStatusCode()).body(Map.of("ok", false, "message", ex.getMessage()));
         }

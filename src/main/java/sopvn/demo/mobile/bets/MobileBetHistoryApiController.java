@@ -81,14 +81,14 @@ public class MobileBetHistoryApiController {
                 row.gameId, row.gameName, row.gameCode, row.providerId, row.providerName
         )).toList();
 
-        // Luôn trả metadata cho popup. Nếu bảng danh mục không có dữ liệu hoặc lỗi đồng bộ,
-        // bổ sung từ chính các vé cược của người dùng để popup không bị rỗng.
+        // Always return metadata for the popup. If the catalog tables contain no data or synchronization fails,
+        // supplement the metadata using the user's own betting records so the popup is not empty.
         Map<Long, MobileBetProviderResponse> providerMap = new LinkedHashMap<>();
         try {
             betHistoryRepository.listProvidersForBets().forEach(p ->
                     providerMap.put(p.id, new MobileBetProviderResponse(p.id, p.name)));
         } catch (Exception ignored) {
-            // fallback bên dưới
+            // fallback below
         }
         for (BetHistoryRowVm row : rawRows) {
             if (row.providerId > 0 && row.providerName != null && !row.providerName.isBlank()) {
@@ -105,7 +105,7 @@ public class MobileBetHistoryApiController {
                     .forEach(g -> gameMap.put(g.id(), new MobileBetGameResponse(
                             g.id(), g.name(), g.code(), g.providerId(), g.providerName())));
         } catch (Exception ignored) {
-            // fallback bên dưới
+            // fallback below
         }
         for (BetHistoryRowVm row : rawRows) {
             if (row.gameId > 0 && row.gameName != null && !row.gameName.isBlank()
@@ -134,11 +134,11 @@ public class MobileBetHistoryApiController {
     }
 
     private String statusLabel(String status) {
-        if (status == null) return "Không xác định";
+        if (status == null) return "Unknown";
         String value = status.trim().toUpperCase(Locale.ROOT);
-        if (SettleStatus.isPending(value)) return "Chưa tất toán";
-        if (SettleStatus.isCancelled(value)) return "Đã hủy lệnh";
-        return "Đã thanh toán";
+        if (SettleStatus.isPending(value)) return "Pending settlement";
+        if (SettleStatus.isCancelled(value)) return "Cancelled";
+        return "Settled";
     }
 
     private DateRange resolveRange(String period, String dateFrom, String dateTo) {
@@ -150,15 +150,15 @@ public class MobileBetHistoryApiController {
         LocalDate toInclusive;
         if (!fromText.isBlank() || !toText.isBlank()) {
             if (fromText.isBlank() || toText.isBlank()) {
-                throw new IllegalArgumentException("Vui lòng chọn đủ ngày bắt đầu và ngày kết thúc.");
+                throw new IllegalArgumentException("Please select both the start date and end date.");
             }
-            from = parseDate(fromText, "Ngày bắt đầu");
-            toInclusive = parseDate(toText, "Ngày kết thúc");
+            from = parseDate(fromText, "Start date");
+            toInclusive = parseDate(toText, "End date");
             if (toInclusive.isBefore(from)) {
-                throw new IllegalArgumentException("Ngày kết thúc không được trước ngày bắt đầu.");
+                throw new IllegalArgumentException("The end date cannot be earlier than the start date.");
             }
             if (toInclusive.isAfter(today)) {
-                throw new IllegalArgumentException("Ngày kết thúc không được lớn hơn hôm nay.");
+                throw new IllegalArgumentException("The end date cannot be later than today.");
             }
         } else {
             String value = period == null ? "ALL" : period.trim().toUpperCase(Locale.ROOT);
@@ -185,7 +185,7 @@ public class MobileBetHistoryApiController {
         try {
             return LocalDate.parse(value);
         } catch (DateTimeParseException ex) {
-            throw new IllegalArgumentException(fieldLabel + " không đúng định dạng yyyy-MM-dd.");
+            throw new IllegalArgumentException(fieldLabel + " must use the yyyy-MM-dd format.");
         }
     }
 
@@ -211,6 +211,6 @@ public class MobileBetHistoryApiController {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleUnexpected(Exception ex) {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of("status", 500, "message", "Không thể tải lịch sử đặt cược: " + ex.getMessage()));
+                .body(Map.of("status", 500, "message", "Unable to load betting history: " + ex.getMessage()));
     }
 }

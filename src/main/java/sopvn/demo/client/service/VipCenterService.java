@@ -82,24 +82,24 @@ public class VipCenterService {
             t.bonusRate = bonusRate;
 
             t.withdrawDailyLimitText = withdrawDailyLimit > 0
-                    ? formatNumber(withdrawDailyLimit) + " CHIP/ngày"
-                    : "Không giới hạn riêng";
+                    ? formatNumber(withdrawDailyLimit) + " CHIP/day"
+                    : "No separate limit";
 
             t.bonusRateText = formatPercent(bonusRate);
 
             t.minDepositText = t.minDeposit > 0
-                    ? formatNumber(t.minDeposit) + "đ"
-                    : "Không yêu cầu";
+                    ? formatNumber(t.minDeposit) + " VND"
+                    : "Not required";
 
             t.minBetText = t.minBet > 0
                     ? formatNumber(t.minBet) + " CHIP"
-                    : "Không yêu cầu";
+                    : "Not required";
 
             t.benefits.clear();
-            t.benefits.add("Hạn mức rút mỗi ngày: " + t.withdrawDailyLimitText);
-            t.benefits.add("Tỷ lệ bonus VIP: " + t.bonusRateText);
-            t.benefits.add("Nạp tối thiểu: " + t.minDepositText);
-            t.benefits.add("Cược tối thiểu: " + t.minBetText);
+            t.benefits.add("Daily withdrawal limit: " + t.withdrawDailyLimitText);
+            t.benefits.add("VIP bonus rate: " + t.bonusRateText);
+            t.benefits.add("Minimum deposit: " + t.minDepositText);
+            t.benefits.add("Minimum bet: " + t.minBetText);
         }
 
         if (!containsTierId(tiers, vm.currentVipTierId)) {
@@ -129,7 +129,7 @@ public class VipCenterService {
             vm.maxTier = true;
             vm.pointsToNext = 0L;
             vm.progressPercent = 100;
-            vm.nextVipName = "Cấp cao nhất";
+            vm.nextVipName = "Highest tier";
             vm.nextVipDisplayCode = "MAX";
         } else {
             vm.maxTier = false;
