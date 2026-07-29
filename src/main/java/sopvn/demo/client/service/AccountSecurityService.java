@@ -37,7 +37,7 @@ public class AccountSecurityService {
                                       String channel,
                                       HttpServletRequest request) {
         if (userId == null) {
-            throw new IllegalArgumentException("Bạn chưa đăng nhập.");
+            throw new IllegalArgumentException("You are not logged in.");
         }
 
         String current = normalize(currentPassword);
@@ -45,22 +45,22 @@ public class AccountSecurityService {
         String confirm = normalize(confirmPassword);
 
         if (current == null) {
-            throw new IllegalArgumentException("Vui lòng nhập mật khẩu hiện tại.");
+            throw new IllegalArgumentException("Please enter your current password.");
         }
 
         if (next == null || next.length() < 6) {
-            throw new IllegalArgumentException("Mật khẩu mới phải có ít nhất 6 ký tự.");
+            throw new IllegalArgumentException("The new password must contain at least 6 characters.");
         }
 
         if (!next.equals(confirm)) {
-            throw new IllegalArgumentException("Xác nhận mật khẩu mới không khớp.");
+            throw new IllegalArgumentException("The new password confirmation does not match.");
         }
 
         UserCredentialsEntity credentials = userCredentialsRepository.findById(userId)
-                .orElseThrow(() -> new IllegalStateException("Không tìm thấy thông tin đăng nhập."));
+                .orElseThrow(() -> new IllegalStateException("Login credentials not found."));
 
         if (!passwordEncoder.matches(current, credentials.getPasswordHash())) {
-            throw new IllegalArgumentException("Mật khẩu hiện tại không đúng.");
+            throw new IllegalArgumentException("The current password is incorrect.");
         }
 
         otpService.verifyAndConsume(userId, channel, OtpService.PURPOSE_PASSWORD, otpCode);

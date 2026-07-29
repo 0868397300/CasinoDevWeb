@@ -51,7 +51,7 @@ public class FishArcadeApiController {
         try {
             var result = fishArcadeService.fire(roomCode, userId, request);
             return ResponseEntity.ok(actionPayload(roomCode, userId,
-                    result.killed() ? "Trúng cá" : "Khai hỏa",
+                    result.killed() ? "Fish hit" : "Fire",
                     result.announcement(),
                     result.payout() + result.jackpotWin() - result.bulletCost(),
                     result));
@@ -137,7 +137,7 @@ public class FishArcadeApiController {
     private Long requireUser(HttpSession session) {
         Long userId = AuthSession.getUserId(session);
         if (userId == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập để chơi bắn cá.");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please log in to play Fish Shooting.");
         }
         return userId;
     }

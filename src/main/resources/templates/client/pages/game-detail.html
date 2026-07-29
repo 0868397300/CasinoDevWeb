@@ -388,7 +388,7 @@
   <!-- Banner Section -->
   <section class="gd-hero" th:style="'background-image: linear-gradient(180deg, rgba(8, 11, 17, 0.4) 0%, rgba(8, 11, 17, 0.95) 100%), url(' + ${bannerImg} + ')'">
     <div class="container-xxl gd-hero-container">
-      <a class="gd-back-link" th:href="@{/}">← Về trang chủ</a>
+      <a class="gd-back-link" th:href="@{/}">← Back to home</a>
 
       <div class="gd-main-grid">
         <!-- Thumbnail -->
@@ -404,31 +404,31 @@
             <span class="gd-tag gd-tag-status" th:text="${game.status}">Status</span>
           </div>
 
-          <h1 th:text="${game.name}">Tên Game</h1>
+          <h1 th:text="${game.name}">Game name</h1>
 
           <!-- Specs Info Grid -->
           <div class="gd-specs-grid">
             <div class="gd-spec-item">
-              <div class="gd-spec-label">Mức cược tối thiểu</div>
-              <div class="gd-spec-value" th:text="${game.minBet != null && game.minBet > 0 ? #numbers.formatInteger(game.minBet, 0, 'COMMA') + ' chip' : 'Linh hoạt'}">Min Bet</div>
+              <div class="gd-spec-label">Minimum bet</div>
+              <div class="gd-spec-value" th:text="${game.minBet != null && game.minBet > 0 ? #numbers.formatInteger(game.minBet, 0, 'COMMA') + ' chip' : 'Flexible'}">Min Bet</div>
             </div>
             <div class="gd-spec-item">
-              <div class="gd-spec-label">Mức cược tối đa</div>
-              <div class="gd-spec-value" th:text="${game.maxBet != null && game.maxBet > 0 ? #numbers.formatInteger(game.maxBet, 0, 'COMMA') + ' chip' : 'Linh hoạt'}">Max Bet</div>
+              <div class="gd-spec-label">Maximum bet</div>
+              <div class="gd-spec-value" th:text="${game.maxBet != null && game.maxBet > 0 ? #numbers.formatInteger(game.maxBet, 0, 'COMMA') + ' chip' : 'Flexible'}">Max Bet</div>
             </div>
             <div class="gd-spec-item" th:with="rtpVal=${(game.code == 'HILO_DT_01' ? '97.2%' : (game.code == 'PLINKO_DT_01' ? '98.0%' : (game.code == 'MINES_DT_01' ? '97.0%' : (game.code == 'JEWEL_DT_01' ? '96.8%' : '96.5%'))))}">
-              <div class="gd-spec-label">Tỷ lệ hoàn trả (RTP)</div>
+              <div class="gd-spec-label">Return to player (RTP)</div>
               <div class="gd-spec-value" th:text="${rtpVal}">97.5%</div>
             </div>
             <div class="gd-spec-item">
-              <div class="gd-spec-label">Độ biến động</div>
-              <div class="gd-spec-value">Trung bình - Cao</div>
+              <div class="gd-spec-label">Volatility</div>
+              <div class="gd-spec-value">Medium - High</div>
             </div>
           </div>
 
           <!-- Play Actions -->
           <div class="gd-actions">
-            <a class="gd-btn gd-btn-play" th:href="${game.getPlayUrl()}" target="_blank" rel="noopener noreferrer">Chơi ngay</a>
+            <a class="gd-btn gd-btn-play" th:href="${game.getPlayUrl()}" target="_blank" rel="noopener noreferrer">Play now</a>
 
             <!-- Toggle Favorite button: uses existing site.js global handler via data-favorite-game-id -->
             <button type="button" class="gd-btn gd-btn-fav favorite-heart"
@@ -436,7 +436,7 @@
                     th:attr="data-favorite-game-id=${game.id}"
                     th:text="${game.isFavorited == true ? '♥' : '♡'}"
                     th:aria-pressed="${game.isFavorited == true ? 'true' : 'false'}"
-                    aria-label="Yêu thích game">♡</button>
+                    aria-label="Favorite game">♡</button>
           </div>
         </div>
       </div>
@@ -452,14 +452,14 @@
           <img th:src="${cip}" alt="Category Icon" />
         </div>
         <div class="gd-category-desc">
-          <h3 th:text="${game.categoryName}">Danh mục</h3>
-          <p>Thuộc danh mục game chính thức của hệ thống GamingHub. Trò chơi tuân thủ các quy tắc công bằng RNG tuyệt đối.</p>
+          <h3 th:text="${game.categoryName}">Category</h3>
+          <p>Part of GamingHub's official game catalog. The game follows strict RNG fairness standards.</p>
         </div>
       </div>
 
       <!-- Screenshots Gallery -->
       <div th:if="${game.screenshots != null && !#lists.isEmpty(game.screenshots)}">
-        <h2 class="gd-section-title">Hình ảnh trong game</h2>
+        <h2 class="gd-section-title">In-game screenshots</h2>
         <div class="gd-screenshots-grid">
           <div class="gd-screenshot-card" th:each="s : ${game.screenshots}" th:with="sp=${(#strings.startsWith(s,'http') or #strings.startsWith(s,'/')) ? s : '/uploads/screenshots/' + s}">
             <img th:src="${sp}" alt="Game Screenshot" />
@@ -469,14 +469,14 @@
 
       <!-- Related Games -->
       <div th:if="${game.relatedGames != null && !#lists.isEmpty(game.relatedGames)}">
-        <h2 class="gd-section-title">Các game tương tự</h2>
+        <h2 class="gd-section-title">Similar games</h2>
         <div class="gd-related-grid">
           <a class="gd-related-card" th:each="rg : ${game.relatedGames}" th:href="@{'/games/' + ${rg.code} + '/detail'}"
              th:with="t=${rg.thumbnailUrl},tp=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : '/client/img/games/default.jpg'}">
             <div class="gd-related-thumb" th:style="'background-image: url(' + ${tp} + ')'"></div>
             <div class="gd-related-body">
-              <div class="gd-related-name" th:text="${rg.name}">Tên game</div>
-              <div class="gd-related-meta" th:text="${rg.providerName}">Sảnh sòng</div>
+              <div class="gd-related-name" th:text="${rg.name}">Game name</div>
+              <div class="gd-related-meta" th:text="${rg.providerName}">Provider</div>
             </div>
           </a>
         </div>

@@ -47,7 +47,7 @@ public class AuthController {
 
     @GetMapping("/auth/register")
     public String registerForm(@ModelAttribute("form") RegisterForm form, Model model) {
-        model.addAttribute("pageTitle", "Đăng ký - GamingHub");
+        model.addAttribute("pageTitle", "Register - GamingHub");
         model.addAttribute("vm", homeService.buildHomeVm());
         model.addAttribute("contentTemplate", "client/pages/register");
         model.addAttribute("contentFragment", "content");
@@ -63,7 +63,7 @@ public class AuthController {
             Model model
     ) {
         if (binding.hasErrors()) {
-            model.addAttribute("pageTitle", "Đăng ký - GamingHub");
+            model.addAttribute("pageTitle", "Register - GamingHub");
             model.addAttribute("vm", homeService.buildHomeVm());
             model.addAttribute("contentTemplate", "client/pages/register");
             model.addAttribute("contentFragment", "content");
@@ -72,15 +72,15 @@ public class AuthController {
 
         try {
             authService.register(form, request);
-            redirect.addFlashAttribute("registerSuccess", "Đăng ký thành công. Bạn có thể đăng nhập ngay.");
+            redirect.addFlashAttribute("registerSuccess", "Registration successful. You can log in now.");
             return "redirect:/auth/login";
         } catch (DuplicateUserException ex) {
             binding.rejectValue(ex.getField(), "duplicate", ex.getMessage());
         } catch (Exception ex) {
-            binding.reject("register_failed", "Không thể đăng ký lúc này. Vui lòng thử lại.");
+            binding.reject("register_failed", "Unable to register at this time. Please try again.");
         }
 
-        model.addAttribute("pageTitle", "Đăng ký - GamingHub");
+        model.addAttribute("pageTitle", "Register - GamingHub");
         model.addAttribute("vm", homeService.buildHomeVm());
         model.addAttribute("contentTemplate", "client/pages/register");
         model.addAttribute("contentFragment", "content");
@@ -93,7 +93,7 @@ public class AuthController {
             @RequestParam(value = "next", required = false) String next,
             Model model
     ) {
-        model.addAttribute("pageTitle", "Đăng nhập - GamingHub");
+        model.addAttribute("pageTitle", "Login - GamingHub");
         model.addAttribute("vm", homeService.buildHomeVm());
         model.addAttribute("next", next);
         model.addAttribute("contentTemplate", "client/pages/login");
@@ -113,7 +113,7 @@ public class AuthController {
             Model model
     ) {
         if (binding.hasErrors()) {
-            model.addAttribute("pageTitle", "Đăng nhập - GamingHub");
+            model.addAttribute("pageTitle", "Login - GamingHub");
             model.addAttribute("vm", homeService.buildHomeVm());
             model.addAttribute("next", next);
             model.addAttribute("contentTemplate", "client/pages/login");
@@ -128,14 +128,14 @@ public class AuthController {
             long userId = loginResult.userId();
             String roleCode = loginResult.roleCode();
 
-            // Khóa phiên trước khi ghi vào HttpSession để hai request đăng nhập đồng thời
-            // không thể cùng vượt qua. Website và mobile dùng chung bảng phiên hoạt động.
+            // Claim the session before writing to HttpSession so that two concurrent login requests
+            // cannot both succeed. The website and mobile app share the same active session table.
             UUID webDeviceId = resolveWebDeviceId(request, response);
             session.setAttribute("WEB_DEVICE_ID", webDeviceId);
 
-            // Nếu người dùng đang đổi tài khoản ngay trong cùng một JSESSIONID,
-            // phải nhả khóa của tài khoản cũ trước. Bảng active_login_sessions có
-            // unique(session_key), nên claim tài khoản mới trước sẽ tự gây lỗi.
+            // If the user switches accounts within the same JSESSIONID,
+            // release the previous account lock first. The active_login_sessions table has
+            // unique(session_key), so claiming the new account first would cause an error.
             if (previousUserId != null && !previousUserId.equals(userId)) {
                 singleLoginSessionService.releaseWeb(previousUserId, session.getId());
                 AuthSession.clear(session);
@@ -149,17 +149,17 @@ public class AuthController {
             AuthSession.setRoleCode(session, roleCode);
 
             String target = resolveRedirectTarget(next, roleCode);
-            redirect.addFlashAttribute("loginSuccess", "Đăng nhập thành công");
+            redirect.addFlashAttribute("loginSuccess", "Login successful");
             return "redirect:" + target;
         } catch (Exception ex) {
             Long currentSessionUserId = AuthSession.getUserId(session);
             if (claimedUserId != null && !claimedUserId.equals(currentSessionUserId)) {
                 singleLoginSessionService.releaseWeb(claimedUserId, session.getId());
             }
-            binding.reject("login_failed", ex.getMessage() == null ? "Sai tài khoản hoặc mật khẩu" : ex.getMessage());
+            binding.reject("login_failed", ex.getMessage() == null ? "Incorrect username or password" : ex.getMessage());
         }
 
-        model.addAttribute("pageTitle", "Đăng nhập - GamingHub");
+        model.addAttribute("pageTitle", "Login - GamingHub");
         model.addAttribute("vm", homeService.buildHomeVm());
         model.addAttribute("next", next);
         model.addAttribute("contentTemplate", "client/pages/login");
@@ -254,10 +254,10 @@ public class AuthController {
         try {
             gameRoomPresenceService.leaveAllRooms(userId);
         } catch (Exception ignored) {
-            // Dọn trạng thái game là dữ liệu phụ, không được làm kẹt phiên đăng nhập.
+            // Cleaning up game state is secondary data and must not block the login session.
         } finally {
             singleLoginSessionService.releaseWeb(userId, sessionId);
-            // Fallback cho trường hợp JSESSIONID đã đổi trước khi người dùng bấm Logout.
+            // Fallback in case the JSESSIONID changed before the user clicked Logout.
             singleLoginSessionService.releaseWebForUser(userId);
             AuthSession.clear(session);
             try {

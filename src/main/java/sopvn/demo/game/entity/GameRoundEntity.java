@@ -11,8 +11,6 @@ import java.time.LocalDateTime;
            @UniqueConstraint(columnNames = {"game_id", "round_no"}) 
        })
 @Data
-@NoArgsConstructor
-@AllArgsConstructor
 public class GameRoundEntity {
     public GameRoundEntity() {
 		super();

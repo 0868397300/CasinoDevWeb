@@ -6,10 +6,10 @@
       <div class="tx-lobby__hero-inner container-fluid px-3 px-lg-4">
         <div class="tx-lobby__hero-copy">
           <div class="tx-lobby__eyebrow">Big • Small • 3 Dice</div>
-          <h1>Tài Xỉu 6 phòng</h1>
-          <p>1000 VND = 1 chip. Mỗi phòng có giới hạn cược và bộ chip riêng để người chơi vào đúng bankroll.</p>
+          <h1>Big Small — 6 Rooms</h1>
+          <p>1,000 VND = 1 chip. Each room has its own betting limits and chip set to suit different bankrolls.</p>
           <div class="tx-lobby__meta">
-            <span>Số dư hiện tại</span>
+            <span>Current balance</span>
             <strong id="txLobbyBalance" th:text="${chipBalance != null ? #numbers.formatInteger(chipBalance,0,'COMMA') : '0'}">0</strong>
             <span>chip</span>
           </div>
@@ -25,10 +25,10 @@
     <div class="container-fluid px-3 px-lg-4">
       <div class="tx-lobby__toolbar">
         <div>
-          <div class="tx-lobby__title">Sảnh phòng Tài Xỉu</div>
-          <div class="tx-lobby__subtitle">Cập nhật theo thời gian thực, bấm vào từng phòng để vào đặt cược.</div>
+          <div class="tx-lobby__title">Big Small Room Lobby</div>
+          <div class="tx-lobby__subtitle">Updated in real time. Select a room to enter and place your bets.</div>
         </div>
-        <button class="tx-lobby__refresh" type="button" id="txLobbyRefresh">Làm mới</button>
+        <button class="tx-lobby__refresh" type="button" id="txLobbyRefresh">Refresh</button>
       </div>
       <div class="tx-lobby__grid" id="txLobbyGrid"></div>
     </div>

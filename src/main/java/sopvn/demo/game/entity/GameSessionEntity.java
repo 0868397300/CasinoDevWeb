@@ -13,8 +13,6 @@ import java.time.LocalDateTime;
 @Table(name = "game_sessions", schema = "game")
 @Data
 @EntityListeners(AuditingEntityListener.class)
-@NoArgsConstructor
-@AllArgsConstructor
 public class GameSessionEntity {
 
     public GameSessionEntity() {

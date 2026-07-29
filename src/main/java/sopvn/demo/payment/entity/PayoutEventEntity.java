@@ -11,8 +11,6 @@ import java.time.LocalDateTime;
 @Table(name = "payout_events", schema = "payment")
 @Data
 @EntityListeners(AuditingEntityListener.class)
-@NoArgsConstructor
-@AllArgsConstructor
 public class PayoutEventEntity {
 
     public PayoutEventEntity() {

@@ -1,8 +1,8 @@
 /* Quyet Chien 3600 ways
-   - 3 cột liên tiếp từ trái sang phải mới ăn
-   - Hiệu ứng khung vàng -> nứt -> bể dùng dữ liệu cascades từ server
-   - THẮNG = tiền của từng lượt nổ
-   - TỔNG THẮNG = cộng dồn theo từng lượt nổ trong 1 spin
+   - Wins require 3 consecutive reels from left to right
+   - The gold frame -> crack -> shatter effect uses cascade data from the server
+   - WIN = payout from each cascade
+   - TOTAL WIN = cumulative payout from all cascades in one spin
 */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -11,7 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (mainEl) mainEl.classList.add("main-qc");
 
   const $ = (sel) => document.querySelector(sel);
-  const fmt = (n) => (Number(n) || 0).toLocaleString("vi-VN");
+  const fmt = (n) => (Number(n) || 0).toLocaleString("en-US");
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
@@ -79,24 +79,24 @@ document.addEventListener("DOMContentLoaded", () => {
     cfg = cfg || {};
     const rule = cfgRule(cfg), odds = cfgOdds(cfg);
     const pay = odds.payTable || odds.paytable || {};
-    const payPreview = Object.keys(pay).slice(0,6).join(', ') || 'Theo paytable DB';
+    const payPreview = Object.keys(pay).slice(0,6).join(', ') || 'Using database paytable';
     qcLiveConfig.querySelector('small').textContent = cfgName(cfg);
     qcLiveConfig.querySelector('.qcLiveConfig__grid').innerHTML = `
       <div class="qcLiveConfig__item"><span>Engine</span><b>${rule.engine || 'QC_3600'}</b></div>
       <div class="qcLiveConfig__item"><span>Ways</span><b>${rule.ways || 3600}</b></div>
       <div class="qcLiveConfig__item"><span>Buy feature</span><b>x${rule.buyFeatureCostX || 50}</b></div>
       <div class="qcLiveConfig__item"><span>Max win</span><b>x${rule.maxWinX || odds.maxWinX || '?'}</b></div>
-      <div class="qcLiveConfig__item qcLiveConfig__wide"><span>Paytable đang dùng</span><b>${payPreview}</b></div>`;
+      <div class="qcLiveConfig__item qcLiveConfig__wide"><span>Active paytable</span><b>${payPreview}</b></div>`;
   }
   async function loadRuleConfig(){
     try{
       const r = await fetch('/api/games/QC_01/state', {headers:{Accept:'application/json'}});
       const j = await r.json();
       if(r.ok) renderRuleConfig(j.ruleConfig || {});
-    }catch(e){ if(qcLiveConfig) qcLiveConfig.querySelector('small').textContent = 'Không tải được config'; }
+    }catch(e){ if(qcLiveConfig) qcLiveConfig.querySelector('small').textContent = 'Unable to load configuration'; }
   }
 
-  function showQcConfirm({ badge = "MUA TÍNH NĂNG", title = "Xác nhận mua", message = "", priceText = "0 CHIP", okText = "MUA NGAY" } = {}) {
+  function showQcConfirm({ badge = "BUY FEATURE", title = "Confirm purchase", message = "", priceText = "0 CHIP", okText = "BUY NOW" } = {}) {
     if (!qcConfirm) return Promise.resolve(window.confirm(`${title}
 ${message}
 ${priceText}`));
@@ -468,7 +468,7 @@ ${priceText}`));
     if (autoCountInput) autoCountInput.disabled = state.spinning || state.autoRunning;
     if (btnAutoStart) btnAutoStart.disabled = state.spinning || state.autoRunning;
     if (btnAutoStop) btnAutoStop.disabled = !state.autoRunning;
-    if (btnAutoStop) btnAutoStop.textContent = state.autoRunning ? `■ DỪNG (${state.autoLeft})` : "■ DỪNG";
+    if (btnAutoStop) btnAutoStop.textContent = state.autoRunning ? `■ STOP (${state.autoLeft})` : "■ STOP";
   }
 
   function normalizeBet(raw) {
@@ -732,11 +732,11 @@ ${priceText}`));
     if (!fsIntro || !fsIntroBtn || !fsIntroCount || !fsIntroSub) return;
 
     const spins = Math.max(1, Number(awarded) || 10);
-    fsIntroCount.innerHTML = `${fmt(spins)} <span>LƯỢT MIỄN PHÍ</span>`;
+    fsIntroCount.innerHTML = `${fmt(spins)} <span>FREE SPINS</span>`;
     fsIntroSub.textContent =
       source === "buy"
-        ? "BẠN ĐÃ MUA THÀNH CÔNG VÒNG QUAY MIỄN PHÍ"
-        : `3+ SCATTER KÍCH HOẠT ${fmt(spins)} FREE SPINS`;
+        ? "YOU SUCCESSFULLY PURCHASED FREE SPINS"
+        : `3+ SCATTERS TRIGGER ${fmt(spins)} FREE SPINS`;
 
     fsIntro.classList.remove("is-enter");
     fsIntro.classList.add("is-show");
@@ -850,7 +850,7 @@ ${priceText}`));
     if (state.fsLeft <= 0) clampBet({ silent: true });
 
     if (!buyFs && state.fsLeft <= 0 && state.balance < state.bet) {
-      showToast("Không đủ chip");
+      showToast("Insufficient chips");
       return;
     }
 
@@ -957,12 +957,12 @@ ${priceText}`));
       }
 
       if (wasFs && state.fsLeft <= 0) {
-        showToast("Kết thúc FreeSpins");
+        showToast("Free Spins ended");
         showFsSummary(state.fsTotal);
         state.fsTotal = 0;
       }
     } catch (e) {
-      showToast(e?.message || "Lỗi quay");
+      showToast(e?.message || "Spin error");
     } finally {
       lockControls(false);
     }
@@ -983,13 +983,13 @@ ${priceText}`));
     state.autoLeft = count;
     refreshAutoUI();
 
-    showToast(`Auto: ${count} lượt`);
+    showToast(`Auto: ${count} spins`);
 
     while (state.autoRunning && state.autoLeft > 0) {
       if (state.autoStopRequested) break;
 
       if (state.fsLeft <= 0 && state.balance < state.bet) {
-        showToast("Không đủ chip");
+        showToast("Insufficient chips");
         break;
       }
 
@@ -1009,7 +1009,7 @@ ${priceText}`));
   function stopAuto() {
     if (!state.autoRunning) return;
     state.autoStopRequested = true;
-    showToast("Đã yêu cầu dừng Auto");
+    showToast("Auto stop requested");
     refreshAutoUI();
   }
 
@@ -1052,11 +1052,11 @@ ${priceText}`));
     if (state.spinning || state.autoRunning) return;
     const price = Math.max(0, Number(state.bet) || 0) * 50;
     const ok = await showQcConfirm({
-      badge: "MUA TÍNH NĂNG",
-      title: "Mua Free Spins",
-      message: "Bạn có muốn dùng chip để mua nhanh vòng quay miễn phí không?",
+      badge: "BUY FEATURE",
+      title: "Buy Free Spins",
+      message: "Would you like to use chips to purchase Free Spins?",
       priceText: `${fmt(price)} CHIP`,
-      okText: "MUA NGAY"
+      okText: "BUY NOW"
     });
     if (!ok) return;
     await doSpin({ buyFs: true });

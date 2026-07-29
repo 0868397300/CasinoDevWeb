@@ -152,7 +152,7 @@ public class MobileMiniDtApiController {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of(
                         "status", 400,
-                        "message", ex.getMessage() == null ? "Không thể xử lý game." : ex.getMessage()
+                        "message", ex.getMessage() == null ? "Unable to process the game." : ex.getMessage()
                 ));
     }
 }

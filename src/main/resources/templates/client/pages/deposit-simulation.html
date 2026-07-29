@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
 <section th:fragment="content" class="deposit-simulation-page">
   <style>
@@ -27,45 +27,45 @@
 
   <div class="deposit-sim-shell" th:if="${depositSimulationOrder != null}">
     <main class="deposit-sim-card deposit-sim-main">
-      <span class="deposit-sim-kicker">MÔ PHỎNG XỬ LÝ LỆNH NẠP</span>
-      <h1 class="deposit-sim-title">Kiểm tra lệnh trước khi thanh toán</h1>
-      <p class="deposit-sim-desc">Hệ thống đã tạo lệnh ở trạng thái <b>PENDING</b>. Hãy kiểm tra số CHIP, số tiền và ưu đãi trước khi chuyển sang VNPAY Sandbox.</p>
+      <span class="deposit-sim-kicker">DEPOSIT ORDER SIMULATION</span>
+      <h1 class="deposit-sim-title">Review your order before payment</h1>
+      <p class="deposit-sim-desc">The order has been created with <b>PENDING</b> status. Review the chip amount, payment amount, and promotion before continuing to VNPAY Sandbox.</p>
 
       <div class="deposit-sim-status" id="depositSimStatusBox">
         <div class="deposit-sim-status__icon" id="depositSimStatusIcon">⌛</div>
         <div>
-          <strong id="depositSimStatusText" th:text="${depositSimulationReused ? 'Đã mở lại đơn đang xử lý' : 'Đang chờ thanh toán'}">Đang chờ thanh toán</strong>
-          <span id="depositSimStatusDesc">CHIP chỉ được cộng sau khi VNPAY xác nhận thành công.</span>
+          <strong id="depositSimStatusText" th:text="${depositSimulationReused ? 'Reopened pending order' : 'Awaiting payment'}">Awaiting payment</strong>
+          <span id="depositSimStatusDesc">Chips are credited only after VNPAY confirms a successful payment.</span>
         </div>
       </div>
 
       <div class="deposit-sim-grid">
-        <div class="deposit-sim-item"><span>Mã lệnh</span><b id="depositSimOrderCode" th:text="${depositSimulationOrder.orderCode}">DEP...</b></div>
-        <div class="deposit-sim-item"><span>Trạng thái hiện tại</span><b id="depositSimRawStatus" th:text="${depositSimulationOrder.status}">PENDING</b></div>
-        <div class="deposit-sim-item"><span>Số tiền thanh toán</span><b th:text="${#numbers.formatDecimal(depositSimulationOrder.amount,0,'COMMA',0,'POINT') + 'đ'}">100.000đ</b></div>
-        <div class="deposit-sim-item"><span>Phương thức</span><b th:text="${depositSimulationOrder.bankCode != null && !#strings.isEmpty(depositSimulationOrder.bankCode) ? depositSimulationOrder.bankCode : 'VNPAY tự chọn'}">VNPAY</b></div>
-        <div class="deposit-sim-item"><span>Gói CHIP</span><b th:text="${depositSimulationOrder.depositPackage != null ? depositSimulationOrder.depositPackage.name : #numbers.formatDecimal(depositSimulationOrder.amount / 1000,0,'COMMA',0,'POINT') + ' CHIP'}">100 CHIP</b></div>
-        <div class="deposit-sim-item"><span>Khuyến mãi</span><b th:text="${depositSimulationOrder.selectedPromotion != null ? depositSimulationOrder.selectedPromotion.name : 'Không dùng khuyến mãi'}">Không dùng</b></div>
-        <div class="deposit-sim-item"><span>Thời gian tạo</span><b th:text="${#temporals.format(depositSimulationOrder.createdAt,'dd/MM/yyyy HH:mm:ss')}">--</b></div>
-        <div class="deposit-sim-item"><span>Hạn thanh toán</span><b th:text="${#temporals.format(depositSimulationOrder.createdAt.plusMinutes(depositSimulationWindowMinutes),'dd/MM/yyyy HH:mm:ss')}">--</b></div>
+        <div class="deposit-sim-item"><span>Order code</span><b id="depositSimOrderCode" th:text="${depositSimulationOrder.orderCode}">DEP...</b></div>
+        <div class="deposit-sim-item"><span>Current status</span><b id="depositSimRawStatus" th:text="${depositSimulationOrder.status}">PENDING</b></div>
+        <div class="deposit-sim-item"><span>Payment amount</span><b th:text="${#numbers.formatDecimal(depositSimulationOrder.amount,0,'COMMA',0,'POINT') + ' VND'}">100,000 VND</b></div>
+        <div class="deposit-sim-item"><span>Payment method</span><b th:text="${depositSimulationOrder.bankCode != null && !#strings.isEmpty(depositSimulationOrder.bankCode) ? depositSimulationOrder.bankCode : 'VNPAY selection'}">VNPAY</b></div>
+        <div class="deposit-sim-item"><span>Chip package</span><b th:text="${depositSimulationOrder.depositPackage != null ? depositSimulationOrder.depositPackage.name : #numbers.formatDecimal(depositSimulationOrder.amount / 1000,0,'COMMA',0,'POINT') + ' CHIP'}">100 CHIP</b></div>
+        <div class="deposit-sim-item"><span>Promotion</span><b th:text="${depositSimulationOrder.selectedPromotion != null ? depositSimulationOrder.selectedPromotion.name : 'No promotion'}">None</b></div>
+        <div class="deposit-sim-item"><span>Created at</span><b th:text="${#temporals.format(depositSimulationOrder.createdAt,'dd/MM/yyyy HH:mm:ss')}">--</b></div>
+        <div class="deposit-sim-item"><span>Payment deadline</span><b th:text="${#temporals.format(depositSimulationOrder.createdAt.plusMinutes(depositSimulationWindowMinutes),'dd/MM/yyyy HH:mm:ss')}">--</b></div>
       </div>
 
-      <div class="deposit-sim-note">✓ Chặn bấm nhiều lần: cùng số tiền, gói và khuyến mãi trong thời hạn xử lý sẽ dùng lại đơn PENDING cũ thay vì tạo đơn trùng.</div>
+      <div class="deposit-sim-note">✓ Duplicate prevention: the same amount, package, and promotion within the processing window will reuse the existing PENDING order.</div>
     </main>
 
     <aside class="deposit-sim-card deposit-sim-side">
-      <div class="deposit-sim-summary-title">Tóm tắt CHIP dự kiến</div>
-      <div class="deposit-sim-row"><span>CHIP gốc</span><b th:text="${#numbers.formatInteger(depositSimulationChips.baseChip,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
-      <div class="deposit-sim-row"><span>Thưởng gói</span><b th:text="${'+' + #numbers.formatInteger(depositSimulationChips.packageBonusChip,0,'COMMA') + ' CHIP'}">0</b></div>
-      <div class="deposit-sim-row"><span>Thưởng thanh toán 0,4%</span><b th:text="${'+' + #strings.replace(#numbers.formatDecimal(depositSimulationChips.baseChip * 0.004,1,'COMMA',2,'POINT'),'.',',') + ' CHIP'}">+0,40 CHIP</b></div>
-      <div class="deposit-sim-row"><span>Thưởng khuyến mãi</span><b th:text="${'+' + #numbers.formatInteger(depositSimulationChips.promotionBonusChip,0,'COMMA') + ' CHIP'}">0</b></div>
-      <div class="deposit-sim-total"><span>Thực nhận khi thành công</span><strong id="depositSimTotalChip" th:text="${#numbers.formatInteger(depositSimulationChips.totalChip,0,'COMMA') + ' CHIP'}">0 CHIP</strong></div>
+      <div class="deposit-sim-summary-title">Estimated chip summary</div>
+      <div class="deposit-sim-row"><span>Base chips</span><b th:text="${#numbers.formatInteger(depositSimulationChips.baseChip,0,'COMMA') + ' CHIP'}">0 CHIP</b></div>
+      <div class="deposit-sim-row"><span>Package bonus</span><b th:text="${'+' + #numbers.formatInteger(depositSimulationChips.packageBonusChip,0,'COMMA') + ' CHIP'}">0</b></div>
+      <div class="deposit-sim-row"><span>0.4% payment bonus</span><b th:text="${'+' + #strings.replace(#numbers.formatDecimal(depositSimulationChips.baseChip * 0.004,1,'COMMA',2,'POINT'),'.',',') + ' CHIP'}">+0.40 CHIP</b></div>
+      <div class="deposit-sim-row"><span>Promotion bonus</span><b th:text="${'+' + #numbers.formatInteger(depositSimulationChips.promotionBonusChip,0,'COMMA') + ' CHIP'}">0</b></div>
+      <div class="deposit-sim-total"><span>Total credited after success</span><strong id="depositSimTotalChip" th:text="${#numbers.formatInteger(depositSimulationChips.totalChip,0,'COMMA') + ' CHIP'}">0 CHIP</strong></div>
       <div class="deposit-sim-actions">
-        <a class="deposit-sim-pay" id="depositSimPayButton" data-external-payment-link th:href="${depositSimulationPaymentUrl}">Tiếp tục thanh toán VNPAY</a>
-        <a class="deposit-sim-back" th:href="@{/me/transactions(tab='deposit',range='today',status='ALL',q=${depositSimulationOrder.orderCode})}">Xem lịch sử lệnh nạp</a>
-        <a class="deposit-sim-back" th:href="@{/me/deposit}">Quay lại chỉnh đơn</a>
+        <a class="deposit-sim-pay" id="depositSimPayButton" data-external-payment-link th:href="${depositSimulationPaymentUrl}">Continue to VNPAY payment</a>
+        <a class="deposit-sim-back" th:href="@{/me/transactions(tab='deposit',range='today',status='ALL',q=${depositSimulationOrder.orderCode})}">View deposit order history</a>
+        <a class="deposit-sim-back" th:href="@{/me/deposit}">Return to edit order</a>
       </div>
-      <div class="deposit-sim-countdown">Đơn hết hạn sau <b id="depositSimCountdown">15:00</b></div>
+      <div class="deposit-sim-countdown">Order expires in <b id="depositSimCountdown">15:00</b></div>
     </aside>
   </div>
 
@@ -86,15 +86,15 @@
         var value = String(status || 'PENDING').toUpperCase();
         if(rawStatus) rawStatus.textContent = value;
         if(value === 'SUCCESS'){
-          statusText.textContent = 'Nạp tiền thành công'; statusDesc.textContent = 'VNPAY đã xác nhận và CHIP đã được cộng vào ví.'; icon.textContent='✓';
-          if(payButton){ payButton.textContent='Đã thanh toán thành công'; payButton.removeAttribute('href'); }
+          statusText.textContent = 'Deposit successful'; statusDesc.textContent = 'VNPAY confirmed the payment and chips were credited to your wallet.'; icon.textContent='✓';
+          if(payButton){ payButton.textContent='Payment completed'; payButton.removeAttribute('href'); }
         }else if(value === 'FAILED'){
-          statusText.textContent = 'Thanh toán thất bại'; statusDesc.textContent = 'Đơn không được cộng CHIP. Bạn có thể tạo đơn mới.'; icon.textContent='!';
+          statusText.textContent = 'Payment failed'; statusDesc.textContent = 'No chips were credited. You may create a new order.'; icon.textContent='!';
         }else if(value === 'EXPIRED'){
-          statusText.textContent = 'Đơn đã hết hạn'; statusDesc.textContent = 'Thời gian thanh toán đã vượt quá 15 phút.'; icon.textContent='×';
-          if(payButton){ payButton.textContent='Đơn đã hết hạn'; payButton.removeAttribute('href'); }
+          statusText.textContent = 'Order expired'; statusDesc.textContent = 'The 15-minute payment window has expired.'; icon.textContent='×';
+          if(payButton){ payButton.textContent='Order expired'; payButton.removeAttribute('href'); }
         }else{
-          statusText.textContent = 'Đang chờ thanh toán'; statusDesc.textContent = 'CHIP chỉ được cộng sau khi VNPAY xác nhận thành công.'; icon.textContent='⌛';
+          statusText.textContent = 'Awaiting payment'; statusDesc.textContent = 'Chips are credited only after VNPAY confirms a successful payment.'; icon.textContent='⌛';
         }
       }
 

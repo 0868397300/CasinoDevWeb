@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
 <th:block th:fragment="content">
   <section class="leaderboard-page" data-leaderboard-page>
@@ -8,46 +8,46 @@
         <div class="leaderboard-hero__copy">
           <div class="leaderboard-kicker">
             <span class="leaderboard-live-dot"></span>
-            Bảng xếp hạng
+            Leaderboard
           </div>
-          <h1>Top người chơi thắng lớn</h1>
-          <p>Xếp hạng theo điểm thắng trong kỳ. Có thể xem nhanh theo ngày, tuần hoặc tháng.</p>
-          <div class="leaderboard-tabs" role="tablist" aria-label="Chọn kỳ xếp hạng">
-            <button type="button" class="is-active" data-lb-scope="DAILY">Ngày</button>
-            <button type="button" data-lb-scope="WEEKLY">Tuần</button>
-            <button type="button" data-lb-scope="MONTHLY">Tháng</button>
+          <h1>Top Winning Players</h1>
+          <p>Ranked by winning points during the selected period. View daily, weekly, or monthly results.</p>
+          <div class="leaderboard-tabs" role="tablist" aria-label="Select ranking period">
+            <button type="button" class="is-active" data-lb-scope="DAILY">Daily</button>
+            <button type="button" data-lb-scope="WEEKLY">Weekly</button>
+            <button type="button" data-lb-scope="MONTHLY">Monthly</button>
           </div>
         </div>
 
         <div class="leaderboard-hero__panel">
-          <div class="leaderboard-hero__label">Hạng của bạn</div>
+          <div class="leaderboard-hero__label">Your rank</div>
           <div class="leaderboard-my-rank" id="leaderboardMyRank">--</div>
-          <div class="leaderboard-my-score">Điểm: <b id="leaderboardMyScore">0</b></div>
-          <div class="leaderboard-period" id="leaderboardPeriod">Đang tải kỳ xếp hạng...</div>
+          <div class="leaderboard-my-score">Points: <b id="leaderboardMyScore">0</b></div>
+          <div class="leaderboard-period" id="leaderboardPeriod">Loading ranking period...</div>
         </div>
       </div>
 
       <div class="leaderboard-toolbar">
         <div class="leaderboard-filter">
           <span>Game</span>
-          <select id="leaderboardGameFilter" aria-label="Lọc bảng xếp hạng theo game">
-            <option value="">Tất cả game</option>
+          <select id="leaderboardGameFilter" aria-label="Filter leaderboard by game">
+            <option value="">All games</option>
           </select>
         </div>
-        <button type="button" id="leaderboardRefresh" class="leaderboard-refresh">Cập nhật</button>
+        <button type="button" id="leaderboardRefresh" class="leaderboard-refresh">Refresh</button>
       </div>
 
       <div class="leaderboard-stats">
         <div class="leaderboard-stat-card">
-          <span>Người chơi có điểm</span>
+          <span>Scoring players</span>
           <b id="leaderboardPlayerCount">0</b>
         </div>
         <div class="leaderboard-stat-card">
-          <span>Điểm cao nhất</span>
+          <span>Highest score</span>
           <b id="leaderboardTopScore">0</b>
         </div>
         <div class="leaderboard-stat-card">
-          <span>Tổng điểm trong kỳ</span>
+          <span>Total points this period</span>
           <b id="leaderboardTotalScore">0</b>
         </div>
       </div>
@@ -55,14 +55,14 @@
       <div class="leaderboard-board">
         <div class="leaderboard-board__head">
           <div>
-            <h2 id="leaderboardTitle">Top hôm nay</h2>
+            <h2 id="leaderboardTitle">Top players today</h2>
           </div>
-          <small id="leaderboardStatus">Đang tải dữ liệu...</small>
+          <small id="leaderboardStatus">Loading data...</small>
         </div>
 
         <div class="leaderboard-podium" id="leaderboardPodium"></div>
         <div class="leaderboard-list" id="leaderboardList">
-          <div class="leaderboard-loading">Đang tải bảng xếp hạng...</div>
+          <div class="leaderboard-loading">Loading leaderboard...</div>
         </div>
       </div>
     </div>

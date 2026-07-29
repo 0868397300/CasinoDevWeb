@@ -98,6 +98,11 @@ public class MobilePromotionApiController {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleUnexpected(Exception ex) {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of("ok", false, "message", "Không thể xử lý thông tin khuyến mãi. Vui lòng thử lại."));
+                .body(Map.of(
+                        "ok",
+                        false,
+                        "message",
+                        "Unable to process the promotion information. Please try again."
+                ));
     }
 }

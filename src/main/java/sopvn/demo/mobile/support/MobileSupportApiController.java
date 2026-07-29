@@ -157,7 +157,7 @@ public class MobileSupportApiController {
 
         return new MobileActionResponse(
                 true,
-                "Đã tạo yêu cầu hỗ trợ.",
+                "The support request has been created.",
                 ticketId
         );
     }
@@ -183,7 +183,7 @@ public class MobileSupportApiController {
 
         return new MobileActionResponse(
                 true,
-                "Đã gửi phản hồi.",
+                "The response has been sent.",
                 ticketId
         );
     }
@@ -202,7 +202,7 @@ public class MobileSupportApiController {
 
         return new MobileActionResponse(
                 true,
-                "Đã xóa cuộc trò chuyện.",
+                "The conversation has been deleted.",
                 ticketId
         );
     }
@@ -248,7 +248,7 @@ public class MobileSupportApiController {
     public Map<String, Object> handleServerError(Exception ex) {
         return Map.of(
                 "success", false,
-                "message", "Không xử lý được yêu cầu hỗ trợ: " + ex.getMessage()
+                "message", "Unable to process the support request: " + ex.getMessage()
         );
     }
 

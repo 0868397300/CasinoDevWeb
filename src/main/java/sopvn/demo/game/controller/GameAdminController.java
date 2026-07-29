@@ -58,7 +58,7 @@ public class GameAdminController {
 			return "admin/game/game";
 		} catch (Exception e) {
 			e.printStackTrace();
-			model.addAttribute("error", "Không thể tải danh sách Game ");
+			model.addAttribute("error", "Unable to load the game list.");
 			return "admin/error";
 		}
 	}
@@ -159,7 +159,7 @@ public class GameAdminController {
 			item.setProvider(gameProviderService.getGameProviderById(gameProviderId));
 			item.setGameType(gameTypeService.getGameTypeById(gameTypeId));
 			if (item.getMinBet() == null || item.getMaxBet() == null) {
-				rdra.addFlashAttribute("message", "Min bet và Max can not be null!");
+				rdra.addFlashAttribute("message", "Min bet and Max bet cannot be null!");
 				rdra.addFlashAttribute("type", "error");
 				return "redirect:/admin/addGameAdmin?cateId=" + item.getCategory().getId() + "&providerId="
 						+ item.getProvider().getId() + "&source=" + source;
@@ -320,7 +320,7 @@ public class GameAdminController {
 			item.setProvider(gameProviderService.getGameProviderById(gameProviderId));
 			item.setGameType(gameTypeService.getGameTypeById(gameTypeId));
 			if (item.getMinBet() == null || item.getMaxBet() == null) {
-				rdra.addFlashAttribute("message", "Min bet và Max can not be null!");
+				rdra.addFlashAttribute("message", "Min bet and Max bet cannot be null!");
 				rdra.addFlashAttribute("type", "error");
 				return "redirect:/admin/gameAdmin/" + item.getId() + "?source=" + source;
 			}

@@ -128,10 +128,10 @@ public class LeaderboardApiController {
                 m.put("end", end == null ? null : end.toString());
                 m.put("text", formatPeriod(start, end));
             } else {
-                m.put("text", "Chưa có kỳ xếp hạng");
+                m.put("text", "No ranking period available");
             }
         } catch (Exception ex) {
-            m.put("text", "Chưa có kỳ xếp hạng");
+            m.put("text", "No ranking period available");
         }
         return m;
     }
@@ -181,7 +181,7 @@ public class LeaderboardApiController {
                 FROM scores s
             )
             SELECT TOP (?) r.user_id,
-                   COALESCE(u.username, N'Người chơi') AS username,
+                   COALESCE(u.username, N'Player') AS username,
                    r.score,
                    r.computed_rank,
                    r.games_count
@@ -198,7 +198,7 @@ public class LeaderboardApiController {
         for (Object[] r : rows) {
             LeaderboardRowDto dto = baseRow(r[0], r[1], r[2], r[3], currentUserId);
             dto.setGamesCount(toIntObj(r[4]));
-            dto.setGameName("Tổng hợp");
+            dto.setGameName("Overall");
             out.add(dto);
         }
         return out;
@@ -230,7 +230,7 @@ public class LeaderboardApiController {
                 SELECT * FROM fallback_lb
             )
             SELECT TOP (?) le.user_id,
-                   COALESCE(u.username, N'Người chơi') AS username,
+                   COALESCE(u.username, N'Player') AS username,
                    CAST(le.score AS bigint) AS score,
                    le.rank,
                    g.code,
@@ -292,7 +292,7 @@ public class LeaderboardApiController {
                                ROW_NUMBER() OVER (ORDER BY s.score DESC, s.user_id ASC) AS computed_rank
                         FROM scores s
                     )
-                    SELECT r.user_id, COALESCE(u.username, N'Người chơi'), r.score, r.computed_rank
+                    SELECT r.user_id, COALESCE(u.username, N'Player'), r.score, r.computed_rank
                     FROM ranked r
                     LEFT JOIN core.users u ON u.id = r.user_id
                     WHERE r.user_id = ?
@@ -327,7 +327,7 @@ public class LeaderboardApiController {
                         UNION ALL
                         SELECT * FROM fallback_lb
                     )
-                    SELECT le.user_id, COALESCE(u.username, N'Người chơi'), CAST(le.score AS bigint), le.rank
+                    SELECT le.user_id, COALESCE(u.username, N'Player'), CAST(le.score AS bigint), le.rank
                     FROM chosen_lb cl
                     INNER JOIN game.leaderboard_entries le ON le.leaderboard_id = cl.id
                     LEFT JOIN core.users u ON u.id = le.user_id
@@ -454,20 +454,20 @@ public class LeaderboardApiController {
 
     private String scopeText(String scope) {
         return switch (scope) {
-            case "WEEKLY" -> "Tuần này";
-            case "MONTHLY" -> "Tháng này";
-            default -> "Hôm nay";
+            case "WEEKLY" -> "This Week";
+            case "MONTHLY" -> "This Month";
+            default -> "Today";
         };
     }
 
     private String formatPeriod(LocalDate start, LocalDate end) {
-        if (start == null || end == null) return "Chưa có kỳ xếp hạng";
+        if (start == null || end == null) return "No ranking period available";
         DateTimeFormatter f = DateTimeFormatter.ofPattern("dd/MM/yyyy");
         return start.format(f) + " - " + end.format(f);
     }
 
     private String maskUsername(String username) {
-        if (username == null || username.isBlank()) return "Người chơi";
+        if (username == null || username.isBlank()) return "Player";
         String s = username.trim();
         if (s.length() <= 2) return s.charAt(0) + "*";
         if (s.length() <= 4) return s.charAt(0) + "***" + s.charAt(s.length() - 1);

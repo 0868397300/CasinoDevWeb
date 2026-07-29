@@ -11,8 +11,6 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "notification_receipts", schema = "support")
 @Data
-@NoArgsConstructor
-@AllArgsConstructor
 public class NotificationReceiptEntity {
 
     public NotificationReceiptEntity() {

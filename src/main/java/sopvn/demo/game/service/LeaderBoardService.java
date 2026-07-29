@@ -39,10 +39,11 @@ public class LeaderBoardService {
 	private static final String SCOPE_WEEKLY = "WEEKLY";
 	private static final String SCOPE_MONTHLY = "MONTHLY";
 	/**
-	 * Kỳ BXH tính theo giờ Việt Nam: ngày mới 00:00 VN, tuần mới thứ 2 00:00 VN,
-	 * tháng mới ngày 1 00:00 VN. History DB đang ghi thời gian bằng
-	 * SYSUTCDATETIME(), nên khi query phải đổi mốc VN sang UTC để không bị lệch
-	 * ngày/trễ trả thưởng.
+	 * Leaderboard periods use Vietnam time: a new day begins at 00:00 VN, a new
+	 * week begins on Monday at 00:00 VN, and a new month begins on the first day
+	 * at 00:00 VN. The History DB records timestamps using SYSUTCDATETIME(), so
+	 * VN time boundaries must be converted to UTC in queries to prevent date
+	 * mismatches or delayed reward distribution.
 	 */
 	private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
@@ -204,8 +205,8 @@ public class LeaderBoardService {
 	}
 
 	/**
-	 * Dùng cho API BXH: mở trang là rebuild lại ngay để chắc chắn có điểm mới từ
-	 * History DB.
+	 * Used by the leaderboard API: rebuild immediately when the page is opened
+	 * to ensure the latest scores from the History DB are available.
 	 */
 	@Transactional
 	public void rebuildCurrentLeaderboards() {
@@ -220,8 +221,8 @@ public class LeaderBoardService {
 	}
 
 	/**
-	 * Dùng cho thưởng BXH: rebuild lại kỳ đã kết thúc trước khi tạo nhiệm vụ chờ
-	 * nhận.
+	 * Used for leaderboard rewards: rebuild the completed period before creating
+	 * pending claim tasks.
 	 */
 	
 	@Transactional
@@ -252,7 +253,7 @@ public class LeaderBoardService {
 		Long gameId = jdbcTemplate.query("SELECT TOP 1 id FROM [" + CORE_DB + "].[game].[games] WHERE code = ?",
 				rs -> rs.next() ? rs.getLong(1) : null, gameCode);
 		if (gameId == null)
-			throw new IllegalStateException("Không tìm thấy game " + gameCode + " trong Core DB");
+			throw new IllegalStateException("Game " + gameCode + " was not found in the Core DB");
 		rebuildLeaderboardByPayoutForGameId(gameId, scope, periodStart, periodEndExclusive);
 	}
 
@@ -284,7 +285,7 @@ public class LeaderBoardService {
 			LocalDate periodEndExclusive) {
 		Long leaderboardId = ensureLeaderboard(scope, gameId, periodStart, periodEndExclusive);
 		if (leaderboardId == null) {
-			throw new IllegalStateException("Không tạo được leaderboard cho game_id=" + gameId);
+			throw new IllegalStateException("Unable to create a leaderboard for game_id=" + gameId);
 		}
 
 		jdbcTemplate.update("DELETE FROM [" + CORE_DB + "].[game].[leaderboard_entries] WHERE leaderboard_id = ?",
@@ -373,7 +374,7 @@ public class LeaderBoardService {
 	    response.put("gameCode", safeGameCode);
 
 	    /*
-	     * Chưa có leaderboard của game trong kỳ hiện tại.
+	     * There is no leaderboard for this game in the current period.
 	     */
 	    if (leaderboards.isEmpty()) {
 	        response.put("leaderboardId", null);
@@ -442,7 +443,7 @@ public class LeaderBoardService {
 	            && !SCOPE_MONTHLY.equals(normalized)) {
 	        throw new ResponseStatusException(
 	                HttpStatus.BAD_REQUEST,
-	                "scope chỉ chấp nhận WEEKLY hoặc MONTHLY"
+	                "scope only accepts WEEKLY or MONTHLY"
 	        );
 	    }
 
@@ -457,14 +458,14 @@ public class LeaderBoardService {
 	    if (normalized.isBlank()) {
 	        throw new ResponseStatusException(
 	                HttpStatus.BAD_REQUEST,
-	                "gameCode không được để trống"
+	                "gameCode cannot be empty"
 	        );
 	    }
 
 	    if (normalized.length() > 50) {
 	        throw new ResponseStatusException(
 	                HttpStatus.BAD_REQUEST,
-	                "gameCode không hợp lệ"
+	                "gameCode is invalid"
 	        );
 	    }
 
@@ -501,12 +502,12 @@ public class LeaderBoardService {
 	    LocalDate start = leaderboard.getPeriodStart();
 
 	    /*
-	     * Trong hàm rebuild của bạn, periodEnd đang lưu theo kiểu exclusive:
+	     * In the rebuild method, periodEnd is stored as an exclusive value:
 	     *
-	     * tuần: weekStart.plusDays(7)
-	     * tháng: monthStart.plusMonths(1)
+	     * week: weekStart.plusDays(7)
+	     * month: monthStart.plusMonths(1)
 	     *
-	     * Vì vậy khi hiển thị phải trừ một ngày.
+	     * Therefore, one day must be subtracted when displaying it.
 	     */
 	    LocalDate displayEnd =
 	            leaderboard.getPeriodEnd().minusDays(1);
@@ -528,7 +529,7 @@ public class LeaderBoardService {
 
 	private String maskLeaderboardUsername(String username) {
 	    if (username == null || username.isBlank()) {
-	        return "Người chơi";
+	        return "Player";
 	    }
 
 	    String value = username.trim();

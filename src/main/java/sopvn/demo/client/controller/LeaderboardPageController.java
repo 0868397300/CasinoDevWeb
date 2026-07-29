@@ -16,7 +16,7 @@ public class LeaderboardPageController {
 
     @GetMapping("/leaderboard")
     public String leaderboard(Model model) {
-        model.addAttribute("pageTitle", "Bảng xếp hạng - GamingHub");
+        model.addAttribute("pageTitle", "Leaderboard - GamingHub");
         model.addAttribute("vm", homeService.buildHomeVm());
         model.addAttribute("contentTemplate", "client/pages/leaderboard");
         model.addAttribute("contentFragment", "content");

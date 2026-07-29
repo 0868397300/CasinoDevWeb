@@ -66,7 +66,7 @@ public class JackpotApiController {
             dto.setContributionRate(toBigDecimal(row[0]));
             dto.setLastWonAt(toLdt(row[1]));
         } catch (Exception ignored) {
-            // Game chưa có pool row thì giữ mặc định 0, tránh làm hỏng trang chủ.
+            // If the game does not have a pool row, keep the default value of 0 to avoid breaking the home page.
             dto.setContributionRate(BigDecimal.ZERO);
         }
     }
@@ -124,7 +124,7 @@ public class JackpotApiController {
                     jw.user_id,
                     jw.amount,
                     jw.created_at,
-                    COALESCE(u.username, N'Người chơi') AS username,
+                    COALESCE(u.username, N'Player') AS username,
                     g.id AS game_id,
                     g.code AS game_code,
                     COALESCE(g.name, N'Jackpot') AS game_name,
@@ -258,7 +258,7 @@ public class JackpotApiController {
         summary.put("biggestAmount", 0L);
         summary.put("biggestAmountText", "0");
         summary.put("latestAt", null);
-        summary.put("latestAtText", "Chưa có");
+        summary.put("latestAtText", "Not available");
     }
 
     private String resolveLaunchUrl(String code) {
@@ -277,7 +277,7 @@ public class JackpotApiController {
     }
 
     private static String maskUsername(String username) {
-        if (username == null || username.isBlank()) return "Người chơi";
+        if (username == null || username.isBlank()) return "Player";
         String u = username.trim();
         if (u.length() <= 2) return u.charAt(0) + "***";
         if (u.length() <= 5) return u.charAt(0) + "***" + u.charAt(u.length() - 1);
@@ -295,7 +295,7 @@ public class JackpotApiController {
     }
 
     private static String formatTime(LocalDateTime t) {
-        if (t == null) return "Chưa có";
+        if (t == null) return "Not available";
         return t.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"));
     }
 

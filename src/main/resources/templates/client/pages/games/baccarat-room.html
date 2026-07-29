@@ -12,15 +12,15 @@
 
     <div class="bac-room__topbar">
       <div class="bac-room__brand">
-        <a class="bac-back-link" th:href="@{/games/BACCARAT_01/play}">← Sảnh bàn</a>
+        <a class="bac-back-link" th:href="@{/games/BACCARAT_01/play}">← Table lobby</a>
         <div class="bac-room__logo">Sexy</div>
         <div class="bac-room__user">Baccarat AI Dealer • <span id="bacRoomCodeLabel" th:text="${roomCode}">T01</span></div>
       </div>
       <div class="bac-room__right">
-        <div class="bac-room__balance">Số dư <strong id="bacRoomBalance" th:text="${chipBalance != null ? #numbers.formatInteger(chipBalance,0,'COMMA') : '0'}">0</strong></div>
+        <div class="bac-room__balance">Balance <strong id="bacRoomBalance" th:text="${chipBalance != null ? #numbers.formatInteger(chipBalance,0,'COMMA') : '0'}">0</strong></div>
         <button class="bac-audio-btn" type="button" id="bacMusicToggle">♪ Music</button>
         <button class="bac-audio-btn" type="button" id="bacVoiceToggle">🔊 Voice</button>
-        <button class="bac-audio-btn" type="button" id="bacOpenTables">Bàn</button>
+        <button class="bac-audio-btn" type="button" id="bacOpenTables">Tables</button>
         <div class="bac-countdown" id="bacTimer">18</div>
       </div>
     </div>
@@ -36,11 +36,11 @@
       <div class="bac-table-felt"></div>
 
       <div class="bac-room__phase" id="bacPhaseText">BETTING</div>
-      <div class="bac-room__speech" id="bacAnnouncement">Xin mời đặt cược</div>
+      <div class="bac-room__speech" id="bacAnnouncement">Please place your bets</div>
 
       <div class="bac-win-popup" id="bacResultPopup" aria-live="polite">
         <div class="bac-win-popup__glow"></div>
-        <div class="bac-win-popup__label" id="bacResultPopupLabel">Kết quả</div>
+        <div class="bac-win-popup__label" id="bacResultPopupLabel">Result</div>
         <div class="bac-win-popup__amount" id="bacResultPopupAmount">+0 chip</div>
       </div>
 
@@ -48,9 +48,9 @@
         <div class="bac-alert-popup__backdrop" id="bacErrorPopupBackdrop"></div>
         <div class="bac-alert-popup__card" role="alertdialog" aria-modal="true" aria-labelledby="bacErrorPopupTitle">
           <div class="bac-alert-popup__icon">!</div>
-          <div class="bac-alert-popup__title" id="bacErrorPopupTitle">Không thể đặt cược</div>
-          <div class="bac-alert-popup__message" id="bacErrorPopupMessage">Một cửa cược đã vượt mức tối đa của bàn.</div>
-          <button class="bac-alert-popup__btn" type="button" id="bacErrorPopupClose">Đã hiểu</button>
+          <div class="bac-alert-popup__title" id="bacErrorPopupTitle">Unable to place bet</div>
+          <div class="bac-alert-popup__message" id="bacErrorPopupMessage">A betting area has exceeded the table limit.</div>
+          <button class="bac-alert-popup__btn" type="button" id="bacErrorPopupClose">Understood</button>
         </div>
       </div>
 
@@ -61,7 +61,7 @@
         <div class="bac-shoe-info">
           <div class="bac-shoe-info__head">
             <strong>Shoe</strong>
-            <span id="bacShoeRemainLabel">Còn 0 lá</span>
+            <span id="bacShoeRemainLabel">0 cards remaining</span>
           </div>
           <div class="bac-shoe-progress">
             <div class="bac-shoe-progress__cut" id="bacCutMarker"></div>
@@ -75,8 +75,8 @@
       </div>
 
       <div class="bac-stage-center">
-        <div class="bac-side-label bac-side-label--player">Tay con</div>
-        <div class="bac-side-label bac-side-label--banker">Nhà cái</div>
+        <div class="bac-side-label bac-side-label--player">Player</div>
+        <div class="bac-side-label bac-side-label--banker">Banker</div>
 
         <div class="bac-stage-card-slot bac-stage-card-slot--player" id="bacPlayerCards"></div>
         <div class="bac-stage-card-slot bac-stage-card-slot--banker" id="bacBankerCards"></div>
@@ -85,13 +85,13 @@
       </div>
 
       <div class="bac-table-selector" id="bacTableDrawer">
-        <div class="bac-table-selector__head">Chọn bàn</div>
+        <div class="bac-table-selector__head">Choose a table</div>
         <div class="bac-table-selector__list" id="bacTableList"></div>
       </div>
 
       <div class="bac-road-drawer" id="bacRoadDrawer">
         <div class="bac-road-drawer__head">
-          <strong>Cầu phụ & Feed</strong>
+          <strong>Additional roads & Feed</strong>
           <button type="button" class="bac-road-drawer__close" id="bacRoadDrawerClose">✕</button>
         </div>
         <div class="bac-road-drawer__body">
@@ -108,7 +108,7 @@
             <div class="bac-road-grid mini-grid" id="bacCockroach"></div>
           </div>
           <div class="bac-road-panel bac-road-panel--drawer">
-            <div class="bac-road-panel__title small">Feed bàn</div>
+            <div class="bac-road-panel__title small">Table feed</div>
             <div class="bac-event-feed" id="bacEventFeed"></div>
           </div>
         </div>
@@ -116,7 +116,7 @@
 
       <div class="bac-bottom-wrap">
         <div class="bac-road-panel bac-road-panel--left">
-          <div class="bac-road-panel__title"><span>Cầu phụ / No Commission</span><span id="bacDealerName">Dealer</span></div>
+          <div class="bac-road-panel__title"><span>Additional roads / No Commission</span><span id="bacDealerName">Dealer</span></div>
           <div class="bac-road-grid bead-grid" id="bacBeadRoad"></div>
           <div class="bac-road-stats">
             <span>B <strong id="bacBankerWins">0</strong></span>
@@ -128,26 +128,26 @@
         <div class="bac-bet-panel">
           <div class="bac-bet-panel__top">
             <div>
-              <div class="bac-bet-panel__title">Bàn <span id="bacCurrentRoom">T01</span> • Round <span id="bacRoundNo">0</span></div>
-              <div class="bac-bet-panel__sub"><span id="bacStageMeta">0 người • 0 chip</span> <span class="sep">•</span> <span id="bacRoomTitle">Baccarat</span></div>
+              <div class="bac-bet-panel__title">Table <span id="bacCurrentRoom">T01</span> • Round <span id="bacRoundNo">0</span></div>
+              <div class="bac-bet-panel__sub"><span id="bacStageMeta">0 players • 0 chips</span> <span class="sep">•</span> <span id="bacRoomTitle">Baccarat</span></div>
             </div>
             <div class="bac-bet-panel__top-actions">
-              <button class="bac-toggle-roads" type="button" id="bacToggleRoads">Cầu phụ</button>
-              <div class="bac-bet-panel__result" id="bacWinnerLabel">Đang mở cược</div>
+              <button class="bac-toggle-roads" type="button" id="bacToggleRoads">Additional roads</button>
+              <div class="bac-bet-panel__result" id="bacWinnerLabel">Betting open</div>
             </div>
           </div>
 
           <div class="bac-bets-grid">
-            <button class="bet-area bet-area--pair" data-selection="PLAYER_PAIR" type="button"><span>Con đôi</span><small>1:11</small><b data-total-for="PLAYER_PAIR">0</b><i data-stack-for="PLAYER_PAIR"></i></button>
-            <button class="bet-area bet-area--dragon bet-area--top-left" data-selection="P_DRAGON" type="button"><span>Long Bảo</span><small>P</small><b data-total-for="P_DRAGON">0</b><i data-stack-for="P_DRAGON"></i></button>
-            <button class="bet-area bet-area--size" data-selection="BIG" type="button"><span>Tài</span><small>1:0.54</small><b data-total-for="BIG">0</b><i data-stack-for="BIG"></i></button>
-            <button class="bet-area bet-area--size" data-selection="SMALL" type="button"><span>Xỉu</span><small>1:1.5</small><b data-total-for="SMALL">0</b><i data-stack-for="SMALL"></i></button>
-            <button class="bet-area bet-area--dragon bet-area--top-right" data-selection="B_DRAGON" type="button"><span>Long Bảo</span><small>B</small><b data-total-for="B_DRAGON">0</b><i data-stack-for="B_DRAGON"></i></button>
-            <button class="bet-area bet-area--pair" data-selection="BANKER_PAIR" type="button"><span>Cái đôi</span><small>1:11</small><b data-total-for="BANKER_PAIR">0</b><i data-stack-for="BANKER_PAIR"></i></button>
+            <button class="bet-area bet-area--pair" data-selection="PLAYER_PAIR" type="button"><span>Player Pair</span><small>1:11</small><b data-total-for="PLAYER_PAIR">0</b><i data-stack-for="PLAYER_PAIR"></i></button>
+            <button class="bet-area bet-area--dragon bet-area--top-left" data-selection="P_DRAGON" type="button"><span>Dragon Bonus</span><small>P</small><b data-total-for="P_DRAGON">0</b><i data-stack-for="P_DRAGON"></i></button>
+            <button class="bet-area bet-area--size" data-selection="BIG" type="button"><span>Big</span><small>1:0.54</small><b data-total-for="BIG">0</b><i data-stack-for="BIG"></i></button>
+            <button class="bet-area bet-area--size" data-selection="SMALL" type="button"><span>Small</span><small>1:1.5</small><b data-total-for="SMALL">0</b><i data-stack-for="SMALL"></i></button>
+            <button class="bet-area bet-area--dragon bet-area--top-right" data-selection="B_DRAGON" type="button"><span>Dragon Bonus</span><small>B</small><b data-total-for="B_DRAGON">0</b><i data-stack-for="B_DRAGON"></i></button>
+            <button class="bet-area bet-area--pair" data-selection="BANKER_PAIR" type="button"><span>Banker Pair</span><small>1:11</small><b data-total-for="BANKER_PAIR">0</b><i data-stack-for="BANKER_PAIR"></i></button>
 
-            <button class="bet-area bet-area--player main" data-selection="PLAYER" type="button"><span>Tay con</span><small>1:1</small><b data-total-for="PLAYER">0</b><i data-stack-for="PLAYER"></i></button>
-            <button class="bet-area bet-area--tie main" data-selection="TIE" type="button"><span>Hòa</span><small>1:8</small><b data-total-for="TIE">0</b><i data-stack-for="TIE"></i></button>
-            <button class="bet-area bet-area--banker main" data-selection="BANKER" type="button"><span>Nhà cái</span><small>1:0.95</small><b data-total-for="BANKER">0</b><i data-stack-for="BANKER"></i></button>
+            <button class="bet-area bet-area--player main" data-selection="PLAYER" type="button"><span>Player</span><small>1:1</small><b data-total-for="PLAYER">0</b><i data-stack-for="PLAYER"></i></button>
+            <button class="bet-area bet-area--tie main" data-selection="TIE" type="button"><span>Tie</span><small>1:8</small><b data-total-for="TIE">0</b><i data-stack-for="TIE"></i></button>
+            <button class="bet-area bet-area--banker main" data-selection="BANKER" type="button"><span>Banker</span><small>1:0.95</small><b data-total-for="BANKER">0</b><i data-stack-for="BANKER"></i></button>
           </div>
 
           <div class="bac-controls">
@@ -162,20 +162,20 @@
               <button class="bac-chip-settings-btn" type="button" id="bacChipSettingsBtn">⚙ Chip</button>
             </div>
             <div class="bac-action-row">
-              <div class="bac-action-note">Đang chọn <strong id="bacSelectedChip">10</strong> • Tổng phiếu <strong id="bacPendingStake">0</strong></div>
+              <div class="bac-action-note">Selected chip <strong id="bacSelectedChip">10</strong> • Total stake <strong id="bacPendingStake">0</strong></div>
               <div class="bac-action-buttons">
-                <button class="action-btn action-btn--ghost" type="button" id="bacClearBtn">Xóa</button>
-                <button class="action-btn action-btn--confirm" type="button" id="bacConfirmBtn">Xác nhận</button>
+                <button class="action-btn action-btn--ghost" type="button" id="bacClearBtn">Clear</button>
+                <button class="action-btn action-btn--confirm" type="button" id="bacConfirmBtn">Confirm</button>
               </div>
             </div>
-            <div class="bac-status-bar" id="bacStatusBar">Chọn bàn, chọn chip rồi bấm vào cửa cược.</div>
+            <div class="bac-status-bar" id="bacStatusBar">Choose a table and chip, then select a betting area.</div>
           </div>
         </div>
 
         <div class="bac-road-panel bac-road-panel--right">
-          <div class="bac-road-panel__title"><span>Cầu chính • Big Road</span><button class="bac-toggle-roads bac-toggle-roads--small" type="button" id="bacToggleRoads2">Xem cầu phụ</button></div>
+          <div class="bac-road-panel__title"><span>Main road • Big Road</span><button class="bac-toggle-roads bac-toggle-roads--small" type="button" id="bacToggleRoads2">View additional roads</button></div>
           <div class="bac-road-grid big-grid" id="bacBigRoad"></div>
-          <div class="bac-road-panel__note">Cầu chính đang hiển thị kết quả mới nhất ở bên phải.</div>
+          <div class="bac-road-panel__note">The main road displays the latest result on the right.</div>
         </div>
       </div>
     </div>
@@ -187,8 +187,8 @@
       <div class="bac-chip-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="bacChipModalTitle">
         <div class="bac-chip-modal__head">
           <div>
-            <h3 id="bacChipModalTitle">Cài đặt chip</h3>
-            <p>Mỗi lượt chọn đúng 5 mệnh giá để hiển thị trên bàn.</p>
+            <h3 id="bacChipModalTitle">Chip settings</h3>
+            <p>Select exactly five chip values to display on the table.</p>
           </div>
           <button type="button" class="bac-chip-modal__close" id="bacChipModalClose">✕</button>
         </div>
@@ -206,10 +206,10 @@
           <button type="button" class="bac-chip-choice" data-chip-option="20000">20K</button>
           <button type="button" class="bac-chip-choice" data-chip-option="50000">50K</button>
         </div>
-        <div class="bac-chip-modal__hint" id="bacChipModalHint">Đã chọn 5/5 mệnh giá.</div>
+        <div class="bac-chip-modal__hint" id="bacChipModalHint">Selected 5 of 5 chip values.</div>
         <div class="bac-chip-modal__actions">
-          <button type="button" class="action-btn action-btn--ghost" id="bacChipResetBtn">Mặc định</button>
-          <button type="button" class="action-btn action-btn--confirm" id="bacChipSaveBtn">Áp dụng</button>
+          <button type="button" class="action-btn action-btn--ghost" id="bacChipResetBtn">Default</button>
+          <button type="button" class="action-btn action-btn--confirm" id="bacChipSaveBtn">Apply</button>
         </div>
       </div>
     </div>

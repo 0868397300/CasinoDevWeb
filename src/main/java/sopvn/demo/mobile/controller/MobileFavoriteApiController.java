@@ -63,7 +63,9 @@ public class MobileFavoriteApiController {
                     "gameId", gameId,
                     "favorited", result.favorited(),
                     "total", result.total(),
-                    "message", result.favorited() ? "Đã thêm vào danh sách yêu thích." : "Đã loại bỏ khỏi danh sách yêu thích."
+                    "message", result.favorited()
+                            ? "Added to favorites."
+                            : "Removed from favorites."
             ));
         } catch (MobileAuthException ex) {
             return ResponseEntity.status(ex.getStatusCode()).body(Map.of("ok", false, "message", ex.getMessage()));

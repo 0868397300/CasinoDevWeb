@@ -55,7 +55,7 @@ public class MobileGameplayResultService {
             MobileResultSettleRequest request
     ) {
         if (request == null) {
-            throw new MobileGameplayException(422, "Thiếu dữ liệu xử lý kết quả.");
+            throw new MobileGameplayException(422, "Result processing data is missing.");
         }
 
         MobileAuthService.AccessClaims claims = validateAccessToken(authorization);
@@ -63,7 +63,7 @@ public class MobileGameplayResultService {
 
         Long betId = request.betId();
         if (betId == null || betId <= 0) {
-            throw new MobileGameplayException(422, "Thiếu betId.");
+            throw new MobileGameplayException(422, "The betId is missing.");
         }
 
         return historyTransactionTemplate.execute(status ->
@@ -77,7 +77,7 @@ public class MobileGameplayResultService {
     ) {
         BetRow bet = findBet(request.betId(), userId);
         if (bet == null) {
-            throw new MobileGameplayException(404, "Không tìm thấy lệnh cược.");
+            throw new MobileGameplayException(404, "The bet was not found.");
         }
 
         ExistingResultRow existingResult = findExistingResult(bet.roundId(), bet.betId());
@@ -87,11 +87,11 @@ public class MobileGameplayResultService {
         }
 
         if (!"PLACED".equalsIgnoreCase(nullToEmpty(bet.betStatus()))) {
-            throw new MobileGameplayException(409, "Lệnh cược không còn ở trạng thái PLACED.");
+            throw new MobileGameplayException(409, "The bet is no longer in the PLACED state.");
         }
 
         if (!"BETTING".equalsIgnoreCase(nullToEmpty(bet.roundStatus()))) {
-            throw new MobileGameplayException(409, "Round không còn nhận xử lý kết quả.");
+            throw new MobileGameplayException(409, "The round is no longer accepting result processing.");
         }
 
         String requestedOutcome = request.normalizedOutcome();
@@ -129,7 +129,7 @@ public class MobileGameplayResultService {
         );
 
         if (walletLedgerResult == null) {
-            throw new MobileGameplayException(500, "Không cập nhật được ví.");
+            throw new MobileGameplayException(500, "Unable to update the wallet.");
         }
 
         String resultJson = buildResultJson(
@@ -289,13 +289,13 @@ public class MobileGameplayResultService {
     ) {
         WalletRow wallet = findWallet(userId);
         if (wallet == null) {
-            throw new MobileGameplayException(409, "Tài khoản chưa có ví CHIP.");
+            throw new MobileGameplayException(409, "The account does not have a CHIP wallet.");
         }
 
         long balanceBefore = wallet.availableBalance();
 
         if (walletDelta < 0 && balanceBefore < Math.abs(walletDelta)) {
-            throw new MobileGameplayException(409, "Số dư không đủ để xử lý lượt thua.");
+            throw new MobileGameplayException(409, "The balance is insufficient to process the losing result.");
         }
 
         long balanceAfter = balanceBefore + walletDelta;

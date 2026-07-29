@@ -4,10 +4,10 @@ import jakarta.validation.constraints.NotBlank;
 
 public class LoginForm {
 
-    @NotBlank(message = "Vui lòng nhập username hoặc email")
+    @NotBlank(message = "Please enter your username or email")
     private String loginKey;
 
-    @NotBlank(message = "Vui lòng nhập mật khẩu")
+    @NotBlank(message = "Please enter your password")
     private String password;
 
     public String getLoginKey() {

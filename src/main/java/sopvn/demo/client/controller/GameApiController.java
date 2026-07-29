@@ -35,7 +35,7 @@ public class GameApiController {
 
         Map<String, Object> res = new HashMap<>();
         res.put("userId", userId);
-        res.put("balance", balance.availableBalance()); // giữ key cũ cho game đang dùng
+        res.put("balance", balance.availableBalance()); // keep the existing key for games currently using it
         res.put("availableBalance", balance.availableBalance());
         res.put("heldBalance", balance.heldBalance());
         res.put("totalBalance", balance.totalBalance());
@@ -52,9 +52,9 @@ public class GameApiController {
             throw new BadRequest("Bet must be > 0");
         }
 
-        // hiện tại mới làm "Đường mạt chược" demo
+        // currently only the "Mahjong Ways" demo is supported
         if (!"SLOTS_MJ_01".equalsIgnoreCase(code)) {
-            throw new BadRequest("Game chưa hỗ trợ: " + code);
+            throw new BadRequest("Game is not supported: " + code);
         }
 
         var r = slotsMahjong.spin(code, req.bet(), req.lines(), session);

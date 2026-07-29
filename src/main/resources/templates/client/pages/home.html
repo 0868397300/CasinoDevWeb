@@ -29,10 +29,10 @@
       <div class="home-card home-card--promo home-promo-hero-card reveal-up reveal-up--delay-1">
         <div class="home-block-head">
           <div>
-            <div class="home-block-head__eyebrow">Khuyến mãi nổi bật</div>
-            <div class="home-block-head__title">Ưu đãi đang chạy</div>
+            <div class="home-block-head__eyebrow">Featured promotions</div>
+            <div class="home-block-head__title">Active offers</div>
           </div>
-          <a class="home-inline-link" th:href="@{/promotions}">Tất cả</a>
+          <a class="home-inline-link" th:href="@{/promotions}">View all</a>
         </div>
 
         <div class="promo-slider home-promo-slider home-promo-slider--wide" id="promoSlider">
@@ -45,8 +45,8 @@
               <div class="promo-overlay"></div>
               <div class="promo-content">
                 <div class="home-promo-slide__badge">HOT</div>
-                <div class="promo-title" th:text="${p.name}">Khuyến mãi</div>
-                <div class="promo-desc" th:text="${#strings.abbreviate(p.description, 110)}">Nội dung khuyến mãi</div>
+                <div class="promo-title" th:text="${p.name}">Promotion</div>
+                <div class="promo-desc" th:text="${#strings.abbreviate(p.description, 110)}">Promotion details</div>
               </div>
             </a>
 
@@ -56,8 +56,8 @@
               <div class="promo-overlay"></div>
               <div class="promo-content">
                 <div class="home-promo-slide__badge">NEW</div>
-                <div class="promo-title">Ưu đãi mỗi ngày</div>
-                <div class="promo-desc">Khi có dữ liệu khuyến mãi, khu này sẽ tự hiển thị banner nổi bật.</div>
+                <div class="promo-title">Daily offers</div>
+                <div class="promo-desc">Featured banners will appear here when promotion data is available.</div>
               </div>
             </div>
           </div>
@@ -74,15 +74,15 @@
       <div class="home-tag-filter-card">
         <div class="home-section-head home-tag-filter-head">
           <div>
-            <span class="home-section-head__eyebrow">Lọc nhanh</span>
-            <h2 class="home-section-head__title">Game theo tag</h2>
+            <span class="home-section-head__eyebrow">Quick filter</span>
+            <h2 class="home-section-head__title">Games by tag</h2>
           </div>
-          <span class="home-tag-filter-note">Chọn tag để lọc game ngay</span>
+          <span class="home-tag-filter-note">Select a tag to filter games</span>
         </div>
 
-        <div class="game-tag-tabs home-game-tag-tabs" id="homeGameTagTabs" aria-label="Lọc game theo tag">
+        <div class="game-tag-tabs home-game-tag-tabs" id="homeGameTagTabs" aria-label="Filter games by tag">
           <button type="button" class="game-tag-tab is-active" data-home-game-tag="ALL">
-            <span>Tất cả</span>
+            <span>All</span>
             <small th:text="${#lists.size(vm.tagGames)}">0</small>
           </button>
           <button type="button" class="game-tag-tab"
@@ -94,7 +94,7 @@
         </div>
 
         <div class="home-tag-resultbar">
-          <span id="homeGameTagStatus" th:text="${'Đang hiển thị ' + #lists.size(vm.tagGames) + ' game'}">Đang hiển thị game</span>
+          <span id="homeGameTagStatus" th:text="${'Showing ' + #lists.size(vm.tagGames) + ' games'}">Showing games</span>
         </div>
 
         <div class="home-tag-game-grid" id="homeTagGameGrid">
@@ -108,29 +108,29 @@
               <span class="home-thumb-fallback" th:if="${tp == null}" th:text="${g.name != null ? #strings.substring(g.name,0,1) : 'G'}">G</span>
               <button type="button"
                       class="favorite-heart favorite-heart--on-card"
-                      th:attr="data-favorite-game-id=${g.id},aria-label=${'Yêu thích ' + g.name}"
+                      th:attr="data-favorite-game-id=${g.id},aria-label=${'Favorite ' + g.name}"
                       aria-pressed="false">♡</button>
               <span class="home-tag-game-card__badges" th:if="${g.tagNames != null && !#strings.isEmpty(g.tagNames)}">
                 <span th:text="${g.tagNames}">HOT</span>
               </span>
             </span>
             <span class="home-tag-game-card__body">
-              <strong th:text="${g.name}">Tên game</strong>
+              <strong th:text="${g.name}">Game name</strong>
               <small>
-                <span th:text="${g.categoryName}">Danh mục</span>
+                <span th:text="${g.categoryName}">Category</span>
                 <span> • </span>
                 <span th:text="${g.providerName}">Provider</span>
               </small>
-              <em th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">Cược linh hoạt</em>
+              <em th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chips' : 'Flexible betting'}">Flexible betting</em>
             </span>
           </a>
         </div>
 
         <div class="lobby-pagination home-tag-pagination" id="homeTagPagination" hidden
-             aria-label="Phân trang game theo tag"></div>
+             aria-label="Games-by-tag pagination"></div>
 
         <div class="home-tag-empty" id="homeTagGameEmpty" hidden>
-          Tag này chưa được gắn cho game nào. Hãy vào admin gắn tag cho game.
+          No games have this tag yet. Assign the tag to games in the admin panel.
         </div>
       </div>
     </div>
@@ -140,10 +140,10 @@
 	  <div class="container-xxl">
 	    <div class="home-section-head">
 	      <div>
-	        <span class="home-section-head__eyebrow">Của bạn</span>
-	        <h2 class="home-section-head__title">Game yêu thích</h2>
+	        <span class="home-section-head__eyebrow">For you</span>
+	        <h2 class="home-section-head__title">Favorite games</h2>
 	      </div>
-	      <a class="home-inline-link" th:href="@{/me/favorites}">Xem tất cả</a>
+	      <a class="home-inline-link" th:href="@{/me/favorites}">View all</a>
 	    </div>
 	
 	    <div class="favorite-home-grid" id="favoriteHomeGrid"></div>
@@ -155,10 +155,10 @@
     <div class="container-xxl">
       <div class="home-section-head">
         <div>
-          <span class="home-section-head__eyebrow">Tiếp tục trải nghiệm</span>
-          <h2 class="home-section-head__title">Game chơi gần đây</h2>
+          <span class="home-section-head__eyebrow">Continue playing</span>
+          <h2 class="home-section-head__title">Recently played games</h2>
         </div>
-        <span class="home-recent-note">Tối đa 8 game • Mới chơi nhất ở đầu</span>
+        <span class="home-recent-note">Up to 8 games • Most recent first</span>
       </div>
 
       <div class="home-game-grid home-recent-grid">
@@ -167,9 +167,9 @@
            th:href="${g.launchUrl}" target="_blank" rel="noopener noreferrer"
            th:with="t=${g.thumbnailUrl},tp=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : null}">
           <div class="home-game-card__thumb" th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
-            <span class="home-recent-badge">Đã chơi</span>
+            <span class="home-recent-badge">Played</span>
             <button type="button" class="favorite-heart favorite-heart--on-card"
-                    th:attr="data-favorite-game-id=${g.id},aria-label=${'Yêu thích ' + g.name}" aria-pressed="false">♡</button>
+                    th:attr="data-favorite-game-id=${g.id},aria-label=${'Favorite ' + g.name}" aria-pressed="false">♡</button>
             <span class="home-thumb-fallback" th:if="${tp == null}" th:text="${g.name != null ? #strings.substring(g.name,0,1) : 'G'}">G</span>
           </div>
           <div class="home-game-card__body">
@@ -178,8 +178,8 @@
               <span th:text="${g.categoryName}">Category</span><span>•</span><span th:text="${g.providerName}">Provider</span>
             </div>
             <div class="home-game-card__facts">
-              <span class="game-info-pill" th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">10 - 10,000 chip</span>
-              <span class="game-card-detail-btn" th:data-code="${g.code}" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='/games/' + this.getAttribute('data-code') + '/detail';">Chi tiết</span>
+              <span class="game-info-pill" th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chips' : 'Flexible betting'}">10 - 10,000 chips</span>
+              <span class="game-card-detail-btn" th:data-code="${g.code}" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='/games/' + this.getAttribute('data-code') + '/detail';">Details</span>
             </div>
           </div>
         </a>
@@ -204,11 +204,11 @@
         <div class="qq-jackpot-content">
           <div class="qq-jackpot-badge">
             <span class="qq-jackpot-dot"></span>
-            Hũ lớn sắp nổ
+            Big jackpot coming soon
           </div>
 
           <div class="qq-jackpot-total-wrap">
-            <div class="qq-jackpot-total-label">Tổng hũ đang chạy</div>
+            <div class="qq-jackpot-total-label">Total active jackpot</div>
             <div class="qq-jackpot-total" id="jackpotTotalValue"
                  th:attr="data-value=${vm != null && vm.totalJackpot != null ? vm.totalJackpot : 0}">
               <span class="jt-number" th:text="${vm != null && vm.totalJackpot != null ? #numbers.formatInteger(vm.totalJackpot,0,'COMMA') : '0'}">0</span>
@@ -216,7 +216,7 @@
             </div>
             <div class="qq-jackpot-live-note">
               <span class="qq-jackpot-live-pulse"></span>
-              Hũ cập nhật tự động theo dữ liệu hệ thống.
+              Jackpot values update automatically from system data.
             </div>
           </div>
 
@@ -232,7 +232,7 @@
                    th:with="t=${j.thumbnailUrl},tp=${(t != null and t != 'noimage.png') ? ((#strings.startsWith(t,'http') or #strings.startsWith(t,'/')) ? t : (#strings.contains(t,'/') ? '/client/img/' + t : '/uploads/thumbnails/' + t)) : null}">
                   <button type="button"
                           class="favorite-heart favorite-heart--on-card favorite-heart--tiny"
-                          th:attr="data-favorite-game-id=${j.gameId},aria-label=${'Yêu thích ' + j.gameName}"
+                          th:attr="data-favorite-game-id=${j.gameId},aria-label=${'Favorite ' + j.gameName}"
                           aria-pressed="false">♡</button>
                   <span class="qq-jackpot-game__thumb" th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
                     <span class="home-thumb-fallback" th:if="${tp == null}" th:text="${j.gameName != null ? #strings.substring(j.gameName,0,1) : 'J'}">J</span>
@@ -247,18 +247,18 @@
 
             <div class="qq-jackpot-winners">
               <div class="qq-jackpot-winners__head">
-                <span>Vừa nổ hũ</span>
-                <a th:href="@{/jackpot/winners}">Xem lịch sử</a>
-                <small id="jackpotSyncText">Đang kết nối</small>
+                <span>Recent jackpot wins</span>
+                <a th:href="@{/jackpot/winners}">View history</a>
+                <small id="jackpotSyncText">Connecting</small>
               </div>
               <div class="qq-jackpot-winners__list" id="jackpotRecentWins">
-                <div class="qq-jackpot-winners__empty">Chưa có lịch sử trúng jackpot.</div>
+                <div class="qq-jackpot-winners__empty">No jackpot win history yet.</div>
               </div>
             </div>
           </div>
 
           <div class="qq-jackpot-empty empty-state" th:if="${vm == null || vm.jackpots == null || #lists.isEmpty(vm.jackpots)}">
-            Chưa có dữ liệu jackpot. Khi có dữ liệu, khu này sẽ tự chạy dạng băng ngang.
+            No jackpot data yet. This area will become an automatic scrolling carousel when data is available.
           </div>
         </div>
       </div>
@@ -270,8 +270,8 @@
     <div class="container-xxl">
       <div class="home-section-head">
         <div>
-          <div class="home-section-head__eyebrow">Truy cập nhanh</div>
-          <h2 class="home-section-head__title">Game và khu đang được quan tâm</h2>
+          <div class="home-section-head__eyebrow">Quick access</div>
+          <h2 class="home-section-head__title">Popular games and sections</h2>
         </div>
       </div>
 
@@ -280,9 +280,9 @@
           <div class="home-block-head">
             <div>
               <div class="home-block-head__eyebrow">Game hot</div>
-              <div class="home-block-head__title">Được ưu tiên hiển thị</div>
+              <div class="home-block-head__title">Featured first</div>
             </div>
-            <a class="home-inline-link" href="#new">Game mới</a>
+            <a class="home-inline-link" href="#new">New games</a>
           </div>
 
           <div class="home-game-grid">
@@ -294,7 +294,7 @@
               <div class="home-game-card__thumb" th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
                 <button type="button"
                         class="favorite-heart favorite-heart--on-card"
-                        th:attr="data-favorite-game-id=${g.id},aria-label=${'Yêu thích ' + g.name}"
+                        th:attr="data-favorite-game-id=${g.id},aria-label=${'Favorite ' + g.name}"
                         aria-pressed="false">♡</button>
                 <span class="home-thumb-fallback" th:if="${tp == null}" th:text="${g.name != null ? #strings.substring(g.name,0,1) : 'G'}">G</span>
               </div>
@@ -306,14 +306,14 @@
                   <span th:text="${g.providerName}">Provider</span>
                 </div>
                 <div class="home-game-card__facts">
-                  <span class="game-info-pill" th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">10 - 10,000 chip</span>
-                  <span class="game-card-detail-btn" th:data-code="${g.code}" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='/games/' + this.getAttribute('data-code') + '/detail';">Chi tiết</span>
+                  <span class="game-info-pill" th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chips' : 'Flexible betting'}">10 - 10,000 chips</span>
+                  <span class="game-card-detail-btn" th:data-code="${g.code}" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='/games/' + this.getAttribute('data-code') + '/detail';">Details</span>
                 </div>
               </div>
             </a>
 
             <div class="empty-state" th:if="${vm == null || vm.hotGames == null || #lists.isEmpty(vm.hotGames)}">
-              Chưa có dữ liệu game hot.
+              No hot-game data yet.
             </div>
           </div>
         </div>
@@ -322,8 +322,8 @@
           <div id="new" class="home-card home-card--compact reveal-up reveal-up--delay-3">
             <div class="home-block-head">
               <div>
-                <div class="home-block-head__eyebrow">Game mới</div>
-                <div class="home-block-head__title">Mới cập nhật</div>
+                <div class="home-block-head__eyebrow">New games</div>
+                <div class="home-block-head__title">Recently added</div>
               </div>
             </div>
 
@@ -334,21 +334,21 @@
                  th:href="${g.code == 'HILO_DT_01'} ? @{/gamedt/hilo} : (${g.code == 'PLINKO_DT_01'} ? @{/gamedt/plinko} : (${g.code == 'MINES_DT_01'} ? @{/gamedt/mines} : (${g.code == 'JEWEL_DT_01'} ? @{/gamedt/jewel} : @{'/games/' + ${g.code} + '/play'})))" target="_blank" rel="noopener noreferrer">
                 <button type="button"
                         class="favorite-heart favorite-heart--inline"
-                        th:attr="data-favorite-game-id=${g.id},aria-label=${'Yêu thích ' + g.name}"
+                        th:attr="data-favorite-game-id=${g.id},aria-label=${'Favorite ' + g.name}"
                         aria-pressed="false">♡</button>
                 <span class="home-compact-item__name" th:text="${g.name}">Game</span>
                 <span class="home-compact-item__meta" style="display: flex; align-items: center; width: 100%; justify-content: space-between;">
                   <span>
                     <span th:text="${g.categoryName}">Category</span>
                     <span> • </span>
-                    <span th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">10 - 10,000 chip</span>
+                    <span th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chips' : 'Flexible betting'}">10 - 10,000 chips</span>
                   </span>
-                  <span class="game-card-detail-btn" style="padding: 2px 8px; font-size: 10px; margin-left: 10px; flex-shrink: 0;" th:data-code="${g.code}" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='/games/' + this.getAttribute('data-code') + '/detail';">Chi tiết</span>
+                  <span class="game-card-detail-btn" style="padding: 2px 8px; font-size: 10px; margin-left: 10px; flex-shrink: 0;" th:data-code="${g.code}" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='/games/' + this.getAttribute('data-code') + '/detail';">Details</span>
                 </span>
               </a>
 
               <div class="empty-state" th:if="${vm == null || vm.newGames == null || #lists.isEmpty(vm.newGames)}">
-                Chưa có game mới.
+                No new games yet.
               </div>
             </div>
           </div>
@@ -361,8 +361,8 @@
     <div class="container-xxl">
       <div class="home-section-head">
         <div>
-          <div class="home-section-head__eyebrow">Theo danh mục</div>
-          <h2 class="home-section-head__title">Sảnh và game được trình bày gọn trong một khu</h2>
+          <div class="home-section-head__eyebrow">By category</div>
+          <h2 class="home-section-head__title">Lobbies and games organized in one place</h2>
         </div>
       </div>
 
@@ -373,14 +373,14 @@
           <div class="home-spotlight__head">
             <div>
               <div class="home-spotlight__code" th:text="${s.category.code != null ? s.category.code : 'CATEGORY'}">CATEGORY</div>
-              <h3 class="home-spotlight__title" th:text="${s.category.name}">Danh mục</h3>
+              <h3 class="home-spotlight__title" th:text="${s.category.name}">Category</h3>
             </div>
-            <a class="home-inline-link" th:href="@{'/categories/' + ${s.category.id}}">Xem danh mục</a>
+            <a class="home-inline-link" th:href="@{'/categories/' + ${s.category.id}}">View category</a>
           </div>
 
           <div class="home-spotlight__grid">
             <div class="home-spotlight__col">
-              <div class="home-spotlight__label">Sảnh nổi bật</div>
+              <div class="home-spotlight__label">Featured lobbies</div>
               <div class="home-provider-list">
                 <a class="home-provider-item"
                    th:href="@{'/lobbies/' + ${l.id} + '/games'(categoryId=${s.category.id})}"
@@ -394,16 +394,16 @@
                     <span class="home-provider-item__name" th:text="${l.name}">Provider</span>
                     <span class="home-provider-item__meta" th:text="${l.gameCount + ' game'}">0 game</span>
                   </span>
-                  <span class="home-provider-item__arrow">Xem</span>
+                  <span class="home-provider-item__arrow">View</span>
                 </a>
                 <div class="empty-state" th:if="${s.lobbies == null || #lists.isEmpty(s.lobbies)}">
-                  Chưa có dữ liệu sảnh.
+                  No lobby data yet.
                 </div>
               </div>
             </div>
 
             <div class="home-spotlight__col">
-              <div class="home-spotlight__label">Game nổi bật</div>
+              <div class="home-spotlight__label">Featured games</div>
               <div class="home-spotlight__games">
                 <a class="home-spotlight-game"
                    th:each="g, gameIter : ${s.featuredGames}"
@@ -413,7 +413,7 @@
                   <span class="home-spotlight-game__thumb" th:style="${tp != null ? 'background-image:url(' + tp + ')' : ''}">
                     <button type="button"
                             class="favorite-heart favorite-heart--on-card favorite-heart--small"
-                            th:attr="data-favorite-game-id=${g.id},aria-label=${'Yêu thích ' + g.name}"
+                            th:attr="data-favorite-game-id=${g.id},aria-label=${'Favorite ' + g.name}"
                             aria-pressed="false">♡</button>
                     <span class="home-thumb-fallback" th:if="${tp == null}" th:text="${g.name != null ? #strings.substring(g.name,0,1) : 'G'}">G</span>
                   </span>
@@ -423,14 +423,14 @@
                       <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                         <span th:text="${g.providerName}">Provider</span>
                         <span> • </span>
-                        <span th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chip' : 'Cược linh hoạt'}">10 - 10,000 chip</span>
+                        <span th:text="${g.minBet != null && g.maxBet != null && g.minBet > 0 && g.maxBet > 0 ? #numbers.formatInteger(g.minBet,0,'COMMA') + ' - ' + #numbers.formatInteger(g.maxBet,0,'COMMA') + ' chips' : 'Flexible betting'}">10 - 10,000 chips</span>
                       </span>
-                      <span class="game-card-detail-btn" style="margin-left: 10px; flex-shrink: 0; padding: 3px 8px; font-size: 10px;" th:data-code="${g.code}" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='/games/' + this.getAttribute('data-code') + '/detail';">Chi tiết</span>
+                      <span class="game-card-detail-btn" style="margin-left: 10px; flex-shrink: 0; padding: 3px 8px; font-size: 10px;" th:data-code="${g.code}" onclick="event.preventDefault(); event.stopPropagation(); window.location.href='/games/' + this.getAttribute('data-code') + '/detail';">Details</span>
                     </span>
                   </span>
                 </a>
                 <div class="empty-state" th:if="${s.featuredGames == null || #lists.isEmpty(s.featuredGames)}">
-                  Chưa có game nổi bật.
+                  No featured games yet.
                 </div>
               </div>
             </div>
@@ -438,7 +438,7 @@
         </article>
 
         <div class="empty-state" th:if="${vm == null || vm.sections == null || #lists.isEmpty(vm.sections)}">
-          Chưa có danh mục hoặc game để hiển thị.
+          No categories or games to display.
         </div>
       </div>
     </div>
@@ -448,10 +448,10 @@
     <div class="container-xxl">
       <div class="home-section-head">
         <div>
-          <div class="home-section-head__eyebrow">Ưu đãi</div>
-          <h2 class="home-section-head__title">Khuyến mãi đang hoạt động</h2>
+          <div class="home-section-head__eyebrow">Offers</div>
+          <h2 class="home-section-head__title">Active promotions</h2>
         </div>
-        <a class="home-inline-link" th:href="@{/promotions}">Xem tất cả</a>
+        <a class="home-inline-link" th:href="@{/promotions}">View all</a>
       </div>
 
       <div class="home-promo-grid">
@@ -465,12 +465,12 @@
           </span>
           <span class="home-promo-card__body">
             <span class="home-promo-card__title" th:text="${p.name}">Promo</span>
-            <span class="home-promo-card__desc" th:text="${#strings.abbreviate(p.description, 88)}">Mô tả</span>
+            <span class="home-promo-card__desc" th:text="${#strings.abbreviate(p.description, 88)}">Description</span>
           </span>
         </a>
 
         <div class="empty-state" th:if="${vm == null || vm.promotions == null || #lists.isEmpty(vm.promotions)}">
-          Chưa có khuyến mãi đang hoạt động.
+          No active promotions.
         </div>
       </div>
     </div>
@@ -480,32 +480,32 @@
   <div class="lobby-modal" id="lobbyGameModal" aria-hidden="true">
     <div class="lobby-modal__backdrop" data-lobby-close onclick="window.forceCloseLobbyModal && window.forceCloseLobbyModal()"></div>
     <section class="lobby-modal__panel" role="dialog" aria-modal="true" aria-labelledby="lobbyModalTitle">
-      <button class="lobby-modal__close" type="button" data-lobby-close onclick="window.forceCloseLobbyModal && window.forceCloseLobbyModal()" aria-label="Đóng">×</button>
+      <button class="lobby-modal__close" type="button" data-lobby-close onclick="window.forceCloseLobbyModal && window.forceCloseLobbyModal()" aria-label="Close">×</button>
 
       <div class="lobby-modal__hero">
         <div class="lobby-modal__logo" id="lobbyModalLogo"><img src="/client/img/placeholder-provider.svg" alt="" /></div>
         <div class="lobby-modal__head-text">
-          <div class="lobby-modal__eyebrow" id="lobbyModalCategory">Danh mục</div>
-          <h2 class="lobby-modal__title" id="lobbyModalTitle">Sảnh game</h2>
-          <div class="lobby-modal__sub" id="lobbyModalSub">Chọn game để bắt đầu chơi</div>
+          <div class="lobby-modal__eyebrow" id="lobbyModalCategory">Category</div>
+          <h2 class="lobby-modal__title" id="lobbyModalTitle">Game lobby</h2>
+          <div class="lobby-modal__sub" id="lobbyModalSub">Choose a game to start playing</div>
         </div>
       </div>
 
       <div class="lobby-toolbar">
         <label class="lobby-search">
-          <span>Tìm game</span>
-          <input id="lobbySearchInput" type="search" placeholder="Nhập tên game, mã game, thể loại..." autocomplete="off" />
+          <span>Search games</span>
+          <input id="lobbySearchInput" type="search" placeholder="Enter a game name, code, or category..." autocomplete="off" />
         </label>
         <div class="lobby-tools">
-          <button class="lobby-filter is-active" type="button" data-lobby-sort="new">Mới nhất</button>
+          <button class="lobby-filter is-active" type="button" data-lobby-sort="new">Newest</button>
           <button class="lobby-filter" type="button" data-lobby-sort="az">A-Z</button>
-          <button class="lobby-filter" type="button" data-lobby-sort="bet">Cược thấp</button>
+          <button class="lobby-filter" type="button" data-lobby-sort="bet">Lowest bet</button>
         </div>
       </div>
 
-      <div class="game-tag-tabs game-tag-tabs--modal" id="lobbyTagFilters" hidden aria-label="Lọc game theo tag"></div>
+      <div class="game-tag-tabs game-tag-tabs--modal" id="lobbyTagFilters" hidden aria-label="Filter games by tag"></div>
 
-      <div class="lobby-modal__status" id="lobbyStatus">Đang tải danh sách game...</div>
+      <div class="lobby-modal__status" id="lobbyStatus">Loading game list...</div>
       <div class="lobby-game-grid" id="lobbyGameGrid"></div>
       <div class="lobby-pagination" id="lobbyPagination"></div>
     </section>

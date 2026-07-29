@@ -37,7 +37,7 @@ public class HomeController {
 
     @GetMapping("/")
     public String home(Model model, HttpSession session) {
-        model.addAttribute("pageTitle", "GamingHub - Trang chủ");
+        model.addAttribute("pageTitle", "GamingHub - Home");
         model.addAttribute("vm", homeService.buildHomeVm(AuthSession.getUserId(session)));
 
         // IMPORTANT: dynamic fragment insertion must pass template and fragment separately
@@ -60,7 +60,7 @@ public class HomeController {
         var category = findCategory(categoryId);
         var lobbies = findCategoryLobbies(categoryId);
         var games = prepareGames(queryCategoryGames(categoryId));
-        String categoryName = String.valueOf(category.getOrDefault("name", "Danh mục"));
+        String categoryName = String.valueOf(category.getOrDefault("name", "Category"));
 
         model.addAttribute("pageTitle", categoryName + " - GamingHub");
         model.addAttribute("vm", homeService.buildHomeVm());
@@ -84,8 +84,8 @@ public class HomeController {
         var category = categoryId != null ? findCategory(categoryId) : Map.<String, Object>of();
         var games = loadLobbyGamesSafe(providerId, categoryId);
 
-        String providerName = String.valueOf(provider.getOrDefault("name", "Sảnh game"));
-        String categoryName = String.valueOf(category.getOrDefault("name", "Tất cả danh mục"));
+        String providerName = String.valueOf(provider.getOrDefault("name", "Game Lobby"));
+        String categoryName = String.valueOf(category.getOrDefault("name", "All Categories"));
 
         model.addAttribute("pageTitle", providerName + " - GamingHub");
         model.addAttribute("vm", homeService.buildHomeVm());
@@ -182,7 +182,7 @@ public class HomeController {
     private Map<String, Object> findProvider(Long providerId) {
         Map<String, Object> fallback = Map.of(
                 "id", providerId == null ? 0L : providerId,
-                "name", "Sảnh game",
+                "name", "Game Lobby",
                 "code", "LOBBY",
                 "logo_url", "/client/img/placeholder-provider.svg",
                 "banner_url", "/client/img/providers/internal-banner.jpg"
@@ -212,7 +212,7 @@ public class HomeController {
     private Map<String, Object> findCategory(Long categoryId) {
         Map<String, Object> fallback = Map.of(
                 "id", categoryId == null ? 0L : categoryId,
-                "name", categoryId == null ? "Tất cả danh mục" : "Danh mục",
+                "name", categoryId == null ? "All Categories" : "Category",
                 "code", categoryId == null ? "ALL" : "CATEGORY",
                 "icon_url", "/client/img/categories/default.png",
                 "banner_url", "/client/img/banner/default.jpg"
@@ -366,7 +366,7 @@ public class HomeController {
                 g.name,
                 g.status,
                 ISNULL(c.code, N'OTHER') AS category_code,
-                ISNULL(c.name, N'Khác') AS category_name,
+                ISNULL(c.name, N'Other') AS category_name,
                 ISNULL(p.code, N'INTERNAL') AS provider_code,
                 ISNULL(p.name, N'GamingHub') AS provider_name,
                 g.min_bet,
@@ -454,7 +454,7 @@ public class HomeController {
                 g.name,
                 g.status,
                 ISNULL(c.code, N'OTHER') AS category_code,
-                ISNULL(c.name, N'Khác') AS category_name,
+                ISNULL(c.name, N'Other') AS category_name,
                 ISNULL(p.code, N'INTERNAL') AS provider_code,
                 ISNULL(p.name, N'GamingHub') AS provider_name,
                 g.min_bet,

@@ -48,7 +48,7 @@ public class MobileGameplayService {
             MobileGameSessionInitRequest request
     ) {
         if (request == null) {
-            throw new MobileGameplayException(422, "Thiếu dữ liệu khởi tạo phiên chơi.");
+            throw new MobileGameplayException(422, "Game session initialization data is missing.");
         }
 
         MobileAuthService.AccessClaims claims = validateAccessToken(authorization);
@@ -56,30 +56,30 @@ public class MobileGameplayService {
 
         String mode = request.normalizedMode();
         if (!"CHIP".equals(mode) && !"DEMO".equals(mode)) {
-            throw new MobileGameplayException(422, "Chế độ chơi không hợp lệ.");
+            throw new MobileGameplayException(422, "The game mode is invalid.");
         }
 
         GameRow game = findGame(request.gameId(), request.normalizedGameCode());
         if (game == null) {
-            throw new MobileGameplayException(404, "Không tìm thấy game.");
+            throw new MobileGameplayException(404, "The game was not found.");
         }
 
         if (!"ACTIVE".equalsIgnoreCase(nullToEmpty(game.status()))) {
-            throw new MobileGameplayException(403, "Game hiện không hoạt động.");
+            throw new MobileGameplayException(403, "The game is currently inactive.");
         }
 
         if ("DEMO".equals(mode) && !game.hasDemo()) {
-            throw new MobileGameplayException(403, "Game này chưa hỗ trợ chơi thử.");
+            throw new MobileGameplayException(403, "This game does not currently support demo mode.");
         }
 
         RoomRow room = findRoom(game.id(), request.roomId(), request.normalizedRoomCode());
         if (room != null && !"ACTIVE".equalsIgnoreCase(nullToEmpty(room.status()))) {
-            throw new MobileGameplayException(403, "Phòng đang bảo trì hoặc không hoạt động.");
+            throw new MobileGameplayException(403, "The room is under maintenance or inactive.");
         }
 
         WalletRow wallet = findWallet(userId);
         if (wallet == null && "CHIP".equals(mode)) {
-            throw new MobileGameplayException(409, "Tài khoản chưa có ví chip.");
+            throw new MobileGameplayException(409, "The account does not have a CHIP wallet.");
         }
 
         SessionRow session = findStartedSession(userId, game.id(), mode);
@@ -177,7 +177,7 @@ public class MobileGameplayService {
                         """;
                 parameter = gameCode;
             } else {
-                throw new MobileGameplayException(422, "Thiếu gameId hoặc gameCode.");
+                throw new MobileGameplayException(422, "The gameId or gameCode is missing.");
             }
 
             Object[] row = (Object[]) coreEm.createNativeQuery(sql)
@@ -237,7 +237,7 @@ public class MobileGameplayService {
 
             return mapRoom(row);
         } catch (NoResultException ex) {
-            throw new MobileGameplayException(404, "Không tìm thấy phòng chơi.");
+            throw new MobileGameplayException(404, "The game room was not found.");
         }
     }
 
@@ -322,7 +322,7 @@ public class MobileGameplayService {
                     toLocalDateTime(row[3])
             );
         } catch (NoResultException ex) {
-            throw new MobileGameplayException(500, "Không đọc được phiên chơi vừa tạo.");
+            throw new MobileGameplayException(500, "Unable to read the newly created game session.");
         }
     }
 

@@ -9,8 +9,6 @@ import java.io.Serializable;
 
 @Embeddable
 @Data
-@NoArgsConstructor
-@AllArgsConstructor
 public class LeaderboardEntryId implements Serializable {
 
     public LeaderboardEntryId() {

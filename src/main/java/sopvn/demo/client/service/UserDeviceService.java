@@ -113,11 +113,11 @@ public class UserDeviceService {
         verifyDeviceLogoutPassword(userId, securityPassword);
 
         if (userId == null) {
-            throw new IllegalArgumentException("Bạn chưa đăng nhập.");
+            throw new IllegalArgumentException("You are not logged in.");
         }
 
         if (deviceIds == null || deviceIds.isEmpty()) {
-            throw new IllegalArgumentException("Vui lòng chọn ít nhất một thiết bị.");
+            throw new IllegalArgumentException("Please select at least one device.");
         }
 
         String currentFingerprint = buildFingerprint(request);
@@ -130,7 +130,7 @@ public class UserDeviceService {
 
             UserDeviceEntity device = userDeviceRepository
                     .findByIdAndUserId(deviceId, userId)
-                    .orElseThrow(() -> new IllegalArgumentException("Thiết bị không hợp lệ hoặc không thuộc tài khoản của bạn."));
+                    .orElseThrow(() -> new IllegalArgumentException("The device is invalid or does not belong to your account."));
 
             String fp = device.getDeviceFingerprint() == null ? "" : device.getDeviceFingerprint();
 
@@ -149,7 +149,7 @@ public class UserDeviceService {
         verifyDeviceLogoutPassword(userId, securityPassword);
 
         if (userId == null) {
-            throw new IllegalArgumentException("Bạn chưa đăng nhập.");
+            throw new IllegalArgumentException("You are not logged in.");
         }
 
         int revoked = userDeviceRepository.revokeAllTokensByUserId(userId);
@@ -159,13 +159,13 @@ public class UserDeviceService {
     @Transactional
     public void verifyDeviceLogoutPassword(Long userId, String securityPassword) {
         if (userId == null) {
-            throw new IllegalArgumentException("Bạn chưa đăng nhập.");
+            throw new IllegalArgumentException("You are not logged in.");
         }
 
         String pin = securityPassword == null ? "" : securityPassword.trim();
 
         if (!pin.matches("\\d{6}")) {
-            throw new IllegalArgumentException("Vui lòng nhập mật khẩu rút 6 số để xác minh thao tác.");
+            throw new IllegalArgumentException("Please enter your 6-digit withdrawal password to verify this action.");
         }
 
         WithdrawPasswordVerificationResult result =
@@ -235,7 +235,7 @@ public class UserDeviceService {
             case "ANDROID" -> "Android";
             case "IOS" -> "iOS";
             case "WEB" -> "Web";
-            default -> "Thiết bị khác";
+            default -> "Other device";
         };
     }
 

@@ -132,6 +132,6 @@ public class BankAccountVm {
     }
 
     public String getLinkedStatusText() {
-        return linked ? "Đã liên kết" : "Chưa liên kết";
+        return linked ? "Linked" : "Not linked";
     }
 }

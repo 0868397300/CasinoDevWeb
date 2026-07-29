@@ -90,8 +90,8 @@ public class MobileDepositApiController {
     }
 
     /**
-     * Dữ liệu màn hình nạp tiền mobile: gói active, khuyến mãi có thể chọn và
-     * các đơn gần nhất để hiển thị trạng thái xử lý.
+     * Mobile deposit screen data: active packages, selectable promotions, and
+     * recent orders used to display processing statuses.
      */
     @GetMapping
     public MobileDepositOverviewResponse getOverview(
@@ -128,8 +128,8 @@ public class MobileDepositApiController {
     }
 
     /**
-     * Trả trạng thái các đơn gần nhất. Flutter dùng endpoint này để refresh/poll
-     * sau khi quay lại từ VNPAY mà không phải tải lại toàn bộ màn hình.
+     * Returns the statuses of recent orders. Flutter uses this endpoint to refresh or poll
+     * after returning from VNPAY without reloading the entire screen.
      */
     @GetMapping("/orders")
     public Map<String, Object> getRecentOrders(
@@ -142,9 +142,9 @@ public class MobileDepositApiController {
     }
 
     /**
-     * Màn lịch sử nạp mobile. Hỗ trợ ba nhóm người dùng nhìn thấy:
-     * Trạng thái được trả đúng theo nghiệp vụ: PENDING, PROCESSING, COMPLETED,
-     * FAILED, CANCELLED và EXPIRED. SUCCESS trong DB được ánh xạ sang COMPLETED cho mobile.
+     * Mobile deposit history screen. Supports the three groups visible to users:
+     * Statuses are returned according to the business workflow: PENDING, PROCESSING, COMPLETED,
+     * FAILED, CANCELLED, and EXPIRED. SUCCESS in the database is mapped to COMPLETED for mobile.
      */
     @GetMapping("/history")
     public MobileDepositHistoryResponse getDepositHistory(
@@ -202,21 +202,22 @@ public class MobileDepositApiController {
         depositOrderLifecycleService.expireStalePendingOrdersForUser(claims.userId());
         DepositOrderEntity order = depositOrderRepository
                 .findDetailedByUserIdAndOrderCode(claims.userId(), orderCode == null ? "" : orderCode.trim())
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn nạp của tài khoản này."));
+                .orElseThrow(() -> new IllegalArgumentException("No deposit order was found for this account."));
         if ("SUCCESS".equalsIgnoreCase(order.getStatus())
                 || "COMPLETED".equalsIgnoreCase(order.getStatus())) {
             try {
                 depositVipPointService.grantForSuccessfulOrder(order.getOrderCode());
             } catch (Exception ignored) {
-                // Không làm endpoint trạng thái đơn lỗi chỉ vì cấu hình VIP đang thiếu.
+                // Do not fail the order status endpoint only because the VIP configuration is missing.
             }
         }
         return toOrderResponse(order);
     }
 
     /**
-     * Tạo đơn VNPAY Sandbox. Khi người dùng bấm nhiều lần cùng gói/khuyến mãi trong
-     * thời hạn 15 phút, backend trả lại đơn PENDING cũ thay vì INSERT đơn trùng.
+     * Creates a VNPAY Sandbox order. When the user repeatedly selects the same package or
+     * promotion within 15 minutes, the backend returns the existing PENDING order instead
+     * of inserting a duplicate order.
      */
     @PostMapping("/vnpay/create")
     public MobileDepositCreateResponse createVnPayPayment(
@@ -226,13 +227,13 @@ public class MobileDepositApiController {
     ) {
         MobileAuthService.AccessClaims claims = mobileAuthService.validateAccessToken(authorization);
         if (body == null) {
-            throw new IllegalArgumentException("Bạn chưa chọn gói hoặc nhập số tiền nạp.");
+            throw new IllegalArgumentException("You have not selected a package or entered a deposit amount.");
         }
 
         boolean hasPackage = body.packageId() != null;
         boolean hasCustomAmount = body.amount() != null;
         if (hasPackage == hasCustomAmount) {
-            throw new IllegalArgumentException("Chỉ được chọn một gói nạp hoặc nhập một số tiền tùy chọn.");
+            throw new IllegalArgumentException("You may select either one deposit package or enter one custom amount.");
         }
 
         DepositPackageEntity requestedPackage = null;
@@ -241,7 +242,7 @@ public class MobileDepositApiController {
             requestedPackage = depositPackageRepository.findById(body.packageId())
                     .filter(item -> Boolean.TRUE.equals(item.getIsActive()))
                     .orElseThrow(() -> new IllegalArgumentException(
-                            "Gói nạp không tồn tại hoặc đã ngừng hoạt động."));
+                            "The deposit package does not exist or is no longer active."));
         } else {
             customAmount = body.amount();
         }
@@ -267,14 +268,14 @@ public class MobileDepositApiController {
         long promotionBonusChip = promotionRewardService.previewSelectedDepositPromotionBonus(order);
         long giftChip = packageBonusChip + paymentBonusChip + promotionBonusChip;
         String packageCode = resolvedPackage == null ? "CUSTOM" : resolvedPackage.getCode();
-        String packageName = resolvedPackage == null ? "Nạp số tiền tùy chọn" : resolvedPackage.getName();
+        String packageName = resolvedPackage == null ? "Custom deposit amount" : resolvedPackage.getName();
         Long packageId = resolvedPackage == null ? null : resolvedPackage.getId();
         String promotionName = order.getSelectedPromotion() == null ? null : order.getSelectedPromotion().getName();
         Long promotionId = order.getSelectedPromotion() == null ? null : order.getSelectedPromotion().getId();
 
         String message = creation.duplicate()
-                ? "Đơn nạp này đang được xử lý. Hệ thống đã dùng lại đơn cũ để tránh tạo trùng."
-                : "Đơn nạp đã được tạo. Hoàn tất thanh toán trên VNPAY trong 15 phút.";
+                ? "This deposit order is being processed. The system reused the existing order to prevent duplication."
+                : "The deposit order has been created. Complete the payment on VNPAY within 15 minutes.";
 
         return new MobileDepositCreateResponse(
                 creation.paymentUrl(),
@@ -305,7 +306,7 @@ public class MobileDepositApiController {
     }
 
 
-    /** Mở lại đúng lệnh PENDING cũ trên VNPAY, không tạo thêm bản ghi mới. */
+    /** Reopens the existing PENDING order on VNPAY without creating another record. */
     @PostMapping("/orders/{orderCode}/resume")
     public MobileDepositCreateResponse resumePendingOrder(
             @RequestHeader(value = "Authorization", required = false) String authorization,
@@ -333,7 +334,7 @@ public class MobileDepositApiController {
                 order.getOrderCode(),
                 resolvedPackage == null ? null : resolvedPackage.getId(),
                 resolvedPackage == null ? "CUSTOM" : resolvedPackage.getCode(),
-                resolvedPackage == null ? "Nạp số tiền tùy chọn" : resolvedPackage.getName(),
+                resolvedPackage == null ? "Custom deposit amount" : resolvedPackage.getName(),
                 paidAmount,
                 chipAmount,
                 packageBonusChip,
@@ -351,11 +352,11 @@ public class MobileDepositApiController {
                 true,
                 status.createdAt(),
                 status.expiresAt(),
-                "Đã mở lại lệnh nạp đang chờ. Hãy hoàn tất thanh toán trước khi hết hạn."
+                "The pending deposit order has been reopened. Complete the payment before it expires."
         );
     }
 
-    /** Người dùng chủ động hủy lệnh nhập sai để có thể tạo lệnh khác. */
+    /** Allows the user to cancel an incorrectly entered order and create another one. */
     @PostMapping("/orders/{orderCode}/cancel")
     public MobileDepositOrderResponse cancelPendingOrder(
             @RequestHeader(value = "Authorization", required = false) String authorization,
@@ -366,7 +367,7 @@ public class MobileDepositApiController {
         clientDepositService.cancelPendingOrder(claims.userId(), normalized);
         DepositOrderEntity order = depositOrderRepository
                 .findDetailedByUserIdAndOrderCode(claims.userId(), normalized)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy lệnh nạp của tài khoản này."));
+                .orElseThrow(() -> new IllegalArgumentException("No deposit order was found for this account."));
         return toOrderResponse(order);
     }
 
@@ -380,7 +381,7 @@ public class MobileDepositApiController {
                     try {
                         depositVipPointService.grantForSuccessfulOrder(order.getOrderCode());
                     } catch (Exception ignored) {
-                        // Không chặn màn hình nạp nếu cấu hình VIP đang thiếu.
+                        // Do not block the deposit screen if the VIP configuration is missing.
                     }
                 });
     }
@@ -476,23 +477,23 @@ public class MobileDepositApiController {
 
     private String statusLabel(String status) {
         return switch (status) {
-            case "COMPLETED" -> "Nạp thành công";
-            case "PROCESSING" -> "Đang xử lý";
-            case "FAILED" -> "Nạp thất bại";
-            case "EXPIRED" -> "Đã hết hạn";
-            case "CANCELLED" -> "Đã hủy";
-            default -> "Chờ thanh toán";
+            case "COMPLETED" -> "Deposit successful";
+            case "PROCESSING" -> "Processing";
+            case "FAILED" -> "Deposit failed";
+            case "EXPIRED" -> "Expired";
+            case "CANCELLED" -> "Cancelled";
+            default -> "Pending payment";
         };
     }
 
     private String statusMessage(String status) {
         return switch (status) {
-            case "COMPLETED" -> "VNPAY đã xác nhận và CHIP đã được cộng vào ví.";
-            case "PROCESSING" -> "Giao dịch đang được VNPAY và hệ thống đối soát, chưa cộng CHIP.";
-            case "FAILED" -> "Thanh toán không thành công hoặc bị VNPAY từ chối.";
-            case "EXPIRED" -> "Đơn đã quá thời hạn thanh toán 15 phút.";
-            case "CANCELLED" -> "Bạn đã chủ động hủy lệnh nạp này.";
-            default -> "Đơn đã được tạo và đang chờ thanh toán trên VNPAY.";
+            case "COMPLETED" -> "VNPAY has confirmed the payment and the CHIP balance has been credited to the wallet.";
+            case "PROCESSING" -> "The transaction is being reconciled by VNPAY and the system. The CHIP balance has not yet been credited.";
+            case "FAILED" -> "The payment was unsuccessful or rejected by VNPAY.";
+            case "EXPIRED" -> "The order exceeded the 15-minute payment window.";
+            case "CANCELLED" -> "You cancelled this deposit order.";
+            default -> "The order has been created and is awaiting payment on VNPAY.";
         };
     }
 
@@ -502,15 +503,15 @@ public class MobileDepositApiController {
         String toText = dateTo == null ? "" : dateTo.trim();
         if (!fromText.isBlank() || !toText.isBlank()) {
             if (fromText.isBlank() || toText.isBlank()) {
-                throw new IllegalArgumentException("Vui lòng chọn đủ ngày bắt đầu và ngày kết thúc.");
+                throw new IllegalArgumentException("Please select both the start date and end date.");
             }
-            LocalDate from = parseDate(fromText, "Ngày bắt đầu");
-            LocalDate toInclusive = parseDate(toText, "Ngày kết thúc");
+            LocalDate from = parseDate(fromText, "Start date");
+            LocalDate toInclusive = parseDate(toText, "End date");
             if (toInclusive.isBefore(from)) {
-                throw new IllegalArgumentException("Ngày kết thúc không được trước ngày bắt đầu.");
+                throw new IllegalArgumentException("The end date cannot be earlier than the start date.");
             }
             if (toInclusive.isAfter(today)) {
-                throw new IllegalArgumentException("Ngày kết thúc không được lớn hơn hôm nay.");
+                throw new IllegalArgumentException("The end date cannot be later than today.");
             }
             return new DateRange(from.atStartOfDay(), toInclusive.plusDays(1).atStartOfDay());
         }
@@ -531,7 +532,7 @@ public class MobileDepositApiController {
         try {
             return LocalDate.parse(value);
         } catch (DateTimeParseException ex) {
-            throw new IllegalArgumentException(fieldLabel + " không đúng định dạng yyyy-MM-dd.");
+            throw new IllegalArgumentException(fieldLabel + " must use the yyyy-MM-dd format.");
         }
     }
 
@@ -575,14 +576,14 @@ public class MobileDepositApiController {
     public ResponseEntity<Map<String, Object>> handleMobileAuthException(MobileAuthException ex) {
         return ResponseEntity
                 .status(HttpStatus.valueOf(ex.getStatusCode()))
-                .body(Map.of("status", ex.getStatusCode(), "message", safeMessage(ex, "Phiên đăng nhập không hợp lệ.")));
+                .body(Map.of("status", ex.getStatusCode(), "message", safeMessage(ex, "The login session is invalid.")));
     }
 
     @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
     public ResponseEntity<Map<String, Object>> handleBusinessException(RuntimeException ex) {
         return ResponseEntity
                 .status(HttpStatus.UNPROCESSABLE_ENTITY)
-                .body(Map.of("status", 422, "message", safeMessage(ex, "Dữ liệu nạp tiền chưa hợp lệ.")));
+                .body(Map.of("status", 422, "message", safeMessage(ex, "The deposit data is invalid.")));
     }
 
     @ExceptionHandler(Exception.class)
@@ -591,7 +592,7 @@ public class MobileDepositApiController {
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of(
                         "status", 500,
-                        "message", "Không thể xử lý yêu cầu nạp tiền. Vui lòng thử lại."
+                        "message", "Unable to process the deposit request. Please try again."
                 ));
     }
 }

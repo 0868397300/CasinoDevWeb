@@ -95,7 +95,7 @@ public class MobileTaiXiuApiController {
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of(
                         "status", 500,
-                        "message", "Không thể xử lý Tài Xỉu mobile."
+                        "message", "Unable to process the mobile Tai Xiu request."
                 ));
     }
 }

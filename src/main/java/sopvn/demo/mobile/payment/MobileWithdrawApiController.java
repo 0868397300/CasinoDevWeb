@@ -123,8 +123,8 @@ public class MobileWithdrawApiController {
         withdrawClientService.validateWithdrawPreconditions(claims.userId(), amountChip);
         if (!otpService.isLargeWithdraw(amountChip)) {
             throw new IllegalArgumentException(
-                    "Số tiền rút dưới " + OtpService.LARGE_WITHDRAW_THRESHOLD_CHIP
-                            + " CHIP nên không cần gửi OTP."
+                    "Withdrawals below " + OtpService.LARGE_WITHDRAW_THRESHOLD_CHIP
+                            + " CHIP do not require an OTP."
             );
         }
 
@@ -151,13 +151,13 @@ public class MobileWithdrawApiController {
     ) {
         MobileAuthService.AccessClaims claims = mobileAuthService.validateAccessToken(authorization);
         if (body == null) {
-            throw new IllegalArgumentException("Bạn chưa nhập thông tin lệnh rút.");
+            throw new IllegalArgumentException("You have not entered the withdrawal request information.");
         }
 
         withdrawClientService.validateWithdrawPreconditions(claims.userId(), body.amountChip());
         if (otpService.isLargeWithdraw(body.amountChip())) {
             if (body.otpCode() == null || body.otpCode().isBlank()) {
-                throw new IllegalArgumentException("Bạn phải nhập OTP trước khi tạo lệnh rút.");
+                throw new IllegalArgumentException("You must enter the OTP before creating the withdrawal request.");
             }
             otpService.verifyAndConsume(
                     claims.userId(),
@@ -174,11 +174,14 @@ public class MobileWithdrawApiController {
                 body.note()
         );
         WithdrawRequestEntity entity = withdrawRequestRepository.findById(requestId)
-                .orElseThrow(() -> new IllegalStateException("Lệnh rút đã tạo nhưng không thể tải lại dữ liệu."));
+                .orElseThrow(() -> new IllegalStateException(
+                        "The withdrawal request was created, but its data could not be reloaded."
+                ));
 
         return new MobileWithdrawCreateResponse(
                 true,
-                "Đã tạo lệnh rút #" + requestId + ". Số CHIP đã được chuyển sang số dư đang giữ để chờ duyệt.",
+                "Withdrawal request #" + requestId
+                        + " has been created. The CHIP amount has been moved to the held balance for approval.",
                 requestId,
                 toRequestResponse(entity)
         );
@@ -251,15 +254,15 @@ public class MobileWithdrawApiController {
         String toText = safe(dateTo);
         if (!fromText.isBlank() || !toText.isBlank()) {
             if (fromText.isBlank() || toText.isBlank()) {
-                throw new IllegalArgumentException("Vui lòng chọn đủ ngày bắt đầu và ngày kết thúc.");
+                throw new IllegalArgumentException("Please select both the start date and end date.");
             }
-            LocalDate from = parseDate(fromText, "Ngày bắt đầu");
-            LocalDate toInclusive = parseDate(toText, "Ngày kết thúc");
+            LocalDate from = parseDate(fromText, "Start date");
+            LocalDate toInclusive = parseDate(toText, "End date");
             if (toInclusive.isBefore(from)) {
-                throw new IllegalArgumentException("Ngày kết thúc không được trước ngày bắt đầu.");
+                throw new IllegalArgumentException("The end date cannot be earlier than the start date.");
             }
             if (toInclusive.isAfter(today)) {
-                throw new IllegalArgumentException("Ngày kết thúc không được lớn hơn hôm nay.");
+                throw new IllegalArgumentException("The end date cannot be later than today.");
             }
             return new DateRange(from.atStartOfDay(), toInclusive.plusDays(1).atStartOfDay());
         }
@@ -280,7 +283,7 @@ public class MobileWithdrawApiController {
         try {
             return LocalDate.parse(value);
         } catch (DateTimeParseException ex) {
-            throw new IllegalArgumentException(fieldLabel + " không đúng định dạng yyyy-MM-dd.");
+            throw new IllegalArgumentException(fieldLabel + " must use the yyyy-MM-dd format.");
         }
     }
 
@@ -316,23 +319,23 @@ public class MobileWithdrawApiController {
 
     private String statusLabel(String status) {
         return switch (status) {
-            case "PENDING_REVIEW" -> "Chờ duyệt";
-            case "APPROVED" -> "Đang chuyển khoản";
-            case "PAID" -> "Đã thanh toán";
-            case "REJECTED" -> "Đã từ chối";
-            case "FAILED" -> "Thanh toán thất bại";
-            default -> "Không xác định";
+            case "PENDING_REVIEW" -> "Pending approval";
+            case "APPROVED" -> "Bank transfer in progress";
+            case "PAID" -> "Paid";
+            case "REJECTED" -> "Rejected";
+            case "FAILED" -> "Payment failed";
+            default -> "Unknown";
         };
     }
 
     private String statusMessage(String status) {
         return switch (status) {
-            case "PENDING_REVIEW" -> "Lệnh đang chờ quản trị viên kiểm tra.";
-            case "APPROVED" -> "Lệnh đã được duyệt và đang chờ xác nhận chuyển khoản ngân hàng.";
-            case "PAID" -> "Chuyển khoản đã hoàn tất. Số CHIP giữ đã được tiêu thụ.";
-            case "REJECTED" -> "Lệnh không được xử lý; CHIP giữ đã hoặc sẽ được hoàn về số dư khả dụng.";
-            case "FAILED" -> "Khâu chuyển khoản gặp lỗi; hệ thống hoàn lại CHIP về ví.";
-            default -> "Trạng thái lệnh rút chưa xác định.";
+            case "PENDING_REVIEW" -> "The request is awaiting administrator review.";
+            case "APPROVED" -> "The request has been approved and is awaiting bank transfer confirmation.";
+            case "PAID" -> "The bank transfer has been completed. The held CHIP amount has been consumed.";
+            case "REJECTED" -> "The request was not processed. The held CHIP amount has been or will be returned to the available balance.";
+            case "FAILED" -> "The bank transfer failed. The system has refunded the CHIP amount to the wallet.";
+            default -> "The withdrawal request status is unknown.";
         };
     }
 
@@ -353,7 +356,7 @@ public class MobileWithdrawApiController {
         try {
             return Long.parseLong(value.toString().trim());
         } catch (Exception ex) {
-            throw new IllegalArgumentException("Số CHIP rút không hợp lệ.");
+            throw new IllegalArgumentException("The withdrawal CHIP amount is invalid.");
         }
     }
 
@@ -386,7 +389,7 @@ public class MobileWithdrawApiController {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
                 "status", HttpStatus.INTERNAL_SERVER_ERROR.value(),
                 "message", ex.getMessage() == null || ex.getMessage().isBlank()
-                        ? "Không thể xử lý lệnh rút lúc này."
+                        ? "Unable to process the withdrawal request at this time."
                         : ex.getMessage()
         ));
     }
