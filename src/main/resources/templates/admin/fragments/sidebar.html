@@ -435,7 +435,7 @@
           </div>
 
           <!-- Risk & Audit -->
-			<div class="mdc-list-item mdc-drawer-item"
+          <div class="mdc-list-item mdc-drawer-item"
 			     th:classappend="${activeModule == 'RISK' or activeModule == 'AUDIT'}
 			                     ? 'mdc-drawer-item--activated'
 			                     : ''"
@@ -472,30 +472,35 @@
 			    <div style="padding-bottom: 10px; padding-top: 5px;">
 			
 			      <a href="/admin/riskRule"
+			         th:if="${authCanRisk or authRoleCode == 'SYS_ADMIN'}"
 			         class="custom-sub-item"
 			         th:classappend="${activeTab == 'RULE'} ? 'is-active' : ''">
 			        Risk Rule
 			      </a>
 			
 			      <a href="/admin/riskEvent"
+			         th:if="${authCanRisk or authRoleCode == 'SYS_ADMIN'}"
 			         class="custom-sub-item"
 			         th:classappend="${activeTab == 'EVENT'} ? 'is-active' : ''">
 			        Risk Event
 			      </a>
 			
 			      <a href="/admin/riskCases"
+			         th:if="${authCanRisk or authRoleCode == 'SYS_ADMIN'}"
 			         class="custom-sub-item"
 			         th:classappend="${activeTab == 'CASES'} ? 'is-active' : ''">
 			        Risk Cases
 			      </a>
 			
 			      <a href="/admin/audit_action"
+			         th:if="${authCanAudit or authRoleCode == 'SYS_ADMIN'}"
 			         class="custom-sub-item"
 			         th:classappend="${activeTab == 'ACTION'} ? 'is-active' : ''">
 			        Audit Action
 			      </a>
 			
 			      <a href="/admin/audit_log"
+			         th:if="${authCanAudit or authRoleCode == 'SYS_ADMIN'}"
 			         class="custom-sub-item"
 			         th:classappend="${activeTab == 'LOG'} ? 'is-active' : ''">
 			        Audit Log
@@ -507,7 +512,7 @@
 
           <!-- Role & User -->
           <div class="mdc-list-item mdc-drawer-item"
-               th:if="${authCanCore or authCanAudit or authRoleCode == 'SYS_ADMIN'}">
+               th:if="${authCanCore or authRoleCode == 'SYS_ADMIN'}">
 
             <a class="mdc-expansion-panel-link"
                href="#"
@@ -531,7 +536,7 @@
             <div class="mdc-expansion-panel"
                  id="user-sub-menu"
                  th:style="${activeModule == 'USERS'
-                            or ((authCanCore or authCanAudit)
+                            or (authCanCore
                             and authRoleCode != 'SYS_ADMIN')}
                             ? 'display: block;'
                             : ''">

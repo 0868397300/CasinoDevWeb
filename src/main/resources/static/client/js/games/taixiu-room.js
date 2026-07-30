@@ -221,6 +221,41 @@
     return (pending.TAI || 0) + (pending.XIU || 0);
   }
 
+  function placedStakeThisRound() {
+    const status = String(currentState?.userBetStatus || '').toUpperCase();
+    if (status !== 'PLACED') return 0;
+    return Math.max(0, Number(currentState?.userStake || 0));
+  }
+
+  function roomMaxStake() {
+    return Math.max(0, Number(currentState?.maxBet || 0));
+  }
+
+  function totalStakeAfterConfirm(nextPendingTotal = pendingTotal()) {
+    return placedStakeThisRound() + Math.max(0, Number(nextPendingTotal || 0));
+  }
+
+  function wouldExceedRoomLimit(nextPendingTotal = pendingTotal()) {
+    const maxStake = roomMaxStake();
+    return maxStake > 0 && totalStakeAfterConfirm(nextPendingTotal) > maxStake;
+  }
+
+  function roomLimitMessage() {
+    const maxStake = roomMaxStake();
+    const placedStake = placedStakeThisRound();
+    const remaining = Math.max(0, maxStake - placedStake);
+    if (maxStake <= 0) {
+      return 'The room limit is currently unavailable. Please try again.';
+    }
+    if (remaining <= 0) {
+      return `You have already reached the room limit of ${fmt(maxStake)} chips for this round.`;
+    }
+    if (placedStake > 0) {
+      return `Room limit: ${fmt(maxStake)} chips. You already bet ${fmt(placedStake)} chips, so you can add up to ${fmt(remaining)} more chips this round.`;
+    }
+    return `Room limit: ${fmt(maxStake)} chips per round. Reduce the pending bet before confirming.`;
+  }
+
   function activePendingSelection() {
     if ((pending.TAI || 0) > 0) return 'TAI';
     if ((pending.XIU || 0) > 0) return 'XIU';
@@ -436,8 +471,9 @@
 
   function updateBetActionAvailability() {
     const canBet = canSubmitBetNow();
+    const withinRoomLimit = !wouldExceedRoomLimit();
     if (els.confirmBet) {
-      els.confirmBet.disabled = betSubmitting || !canBet || pendingTotal() <= 0;
+      els.confirmBet.disabled = betSubmitting || !canBet || pendingTotal() <= 0 || !withinRoomLimit;
       els.confirmBet.classList.toggle('is-loading', betSubmitting);
     }
     if (els.clearBet) els.clearBet.disabled = betSubmitting || pendingTotal() <= 0;
@@ -730,6 +766,10 @@
       showInlineMessage('Only one side may be selected per round: Big or Small.');
       return;
     }
+    if (wouldExceedRoomLimit()) {
+      showInlineMessage(roomLimitMessage());
+      return;
+    }
 
     betSubmitting = true;
     updateBetActionAvailability();
@@ -799,6 +839,11 @@
       }
       if (!canSubmitBetNow()) {
         showInlineMessage('Betting is closed or about to end for the current round.');
+        return;
+      }
+      const nextPendingTotal = pendingTotal() + selectedChip;
+      if (wouldExceedRoomLimit(nextPendingTotal)) {
+        showInlineMessage(roomLimitMessage());
         return;
       }
       pending[selection] = (pending[selection] || 0) + selectedChip;

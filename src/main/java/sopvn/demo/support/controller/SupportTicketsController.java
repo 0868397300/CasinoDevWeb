@@ -34,6 +34,11 @@ public class SupportTicketsController {
         this.ticketMessageRepository = ticketMessageRepository;
     }
 
+    @GetMapping("/support")
+    public String supportHome() {
+        return "redirect:/admin/ticket";
+    }
+
     @GetMapping("/ticket")
     public String index(@RequestParam(defaultValue = "0") int page,
     	        @RequestParam(required = false) String username,

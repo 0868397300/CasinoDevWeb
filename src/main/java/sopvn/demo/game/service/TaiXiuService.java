@@ -419,19 +419,25 @@ public class TaiXiuService {
                                 + " in this round, so you cannot switch to "
                                 + winnerLabel(requestedSelection) + ".");
             }
+
+            GameJdbcRepository.UserRoundSummary existingSummary =
+                    repo.findUserRoundSummary(runtime.currentRoundId, userId);
+            long existingStake = existingSummary == null ? 0L : Math.max(0L, existingSummary.totalStake());
             long totalStake = normalized.stream().mapToLong(BetChip::amount).sum();
-            if (totalStake < runtime.effectiveMinBet) {
+            long totalStakeAfter = existingStake + totalStake;
+            if (existingStake <= 0 && totalStake < runtime.effectiveMinBet) {
                 throw new IllegalArgumentException("The total bet is below the room minimum.");
             }
-            if (totalStake > runtime.effectiveMaxBet * 2L) {
-                throw new IllegalArgumentException("The total bet exceeds the room limit.");
+            if (totalStakeAfter > runtime.effectiveMaxBet) {
+                throw new IllegalArgumentException("The total bet exceeds the room limit of "
+                        + runtime.effectiveMaxBet + " chips.");
             }
 
             for (BetChip chip : normalized) {
                 if (chip.amount() <= 0) {
                     throw new IllegalArgumentException("The bet amount is invalid.");
                 }
-                if (chip.amount() > runtime.effectiveMaxBet) {
+                if (existingStake <= 0 && chip.amount() > runtime.effectiveMaxBet) {
                     throw new IllegalArgumentException("A betting selection exceeds the room maximum.");
                 }
             }
