@@ -145,6 +145,7 @@
 
 
       let lastSavedKey = '';
+      let requestPending = false;
 
       function fmt(v){ return Number(v || 0).toLocaleString('en-US'); }
 
@@ -159,6 +160,16 @@
         try{ data = raw ? JSON.parse(raw) : null; }catch(e){}
         if(!res.ok) throw new Error(data?.message || data?.error || raw || 'An error occurred');
         return data;
+      }
+
+      async function runAction(action){
+        if(requestPending) return null;
+        requestPending = true;
+        try{
+          return await action();
+        }finally{
+          requestPending = false;
+        }
       }
 
       function showToast(text, type){
@@ -277,7 +288,7 @@
         board.innerHTML = '';
 
         const opened = new Set(state.opened || []);
-        const bombs = new Set(state.revealedBombsbs || []);
+        const bombs = new Set(state.revealedBombs || []);
 
         for(let i=0;i<25;i++){
           const btn = document.createElement('button');
@@ -300,7 +311,8 @@
 
           btn.addEventListener('click', async () => {
             try{
-              const data = await api('/api/gamedt/mines/open','POST',{index:i});
+              const data = await runAction(() => api('/api/gamedt/mines/open','POST',{index:i}));
+              if(!data) return;
               draw(data);
               if(data.ended){
                 saveHistory(data);
@@ -318,10 +330,11 @@
       btnStart.addEventListener('click', async () => {
         try{
           lastSavedKey = '';
-          const data = await api('/api/gamedt/mines/start','POST',{
+          const data = await runAction(() => api('/api/gamedt/mines/start','POST',{
             bet:Number(betInput.value || 0),
             mines:Number(minesInput.value || 0)
-          });
+          }));
+          if(!data) return;
           draw(data);
         }catch(e){
           msg.textContent = e.message;
@@ -330,7 +343,8 @@
 
       btnCash.addEventListener('click', async () => {
         try{
-          const data = await api('/api/gamedt/mines/cashout','POST');
+          const data = await runAction(() => api('/api/gamedt/mines/cashout','POST'));
+          if(!data) return;
           draw(data);
           saveHistory(data);
           showToast('COLLECT +' + fmt(data.currentWin), 'win');

@@ -28,6 +28,11 @@ public class RiskEventController {
 		this.userRepository = userRepository ; 
 
 	}
+
+	@GetMapping("/risk")
+	public String riskHome() {
+		return "redirect:/admin/riskEvent";
+	}
 	
 	
 	@GetMapping("/riskEvent")

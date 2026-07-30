@@ -49,14 +49,16 @@ public final class AdminAccessPolicy {
             CORE_ADMIN, new ModuleDescriptor(
                     "CORE",
                     "Core & Access",
-                    "Manage accounts, devices, user statuses, and internal role assignments.",
+                    "Manage accounts, devices, user statuses, internal role assignments, OTP, sessions, and security events.",
                     "/admin/users",
                     "people",
                     List.of(
                             "Manage user accounts and statuses",
                             "Assign exactly one role to each account",
                             "Block or unblock login devices",
-                            "Manage the system role table"
+                            "Manage the system role table",
+                            "Review OTP requests and refresh sessions",
+                            "Review security events and login anomalies"
                     )
             ),
             ADMIN_AUDITOR, new ModuleDescriptor(
@@ -115,7 +117,7 @@ public final class AdminAccessPolicy {
                     "RISK",
                     "Risk Management",
                     "Analyze unusual events, fraud, bonus abuse, and multi-account activity.",
-                    "/admin/risk",
+                    "/admin/riskEvent",
                     "security",
                     List.of(
                             "View risk events",
@@ -128,7 +130,7 @@ public final class AdminAccessPolicy {
                     "SUPPORT",
                     "Support Center",
                     "Handle tickets, FAQs, messages, and player support notifications.",
-                    "/admin/support",
+                    "/admin/ticket",
                     "headset_mic",
                     List.of(
                             "View and reply to tickets",
@@ -228,7 +230,10 @@ public final class AdminAccessPolicy {
         if (startsWithAny(path,
                 "/admin/users",
                 "/admin/role",
-                "/admin/devices")) {
+                "/admin/devices",
+                "/admin/event",
+                "/admin/OTP",
+                "/admin/refresh")) {
             return CORE_ADMIN;
         }
 
@@ -254,7 +259,11 @@ public final class AdminAccessPolicy {
         }
 
         if (startsWithAny(path,
-                "/admin/support")) {
+                "/admin/support",
+                "/admin/ticket",
+                "/admin/faq",
+                "/admin/notification",
+                "/admin/deviceToken")) {
             return SUPPORT_AGENT;
         }
 
